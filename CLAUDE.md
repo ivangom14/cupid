@@ -1,0 +1,39 @@
+# CLAUDE.md — instrucciones permanentes (cupii / repo `cupid`)
+
+Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config/brand.json` y `APP_NAME` de la API). Nombre técnico: `cupid`.
+**Lee siempre primero [README.md](README.md)**: estado actual, fase, comandos y próxima tarea.
+
+## Protocolo de sesión
+- Inicio: leer CLAUDE.md y README.md → `git status` → identificar la fase **aprobada** → leer solo los docs/archivos necesarios.
+- Trabajo: implementar solo el alcance aprobado → `make check` → corregir → revisar regresiones.
+- Cierre: actualizar README (estado, punto de control, próxima tarea), `docs/ROADMAP.md`, `docs/CHANGELOG.md`, ADR si hay decisión nueva; registrar resultados reales de pruebas; dar comandos y pruebas manuales; indicar si se puede hacer /clear; **esperar validación**.
+- Nunca avanzar de fase sin aprobación. No commit/push/merge sin autorización explícita.
+
+## Arquitectura (detalle en docs/ARCHITECTURE.md)
+- Monorepo: `apps/mobile` (Expo + RN + TS estricto + Expo Router + TanStack Query), `apps/api` (FastAPI + Pydantic + SQLAlchemy async/psycopg3 + Alembic), `infra/`, `docs/`.
+- Backend: monolito modular. Módulos nuevos en `src/cupid_api/modules/<m>/{domain,application,infrastructure,presentation}`, creados solo cuando tengan funcionalidad. Entre módulos, solo a través de `application`.
+- Móvil: `app/` (rutas finas) → `features/` → `data/` (repositorios) → `domain/`. Las pantallas nunca importan `data/mock`.
+- PostgreSQL es la fuente de verdad. Sin Redis/colas/K8s/microservicios sin necesidad medida (ADR).
+
+## Convenciones
+- API REST versionada `/api/v1`, JSON camelCase (`ApiModel`), errores `application/problem+json`, paginación por cursor.
+- Python: Ruff + mypy --strict + pytest. TS: ESLint + Prettier + tsc strict + Jest/RNTL.
+- Reglas de negocio en el servidor con restricciones de BD, transacciones e idempotencia; el cliente solo valida por UX.
+- Pruebas que dependan de PostgreSQL usan PostgreSQL real (`cupid_test`), nunca SQLite.
+- Textos de UI en español. Sistema de diseño en `apps/mobile/src/design/tokens.ts`; evitar rosas/corazones típicos.
+- Dependencias nuevas: justificar en el informe/CHANGELOG; versiones fijadas por lockfile (npm, uv).
+- Documentación sin duplicar: PRODUCT (qué), ARCHITECTURE (cómo), ROADMAP (cuándo), ADR (por qué).
+
+## Seguridad y privacidad
+- Nunca secretos en Git (`.env` ignorado; solo `.env.example`). Nunca datos personales reales ni en logs.
+- Autorización siempre en el servidor. Validar toda entrada. No criptografía propia.
+- Datos públicos del perfil separados de preferencias privadas e internos; ubicación exacta nunca expuesta.
+- No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
+- Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
+- No contratar servicios de pago, ni desplegar públicamente, ni acciones destructivas sin autorización.
+
+## Subagentes (Sonnet)
+- El orquestador define contratos y asigna **archivos exclusivos** por subagente; integra y valida al final.
+- Reparto típico: móvil (`apps/mobile/**`), backend/infra (`apps/api/**`, `docker-compose.yml`, `infra/**`), calidad (pruebas, CI `.github/**`, revisión).
+- Paralelizar solo tareas independientes. Pedir resúmenes concisos: archivos tocados, resultados reales de pruebas.
+- No afirmar que algo está probado si no se ha ejecutado.

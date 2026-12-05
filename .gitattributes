@@ -1,0 +1,5 @@
+# Normaliza finales de línea a LF (evita fallos de scripts y contenedores al clonar en Windows/WSL).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

@@ -1,0 +1,101 @@
+# Arquitectura de cupii
+
+> Leyenda: ✅ implementado · 🔜 diseñado, pendiente · 💤 solo si se justifica con mediciones.
+> Las decisiones relevantes están en [decisions/](decisions/).
+
+## 1. Visión general
+
+```
+┌──────────────────────┐        HTTPS/JSON (REST /api/v1)        ┌──────────────────────────┐
+│ apps/mobile          │ ───────────────────────────────────────▶ │ apps/api (FastAPI)       │
+│ Expo + React Native  │        WebSocket (chat) 🔜               │ monolito modular         │
+│ iOS · Android · Web* │ ◀─────────────────────────────────────── │ stateless, N réplicas 🔜 │
+└──────────────────────┘                                          └────────────┬─────────────┘
+   *web solo en desarrollo                                                     │ SQLAlchemy (psycopg 3, pool)
+                                                                  ┌────────────▼─────────────┐
+                                                                  │ PostgreSQL 16 (+PostGIS) │ fuente de verdad
+                                                                  └──────────────────────────┘
+   🔜 S3-compatible (fotos) · 💤 Redis (caché/rankings/rate limit distribuido) · 💤 workers + cola
+```
+
+## 2. Implementado (Fase 1) ✅
+
+### Móvil — `apps/mobile`
+- Expo (SDK estable más reciente), TypeScript estricto, Expo Router (rutas en `src/app/`).
+- Capas: `app/` (rutas finas) → `features/` (pantallas y hooks) → `data/` (repositorios) → `domain/` (tipos y reglas puras).
+- **Fuente de datos intercambiable**: las pantallas consumen interfaces (`CupidRepository`, `RecommendationRepository`, `ProfileRepository`) a través de TanStack Query. Implementación actual: `data/mock` (sintética, en memoria). `EXPO_PUBLIC_DATA_SOURCE=api` se implementará en la Fase 4; mientras tanto falla de forma explícita.
+- Una regla ESLint impide que `app/` y `features/` importen `data/mock` directamente.
+- Con `EXPO_PUBLIC_APP_ENV=production` y datos simulados, la app se niega a arrancar.
+- Estado local mínimo: contexto React + AsyncStorage para los roles elegidos. Sin librería de estado global.
+- Sistema de diseño centralizado en `src/design/tokens.ts`; identidad comercial en `src/config/brand.json` (leída por `app.config.ts` y `src/config/brand.ts`).
+- Navegación inferior filtrada por roles (`domain`: `allowedTabs(roles)`).
+
+### Backend — `apps/api`
+- FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.
+- `create_app()` factory; configuración por entorno (`APP_ENV`: development, test, staging, production) validada al arrancar.
+- API versionada bajo `/api/v1`; OpenAPI en `/api/v1/openapi.json`; Swagger/ReDoc desactivados en producción.
+- JSON en camelCase mediante un modelo base común (`ApiModel`).
+- Errores homogéneos estilo RFC 9457 (`application/problem+json`) con `request_id`, sin trazas internas.
+- Middleware `X-Request-ID` (correlación) + logs JSON estructurados sin datos personales.
+- Health: `GET /api/v1/health` (liveness, sin BD) y `GET /api/v1/health/ready` (readiness, `SELECT 1`, 503 si falla).
+- Pool de conexiones configurable (`pool_pre_ping`, tamaño, overflow, timeout).
+- Migración base vacía (`0001_baseline`) y convención de nombres de restricciones.
+
+### Infraestructura
+- `docker-compose.yml`: `db` (imagen PostGIS 16, extensión aún no activada) + `api` (aplica migraciones y arranca uvicorn). Puertos ligados a `127.0.0.1`.
+- Base de datos `cupid_test` creada por script de inicialización; las pruebas usan PostgreSQL real.
+- CI en GitHub Actions: lint, tipos, pruebas y build web.
+
+## 3. Organización modular del backend (convención)
+
+Monolito modular. Cada módulo de negocio se creará **cuando tenga funcionalidad**, en:
+
+```
+src/cupid_api/modules/<modulo>/
+  domain/          entidades, value objects, reglas puras (sin FastAPI ni SQLAlchemy)
+  application/     casos de uso / servicios, transacciones, puertos
+  infrastructure/  modelos SQLAlchemy, repositorios, integraciones
+  presentation/    routers FastAPI y esquemas Pydantic (contratos HTTP)
+```
+
+Reglas: un módulo solo usa a otro a través de su capa `application` (interfaz pública), nunca sus tablas. Sin claves foráneas «mágicas» entre módulos sin documentarlo. Esto permite extraer más adelante matchmaking, mensajería o notificaciones a servicios propios.
+
+Módulos previstos (orden aproximado de aparición): identity, users, profiles, preferences, location, matchmaking, evaluations, recommendations, matches, messaging, gamification, reputation, rankings, notifications, moderation, admin.
+
+## 4. Diseño futuro del emparejamiento 🔜
+
+Pipeline con etapas desacopladas (cada una con su tabla/estado e idempotente):
+
+1. **Generación de parejas candidatas** — por candidato, consulta acotada: filtros de elegibilidad (rol candidato activo, edad recíproca, orientación recíproca, no bloqueados, no emparejados ya) + `ST_DWithin` sobre índice GiST (PostGIS) + `LIMIT`. Procesamiento incremental por lotes (cursor) y reevaluación por eventos (perfil/preferencias modificados). Nunca O(n²) global.
+2. **Asignación a Cupidos** — cola de trabajo con distribución equilibrada (menos evaluadas primero, excluye conflictos de interés), `SELECT … FOR UPDATE SKIP LOCKED`.
+3. **Recepción de evaluaciones** — `UNIQUE (pair_id, cupid_id)` + clave de idempotencia; validación de elegibilidad en la transacción.
+4. **Agregación de votos** — contadores por pareja ponderados por reputación (recalculable).
+5. **Generación de recomendaciones** — umbrales configurables + equilibrio de exposición + exposición mínima garantizada.
+6. **Aceptación individual** — una fila por persona y recomendación.
+7. **Creación de match** — transacción única; par canónico `(LEAST(a,b), GREATEST(a,b))` con `UNIQUE` ⇒ un solo match incluso con aceptaciones concurrentes.
+
+Algoritmos deterministas, explicables y configurables; sin dependencia de modelos de IA.
+
+## 5. Escalabilidad y operación (evolución)
+
+| Necesidad | Primera respuesta | Siguiente paso (solo con mediciones) |
+|---|---|---|
+| Más tráfico API | Réplicas stateless detrás de balanceador | Autoescalado |
+| Consultas pesadas | Índices, paginación por cursor, evitar N+1 (`selectinload`) | Réplicas de lectura |
+| Rate limiting | Por instancia | Redis 💤 |
+| Rankings | Consultas agregadas / vistas materializadas | Redis sorted sets 💤 |
+| Tareas asíncronas | Tareas acotadas en proceso / cron | Workers + cola 💤 |
+| Chat | WebSockets en la API | Servicio de mensajería separado 💤 |
+| Fotos | S3 compatible + URLs firmadas + redimensionado 🔜 | CDN |
+
+Observabilidad: logs JSON con `request_id` ✅ → métricas y trazas (OpenTelemetry) 🔜 → Sentry o equivalente (requiere autorización de costes) 🔜. Backups y restauración probados antes de la beta 🔜.
+
+Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; **no hay mediciones todavía**): p95 < 300 ms en lecturas y < 500 ms en escrituras de la API con la carga objetivo de la beta.
+
+## 6. Seguridad por diseño
+
+- Autorización siempre en el servidor; el frontend nunca es la única validación.
+- Secretos solo en variables de entorno / gestor de secretos; `.env` ignorado por Git.
+- Sin datos personales en logs; errores sin detalles internos.
+- Credenciales en el dispositivo con `expo-secure-store` (Fase 3); autenticación con estándares (OAuth 2.0/OIDC, tokens de corta duración + refresh rotatorio) 🔜.
+- Separación pública/privada de datos de perfil y ubicación aproximada 🔜.

@@ -1,0 +1,49 @@
+name: cupii
+
+services:
+  db:
+    image: postgis/postgis:16-3.5-alpine # PostGIS available for future geo search (extension not enabled yet)
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cupid}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cupid_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-cupid}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - cupii_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      context: apps/api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cupid}:${POSTGRES_PASSWORD:-cupid_dev_password}@db:5432/${POSTGRES_DB:-cupid}
+      LOG_LEVEL: INFO
+      CORS_ORIGINS: '["http://localhost:8081","http://localhost:19006"]'
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3).status == 200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  cupii_pgdata:

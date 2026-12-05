@@ -1,0 +1,42 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { render } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { DataSourceProvider } from '@/data/DataSourceProvider';
+import { createMockRepositories } from '@/data/mock';
+import type { Repositories } from '@/data/repositories';
+import type { Role } from '@/domain';
+import { ROLES_STORAGE_KEY, SessionProvider } from '@/session/SessionProvider';
+
+interface Options {
+  roles?: Role[];
+  repositories?: Repositories;
+}
+
+export async function renderWithProviders(ui: ReactElement, options: Options = {}) {
+  await AsyncStorage.clear();
+  if (options.roles) await AsyncStorage.setItem(ROLES_STORAGE_KEY, JSON.stringify(options.roles));
+  const repositories = options.repositories ?? createMockRepositories({ latencyMs: 0 });
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  return render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <QueryClientProvider client={queryClient}>
+        <DataSourceProvider repositories={repositories}>
+          <SessionProvider>{ui}</SessionProvider>
+        </DataSourceProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>,
+  );
+}

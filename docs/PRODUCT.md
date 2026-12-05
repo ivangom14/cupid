@@ -1,0 +1,73 @@
+# cupii — Definición de producto y reglas de negocio
+
+> Nombre comercial: **cupii** (siempre en minúsculas). Nombre técnico: `cupid`.
+> Eslogan provisional: «El amor es cosa de todos».
+> Este documento define *qué* hace el producto. El *cómo* está en [ARCHITECTURE.md](ARCHITECTURE.md) y el *cuándo* en [ROADMAP.md](ROADMAP.md).
+
+## 1. Concepto
+
+Aplicación móvil de citas (iOS y Android) en la que **la comunidad propone y evalúa los posibles emparejamientos**. Las personas candidatas deciden siempre: un match solo existe si ambas aceptan.
+
+## 2. Roles
+
+Dos roles independientes, combinables en una cuenta y activables/desactivables por separado.
+
+| Rol | Puede |
+|---|---|
+| **Cupido** | Evaluar parejas, proponer emparejamientos, ganar puntos/experiencia, reputación, insignias, rankings, estadísticas agregadas. |
+| **Candidato** | Crear perfil, configurar preferencias, recibir y consultar recomendaciones, aceptar/rechazar propuestas, chatear tras aceptación mutua. |
+
+- Una persona con pareja puede ser **solo Cupido** y nunca aparece como candidata.
+- Modo combinado: participar con calidad como Cupido puede dar oportunidades adicionales de ser emparejado.
+- **Exposición mínima garantizada** para candidatos que no participan como Cupidos.
+- Desactivar un rol retira inmediatamente sus permisos y su visibilidad (p. ej. desactivar Candidato ⇒ deja de aparecer en parejas nuevas y pendientes).
+
+## 3. Mecánicas de emparejamiento
+
+| Modalidad | Descripción | Estado |
+|---|---|---|
+| **A — Evaluación de parejas** | Dos perfiles; el Cupido responde *Creo que encajan* / *Tengo dudas* / *No creo que encajen*, con motivos estructurados opcionales (intereses, estilo de vida, objetivos, valores, humor, planes). | Fase 1 (UI simulada), Fase 6 (real) |
+| B — Selección entre candidatos | Un perfil principal y varios candidatos; el Cupido elige el más adecuado. | Futuro |
+| C — Creación de propuestas | El Cupido explora candidatos compatibles y crea propuestas. | Futuro |
+
+La evaluación se centra en la **afinidad entre personas**, nunca en el atractivo físico individual.
+
+## 4. Recomendaciones y matches
+
+Señales de recomendación: preferencias recíprocas, edad, ubicación/distancia, orientación y tipo de relación, intereses, estilo de vida, objetivos, número de evaluaciones, apoyo comunitario, reputación de los Cupidos y equilibrio de exposición.
+
+Reglas invariantes (se validan siempre en el servidor):
+
+1. **R-MATCH-1** Un match solo se crea cuando ambas personas aceptan voluntariamente la misma propuesta.
+2. **R-MATCH-2** Existe como máximo un match activo por par de personas (independiente del orden).
+3. **R-CHAT-1** El chat se desbloquea exclusivamente tras la aceptación mutua.
+4. **R-PAIR-1** Sin autoemparejamientos ni parejas duplicadas (par no ordenado único).
+5. **R-PAIR-2** Las parejas respetan preferencias recíprocas actualizadas y bloqueos en el momento de usarse, no solo al generarse.
+6. **R-EVAL-1** Un Cupido no evalúa parejas en las que participa ni parejas de personas que le han bloqueado o a las que ha bloqueado.
+7. **R-EVAL-2** Un único voto válido por Cupido y pareja (idempotente).
+8. **R-PRIV-1** El apoyo comunitario se presenta como opinión de la comunidad, **nunca como probabilidad de compatibilidad**.
+9. **R-PRIV-2** No se exponen rechazos individuales ni rankings públicos de atractivo.
+10. **R-PRIV-3** Las personas emparejadas pueden consultar las recomendaciones con mayor respaldo comunitario (agregado, sin identificar votantes).
+
+## 5. Gamificación (progresiva, no en las primeras fases)
+
+Experiencia, niveles, rankings (semanal/mensual/histórico, local, amigos), insignias, retos, reputación, estadísticas, moneda virtual «Flechas» (nombre provisional) y recompensas de visibilidad.
+
+- La **reputación valora calidad sobre cantidad**: evaluaciones válidas, emparejamientos aceptados mutuamente, conversaciones recíprocas iniciadas y feedback voluntario de citas.
+- **Nunca** se usa el contenido privado de los chats para puntuar.
+- Antiabuso previsto: evaluaciones aleatorias (tiempos mínimos, consistencia, pares de control), automatización (rate limiting, señales de dispositivo), multicuentas, manipulación de rankings, votos coordinados (detección de clusters), abuso de recompensas (límites y caducidad). Detalle en la fase 9.
+
+## 6. Seguridad y privacidad (requisitos de producto)
+
+- Solo mayores de 18 años.
+- Bloqueo y denuncia disponibles antes de cualquier beta con usuarios reales.
+- Eliminación de cuenta y exportación de datos (RGPD).
+- Consentimiento explícito para datos sensibles (orientación sexual, etc.).
+- Ubicación exacta nunca expuesta: solo distancia aproximada o ciudad.
+- Información pública del perfil separada de preferencias privadas y datos internos.
+
+**Requiere asesoramiento jurídico profesional** (no resuelto por el equipo técnico): base legal y consentimiento para datos de categoría especial (art. 9 RGPD: orientación sexual), verificación de edad, términos y política de privacidad, evaluación de impacto (EIPD/DPIA), transferencias internacionales según proveedor cloud, conservación de datos, obligaciones de moderación (DSA), normativa de consumo si se monetiza, y requisitos específicos de App Store / Google Play para apps de citas y contenido generado por usuarios.
+
+## 7. Fuera de alcance actual
+
+Estudios de mercado, estrategia comercial, monetización, publicidad y captación de usuarios.
