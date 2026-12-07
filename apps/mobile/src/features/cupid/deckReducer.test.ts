@@ -11,24 +11,16 @@ const reduce = (events: Parameters<typeof deckReducer>[1][], from: DeckState = i
   events.reduce(deckReducer, from);
 
 describe('deckReducer', () => {
-  it('advance moves on, records history and clears the reasons', () => {
-    const s = reduce([
-      { type: 'toggleReason', reason: 'humor' },
-      { type: 'advance', pairId: 'p1', action: 'fit' },
-    ]);
+  it('advance moves on and records the binary decision in the history', () => {
+    const s = reduce([{ type: 'advance', pairId: 'p1', action: 'fit' }]);
     expect(s.index).toBe(1);
-    expect(s.reasons).toEqual([]);
     expect(s.locked).toBe(false);
-    expect(s.history).toEqual([{ pairId: 'p1', action: 'fit', index: 0, reasons: ['humor'] }]);
+    expect(s.history).toEqual([{ pairId: 'p1', action: 'fit', index: 0 }]);
   });
 
-  it('toggleReason adds and removes, and is ignored while locked', () => {
-    let s = reduce([{ type: 'toggleReason', reason: 'values' }]);
-    expect(s.reasons).toEqual(['values']);
-    s = reduce([{ type: 'toggleReason', reason: 'values' }], s);
-    expect(s.reasons).toEqual([]);
-    s = reduce([{ type: 'lock' }, { type: 'toggleReason', reason: 'values' }]);
-    expect(s.reasons).toEqual([]);
+  it('has no reasons and no skip in its state', () => {
+    const s = reduce([{ type: 'advance', pairId: 'p1', action: 'no_fit' }]);
+    expect(Object.keys(s).sort()).toEqual(['history', 'index', 'locked']);
   });
 
   it('the lock prevents a second decision until it is released', () => {
@@ -40,27 +32,17 @@ describe('deckReducer', () => {
     expect(reduce([{ type: 'lock' }], locked)).toBe(locked);
   });
 
-  it('undo restores the previous pair and its reasons', () => {
+  it('undo restores the previous pair', () => {
     const s = reduce([
-      { type: 'toggleReason', reason: 'lifestyle' },
-      { type: 'advance', pairId: 'p1', action: 'unsure' },
-      { type: 'toggleReason', reason: 'humor' },
+      { type: 'advance', pairId: 'p1', action: 'fit' },
       { type: 'advance', pairId: 'p2', action: 'no_fit' },
       { type: 'undo' },
     ]);
     expect(s.index).toBe(1);
-    expect(s.reasons).toEqual(['humor']);
     expect(s.history).toHaveLength(1);
     const back = reduce([{ type: 'undo' }], s);
     expect(back.index).toBe(0);
-    expect(back.reasons).toEqual(['lifestyle']);
     expect(canUndo(back)).toBe(false);
-  });
-
-  it('undo of a skip returns to that pair', () => {
-    const s = reduce([{ type: 'advance', pairId: 'p1', action: 'skip' }, { type: 'undo' }]);
-    expect(s.index).toBe(0);
-    expect(s.history).toEqual([]);
   });
 
   it('boundaries: undo with no history is a no-op and history is capped', () => {

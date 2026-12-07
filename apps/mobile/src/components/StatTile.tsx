@@ -4,36 +4,35 @@ import { colors, radii, spacing } from '@/design';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
-import { SimulatedTag } from './SimulatedTag';
 
 interface Props {
   value: number | string;
   label: string;
   icon?: IconName;
-  /** `local` = dato de esta sesión; `example` = cifra de ejemplo. */
-  tag?: 'local' | 'example';
-  /** @deprecated Usar `tag="example"`. */
-  simulated?: boolean;
+  /** Etiqueta opcional bajo el rótulo (p. ej. «Demo»). */
+  tag?: string;
 }
 
-export function StatTile({ value, label, icon, tag, simulated }: Props) {
-  const example = tag === 'example' || simulated;
-  const suffix = example ? ' (ejemplo)' : tag === 'local' ? ' (esta sesión)' : '';
+/** Cifra grande con rótulo. Sin borde: se apoya en un fondo suave. */
+export function StatTile({ value, label, icon, tag }: Props) {
   return (
-    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}${suffix}`}>
+    <View
+      style={styles.tile}
+      accessible
+      accessibilityLabel={`${label}: ${value}${tag ? ` (${tag})` : ''}`}
+    >
       <View style={styles.top}>
-        {icon ? <Icon name={icon} size={18} color={colors.primary} /> : null}
-        <AppText variant="h1" tone="primary" style={styles.value}>
+        {icon ? <Icon name={icon} size={spacing.xl} color={colors.primary} /> : null}
+        <AppText variant="h1" tone="primary">
           {value}
         </AppText>
       </View>
       <AppText variant="caption" tone="muted">
         {label}
       </AppText>
-      {example ? <SimulatedTag label={simulated ? 'Simulado' : 'Ejemplo'} /> : null}
-      {tag === 'local' ? (
-        <AppText variant="overline" tone="subtle" style={styles.local}>
-          Esta sesión
+      {tag ? (
+        <AppText variant="overline" tone="subtle">
+          {tag}
         </AppText>
       ) : null}
     </View>
@@ -43,15 +42,10 @@ export function StatTile({ value, label, icon, tag, simulated }: Props) {
 const styles = StyleSheet.create({
   tile: {
     flex: 1,
-    minWidth: 92,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.backgroundAlt,
     borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
     gap: spacing.xs,
   },
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
-  value: { fontSize: 28, lineHeight: 32 },
-  local: { fontSize: 12, lineHeight: 16 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

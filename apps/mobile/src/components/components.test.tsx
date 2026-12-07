@@ -52,6 +52,7 @@ const profile: PublicProfile = {
   lookingFor: 'Alguien curioso',
   idealPlan: 'Mercado y paseo',
   prompts: [{ id: 'q1', question: 'Mi domingo perfecto', answer: 'Mar y libro' }],
+  photos: [],
   portraits: [spec, { ...spec, seed: 2 }],
   avatarSeed: 1,
   isSynthetic: true,
@@ -92,7 +93,7 @@ describe('shared components', () => {
     expect(screen.getByText('Mi domingo perfecto')).toBeTruthy();
     expect(screen.getByText('Mar y libro')).toBeTruthy();
     expect(screen.getByText('Estable, sin prisa')).toBeTruthy();
-    expect(screen.getByText('Perfil ficticio')).toBeTruthy();
+    expect(screen.getByText('Perfil ficticio para la demo')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cerrar perfil' }));
     expect(onClose).toHaveBeenCalled();
   });

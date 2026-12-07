@@ -19,6 +19,8 @@ interface Props {
   /** Suma padding superior de zona segura cuando no hay `header` (por defecto sí). */
   padTop?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Altura visible del área de contenido (sin cabecera ni footer), para ajustar tarjetas sin scroll. */
+  onViewportHeight?: (height: number) => void;
   testID?: string;
 }
 
@@ -34,6 +36,7 @@ export function Screen({
   padded = true,
   padTop = true,
   contentStyle,
+  onViewportHeight,
   testID,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -57,6 +60,7 @@ export function Screen({
       {scroll ? (
         <ScrollView
           style={styles.flex}
+          onLayout={(e) => onViewportHeight?.(e.nativeEvent.layout.height)}
           contentContainerStyle={body}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -64,7 +68,12 @@ export function Screen({
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.flex, body]}>{children}</View>
+        <View
+          style={[styles.flex, body]}
+          onLayout={(e) => onViewportHeight?.(e.nativeEvent.layout.height)}
+        >
+          {children}
+        </View>
       )}
       {footer ? (
         <View style={[styles.footer, { paddingBottom: safeBottom + spacing.md }]}>

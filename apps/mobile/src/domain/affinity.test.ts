@@ -1,7 +1,7 @@
 import { pairs } from '@/data/mock/fixtures';
 
-import { applicableReasons, sparksForPair } from './affinity';
-import { intentLabel, REASON_LABELS, VERDICT_LABELS } from './labels';
+import { highlightsFor, reasonsForRecommendation, sparksForPair } from './affinity';
+import { intentLabel, VERDICT_LABELS } from './labels';
 import type { CandidatePair, PublicProfile } from './types';
 
 const base: PublicProfile = {
@@ -15,6 +15,7 @@ const base: PublicProfile = {
   lifestyle: [],
   goals: [],
   prompts: [],
+  photos: [],
   portraits: [
     { seed: 1, skin: 0, hair: 'short', hairColor: 0, outfit: 0, accessory: 'none', backdrop: 0 },
   ],
@@ -103,39 +104,50 @@ describe('sparksForPair', () => {
   });
 });
 
-describe('applicableReasons', () => {
-  it('offers only values and humor when nothing else is supported', () => {
-    expect(applicableReasons(mk({ interests: ['A'] }, { interests: ['B'] }))).toEqual([
-      'values',
-      'humor',
-    ]);
+describe('highlightsFor', () => {
+  it('returns up to two own interests that are not shared with the other person', () => {
+    const a = { ...base, interests: ['A', 'B', 'C', 'D'] };
+    const b = { ...base, interests: ['A', 'C'] };
+    expect(highlightsFor(a, b)).toEqual(['B', 'D']);
+    expect(highlightsFor(b, a)).toEqual([]);
   });
 
-  it('offers data-backed reasons plus values and humor', () => {
-    const pair = mk(
-      { interests: ['A'], lifestyle: ['L'], goals: ['G'], idealPlan: 'p' },
-      { interests: ['A'], lifestyle: ['L'], goals: ['G'], idealPlan: 'q' },
-    );
-    expect(applicableReasons(pair).sort()).toEqual(
-      ['shared_interests', 'lifestyle', 'life_goals', 'values', 'humor', 'plans'].sort(),
-    );
-  });
-
-  it('requires both people to have an ideal plan for «plans»', () => {
-    expect(applicableReasons(mk({ idealPlan: 'p' }, {}))).not.toContain('plans');
+  it('never repeats a shared interest of a fixture pair', () => {
+    for (const pair of pairs) {
+      for (const h of [
+        ...highlightsFor(pair.first, pair.second),
+        ...highlightsFor(pair.second, pair.first),
+      ]) {
+        expect(pair.sharedInterests).not.toContain(h);
+      }
+    }
   });
 });
 
 describe('labels', () => {
-  it('has Spanish labels for intents, reasons and verdicts', () => {
+  it('has Spanish labels for intents and the two verdicts', () => {
     expect(intentLabel('long_term_open')).toBe('Estable, sin prisa');
     expect(intentLabel('figuring_out')).toBe('Aún lo estoy descubriendo');
-    expect(REASON_LABELS.life_goals).toBe('Metas');
     expect(VERDICT_LABELS).toEqual({
       fit: '¡Flechazo!',
-      unsure: 'Tengo dudas',
       no_fit: 'No encajan',
-      skip: 'Saltar',
     });
+  });
+});
+
+describe('reasonsForRecommendation', () => {
+  it('only states what both profiles share, without percentages', () => {
+    const me = { interests: ['Libros', 'Yoga', 'Cine'], relationshipIntent: 'long_term' as const };
+    const other = {
+      interests: ['Yoga', 'Libros', 'Surf'],
+      relationshipIntent: 'long_term' as const,
+    };
+    const reasons = reasonsForRecommendation(me, other);
+    expect(reasons).toEqual(['Os gusta libros y yoga', 'Buscáis lo mismo: relación estable']);
+    for (const r of reasons) expect(r).not.toMatch(/%/);
+  });
+
+  it('returns nothing when there is nothing in common', () => {
+    expect(reasonsForRecommendation({ interests: ['A'] }, { interests: ['B'] })).toEqual([]);
   });
 });

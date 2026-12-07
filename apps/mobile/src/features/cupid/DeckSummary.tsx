@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, ConnectorMark } from '@/components';
+import { AppText, Button, Card, FlechazoMark } from '@/components';
 import { colors, spacing } from '@/design';
 import type { Activity } from '@/session/SessionProvider';
+
+const ICON = spacing.huge + spacing.xxl;
 
 interface Props {
   activity: Activity;
@@ -15,13 +17,11 @@ export function DeckSummary({ activity, onRestart, onUndo }: Props) {
   const rows: { label: string; value: number }[] = [
     { label: 'Evaluadas', value: activity.evaluated },
     { label: 'Flechazos', value: activity.fit },
-    { label: 'Con dudas', value: activity.unsure },
     { label: 'No encajan', value: activity.noFit },
-    { label: 'Saltadas', value: activity.skipped },
   ];
   return (
     <View style={styles.wrap} testID="deck-summary">
-      <ConnectorMark size={88} />
+      <FlechazoMark size={ICON} />
       <AppText variant="h2" style={styles.center} accessibilityRole="header">
         ¡Gracias por ser Cupido!
       </AppText>

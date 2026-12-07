@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { parseEnv } from '@/config/env';
+
+import { recommendations as fixtureRecs } from './fixtures';
 import { createMockRepositories, RECOMMENDATIONS_STORAGE_KEY } from './mockRepositories';
 
 beforeEach(async () => {
@@ -30,7 +33,7 @@ describe('mock repositories', () => {
       for (const p of [pair.first, pair.second]) {
         expect(p.isSynthetic).toBe(true);
         expect(p.age).toBeGreaterThanOrEqual(18);
-        expect(p.age).toBeLessThanOrEqual(45);
+        expect(p.age).toBeLessThanOrEqual(60);
       }
     }
   });
@@ -39,12 +42,12 @@ describe('mock repositories', () => {
     const { cupid } = createMockRepositories({ latencyMs: 0 });
     const { items } = await cupid.getPairs();
     const id = items[0]!.id;
-    await expect(
-      cupid.submitEvaluation({ pairId: id, verdict: 'fit', reasons: ['values'] }),
-    ).resolves.toEqual({ accepted: true });
-    await expect(
-      cupid.submitEvaluation({ pairId: 'nope', verdict: 'fit', reasons: [] }),
-    ).resolves.toEqual({ accepted: false });
+    await expect(cupid.submitEvaluation({ pairId: id, verdict: 'fit' })).resolves.toEqual({
+      accepted: true,
+    });
+    await expect(cupid.submitEvaluation({ pairId: 'nope', verdict: 'fit' })).resolves.toEqual({
+      accepted: false,
+    });
   });
 
   it('rejects an invalid cursor', async () => {
@@ -71,10 +74,10 @@ describe('mock repositories', () => {
   it('submitEvaluation is idempotent per pair and retractEvaluation is safe', async () => {
     const { cupid } = createMockRepositories({ latencyMs: 0 });
     const id = (await cupid.getPairs()).items[0]!.id;
-    await cupid.submitEvaluation({ pairId: id, verdict: 'fit', reasons: [] });
-    await expect(
-      cupid.submitEvaluation({ pairId: id, verdict: 'no_fit', reasons: [] }),
-    ).resolves.toEqual({ accepted: true });
+    await cupid.submitEvaluation({ pairId: id, verdict: 'fit' });
+    await expect(cupid.submitEvaluation({ pairId: id, verdict: 'no_fit' })).resolves.toEqual({
+      accepted: true,
+    });
     await expect(cupid.retractEvaluation(id)).resolves.toBeUndefined();
     await expect(cupid.retractEvaluation(id)).resolves.toBeUndefined();
     await expect(cupid.retractEvaluation('unknown')).resolves.toBeUndefined();
@@ -107,5 +110,46 @@ describe('mock repositories', () => {
     await AsyncStorage.setItem(RECOMMENDATIONS_STORAGE_KEY, '{not json');
     const repos = createMockRepositories({ latencyMs: 0 });
     expect((await repos.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
+  });
+
+  it('lists recommendations ordered by community support (stable, descending)', async () => {
+    const { recommendations } = createMockRepositories({ latencyMs: 0, persist: false });
+    const list = await recommendations.list();
+    const supporters = list.map((r) => r.communitySupport.supporters);
+    expect(supporters).toEqual([...supporters].sort((a, b) => b - a));
+    expect(list.map((r) => r.id).sort()).toEqual(fixtureRecs.map((r) => r.id).sort());
+    // El orden base de los fixtures no está ordenado: la lista sí lo está.
+    expect(fixtureRecs.map((r) => r.communitySupport.supporters)).not.toEqual(supporters);
+  });
+
+  it('reverts a decision with respond(id, "pending") and removes it from storage', async () => {
+    const repos = createMockRepositories({ latencyMs: 0 });
+    const id = (await repos.recommendations.list())[0]!.id;
+    await repos.recommendations.respond(id, 'dismissed');
+    expect(await AsyncStorage.getItem(RECOMMENDATIONS_STORAGE_KEY)).toContain(id);
+
+    const reverted = await repos.recommendations.respond(id, 'pending');
+    expect(reverted.status).toBe('pending');
+    expect(await AsyncStorage.getItem(RECOMMENDATIONS_STORAGE_KEY)).not.toContain(id);
+    const fresh = createMockRepositories({ latencyMs: 0 });
+    expect((await fresh.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
+  });
+
+  it('refuses to run in production (defensive guard on top of parseEnv)', () => {
+    expect(() =>
+      createMockRepositories({
+        latencyMs: 0,
+        env: parseEnv({
+          EXPO_PUBLIC_APP_ENV: 'production',
+          EXPO_PUBLIC_DATA_SOURCE: 'api',
+        }),
+      }),
+    ).toThrow(/production/);
+    expect(() =>
+      parseEnv({ EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_DATA_SOURCE: 'mock' }),
+    ).toThrow(/production/);
+    expect(() =>
+      createMockRepositories({ latencyMs: 0, env: parseEnv({ EXPO_PUBLIC_APP_ENV: 'staging' }) }),
+    ).not.toThrow();
   });
 });

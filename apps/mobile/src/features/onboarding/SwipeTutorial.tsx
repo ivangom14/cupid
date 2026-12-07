@@ -2,7 +2,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Icon, Screen, type IconName } from '@/components';
+import { AppText, Button, FlechazoMark, Icon, Screen, type IconName } from '@/components';
 import { colors, radii, spacing, verdictColors } from '@/design';
 import { firstAllowedTab } from '@/domain';
 import { useSession } from '@/session/SessionProvider';
@@ -28,23 +28,23 @@ export const TUTORIAL_STEPS: readonly Step[] = [
   },
   {
     title: 'Tú llevas el control',
-    body: 'Además de arrastrar, siempre tienes estos botones.',
+    body: 'Además de arrastrar, siempre tienes estos botones. Si te equivocas, deshaz tu última respuesta.',
   },
 ];
 
 const HELP_ROWS: readonly {
-  icon: IconName;
+  icon: IconName | 'flechazo';
   bg: string;
   fg: string;
   title: string;
   text: string;
 }[] = [
   {
-    icon: 'flash',
+    icon: 'flechazo',
     bg: verdictColors.fit.solid,
     fg: colors.ink,
     title: '¡Flechazo!',
-    text: 'Creo que encajan.',
+    text: 'Creo que encajan: es una recomendación tuya, no un match.',
   },
   {
     icon: 'close',
@@ -54,20 +54,6 @@ const HELP_ROWS: readonly {
     text: 'No veo la chispa.',
   },
   {
-    icon: 'help',
-    bg: verdictColors.unsure.bg,
-    fg: verdictColors.unsure.fg,
-    title: 'Tengo dudas',
-    text: 'No lo tengo claro; cuenta como duda, no como rechazo.',
-  },
-  {
-    icon: 'play-skip-forward',
-    bg: colors.border,
-    fg: colors.inkMuted,
-    title: 'Saltar',
-    text: 'Pasa a otra pareja sin opinar.',
-  },
-  {
     icon: 'arrow-undo',
     bg: colors.primarySoft,
     fg: colors.primary,
@@ -75,6 +61,8 @@ const HELP_ROWS: readonly {
     text: 'Corrige tu última respuesta.',
   },
 ];
+
+const ROW_ICON = spacing.xl + spacing.xs;
 
 const FEEDBACK: Record<DemoDecision, string> = {
   fit: '¡Flechazo! Así dices «creo que encajan».',
@@ -129,7 +117,7 @@ export function SwipeTutorial() {
           ))}
         </View>
         <Button
-          label="Saltar"
+          label="Omitir"
           variant="ghost"
           onPress={() => void finish()}
           testID="tutorial-skip"
@@ -153,7 +141,11 @@ export function SwipeTutorial() {
               accessibilityLabel={`${r.title}: ${r.text}`}
             >
               <View style={[styles.rowIcon, { backgroundColor: r.bg }]}>
-                <Icon name={r.icon} size={22} color={r.fg} />
+                {r.icon === 'flechazo' ? (
+                  <FlechazoMark size={ROW_ICON} color={r.fg} accentColor={colors.onPrimary} />
+                ) : (
+                  <Icon name={r.icon} size={ROW_ICON} color={r.fg} />
+                )}
               </View>
               <View style={styles.rowText}>
                 <AppText variant="bodyStrong">{r.title}</AppText>

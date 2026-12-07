@@ -13,9 +13,9 @@ jest.mock('expo-router', () => ({
 describe('SwipeTutorial', () => {
   beforeEach(() => mockReplace.mockClear());
 
-  it('skip marks onboarding as seen and goes to tabs', async () => {
+  it('omit marks onboarding as seen and goes to tabs', async () => {
     await renderWithProviders(<SwipeTutorial />, { roles: ['cupid'] });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Saltar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Omitir' }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/cupid'));
   });
 
@@ -26,10 +26,23 @@ describe('SwipeTutorial', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
     expect(screen.getByText('Tú llevas el control')).toBeTruthy();
-    expect(screen.getByLabelText(/Tengo dudas/)).toBeTruthy();
     expect(screen.getByLabelText(/Deshacer/)).toBeTruthy();
+    expect(screen.getByLabelText(/^¡Flechazo!: .*no un match/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Empezar' }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/cupid'));
+  });
+
+  it('only explains right/left and undo: no doubts or skips anywhere', async () => {
+    await renderWithProviders(<SwipeTutorial />, { roles: ['cupid'] });
+    await screen.findByTestId('swipe-demo-card');
+    for (let i = 0; i < 2; i++) {
+      expect(screen.queryByText(/dudas|Saltar|saltar/)).toBeNull();
+      expect(screen.queryByLabelText(/dudas|Saltar|saltar/)).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+    }
+    expect(screen.queryByText(/dudas|Saltar|saltar/)).toBeNull();
+    expect(screen.queryByLabelText(/dudas|Saltar|saltar/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Omitir' })).toBeTruthy();
   });
 
   it('demo buttons give feedback', async () => {

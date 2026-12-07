@@ -28,13 +28,31 @@ export interface ProfilePrompt {
   answer: string;
 }
 
+/**
+ * Foto de perfil. `source` es una URL remota (perfiles reales, futuro) o un módulo de imagen
+ * empaquetado (`require(...)`, solo fotos sintéticas de la demo). Si no carga, la interfaz usa
+ * el retrato ilustrado con el mismo índice como respaldo.
+ */
+export interface ProfilePhoto {
+  id: string;
+  source: { uri: string } | number;
+  /** Descripción accesible breve de la escena (sin rasgos sensibles). */
+  alt: string;
+  width?: number;
+  height?: number;
+}
+
 export interface PublicProfile {
   id: string;
+  /** Solo el nombre de pila (nunca apellidos). */
   displayName: string;
   age: number;
   /** Ubicación aproximada (ciudad o barrio), nunca exacta. */
   city: string;
-  /** Distancia aproximada respecto a quien mira (km). */
+  /**
+   * Distancia aproximada respecto a la persona usuaria (km). Solo tiene sentido en «Para ti»;
+   * en el modo Cupido no se muestra (sería ambigua respecto al evaluador).
+   */
   distanceKm?: number;
   occupation?: string;
   /** Línea breve para la primera vista (≤ 70 caracteres). */
@@ -48,7 +66,9 @@ export interface PublicProfile {
   lookingFor?: string;
   idealPlan?: string;
   prompts: ProfilePrompt[];
-  /** ≥ 1 retrato; el primero es el principal. */
+  /** Fotos (0-4), la primera es la principal. Vacío ⇒ se usan los retratos ilustrados. */
+  photos: ProfilePhoto[];
+  /** ≥ 1 retrato ilustrado: respaldo de cada foto (mismo índice) o galería si no hay fotos. */
   portraits: PortraitSpec[];
   /** @deprecated Fase 1; se mantiene por compatibilidad del avatar por iniciales. */
   avatarSeed: number;
@@ -73,14 +93,12 @@ export interface CandidatePair {
   affinityHints: string[];
 }
 
-export type EvaluationVerdict = 'fit' | 'unsure' | 'no_fit';
-export type AffinityReason =
-  'shared_interests' | 'lifestyle' | 'life_goals' | 'values' | 'humor' | 'plans';
+/** Fase 1C: decisión binaria. fit = «¡Flechazo!» (recomendación, nunca match); no_fit = «No encajan». */
+export type EvaluationVerdict = 'fit' | 'no_fit';
 
 export interface EvaluationInput {
   pairId: string;
   verdict: EvaluationVerdict;
-  reasons: AffinityReason[];
 }
 
 export interface CommunitySupport {

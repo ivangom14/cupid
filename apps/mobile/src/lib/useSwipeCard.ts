@@ -14,7 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { motion } from '@/design';
 import { useReducedMotion } from '@/lib/motion';
 
-import { resolveSwipe, type DeckAction } from './swipe';
+import { resolveSwipe, type SwipeDirection } from './swipe';
 
 /** Margen tras soltar durante el que un «tap» se considera parte del arrastre. */
 const DRAG_TAP_GUARD_MS = 180;
@@ -27,14 +27,16 @@ interface Options {
   /** Ancho de la tarjeta (px): define el umbral y la rotación. */
   width: number;
   /** Se llama (hilo JS) cuando el gesto supera el umbral. */
-  onSwipe: (action: 'fit' | 'no_fit') => void;
+  onSwipe: (direction: SwipeDirection) => void;
+  /** testID del gesto (pruebas). */
+  testID?: string;
 }
 
 /**
  * Animación y gesto de la tarjeta. El gesto solo decide; la salida animada y la decisión real
  * las hace el llamador con `animateOut`, igual para gesto, botones y teclado.
  */
-export function useSwipeCard({ width, onSwipe }: Options) {
+export function useSwipeCard({ width, onSwipe, testID = 'swipe-pan' }: Options) {
   const reduced = useReducedMotion();
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -54,7 +56,7 @@ export function useSwipeCard({ width, onSwipe }: Options) {
     [],
   );
 
-  const emit = useCallback((action: 'fit' | 'no_fit') => onSwipeRef.current(action), []);
+  const emit = useCallback((direction: SwipeDirection) => onSwipeRef.current(direction), []);
   const markDrag = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     draggingRef.current = true;
@@ -67,7 +69,7 @@ export function useSwipeCard({ width, onSwipe }: Options) {
   }, []);
 
   const pan = usePanGesture({
-    testID: 'cupid-swipe-pan',
+    testID,
     activeOffsetX: [-12, 12],
     failOffsetY: [-12, 12],
     onActivate: () => {
@@ -91,9 +93,9 @@ export function useSwipeCard({ width, onSwipe }: Options) {
     },
   });
 
-  /** Saca la tarjeta de pantalla y avisa al terminar. */
+  /** Saca la tarjeta de pantalla hacia `direction` y avisa al terminar. */
   const animateOut = useCallback(
-    (action: DeckAction, done: () => void) => {
+    (direction: SwipeDirection, done: () => void) => {
       locked.set(true);
       const finish = (finished?: boolean) => {
         'worklet';
@@ -101,21 +103,18 @@ export function useSwipeCard({ width, onSwipe }: Options) {
       };
       if (reduced) {
         appear.set(withTiming(0, { duration: motion.fast }, finish));
-      } else if (action === 'fit' || action === 'no_fit') {
+      } else {
         const far = width * 1.4;
         x.set(
           withTiming(
-            action === 'fit' ? far : -far,
+            direction === 'right' ? far : -far,
             { duration: motion.swipe.exitDuration },
             finish,
           ),
         );
-      } else {
-        appear.set(withTiming(0, { duration: motion.swipe.exitDuration }));
-        y.set(withTiming(-width * 0.35, { duration: motion.swipe.exitDuration }, finish));
       }
     },
-    [appear, locked, reduced, width, x, y],
+    [appear, locked, reduced, width, x],
   );
 
   /** Oculta la tarjeta (antes de cambiar de par sin salida animada, p. ej. al deshacer). */
@@ -162,7 +161,7 @@ export function useSwipeCard({ width, onSwipe }: Options) {
       { scale: reduced ? 1 : 0.94 + 0.06 * appear.get() },
     ],
   }));
-  const fitStamp = useAnimatedStyle(() => ({
+  const rightStamp = useAnimatedStyle(() => ({
     opacity: interpolate(
       x.get(),
       [0, width * motion.swipe.thresholdRatio],
@@ -170,7 +169,7 @@ export function useSwipeCard({ width, onSwipe }: Options) {
       Extrapolation.CLAMP,
     ),
   }));
-  const noFitStamp = useAnimatedStyle(() => ({
+  const leftStamp = useAnimatedStyle(() => ({
     opacity: interpolate(
       x.get(),
       [-width * motion.swipe.thresholdRatio, 0],
@@ -182,8 +181,8 @@ export function useSwipeCard({ width, onSwipe }: Options) {
   return {
     pan,
     cardStyle,
-    fitStamp,
-    noFitStamp,
+    rightStamp,
+    leftStamp,
     animateOut,
     enter,
     hide,

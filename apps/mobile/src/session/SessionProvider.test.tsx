@@ -39,13 +39,7 @@ describe('SessionProvider', () => {
     await ready(hook);
     expect(hook.result.current.roles).toEqual([]);
     expect(hook.result.current.onboardingSeen).toBe(false);
-    expect(hook.result.current.activity).toEqual({
-      evaluated: 0,
-      fit: 0,
-      unsure: 0,
-      noFit: 0,
-      skipped: 0,
-    });
+    expect(hook.result.current.activity).toEqual({ evaluated: 0, fit: 0, noFit: 0 });
   });
 
   it('counts a pair once even if its verdict is recorded twice or replaced', async () => {
@@ -61,42 +55,38 @@ describe('SessionProvider', () => {
     expect(hook.result.current.evaluationsThisSession).toBe(1);
   });
 
-  it('retracts verdicts and floors skips at 0', async () => {
+  it('retracts verdicts idempotently', async () => {
     const hook = await setup();
     await ready(hook);
     await act(() => {
-      hook.result.current.recordVerdict('a', 'unsure');
+      hook.result.current.recordVerdict('a', 'no_fit');
       hook.result.current.recordVerdict('b', 'fit');
-      hook.result.current.recordSkip();
     });
-    expect(hook.result.current.activity).toEqual({
-      evaluated: 2,
-      fit: 1,
-      unsure: 1,
-      noFit: 0,
-      skipped: 1,
-    });
+    expect(hook.result.current.activity).toEqual({ evaluated: 2, fit: 1, noFit: 1 });
+    expect(hook.result.current.verdicts).toEqual({ a: 'no_fit', b: 'fit' });
     await act(() => {
       hook.result.current.retractVerdict('a');
       hook.result.current.retractVerdict('a');
-      hook.result.current.retractSkip();
-      hook.result.current.retractSkip();
     });
-    expect(hook.result.current.activity).toEqual({
-      evaluated: 1,
-      fit: 1,
-      unsure: 0,
-      noFit: 0,
-      skipped: 0,
-    });
+    expect(hook.result.current.activity).toEqual({ evaluated: 1, fit: 1, noFit: 0 });
+  });
+
+  it('ignores legacy «unsure» verdicts and skip counters without turning them into votes', async () => {
+    await AsyncStorage.setItem(
+      ACTIVITY_STORAGE_KEY,
+      JSON.stringify({ verdicts: { a: 'fit', b: 'unsure', c: 'no_fit' }, skipped: 4 }),
+    );
+    const hook = await setup();
+    await ready(hook);
+    expect(hook.result.current.activity).toEqual({ evaluated: 2, fit: 1, noFit: 1 });
+    expect(hook.result.current.verdicts).toEqual({ a: 'fit', c: 'no_fit' });
   });
 
   it('persists activity, roles and onboarding across remounts', async () => {
     const first = await setup();
     await ready(first);
     await act(async () => {
-      first.result.current.recordVerdict('pair-2', 'unsure');
-      first.result.current.recordSkip();
+      first.result.current.recordVerdict('pair-2', 'no_fit');
       await first.result.current.setRoles(['candidate', 'cupid']);
       await first.result.current.markOnboardingSeen();
     });
@@ -104,7 +94,7 @@ describe('SessionProvider', () => {
 
     const second = await setup();
     await ready(second);
-    expect(second.result.current.activity).toMatchObject({ evaluated: 1, unsure: 1, skipped: 1 });
+    expect(second.result.current.activity).toEqual({ evaluated: 1, fit: 0, noFit: 1 });
     expect(second.result.current.roles).toEqual(['cupid', 'candidate']);
     expect(second.result.current.mode).toBe('both');
     expect(second.result.current.onboardingSeen).toBe(true);
@@ -136,7 +126,6 @@ describe('SessionProvider', () => {
     await ready(hook);
     await act(async () => {
       hook.result.current.recordVerdict('x', 'fit');
-      hook.result.current.recordSkip();
       await hook.result.current.setMode('both');
       await hook.result.current.markOnboardingSeen();
     });
@@ -144,7 +133,6 @@ describe('SessionProvider', () => {
     expect(hook.result.current.roles).toEqual([]);
     expect(hook.result.current.onboardingSeen).toBe(false);
     expect(hook.result.current.activity.evaluated).toBe(0);
-    expect(hook.result.current.activity.skipped).toBe(0);
     expect(reset).toHaveBeenCalledTimes(1);
     for (const key of [ROLES_STORAGE_KEY, ACTIVITY_STORAGE_KEY, ONBOARDING_STORAGE_KEY]) {
       expect(await AsyncStorage.getItem(key)).toBeNull();

@@ -27,18 +27,20 @@ export const ONBOARDING_STORAGE_KEY = 'cupii.onboarding.v1';
 /** Actividad local derivada del registro por par (nunca se puede duplicar). */
 export interface Activity {
   evaluated: number;
+  /** ¡Flechazos! enviados. */
   fit: number;
-  unsure: number;
   noFit: number;
-  skipped: number;
 }
 
+/**
+ * Registro persistido: un veredicto por par. Los datos de la Fase 1B con «dudas» (`unsure`) o
+ * contador de saltos se IGNORAN al leer (no se convierten en votos negativos).
+ */
 interface Ledger {
   verdicts: Record<string, EvaluationVerdict>;
-  skipped: number;
 }
 
-const EMPTY_LEDGER: Ledger = { verdicts: {}, skipped: 0 };
+const EMPTY_LEDGER: Ledger = { verdicts: {} };
 
 interface SessionValue {
   /** false hasta que se han leído todas las claves persistidas. */
@@ -48,22 +50,21 @@ interface SessionValue {
   activity: Activity;
   /** = activity.evaluated (compatibilidad). */
   evaluationsThisSession: number;
+  /** Veredicto local por par (para no volver a mostrar pares ya evaluados tras recargar). */
+  verdicts: Readonly<Record<string, EvaluationVerdict>>;
   onboardingSeen: boolean;
   setMode: (choice: ModeChoice) => Promise<void>;
   /** Roles independientes; se ignora una lista vacía o inválida. */
   setRoles: (roles: Role[]) => Promise<void>;
   recordVerdict: (pairId: string, verdict: EvaluationVerdict) => void;
   retractVerdict: (pairId: string) => void;
-  recordSkip: () => void;
-  retractSkip: () => void;
   markOnboardingSeen: () => Promise<void>;
   resetDemo: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-const isVerdict = (v: unknown): v is EvaluationVerdict =>
-  v === 'fit' || v === 'unsure' || v === 'no_fit';
+const isVerdict = (v: unknown): v is EvaluationVerdict => v === 'fit' || v === 'no_fit';
 
 async function loadRoles(): Promise<Role[]> {
   try {
@@ -82,16 +83,13 @@ async function loadLedger(): Promise<Ledger> {
   try {
     const raw = await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY);
     if (!raw) return EMPTY_LEDGER;
-    const parsed = JSON.parse(raw) as { verdicts?: unknown; skipped?: unknown } | null;
+    const parsed = JSON.parse(raw) as { verdicts?: unknown } | null;
     const verdicts: Record<string, EvaluationVerdict> = {};
     if (parsed && typeof parsed.verdicts === 'object' && parsed.verdicts !== null) {
+      // Solo fit/no_fit: los antiguos «unsure» y `skipped` (Fase 1B) se descartan.
       for (const [id, v] of Object.entries(parsed.verdicts)) if (isVerdict(v)) verdicts[id] = v;
     }
-    const skipped =
-      typeof parsed?.skipped === 'number' && Number.isInteger(parsed.skipped) && parsed.skipped > 0
-        ? parsed.skipped
-        : 0;
-    return { verdicts, skipped };
+    return { verdicts };
   } catch {
     return EMPTY_LEDGER;
   }
@@ -110,9 +108,7 @@ function deriveActivity(ledger: Ledger): Activity {
   return {
     evaluated: values.length,
     fit: values.filter((v) => v === 'fit').length,
-    unsure: values.filter((v) => v === 'unsure').length,
     noFit: values.filter((v) => v === 'no_fit').length,
-    skipped: ledger.skipped,
   };
 }
 
@@ -191,17 +187,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [commitLedger],
   );
 
-  const recordSkip = useCallback(() => {
-    const current = ledgerRef.current;
-    commitLedger({ ...current, skipped: current.skipped + 1 });
-  }, [commitLedger]);
-
-  const retractSkip = useCallback(() => {
-    const current = ledgerRef.current;
-    if (current.skipped <= 0) return;
-    commitLedger({ ...current, skipped: current.skipped - 1 });
-  }, [commitLedger]);
-
   const markOnboardingSeen = useCallback(async () => {
     setOnboardingSeen(true);
     await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
@@ -229,13 +214,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       mode: choiceFromRoles(roles),
       activity,
       evaluationsThisSession: activity.evaluated,
+      verdicts: ledger.verdicts,
       onboardingSeen,
       setMode,
       setRoles,
       recordVerdict,
       retractVerdict,
-      recordSkip,
-      retractSkip,
       markOnboardingSeen,
       resetDemo,
     }),
@@ -243,13 +227,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       ready,
       roles,
       activity,
+      ledger.verdicts,
       onboardingSeen,
       setMode,
       setRoles,
       recordVerdict,
       retractVerdict,
-      recordSkip,
-      retractSkip,
       markOnboardingSeen,
       resetDemo,
     ],

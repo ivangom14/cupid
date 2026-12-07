@@ -2,6 +2,96 @@
 
 > Registro del **resultado real** de las verificaciones. Actualizar al cerrar cada fase.
 
+## Fase 1C — Pruebas ejecutadas (2026-12-07, entorno de desarrollo cloud)
+
+| Ámbito | Comando | Resultado |
+|---|---|---|
+| Móvil: lint, formato y tipos | `npx eslint . --max-warnings 0` · `npx prettier --check .` · `npx tsc --noEmit` | ✅ sin incidencias |
+| Móvil: pruebas (unitarias, integración de pantallas y regresión) | `npx jest` | ✅ **140/140** en 20 suites (antes 99 en 15) |
+| Móvil: dependencias | `npx expo-doctor` | ✅ 20/20; sin dependencias nuevas |
+| Móvil: build web | `npx expo export --platform web` | ✅ |
+| Fotos de demo | `node scripts/sync-demo-photos.mjs --check` | ✅ sincronizado (0 fotos en disco) |
+| API | `uv run pytest` (con PostgreSQL en Docker) | ✅ **26/26**; sin cambios en `apps/api`, `infra` ni `.github` |
+| Navegador (Playwright, **Chromium emulado**) | 8 perfiles: 320×568, 320×658, 360×740, 375×667, 390×664, 412×839, 430×740 y 1280×800 | ✅ (detalle abajo) |
+
+**Pruebas nuevas en Jest:**
+- **Cupido:**
+  - no aparecen dudas, saltos ni «¿Por qué?»;
+  - votación binaria por botón, gesto y teclado;
+  - deshacer funciona;
+  - doble o triple pulsación, o botón + tecla, generan un solo envío;
+  - las parejas evaluadas no reaparecen al volver a montar la pantalla;
+  - los datos antiguos con `unsure` no cuentan;
+  - la vista previa queda oculta a tecnologías de apoyo;
+  - la celebración no bloquea.
+- **Sesión:** ignora `unsure` y `skipped` antiguos sin convertirlos en votos; el deshacer es idempotente.
+- **Para ti:**
+  - orden por apoyo;
+  - «Me interesa» y «Descartar» por botón y gesto;
+  - deshacer y recuperar;
+  - sin decisiones dobles;
+  - «Esperando su respuesta» se muestra y nunca se habla de match.
+- **Galería y perfil:**
+  - indicadores, límites y respaldo ilustrado si una foto falla;
+  - la distancia solo aparece con `showDistance`.
+- **Mi perfil:**
+  - sin dudas ni saltadas;
+  - contadores coherentes con la sesión y con las propuestas aceptadas;
+  - variantes por rol.
+- **Datos:**
+  - catálogo de 24 identidades (ids y nombres únicos, adultos, prompts de la lista);
+  - elegibilidad mutua de los 14 pares y cobertura de escenarios;
+  - motivos derivados de los datos;
+  - manifiesto sincronizado;
+  - guarda de producción;
+  - aislamiento de imports de `data/mock`.
+
+**Recorrido en navegador.** En los 8 perfiles, salvo que se indique:
+- **Textos antiguos:** no aparecen dudas, saltos, «¿Por qué?» ni «Pareja N».
+- **Visibilidad sin scroll:**
+  - los botones Deshacer / No encajan / ¡Flechazo! se ven sin scroll;
+  - «Chispas en común» queda por encima de los botones (la tarjeta cabe sin scroll en 320×658 y mayores);
+  - a 320×568 la tarjeta se desplaza 17 px dentro de su área, pero los botones siguen visibles.
+- **Votación:**
+  - arrastrar con el ratón a la derecha y a la izquierda da 1→2 evaluadas;
+  - 4 pulsaciones rápidas cuentan como 1;
+  - deshacer y teclado (←) funcionan.
+- **Perfil individual:**
+  - el de Cupido no muestra distancia;
+  - al cerrarlo sigue la misma pareja.
+- **Recarga:** se mantienen el contador y la pareja actual.
+- **Para ti:**
+  - el apoyo comunitario y los botones se ven sin scroll;
+  - swipe → «Esperando su respuesta», y Deshacer la devuelve a Nuevas;
+  - 3 pulsaciones rápidas de «Descartar» cuentan como 1;
+  - el perfil completo muestra «a N km de ti»;
+  - no queda el mensaje antiguo «La encontrarás en Revisadas».
+- **Mi perfil:** no aparecen Dudas, Saltadas ni «Mi impacto».
+- **Global:** sin scroll horizontal y 0 errores de consola.
+- **Cobertura:** el bloque Para ti / Revisadas / Perfil se repitió con un script aparte en 320×568, 390×664 y escritorio. En el primer script fallaba por un selector que tomaba el «Deshacer» de la pestaña Cupido inactiva, que en web está marcada `inert` (no es un fallo de la app).
+
+**Corregido durante la integración:**
+- En Para ti, la foto 4:5 dejaba el nombre y los motivos fuera de la pantalla. Ahora la altura se ajusta al alto visible (`Screen.onViewportHeight`).
+- El indicador «Demo» de la cabecera de Cupido quedaba solo en una segunda línea.
+- En Para ti el indicador «Demo» aparecía duplicado sobre la foto.
+
+**WebKit:** no disponible. El contenedor solo tiene Chromium, y no se instalan navegadores adicionales. Por eso **no se ha probado Safari/WebKit**.
+
+**No comprobado (requiere el móvil del propietario):**
+- Safari real de iPhone y Expo Go;
+- gesto táctil frente al scroll vertical; la galería táctil;
+- háptica y animación nativa;
+- VoiceOver/TalkBack y texto grande del sistema;
+- notch y zonas seguras reales.
+
+**Limitaciones conocidas:**
+- **Fotos:** no hay fotos fotorrealistas (pendientes de generar); el respaldo ilustrado se ve en todas partes.
+- **Para ti:**
+  - sin atajos de teclado: la pantalla no sabe si su pestaña está activa;
+  - la foto puede encogerse ligeramente si la ventana cambia de tamaño.
+- **Tamaños pequeños:** en 320×568 las fotos de la pareja son pequeñas, porque se prioriza ver los chips y los botones.
+- **Datos de demo:** siguen en el bundle; aún no se excluyen en compilación.
+
 ## Fase 1B — Pruebas ejecutadas (2026-12-07, entorno de desarrollo cloud)
 
 | Ámbito | Comando | Resultado |

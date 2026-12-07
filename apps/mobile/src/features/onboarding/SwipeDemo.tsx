@@ -11,7 +11,15 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { AppText, Card, ConnectorMark, IconButton, Portrait, SimulatedTag } from '@/components';
+import {
+  AppText,
+  Card,
+  ConnectorMark,
+  FlechazoMark,
+  IconButton,
+  Portrait,
+  SimulatedTag,
+} from '@/components';
 import { colors, motion, radii, spacing, verdictColors } from '@/design';
 import { haptic } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/motion';
@@ -26,6 +34,7 @@ interface Props {
   highlight?: DemoDecision;
 }
 
+const MARK_SIZE = spacing.xxxl + spacing.xs;
 const touchAction = Platform.select({ web: { touchAction: 'pan-y' } as ViewStyle });
 
 /** Tarjeta de demostración arrastrable. Gesto y botones llaman a la misma función de decisión. */
@@ -161,25 +170,40 @@ export function SwipeDemo({ onDecision, highlight }: Props) {
         </Animated.View>
       </GestureDetector>
       <View style={styles.actions}>
-        <View style={highlight === 'no_fit' ? styles.hl : undefined}>
-          <IconButton
-            icon="close"
-            tone="no_fit"
-            size="lg"
-            label="No encajan"
-            onPress={() => fly('no_fit')}
-            testID="demo-no-fit"
-          />
+        <View style={styles.slot}>
+          <View style={highlight === 'no_fit' ? styles.hl : undefined}>
+            <IconButton
+              icon="close"
+              tone="no_fit"
+              size="lg"
+              label="No encajan"
+              onPress={() => fly('no_fit')}
+              testID="demo-no-fit"
+            />
+          </View>
+          <View aria-hidden>
+            <AppText variant="label" tone="muted">
+              No encajan
+            </AppText>
+          </View>
         </View>
-        <View style={highlight === 'fit' ? styles.hl : undefined}>
-          <IconButton
-            icon="flash"
-            tone="fit"
-            size="lg"
-            label="¡Flechazo!"
-            onPress={() => fly('fit')}
-            testID="demo-fit"
-          />
+        <View style={styles.slot}>
+          <View style={highlight === 'fit' ? styles.hl : undefined}>
+            <IconButton
+              tone="fit"
+              size="lg"
+              label="¡Flechazo!"
+              onPress={() => fly('fit')}
+              testID="demo-fit"
+            >
+              <FlechazoMark size={MARK_SIZE} accentColor={colors.onPrimary} />
+            </IconButton>
+          </View>
+          <View aria-hidden>
+            <AppText variant="label" tone="accent">
+              ¡Flechazo!
+            </AppText>
+          </View>
         </View>
       </View>
     </View>
@@ -204,5 +228,6 @@ const styles = StyleSheet.create({
   stampLeft: { left: spacing.lg, backgroundColor: verdictColors.fit.solid },
   stampRight: { right: spacing.lg, backgroundColor: verdictColors.no_fit.solid },
   actions: { flexDirection: 'row', gap: spacing.xxl },
+  slot: { alignItems: 'center', gap: spacing.xs },
   hl: { borderRadius: radii.pill, borderWidth: 3, borderColor: colors.primaryLine, padding: 2 },
 });

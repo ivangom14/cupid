@@ -2,6 +2,43 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-07 · Fase 1C — Refinamiento visual y funcional (pendiente de validación)
+
+El backend no cambia (`apps/api` intacto). No hay dependencias nuevas.
+
+- **Cupido binario:**
+  - solo «¡Flechazo!» (derecha) y «No encajan» (izquierda);
+  - se eliminan «¿Por qué? (opcional)», «Tengo dudas», «Saltar» y sus estadísticas;
+  - deshacer pasa a ser secundario;
+  - teclado: → ← y U / Ctrl+Z.
+  - Las parejas evaluadas no reaparecen tras recargar. Los datos antiguos de dudas o saltos se ignoran sin convertirse en votos.
+- **Símbolo propio de ¡Flechazo!** (`FlechazoMark`): un corazón de dos curvas atravesado por una flecha.
+  - Celebración no bloqueante: la flecha recorre un arco entre las dos fotos y estalla en un destello coral/lima/violeta, con el texto «No es un match».
+  - Con «reducir movimiento», solo un fundido.
+  - Háptica: éxito en ¡Flechazo!, ligera en No encajan.
+- **Tarjeta de pareja:**
+  - dos fotos grandes con «Nombre, edad» y ciudad;
+  - 1–2 intereses propios por persona sin repetir las «Chispas en común»;
+  - sin apellidos y sin «Pareja N»;
+  - cabecera compacta; cabe sin scroll en 375×667 y 390×664.
+- **Perfil individual:**
+  - galería con indicadores y navegación por toque;
+  - barra superior fija con cerrar, de modo que el botón no tapa el texto;
+  - preguntas con tipografía protagonista y menos tarjetas;
+  - la distancia solo aparece en Para ti («A unos N km de ti»).
+- **Para ti:**
+  - foto grande con galería, «N Cupidos creen que encajáis» arriba y nombre abajo;
+  - propuestas ordenadas por apoyo;
+  - swipe derecha = Me interesa, izquierda = Descartar, con botones equivalentes;
+  - aviso con «Deshacer»; «Recuperar» en Revisadas;
+  - mensajes naturales; los motivos se derivan de los datos.
+- **Mi perfil:** Mi actividad como Cupido (evaluadas, flechazos enviados) · Mis conexiones (recomendaciones recibidas, propuestas que me interesan) · Mis modos · Configuración.
+- **Catálogo sintético:** 24 identidades ficticias (22–58 años, 8 ciudades, varias orientaciones e intenciones), 14 pares mutuamente elegibles por escenario y 6 propuestas para «Ana».
+  - Manifiesto de fotos (2–4 por identidad: apariencia fija, escenas, prompts y procedencia).
+  - `npm run demo-photos:sync`, guía en [DEMO_CATALOG](DEMO_CATALOG.md) y [ADR 0007](decisions/0007-perfiles-sinteticos-e-imagenes.md).
+  - **Fotos aún no generadas:** se usa el retrato ilustrado como respaldo.
+- **Pruebas:** 140 pruebas móviles en 20 suites (antes 99 en 15). Detalle en [QUALITY](QUALITY.md).
+
 ## 2026-12-07 · Fase 1B — Rediseño UX/UI e interacciones locales (pendiente de validación)
 
 Sin cambios en el backend (`apps/api` intacto). Todo sigue siendo local y simulado.

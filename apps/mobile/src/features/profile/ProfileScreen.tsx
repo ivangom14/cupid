@@ -19,15 +19,19 @@ import { colors, radii, spacing } from '@/design';
 import { intentLabel, toggleRole, type Role } from '@/domain';
 import { useSession } from '@/session/SessionProvider';
 
+import { useRecommendations } from '@/features/recommendations/hooks';
+
 import { useMe } from './hooks';
 
-const AVATAR = 96;
+const AVATAR = 80;
 
 export function ProfileScreen() {
   const router = useRouter();
   const me = useMe();
   const { roles, setRoles, activity, resetDemo } = useSession();
+  const recs = useRecommendations();
   const [confirming, setConfirming] = useState(false);
+  const accepted = recs.data?.filter((r) => r.status === 'accepted').length ?? 0;
 
   const isCupid = roles.includes('cupid');
   const isCandidate = roles.includes('candidate');
@@ -70,44 +74,97 @@ export function ProfileScreen() {
       ) : me.isError ? (
         <ErrorState onRetry={() => void me.refetch()} />
       ) : (
-        <Card style={styles.headerCard} testID="profile-header">
-          <View style={styles.avatar}>
-            <Portrait
-              spec={me.data.portrait}
-              name={me.data.displayName}
-              crop="head"
-              radius={radii.pill}
-              style={StyleSheet.absoluteFill}
-            />
-          </View>
-          <View style={styles.center}>
-            <AppText variant="h1" accessibilityRole="header" style={styles.centerText}>
-              {me.data.displayName}, {me.data.age}
-            </AppText>
-            <AppText variant="bodyStrong" tone="muted">
-              {me.data.city}
-            </AppText>
-            {me.data.relationshipIntent ? (
-              <View style={styles.selfCenter}>
-                <Chip label={intentLabel(me.data.relationshipIntent)} tone="accent" size="sm" />
+        <View style={styles.header} testID="profile-header">
+          <View style={styles.headerTop}>
+            <View style={styles.avatar}>
+              <Portrait
+                spec={me.data.portrait}
+                name={me.data.displayName}
+                crop="head"
+                radius={radii.pill}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+            <View style={styles.headerText}>
+              <AppText variant="h1" accessibilityRole="header">
+                {me.data.displayName}, {me.data.age}
+              </AppText>
+              <AppText variant="bodyStrong" tone="muted">
+                {me.data.city}
+              </AppText>
+              <View style={styles.tags}>
+                {me.data.relationshipIntent ? (
+                  <Chip label={intentLabel(me.data.relationshipIntent)} tone="accent" size="sm" />
+                ) : null}
+                <SimulatedTag label="Ejemplo" />
               </View>
-            ) : null}
+            </View>
           </View>
-          <AppText variant="body" style={styles.centerText}>
-            {me.data.bio}
-          </AppText>
+          <AppText variant="body">{me.data.bio}</AppText>
           <View style={styles.chips}>
             {me.data.interests.map((i) => (
               <Chip key={i} label={i} size="sm" />
             ))}
           </View>
-          <View style={styles.selfCenter}>
-            <SimulatedTag label="Ejemplo" />
-          </View>
-        </Card>
+        </View>
       )}
 
+      <View style={styles.section} testID="activity-section">
+        <View style={styles.divider} />
+        <AppText variant="h2" accessibilityRole="header">
+          Mi actividad como Cupido
+        </AppText>
+        {isCupid ? (
+          <>
+            <View style={styles.row}>
+              <StatTile
+                icon="people-outline"
+                value={activity.evaluated}
+                label="Parejas evaluadas"
+              />
+              <StatTile icon="sparkles-outline" value={activity.fit} label="Flechazos enviados" />
+            </View>
+            <AppText variant="caption" tone="muted">
+              En este dispositivo
+            </AppText>
+          </>
+        ) : (
+          <AppText variant="body" tone="muted">
+            Activa Cupido en Mis modos para evaluar parejas y ver tu actividad.
+          </AppText>
+        )}
+      </View>
+
+      <View style={styles.section} testID="connections-section">
+        <View style={styles.divider} />
+        <View style={styles.titleRow}>
+          <AppText variant="h2" accessibilityRole="header">
+            Mis conexiones
+          </AppText>
+          <Chip label="Demo" tone="outline" size="sm" />
+        </View>
+        {isCandidate ? (
+          <View style={styles.row}>
+            <StatTile
+              icon="people-outline"
+              value={recs.data ? recs.data.length : '–'}
+              label="Recomendaciones recibidas"
+            />
+            <StatTile
+              icon="heart-outline"
+              value={recs.data ? accepted : '–'}
+              label="Propuestas que me interesan"
+            />
+          </View>
+        ) : (
+          <AppText variant="body" tone="muted">
+            Activa Busco pareja para recibir propuestas de la comunidad
+          </AppText>
+        )}
+      </View>
+
       <View style={styles.section}>
+        <View style={styles.divider} />
         <AppText variant="h2" accessibilityRole="header">
           Mis modos
         </AppText>
@@ -135,109 +192,63 @@ export function ProfileScreen() {
           </AppText>
         ) : null}
         <AppText variant="caption" tone="muted">
-          Si desactivas Busco pareja, puedes seguir jugando como Cupido y dejas de aparecer como
-          candidato.
+          Puedes participar solo como Cupido sin aparecer como candidato: si desactivas Busco
+          pareja, dejas de recibir propuestas y de aparecer ante otros.
         </AppText>
       </View>
 
-      {/* Mi impacto. Futuro: niveles e insignias se añadirán aquí (no implementados en la Fase 1B). */}
       <View style={styles.section}>
+        <View style={styles.divider} />
         <AppText variant="h2" accessibilityRole="header">
-          Mi impacto
+          Configuración
         </AppText>
-        {isCupid ? (
-          <View style={styles.block} testID="impact-local">
-            <AppText variant="label">Tu actividad en esta demo</AppText>
+        <AppText variant="caption" tone="muted">
+          Los perfiles, recomendaciones y cifras de conexiones son datos de demostración ficticios.
+          Tu actividad se guarda solo en este dispositivo.
+        </AppText>
+        {confirming ? (
+          <Card style={styles.confirm} testID="reset-confirm">
+            <AppText variant="title" accessibilityRole="alert">
+              ¿Reiniciar la demo?
+            </AppText>
+            <AppText variant="body" tone="muted">
+              Se borrarán tu actividad, tus modos y tus respuestas de esta demo.
+            </AppText>
             <View style={styles.row}>
-              <StatTile
-                tag="local"
-                icon="people-outline"
-                value={activity.evaluated}
-                label="Parejas evaluadas"
+              <Button
+                label="Cancelar"
+                variant="secondary"
+                onPress={() => setConfirming(false)}
+                style={styles.flex}
               />
-              <StatTile
-                tag="local"
-                icon="sparkles-outline"
-                value={activity.fit}
-                label="Flechas positivas"
+              <Button
+                label="Sí, reiniciar"
+                variant="primary"
+                onPress={() => void doReset()}
+                style={styles.flex}
               />
             </View>
-            <View style={styles.row}>
-              <StatTile
-                tag="local"
-                icon="help-circle-outline"
-                value={activity.unsure}
-                label="Dudas"
-              />
-              <StatTile
-                tag="local"
-                icon="play-skip-forward"
-                value={activity.skipped}
-                label="Saltadas"
-              />
-            </View>
-          </View>
-        ) : null}
-        {isCandidate && me.data ? (
-          <View style={styles.block} testID="impact-example">
-            <AppText variant="label">Como candidato (ejemplo)</AppText>
-            <View style={styles.row}>
-              <StatTile
-                tag="example"
-                value={me.data.stats.recommendationsReceived}
-                label="Recomendaciones recibidas"
-              />
-              <StatTile
-                tag="example"
-                value={me.data.stats.proposalsAccepted}
-                label="Propuestas aceptadas"
-              />
-            </View>
-          </View>
-        ) : null}
+          </Card>
+        ) : (
+          <Button label="Reiniciar demo" variant="secondary" icon="refresh" onPress={askReset} />
+        )}
       </View>
-
-      {confirming ? (
-        <Card style={styles.confirm} testID="reset-confirm">
-          <AppText variant="title" accessibilityRole="alert">
-            ¿Reiniciar la demo?
-          </AppText>
-          <AppText variant="body" tone="muted">
-            Se borrarán tu actividad, tus modos y tus respuestas de esta demo.
-          </AppText>
-          <View style={styles.row}>
-            <Button
-              label="Cancelar"
-              variant="secondary"
-              onPress={() => setConfirming(false)}
-              style={styles.flex}
-            />
-            <Button
-              label="Sí, reiniciar"
-              variant="primary"
-              onPress={() => void doReset()}
-              style={styles.flex}
-            />
-          </View>
-        </Card>
-      ) : (
-        <Button label="Reiniciar demo" variant="secondary" icon="refresh" onPress={askReset} />
-      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  skeleton: { height: 280, borderRadius: radii.lg, backgroundColor: colors.border },
-  headerCard: { alignItems: 'center', gap: spacing.md },
+  skeleton: { height: 200, borderRadius: radii.lg, backgroundColor: colors.border },
+  header: { gap: spacing.md },
+  headerTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  headerText: { flex: 1, gap: spacing.xs },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: radii.pill, overflow: 'hidden' },
-  center: { alignItems: 'center', gap: spacing.xs },
-  selfCenter: { alignSelf: 'center' },
-  centerText: { textAlign: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   section: { gap: spacing.md },
-  block: { gap: spacing.sm },
+  divider: { height: 1, backgroundColor: colors.border },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   row: { flexDirection: 'row', gap: spacing.sm },
   confirm: { gap: spacing.md },
 });

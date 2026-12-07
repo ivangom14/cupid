@@ -7,7 +7,8 @@
 | Fase | Nombre | Estado |
 |---|---|---|
 | 1 | Fundamentos técnicos y primera interfaz | ✅ (validada por el propietario) |
-| 1B | Rediseño UX/UI e interacciones locales | 🧪 |
+| 1B | Rediseño UX/UI e interacciones locales | ✅ (validada por el propietario en Safari de iPhone) |
+| 1C | Refinamiento visual y funcional; perfiles sintéticos | 🧪 |
 | 2 | Perfiles, roles y preferencias (UI + dominio, aún local) | ⏳ |
 | 3 | Autenticación y seguridad de usuarios | ⏳ |
 | 4 | Persistencia e integración de perfiles con el backend | ⏳ |
@@ -59,7 +60,7 @@ Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** básicos se adela
 
 ---
 
-## Fase 1B — Rediseño UX/UI e interacciones locales 🧪
+## Fase 1B — Rediseño UX/UI e interacciones locales ✅
 
 **Objetivo:** que la app parezca un producto social moderno y que evaluar parejas sea rápido y divertido.
 **Alcance:** solo interfaz e interacciones locales; sin cambios en el backend.
@@ -92,7 +93,42 @@ Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** básicos se adela
 - **Datos simulados:** etiquetados de forma discreta; las guardas de producción siguen activas.
 - **Pruebas en dispositivo:** el propietario prueba en su móvil (batería B1–B16 del README).
 
-**Resultados reales:** [QUALITY.md](QUALITY.md). Subida a `claude/cupii-fase-1-dev-n21oq8`. Pendiente: validación del propietario en dispositivo físico (Safari de iPhone, Expo Go).
+**Resultados reales:** [QUALITY.md](QUALITY.md). Commit `150c9a5` en `claude/cupii-fase-1-dev-n21oq8`, validada por el propietario en Safari de iPhone. Su feedback origina la Fase 1C.
+
+---
+
+## Fase 1C — Refinamiento visual y funcional 🧪
+
+**Objetivo:** que cupii parezca una app de citas moderna, reconocible y profesional, que evaluar sea extremadamente sencillo y que haya perfiles de demostración creíbles.
+**Alcance:** solo la app (local y simulada); sin cambios en el backend. Contrato de trabajo: [phase-1c-contract.md](phase-1c-contract.md). Decisiones: [ADR 0007](decisions/0007-perfiles-sinteticos-e-imagenes.md).
+**Dependencias:** Fase 1B.
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F1C-MOB-1 | Cupido binario: sin dudas, saltos ni motivos; deshacer discreto; símbolo propio de ¡Flechazo! y celebración | 🧪 |
+| F1C-MOB-2 | Tarjeta de pareja: fotos protagonistas, nombre de pila, intereses propios sin repetir «Chispas», cabecera compacta, votación sin scroll | 🧪 |
+| F1C-MOB-3 | `ProfilePhoto` con respaldo ilustrado, `PhotoGallery` con indicadores, perfil individual social sin distancias ambiguas | 🧪 |
+| F1C-MOB-4 | Para ti: galería, apoyo comunitario destacado, orden por apoyo, swipe, deshacer y recuperar descartadas | 🧪 |
+| F1C-MOB-5 | Mi perfil: Mi actividad como Cupido · Mis conexiones · Mis modos · Configuración; contadores coherentes | 🧪 |
+| F1C-DAT-1 | Catálogo de 24 identidades ficticias, 14 pares por escenario y 6 propuestas; elegibilidad mutua probada | 🧪 |
+| F1C-DAT-2 | Manifiesto de fotos (apariencia, escenas, prompts, procedencia), `demo-photos:sync` y guía [DEMO_CATALOG](DEMO_CATALOG.md) | 🧪 (fotos **pendientes de generar**) |
+| F1C-QA-1 | Pruebas nuevas, regresión y Playwright en 8 perfiles emulados | 🧪 |
+
+**Criterios de aceptación**
+- **Decisiones de Cupido:**
+  - solo dos (¡Flechazo! / No encajan), con equivalencia total entre gesto, botones, teclado y ratón;
+  - nunca hay votos duplicados;
+  - deshacer funciona;
+  - tras recargar no reaparecen las parejas evaluadas, y los contadores coinciden entre Cupido y Perfil.
+- **Espacio en pantalla:** en 375×667 y 390×664 la tarjeta de pareja y los botones caben sin scroll. En pantallas más pequeñas los botones siguen siempre visibles.
+- **Datos que se muestran:**
+  - nada de apellidos, distancias ambiguas ni porcentajes;
+  - los motivos de «Para ti» se derivan de los datos;
+  - un Flechazo y «Me interesa» nunca son un match.
+- **Perfiles sintéticos:** van etiquetados, no pueden usarse en producción (triple guarda) y sus imágenes son locales con respaldo.
+- **Validación:** el propietario prueba la app en su iPhone con la batería C1–C18 del README.
+
+**Siguiente:** generar las fotos fotorrealistas del manifiesto (sin coste, fuera de esta sesión; ver DEMO_CATALOG) e incorporarlas con `npm run demo-photos:sync`.
 
 ---
 
@@ -129,6 +165,19 @@ WebSockets, mensajes persistentes, chat solo tras aceptación mutua, **bloqueo y
 
 ## Fase 9 — Gamificación y reputación ⏳
 XP, niveles, insignias, reputación centrada en calidad, mecanismos antiabuso.
+
+**Evolución prevista de «Mi actividad como Cupido»** (se diseña en esta fase; nada implementado aún):
+- **Niveles e insignias** que premien la **calidad** de las recomendaciones, no el volumen. Ejemplo: parejas propuestas que acaban en conversación recíproca o con valoración positiva de ambas personas.
+- **Ranking opcional** solo de la aportación como Cupido (calidad y constancia), entre quienes lo activen. Nunca rankings de atractivo ni de popularidad de perfiles.
+- **Recompensas** simbólicas o funcionales (insignias, acceso anticipado) ligadas a la calidad. Nada que incentive evaluar rápido o en masa.
+- **Privacidad:**
+  - nunca se muestran rechazos individuales ni quién votó «No encajan»;
+  - solo se ven cifras agregadas y propias;
+  - no se usa el contenido de los chats;
+  - la participación en rankings es voluntaria y revocable.
+- **Requisitos técnicos:**
+  - métricas en servidor, con ADR previo, idempotencia y antiabuso (PRODUCT §5);
+  - hasta entonces, las cifras son locales («En este dispositivo») o de demo.
 
 ## Fase 10 — Rankings y recompensas de visibilidad ⏳
 Rankings semanal/mensual/histórico/local/amigos, Flechas, recompensas con límites. Redis solo si las mediciones lo justifican.

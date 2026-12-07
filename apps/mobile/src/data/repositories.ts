@@ -10,7 +10,8 @@ export interface CupidRepository {
 
 export interface RecommendationRepository {
   list(): Promise<Recommendation[]>;
-  respond(id: string, decision: 'accepted' | 'dismissed'): Promise<Recommendation>;
+  /** Decide sobre una propuesta. `pending` la devuelve a «Nuevas» (deshacer la última decisión). */
+  respond(id: string, decision: 'accepted' | 'dismissed' | 'pending'): Promise<Recommendation>;
 }
 
 export interface ProfileRepository {

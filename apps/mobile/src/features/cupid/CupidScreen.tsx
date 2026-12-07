@@ -13,38 +13,33 @@ import Animated from 'react-native-reanimated';
 
 import {
   AppText,
+  DemoBadge,
   ErrorState,
-  Icon,
+  FlechazoMark,
   LoadingState,
   ProfileDetailSheet,
   Screen,
-  ScreenHeader,
 } from '@/components';
 import { colors, radii, spacing } from '@/design';
-import { applicableReasons, VERDICT_LABELS, type PublicProfile } from '@/domain';
-import { haptic } from '@/lib/haptics';
+import { VERDICT_LABELS, type EvaluationVerdict, type PublicProfile } from '@/domain';
+import { haptic, swipeTouchAction, useSwipeCard } from '@/lib';
 import { useSession } from '@/session/SessionProvider';
 
 import { ActionBar } from './ActionBar';
 import { DeckSummary } from './DeckSummary';
 import { FlechazoMoment } from './FlechazoMoment';
 import { PairCard } from './PairCard';
-import { ReasonsRow } from './ReasonsRow';
-import type { DeckAction } from './swipe';
+import type { DeckAction } from './deckReducer';
 import { useEvaluationDeck } from './useEvaluationDeck';
-import { swipeTouchAction, useSwipeCard } from './useSwipeCard';
 
 const TOAST_MS = 3500;
-const KEY_ACTIONS: Record<string, DeckAction | 'undo'> = {
+const COUNTER_MARK = 16;
+/** Teclas sueltas (sin Ctrl/Cmd): → ¡Flechazo!, ← No encajan, U deshacer. */
+const KEY_ACTIONS: Record<string, EvaluationVerdict | 'undo'> = {
   ArrowRight: 'fit',
   ArrowLeft: 'no_fit',
-  ArrowUp: 'unsure',
-  '?': 'unsure',
-  s: 'skip',
-  S: 'skip',
-  Backspace: 'undo',
-  z: 'undo',
-  Z: 'undo',
+  u: 'undo',
+  U: 'undo',
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -68,6 +63,7 @@ export function CupidScreen({ active = true }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const [cardW, setCardW] = useState(() => Math.min(windowWidth - spacing.lg * 2, 448));
   const [sheetProfile, setSheetProfile] = useState<PublicProfile | null>(null);
+  const [areaH, setAreaH] = useState(0);
   const [flechazo, setFlechazo] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const busy = useRef(false);
@@ -89,7 +85,11 @@ export function CupidScreen({ active = true }: Props) {
   );
 
   const commitRef = useRef<(action: DeckAction) => Promise<void>>(async () => undefined);
-  const swipe = useSwipeCard({ width: cardW, onSwipe: (a) => void commitRef.current(a) });
+  const swipe = useSwipeCard({
+    width: cardW,
+    onSwipe: (direction) => void commitRef.current(direction === 'right' ? 'fit' : 'no_fit'),
+    testID: 'cupid-swipe-pan',
+  });
   const { animateOut, enter, hide } = swipe;
   const { decide, undo, status } = deck;
 
@@ -100,12 +100,14 @@ export function CupidScreen({ active = true }: Props) {
       busy.current = true;
       let advanced = false;
       try {
-        await new Promise<void>((resolve) => animateOut(action, resolve));
+        await new Promise<void>((resolve) =>
+          animateOut(action === 'fit' ? 'right' : 'left', resolve),
+        );
         const result = await decide(action);
         if (result === 'done') {
           advanced = true;
           haptic(action === 'fit' ? 'success' : 'light');
-          announce(action === 'skip' ? 'Pareja saltada' : `${VERDICT_LABELS[action]}: registrado`);
+          announce(`${VERDICT_LABELS[action]}: registrado`);
           if (action === 'fit') setFlechazo((n) => n + 1);
         } else if (result === 'failed') {
           showToast('No se pudo guardar tu evaluación. Inténtalo de nuevo.');
@@ -144,10 +146,16 @@ export function CupidScreen({ active = true }: Props) {
   useEffect(() => {
     if (Platform.OS !== 'web' || !active || sheetOpen || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.altKey || e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      const mapped = KEY_ACTIONS[e.key];
+      const modified = e.ctrlKey || e.metaKey;
+      // Ctrl/Cmd+Z deshace; cualquier otra combinación con Ctrl/Cmd se deja al navegador.
+      const mapped = modified
+        ? e.key === 'z' || e.key === 'Z'
+          ? 'undo'
+          : undefined
+        : KEY_ACTIONS[e.key];
       if (!mapped) return;
       e.preventDefault();
       if (mapped === 'undo') void undoRef.current();
@@ -169,6 +177,12 @@ export function CupidScreen({ active = true }: Props) {
     const w = Math.round(e.nativeEvent.layout.width);
     if (w > 0 && w !== cardW) setCardW(w);
   };
+  const onAreaLayout = (e: LayoutChangeEvent) => {
+    const h = Math.round(e.nativeEvent.layout.height);
+    if (h > 0 && h !== areaH) setAreaH(h);
+  };
+  /** Altura que la tarjeta puede ocupar sin desplazarse: el área menos los márgenes de la baraja. */
+  const cardH = areaH > 0 ? areaH - (spacing.xs + spacing.sm + spacing.md + spacing.xs) : undefined;
 
   const { current } = deck;
   const currentId = current?.id;
@@ -177,9 +191,6 @@ export function CupidScreen({ active = true }: Props) {
     revealNext.current = false;
     enter(true);
   }, [currentId, enter]);
-  const progress = deck.hasMore
-    ? `Pareja ${deck.index + 1}`
-    : `${deck.index + 1} de ${deck.loaded}`;
 
   let body;
   if (deck.status === 'loading') {
@@ -208,7 +219,7 @@ export function CupidScreen({ active = true }: Props) {
               importantForAccessibility="no-hide-descendants"
               testID="next-pair-preview"
             >
-              <PairCard pair={deck.next} width={cardW} />
+              <PairCard pair={deck.next} width={cardW} availableHeight={cardH} />
             </View>
           ) : null}
           <GestureDetector gesture={swipe.pan}>
@@ -221,50 +232,59 @@ export function CupidScreen({ active = true }: Props) {
                 key={current.id}
                 pair={current}
                 width={cardW}
+                availableHeight={cardH}
                 onOpenProfile={openProfile}
-                fitStampStyle={swipe.fitStamp}
-                noFitStampStyle={swipe.noFitStamp}
+                fitStampStyle={swipe.rightStamp}
+                noFitStampStyle={swipe.leftStamp}
               />
             </Animated.View>
           </GestureDetector>
         </View>
-        <ReasonsRow
-          key={current.id}
-          reasons={applicableReasons(current)}
-          selected={deck.reasons}
-          onToggle={deck.toggleReason}
-        />
       </>
     );
   }
 
   const showBar = deck.status === 'ready';
+  const counterText = `${plural(activity.evaluated, 'evaluada', 'evaluadas')} · ${plural(activity.fit, 'flechazo', 'flechazos')}`;
+
+  const header = (
+    <View style={styles.headerBox}>
+      <View style={styles.header}>
+        <AppText variant="h2" accessibilityRole="header">
+          Cupido
+        </AppText>
+        <DemoBadge />
+      </View>
+      <View
+        style={styles.pill}
+        accessible
+        accessibilityLabel={`Tu actividad: ${counterText}`}
+        testID="session-counter"
+      >
+        <FlechazoMark size={COUNTER_MARK} color={colors.primary} />
+        <AppText variant="caption" tone="primary" numberOfLines={1}>
+          {counterText}
+        </AppText>
+      </View>
+    </View>
+  );
 
   return (
     <Screen
       scroll={false}
       padded={false}
-      header={<ScreenHeader title="Cupido" />}
+      header={header}
+      footer={
+        showBar ? (
+          <ActionBar
+            canUndo={deck.canUndo}
+            onDecide={(a) => void commit(a)}
+            onUndo={() => void handleUndo()}
+          />
+        ) : undefined
+      }
       contentStyle={styles.screen}
     >
-      <View style={styles.statusRow}>
-        <View
-          style={styles.pill}
-          accessible
-          accessibilityLabel={`Tu actividad: ${plural(activity.evaluated, 'evaluada', 'evaluadas')}, ${plural(activity.fit, 'flechazo', 'flechazos')}`}
-          testID="session-counter"
-        >
-          <Icon name="flash" size={14} color={colors.primary} />
-          <AppText variant="caption" tone="primary">
-            {`${plural(activity.evaluated, 'evaluada', 'evaluadas')} · ${plural(activity.fit, 'flechazo', 'flechazos')}`}
-          </AppText>
-        </View>
-        {deck.status === 'ready' ? (
-          <AppText variant="caption" tone="muted" testID="deck-progress">
-            {progress}
-          </AppText>
-        ) : null}
-      </View>
       {toast ? (
         <View style={styles.toast} accessibilityRole="alert" accessibilityLiveRegion="assertive">
           <AppText variant="label" tone="onPrimary">
@@ -272,22 +292,18 @@ export function CupidScreen({ active = true }: Props) {
           </AppText>
         </View>
       ) : null}
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.deckContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {body}
-      </ScrollView>
-      {showBar ? (
-        <ActionBar
-          canUndo={deck.canUndo}
-          onDecide={(a) => void commit(a)}
-          onUndo={() => void handleUndo()}
-        />
-      ) : null}
-      <FlechazoMoment trigger={flechazo} />
+      <View style={styles.flex}>
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.deckContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onLayout={onAreaLayout}
+        >
+          {body}
+        </ScrollView>
+        <FlechazoMoment trigger={flechazo} />
+      </View>
       <ProfileDetailSheet
         profile={sheetProfile}
         visible={sheetOpen}
@@ -300,22 +316,23 @@ export function CupidScreen({ active = true }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  screen: { paddingBottom: spacing.xs },
-  statusRow: {
+  screen: { paddingBottom: 0 },
+  headerBox: { gap: spacing.xs },
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
+    gap: spacing.sm,
   },
   pill: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
+    gap: spacing.xs + spacing.xxs,
     backgroundColor: colors.primarySoft,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 1,
+    paddingVertical: spacing.xs,
   },
   toast: {
     marginHorizontal: spacing.lg,
@@ -324,7 +341,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     backgroundColor: colors.danger,
   },
-  deckContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
+  deckContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   stack: { marginBottom: spacing.md },
   layer: {
     position: 'absolute',

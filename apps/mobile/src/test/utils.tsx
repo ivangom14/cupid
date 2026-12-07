@@ -21,7 +21,7 @@ interface Options {
   repositories?: Repositories;
   /** Marca la bienvenida como vista antes de renderizar. */
   onboardingSeen?: boolean;
-  /** Registro de actividad inicial (veredictos por par y saltos). */
+  /** Registro de actividad inicial. `skipped` solo simula datos antiguos de la Fase 1B (se ignoran). */
   activity?: { verdicts?: Record<string, EvaluationVerdict>; skipped?: number };
 }
 

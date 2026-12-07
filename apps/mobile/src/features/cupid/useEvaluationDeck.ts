@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { AffinityReason, CandidatePair } from '@/domain';
+import type { CandidatePair } from '@/domain';
 import { useSession } from '@/session/SessionProvider';
 
 import {
   canDecide,
   deckReducer,
+  type DeckAction,
   initialDeckState,
   type DeckEvent,
   type DeckState,
 } from './deckReducer';
 import { usePairs, useRetractEvaluation, useSubmitEvaluation } from './hooks';
-import type { DeckAction } from './swipe';
 
 export type DeckResult = 'done' | 'ignored' | 'failed';
 export type DeckStatus = 'loading' | 'error' | 'ready' | 'done';
@@ -37,7 +37,16 @@ export function useEvaluationDeck() {
   }, []);
 
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } = pairsQuery;
-  const pairs: CandidatePair[] = data?.pages.flatMap((p) => p.items) ?? [];
+  /**
+   * Pares ya evaluados antes de abrir Cupido (instantánea única al estar lista la sesión):
+   * no reaparecen al recargar. Los evaluados durante la sesión siguen el flujo normal con deshacer.
+   */
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string> | null>(null);
+  if (session.ready && hiddenIds === null) setHiddenIds(new Set(Object.keys(session.verdicts)));
+  const sessionLoaded = hiddenIds !== null;
+  const pairs: CandidatePair[] = (data?.pages.flatMap((p) => p.items) ?? []).filter(
+    (p) => !hiddenIds?.has(p.id),
+  );
   const pairsRef = useRef(pairs);
   useEffect(() => {
     pairsRef.current = pairs;
@@ -47,6 +56,7 @@ export function useEvaluationDeck() {
 
   useEffect(() => {
     if (
+      sessionLoaded &&
       data &&
       !isError &&
       hasNextPage &&
@@ -55,9 +65,18 @@ export function useEvaluationDeck() {
     ) {
       void fetchNextPage();
     }
-  }, [data, isError, hasNextPage, isFetchingNextPage, fetchNextPage, pairs.length, state.index]);
+  }, [
+    sessionLoaded,
+    data,
+    isError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    pairs.length,
+    state.index,
+  ]);
 
-  const { recordVerdict, retractVerdict, recordSkip, retractSkip } = session;
+  const { recordVerdict, retractVerdict } = session;
 
   const decide = useCallback(
     async (action: DeckAction): Promise<DeckResult> => {
@@ -65,21 +84,17 @@ export function useEvaluationDeck() {
       const pair = pairsRef.current[before.index];
       if (!pair || !canDecide(before, true)) return 'ignored';
       apply({ type: 'lock' });
-      if (action === 'skip') {
-        recordSkip();
-      } else {
-        try {
-          await submit.mutateAsync({ pairId: pair.id, verdict: action, reasons: before.reasons });
-        } catch {
-          apply({ type: 'unlock' });
-          return 'failed';
-        }
-        recordVerdict(pair.id, action);
+      try {
+        await submit.mutateAsync({ pairId: pair.id, verdict: action });
+      } catch {
+        apply({ type: 'unlock' });
+        return 'failed';
       }
+      recordVerdict(pair.id, action);
       apply({ type: 'advance', pairId: pair.id, action });
       return 'done';
     },
-    [apply, recordSkip, recordVerdict, submit],
+    [apply, recordVerdict, submit],
   );
 
   const undo = useCallback(async (): Promise<DeckResult> => {
@@ -87,29 +102,25 @@ export function useEvaluationDeck() {
     const last = before.history[before.history.length - 1];
     if (!last || before.locked) return 'ignored';
     apply({ type: 'lock' });
-    if (last.action === 'skip') {
-      retractSkip();
-    } else {
-      try {
-        await retract.mutateAsync(last.pairId);
-      } catch {
-        apply({ type: 'unlock' });
-        return 'failed';
-      }
-      retractVerdict(last.pairId);
+    try {
+      await retract.mutateAsync(last.pairId);
+    } catch {
+      apply({ type: 'unlock' });
+      return 'failed';
     }
+    retractVerdict(last.pairId);
     apply({ type: 'undo' });
     return 'done';
-  }, [apply, retract, retractSkip, retractVerdict]);
+  }, [apply, retract, retractVerdict]);
 
-  const toggleReason = useCallback(
-    (reason: AffinityReason) => apply({ type: 'toggleReason', reason }),
-    [apply],
-  );
-  const restart = useCallback(() => apply({ type: 'restart' }), [apply]);
+  /** Vuelve a recorrer todas las parejas (también las evaluadas antes): la actividad se conserva. */
+  const restart = useCallback(() => {
+    setHiddenIds(new Set());
+    apply({ type: 'restart' });
+  }, [apply]);
 
   let status: DeckStatus = 'ready';
-  if (isPending) status = 'loading';
+  if (!sessionLoaded || isPending) status = 'loading';
   else if (!current && isError) status = 'error';
   else if (!current && hasNextPage) status = 'loading';
   else if (!current) status = 'done';
@@ -118,15 +129,10 @@ export function useEvaluationDeck() {
     status,
     current,
     next,
-    index: state.index,
-    loaded: pairs.length,
-    hasMore: Boolean(hasNextPage),
-    reasons: state.reasons,
     canUndo: state.history.length > 0,
     locked: state.locked,
     decide,
     undo,
-    toggleReason,
     restart,
     refetch: () => void pairsQuery.refetch(),
   };

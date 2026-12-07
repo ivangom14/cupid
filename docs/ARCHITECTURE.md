@@ -32,11 +32,11 @@
 
 ### Móvil — añadido en la Fase 1B ✅
 - **Interacción:** `react-native-gesture-handler` 3 y `react-native-reanimated` 4 (ADR 0006).
-  - La lógica de decisión es pura y probada: `features/cupid/swipe.ts` (`resolveSwipe`) y `deckReducer.ts`.
+  - La lógica de decisión es pura y probada: `resolveSwipe` (desde la 1C en `lib/swipe.ts`) y `deckReducer.ts`.
   - `useEvaluationDeck` coordina la baraja. Tiene un bloqueo síncrono contra votos duplicados y un registro por `pairId` para deshacer.
   - `useSwipeCard` solo anima. Gesto, botones y teclado entran por un único `commit`.
 - **Dominio:**
-  - `domain/affinity.ts` (`sparksForPair`, `applicableReasons`) calcula «chispas» y motivos a partir de datos reales del par;
+  - `domain/affinity.ts` calcula «chispas» a partir de datos reales del par (en la 1C, `applicableReasons` se sustituye por `highlightsFor` y `reasonsForRecommendation`);
   - `domain/labels.ts` contiene los textos de veredictos, motivos e intención.
 - **Repositorios:** `CupidRepository.submitEvaluation` es idempotente por par. Se añaden `retractEvaluation(pairId)` para deshacer y `demo?.reset()`, solo en `mock`.
 - **Sesión** (`session/SessionProvider.tsx`, AsyncStorage):
@@ -52,6 +52,27 @@
   - `TabBar` propia sobre `expo-router/js-tabs`, con zonas seguras; las pestañas no permitidas por rol usan `href: null`;
   - ruta `/onboarding` (tutorial); `index.tsx` redirige según roles y tutorial.
 - **Web:** `web.output: "single"` con la plantilla `public/index.html`, que añade `viewport-fit=cover` y `100dvh`. `tsconfig.json` lo gestiona Expo CLI.
+
+### Móvil — Fase 1C 🧪
+- **Decisión binaria.** `EvaluationVerdict = 'fit' | 'no_fit'`, y `EvaluationInput` ya no lleva motivos.
+  - La sesión (`cupii.activity.v1`) solo guarda veredictos por par. Los antiguos `unsure`/`skipped` se ignoran al leer.
+  - `useEvaluationDeck` oculta los pares ya evaluados en este dispositivo (una instantánea tomada al cargar la sesión).
+- **Swipe genérico en `lib/`.**
+  - `resolveSwipe → 'right' | 'left'` y `useSwipeCard({ onSwipe(direction), testID })`.
+  - Lo comparten Cupido (derecha = ¡Flechazo!) y Para ti (derecha = Me interesa); cada pantalla mantiene su bloqueo síncrono.
+- **Imágenes** ([ADR 0007](decisions/0007-perfiles-sinteticos-e-imagenes.md)):
+  - `PublicProfile.photos: ProfilePhoto[]`, con `source` `{ uri }` o módulo empaquetado;
+  - `components/ProfilePhoto` es el único punto de carga, con respaldo en el retrato ilustrado del mismo índice;
+  - `PhotoGallery` muestra indicadores, toque por zonas y botones accesibles.
+  - Las pantallas no distinguen entre fotos locales y remotas, lo que prepara perfiles reales, almacenamiento externo y paginación.
+- **Datos sintéticos:**
+  - `data/mock/catalog/` contiene identidades con datos públicos y de elegibilidad interna, pares por escenario y propuestas;
+  - `photos.generated.ts` lo genera `scripts/sync-demo-photos.mjs` desde `assets/demo-photos/manifest.json`;
+  - en Para ti, `list()` ordena por apoyo comunitario y `respond(id, 'pending')` deshace.
+  - Guardas: `parseEnv`, `createMockRepositories` (rechaza `production`) y una prueba de aislamiento de imports.
+- **Pantallas:**
+  - `Screen.onViewportHeight` permite ajustar la foto de Para ti al alto visible;
+  - Cupido calcula la altura de las fotos de la pareja según el espacio disponible, para votar sin scroll.
 
 ### Backend — `apps/api`
 - FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.

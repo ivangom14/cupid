@@ -26,25 +26,34 @@ Dos roles independientes, combinables en una cuenta y activables/desactivables p
 
 | Modalidad | Descripción | Estado |
 |---|---|---|
-| **A — Evaluación de parejas** | Dos perfiles; el Cupido responde *Creo que encajan* / *Tengo dudas* / *No creo que encajen*, con motivos estructurados opcionales (intereses, estilo de vida, objetivos, valores, humor, planes). | Fase 1 (UI simulada), Fase 6 (real) |
+| **A — Evaluación de parejas** | Dos perfiles en una sola tarjeta; el Cupido responde **«¡Flechazo!»** (*creo que encajan*) o **«No encajan»** (decisión binaria desde la Fase 1C). | Fase 1–1C (UI simulada), Fase 6 (real) |
 | B — Selección entre candidatos | Un perfil principal y varios candidatos; el Cupido elige el más adecuado. | Futuro |
 | C — Creación de propuestas | El Cupido explora candidatos compatibles y crea propuestas. | Futuro |
 
 La evaluación se centra en la **afinidad entre personas**, nunca en el atractivo físico individual.
 
-**Reglas de interacción (Fase 1B):**
-- **Decisiones de la tarjeta de pareja.** Se decide como una sola unidad:
-  - derecha = **«¡Flechazo!»** (*Creo que encajan*); es la recomendación del Cupido, **no un match**;
-  - izquierda = *No encajan*; «?» = *Tengo dudas*.
-- **Saltar** no es un voto: no cuenta como evaluación, solo pasa de pareja. *Tengo dudas* sí cuenta.
-- **Deshacer** retira la última decisión, incluido un salto. Restaura la pareja, el contador y los motivos.
-- **Motivos opcionales.** Solo se ofrecen los que encajan con los datos de la pareja y se reinician en cada pareja.
-- **Gesto, botones y teclado** producen exactamente la misma acción. Nunca hay dos votos por pareja.
+**Reglas de interacción (Fase 1C, sustituyen a las de la 1B):**
+- **Dos decisiones, una tarjeta.** La pareja se decide como unidad:
+  - derecha = **«¡Flechazo!»**, la recomendación del Cupido, **nunca un match**;
+  - izquierda = **«No encajan»**.
+  - No hay «Tengo dudas», «Saltar» ni motivos opcionales. Para no votar, basta con salir de la pantalla.
+- **Deshacer** (secundario y discreto) retira la última decisión y restaura la pareja y el contador.
+- **Gesto, botones, teclado y ratón** producen la misma acción. Nunca hay dos votos por pareja, ni siquiera con gestos rápidos o durante una animación.
+- **Tras recargar** no reaparecen las parejas ya evaluadas en este dispositivo. Los contadores de Cupido y de Perfil salen del mismo registro.
+- **Información visible en la tarjeta:**
+  - nombre de pila y edad (sin apellidos);
+  - 1–2 intereses propios por persona;
+  - las «Chispas en común», sin repetir nada.
+  - Las distancias respecto a quien evalúa no se muestran en el modo Cupido, porque serían ambiguas.
 - **Para ti:**
-  - «Me interesa» registra solo la decisión propia y muestra «Esperando su respuesta». Nunca se simula la respuesta de la otra persona.
-  - «N Cupidos creen que encajáis» se explica como opinión de la comunidad.
-- **Mi impacto.** Separa la actividad real del dispositivo (evaluaciones, flechazos, dudas, saltos) de las cifras de ejemplo, etiquetadas «Ejemplo». Los datos de citas se ocultan a quien solo es Cupido.
+  - **Gestos:** swipe a la derecha = «Me interesa»; a la izquierda = «Descartar». Hay botones equivalentes.
+  - **Deshacer y recuperar:** se puede deshacer la última decisión, y las propuestas descartadas se recuperan desde «Revisadas».
+  - **Orden:** las propuestas se ordenan por apoyo comunitario.
+  - **Motivos:** solo los derivados de los datos de ambas personas, sin porcentajes.
+  - **«Me interesa»** registra solo la decisión propia y muestra «Esperando su respuesta». Nunca se simula la respuesta de la otra persona.
+- **Mi perfil.** Secciones *Mi actividad como Cupido* (evaluadas, flechazos enviados), *Mis conexiones* (recomendaciones recibidas, propuestas que me interesan), *Mis modos* y *Configuración*. Los datos de citas se ocultan a quien solo es Cupido.
 - **Gamificación ligera.** Sin rachas, cuentas atrás, urgencia artificial ni estadísticas inventadas presentadas como reales.
+- **Perfiles de demostración.** Son ficticios, van etiquetados y nunca están en producción (ver [ADR 0007](decisions/0007-perfiles-sinteticos-e-imagenes.md)).
 
 ## 4. Recomendaciones y matches
 

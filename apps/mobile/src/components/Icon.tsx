@@ -34,7 +34,23 @@ export type IconName =
   | 'settings-outline'
   | 'eye-outline'
   | 'leaf-outline'
-  | 'trash-outline';
+  | 'trash-outline'
+  | 'heart'
+  | 'heart-outline'
+  | 'images-outline'
+  | 'briefcase-outline'
+  | 'home-outline'
+  | 'ellipsis-horizontal'
+  | 'options-outline'
+  | 'stats-chart-outline'
+  | 'arrow-undo-outline'
+  | 'heart-circle-outline'
+  | 'hourglass-outline'
+  | 'link-outline'
+  | 'flag-outline'
+  | 'shield-checkmark-outline'
+  | 'chatbubble-ellipses-outline'
+  | 'camera-outline';
 
 interface Props {
   name: IconName;

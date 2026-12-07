@@ -7,27 +7,28 @@
 
 | | |
 |---|---|
-| **Fase actual** | 1B — Rediseño UX/UI e interacciones locales · 🧪 **pendiente de validación del propietario en su móvil** |
-| **Último punto de control** | 2026-12-07 · Fase 1B implementada, verificada en el entorno cloud (Chromium emulado) y subida con autorización a `claude/cupii-fase-1-dev-n21oq8` (sin PR ni merge). Fase 1 validada (`8d0d2c2`). |
-| **Próxima tarea concreta** | Prueba del propietario en Safari de iPhone y Expo Go (B1–B16) → si se aprueba, Fase 2 (`F2-MOB-1`). |
-| **Bloqueos** | Ninguno. Resultados y limitaciones: [docs/QUALITY.md](docs/QUALITY.md). |
+| **Fase actual** | 1C — Refinamiento visual y funcional · 🧪 **pendiente de validación del propietario en su iPhone** |
+| **Último punto de control** | 2026-12-07 · Fase 1C implementada, verificada en el entorno cloud (Chromium emulado) y **subida con autorización** a `claude/cupii-fase-1-dev-n21oq8` (sin PR ni merge). 1B validada (`150c9a5`) y 1 validada (`8d0d2c2`). |
+| **Próxima tarea concreta** | Prueba del propietario (batería C1–C18) → generar las fotos del catálogo ([DEMO_CATALOG](docs/DEMO_CATALOG.md)) → si se aprueba, Fase 2 (`F2-MOB-1`). |
+| **Bloqueos** | Fotos fotorrealistas sin generar: aquí no hay ninguna herramienta adecuada (ver [ADR 0007](docs/decisions/0007-perfiles-sinteticos-e-imagenes.md)). Mientras tanto se usan retratos ilustrados. |
 
 **Completado (real):**
 - Monorepo y CI.
 - API FastAPI con health/readiness, OpenAPI y errores RFC 9457; SQLAlchemy + Alembic; PostgreSQL/PostGIS en Docker.
 - App Expo (iOS/Android/web) con identidad propia ([DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md)):
   - Bienvenida y tutorial;
-  - **swipe de parejas** con gesto, botones, teclado y ratón, «¡Flechazo!» y deshacer;
-  - Para ti; Perfil con modos independientes; barra inferior por rol.
+  - **Cupido binario**: «¡Flechazo!» / «No encajan» con gesto, botones, teclado y ratón, y deshacer;
+  - Para ti con galería, swipe, deshacer y recuperar;
+  - perfil individual con galería;
+  - Mi perfil (actividad, conexiones, modos, configuración).
 
 **Simulado (datos sintéticos, con la etiqueta «Demo»):**
-- perfiles ilustrados y parejas;
+- catálogo de 24 identidades ficticias y sus parejas;
 - evaluaciones (no se envían a ningún servidor);
 - propuestas y «apoyo comunitario»;
-- «Me interesa»/«Descartar» (solo local);
-- cifras «Ejemplo» del perfil.
+- «Me interesa»/«Descartar» (solo local).
 
-La actividad de «Mi impacto» es real, pero solo de este dispositivo.
+Las fotos todavía son retratos ilustrados. La actividad como Cupido es real, pero solo de este dispositivo.
 
 **No existe todavía:** autenticación, persistencia de perfiles en servidor, matchmaking, matches, chat, rankings, notificaciones.
 
@@ -42,10 +43,10 @@ Arquitectura: monolito modular + app móvil con repositorios intercambiables →
 ## Estructura
 
 ```
-apps/mobile/    App Expo: src/app (rutas) · features · components · design · lib · data (repos + mock) · domain · session · config · public (plantilla web)
+apps/mobile/    App Expo: src/app (rutas) · features · components · design · lib · data (repos + mock/catalog) · domain · session · config · public (plantilla web) · assets/demo-photos (manifiesto) · scripts
 apps/api/       FastAPI: src/cupid_api (core, api/v1, health) · migrations (Alembic) · tests
 infra/          postgres/init (crea la BD de pruebas)
-docs/           PRODUCT · ARCHITECTURE · DESIGN_SYSTEM · ROADMAP · CHANGELOG · QUALITY · decisions/ (ADR)
+docs/           PRODUCT · ARCHITECTURE · DESIGN_SYSTEM · ROADMAP · CHANGELOG · QUALITY · DEMO_CATALOG · decisions/ (ADR)
 .github/        workflows/ci.yml
 Makefile        comandos reproducibles (`make help`)
 ```
@@ -92,42 +93,42 @@ make mobile-export-web
 
 Resultados reales, validaciones pendientes y clasificación de `npm audit`: [docs/QUALITY.md](docs/QUALITY.md).
 
-### Probar la Fase 1B en tu servidor (Tailscale)
-
-Cuando la rama esté subida:
+### Probar en tu servidor (Tailscale)
 
 `<IP_TAILSCALE>` es la IP Tailscale del servidor (`tailscale ip -4`).
 
 ```bash
-cd ~/cupid && git pull
-cd apps/mobile && npm ci          # hay dependencias nuevas (gestos, animación, SVG, fuentes)
-REACT_NATIVE_PACKAGER_HOSTNAME=<IP_TAILSCALE> npx expo start
+cd ~/cupid && git fetch origin claude/cupii-fase-1-dev-n21oq8 && git checkout claude/cupii-fase-1-dev-n21oq8 && git pull --ff-only
+cd apps/mobile && npm ci
+REACT_NATIVE_PACKAGER_HOSTNAME=<IP_TAILSCALE> npx expo start --clear
 ```
 
 - **Safari del iPhone:** abre `http://<IP_TAILSCALE>:8081`.
 - **Expo Go:** escanea el QR, con Tailscale activo.
-- **Volver a empezar:** Perfil → «Reiniciar demo», o borra los datos del sitio.
+- **Volver a empezar:** Perfil → «Reiniciar demo», o una pestaña privada.
 
-### Batería de pruebas manuales (Fase 1B)
+### Batería de pruebas manuales (Fase 1C)
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| B1 | Abrir por primera vez | Logo, «El amor es cosa de todos», ilustración, 3 tarjetas de modo y aviso 18+ |
-| B2 | «Ser Cupido» | Tutorial de swipe (con «Saltar»); después, la pestaña Cupido. Barra: Cupido · Perfil |
-| B3 | Arrastrar la pareja un poco y soltar | Vuelve a su sitio; no cuenta |
-| B4 | Arrastrar a la derecha | Sello «¡Flechazo!» y salida; animación «¡Flechazo!» (no es match); «1 evaluada · 1 flechazo»; ya se ve la siguiente pareja |
-| B5 | Arrastrar a la izquierda, después «?» y luego «Saltar» | No encajan y dudas cuentan; saltar no cuenta como evaluación |
-| B6 | «Deshacer» varias veces | Vuelven la pareja, el contador y los motivos marcados |
-| B7 | Pulsar ¡Flechazo! muy rápido varias veces | Solo una evaluación por pareja |
-| B8 | Marcar motivos, pasar de pareja | Los motivos empiezan vacíos en la nueva pareja |
-| B9 | Tocar un retrato | Hoja con bio, intereses, estilo de vida, «Qué busca», plan ideal y preguntas; se cierra |
-| B10 | Hacer scroll vertical sobre la tarjeta | La página no se mueve de lado ni evalúa por error |
-| B11 | Perfil → activar «Busco pareja» | Aparece «Para ti»; nunca hay pestañas vacías |
-| B12 | Para ti → ⓘ, flechas, «Me interesa» | Explicación (no es probabilidad); «Esperando su respuesta»; aparece en Revisadas; sin match |
-| B13 | Para ti → «Descartar» todas | «Estás al día» con «Ver revisadas» |
-| B14 | Perfil → «Mi impacto»; recargar la página | Actividad real frente a «Ejemplo»; los modos y la actividad se conservan |
-| B15 | Safari de iPhone, vertical | Barra inferior completa (sin recortes), sin scroll horizontal |
-| B16 | Ajustes → texto grande / reducir movimiento | Textos legibles; sin rotación en el swipe |
+| C1 | Abrir por primera vez → «Ambas cosas» | Tutorial de 2 decisiones (sin dudas ni saltos), enlace «Omitir» |
+| C2 | Cupido, vertical | Cabecera compacta (Cupido · Demo · contador), dos fotos grandes con «Nombre, edad», chips propios y «Chispas en común» sin repetir; botones visibles **sin hacer scroll** |
+| C3 | Comprobar textos | No aparecen «¿Por qué?», «Tengo dudas», «Saltar», «Pareja N» ni apellidos |
+| C4 | Arrastrar a la derecha | Celebración breve (flecha + destello, «No es un match»); la siguiente pareja aparece al instante; «1 evaluada · 1 flechazo» |
+| C5 | Arrastrar a la izquierda / botón ✕ | «No encajan»; cuenta como evaluada, no como flechazo |
+| C6 | Arrastrar poco y soltar | La tarjeta vuelve; no cuenta |
+| C7 | Pulsar ¡Flechazo! muy rápido 3-4 veces o arrastrar y pulsar a la vez | Una sola evaluación |
+| C8 | Deshacer (botón pequeño a la izquierda) | Vuelven la pareja y el contador |
+| C9 | Tocar una foto → hacer scroll → cerrar | Perfil con galería e indicadores; el botón cerrar no tapa el texto; **sin distancia**; al cerrar sigue la misma pareja |
+| C10 | Evaluar 2 parejas, recargar la página | El contador se mantiene y no reaparecen las parejas evaluadas |
+| C11 | Ir a Perfil | Las cifras de «Mi actividad como Cupido» coinciden con Cupido; no hay dudas ni saltadas |
+| C12 | Para ti | Foto grande, «N Cupidos creen que encajáis» arriba, nombre abajo y motivos visibles sin scroll; ordenadas de más a menos apoyo |
+| C13 | Tocar los lados de la foto | Cambia la foto y su indicador; no decide |
+| C14 | Arrastrar a la derecha / izquierda | Me interesa / Descartar; aviso «Javier pasa a Revisadas» con «Deshacer» |
+| C15 | Deshacer y luego Revisadas → «Recuperar» | Vuelve a Nuevas; «Te interesa · Esperando su respuesta» nunca dice match |
+| C16 | «Ver perfil completo» desde Para ti | Muestra «A unos N km de ti» |
+| C17 | Perfil → desactivar «Busco pareja» | Desaparece Para ti y «Mis conexiones» muestra cómo activarlo; Cupido sigue |
+| C18 | Ajustes del iPhone → texto grande / reducir movimiento | Textos legibles (se permite scroll en la tarjeta, botones visibles); celebración solo con fundido |
 
 La batería de la Fase 1 (M12–M13, API) sigue siendo válida: `curl localhost:8000/api/v1/health/ready` y `/docs`.
 
@@ -135,11 +136,12 @@ La batería de la Fase 1 (M12–M13, API) sigue siendo válida: `curl localhost:
 
 - Imagen Docker original no construible en el entorno cloud (proxy TLS); se valida en CI y en Docker Desktop.
 - `npm audit`: 22 avisos moderados en herramientas de desarrollo (no van en la app); no se fuerzan cambios que rompan Expo.
-- **Fase 1B:**
-  - Solo se ha probado en Chromium emulado (8 resoluciones). Falta probar en Safari/iOS y Android reales: gesto táctil, háptica, lectores de pantalla y texto grande.
-  - Los retratos son ilustraciones; las fotos sintéticas con licencia quedan pendientes. Más detalle en [QUALITY](docs/QUALITY.md).
+- **Fase 1C:**
+  - **Fotos:** el catálogo, el manifiesto y los prompts están listos, pero las fotos no se han generado. Cómo hacerlo sin coste: [DEMO_CATALOG](docs/DEMO_CATALOG.md).
+  - **Pruebas:** solo se ha probado en Chromium emulado. Falta Safari/WebKit real, gesto táctil frente a scroll, háptica, VoiceOver/TalkBack y texto grande. Detalle en [QUALITY](docs/QUALITY.md).
+  - **Bundle:** los datos de demo se excluyen en tiempo de ejecución, pero aún no en tiempo de compilación. Es una tarea previa a la beta (ADR 0007).
 - Aspectos que requieren asesoramiento jurídico: ver [docs/PRODUCT.md §6](docs/PRODUCT.md).
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué y reglas) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) (identidad y componentes) · [QUALITY](docs/QUALITY.md) (pruebas y avisos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo) · [ROADMAP](docs/ROADMAP.md) (fases y criterios) · [CHANGELOG](docs/CHANGELOG.md) · [ADR](docs/decisions/README.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué y reglas) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) (perfiles ficticios y fotos) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) (identidad y componentes) · [QUALITY](docs/QUALITY.md) (pruebas y avisos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo) · [ROADMAP](docs/ROADMAP.md) (fases y criterios) · [CHANGELOG](docs/CHANGELOG.md) · [ADR](docs/decisions/README.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

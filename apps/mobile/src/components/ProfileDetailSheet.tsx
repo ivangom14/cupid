@@ -1,35 +1,37 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, CONTENT_MAX_WIDTH, radii, spacing } from '@/design';
+import { colors, CONTENT_MAX_WIDTH, MIN_TOUCH, radii, spacing } from '@/design';
 import { intentLabel, type PublicProfile } from '@/domain';
 
 import { AppText } from './AppText';
-import { Card } from './Card';
 import { Chip } from './Chip';
 import { IconButton } from './IconButton';
-import { Portrait } from './Portrait';
+import { PhotoGallery } from './PhotoGallery';
 
 interface Props {
   profile: PublicProfile | null;
   visible: boolean;
   onClose: () => void;
-  /** Acciones fijas en la parte inferior (p. ej. «Me interesa» / «Ahora no»). */
+  /** Acciones fijas en la parte inferior (p. ej. «Me interesa» / «Descartar»). */
   footer?: ReactNode;
-  /** Línea de contexto bajo el nombre (p. ej. «Propuesta por la comunidad»). */
+  /** Línea de contexto sobre el nombre (p. ej. «Propuesta de la comunidad»). */
   context?: string;
+  /**
+   * Muestra «A unos N km de ti». Solo tiene sentido en «Para ti»: en el modo Cupido la distancia
+   * sería ambigua (¿respecto a quién?), así que por defecto no se muestra.
+   */
+  showDistance?: boolean;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -43,8 +45,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Vista ampliada del perfil a pantalla completa. Cierra con botón, atrás (Android) o Escape (web). */
-export function ProfileDetailSheet({ profile, visible, onClose, footer, context }: Props) {
+/**
+ * Perfil a pantalla completa. Cierra con botón, atrás (Android) o Escape (web).
+ * El botón de cerrar vive en una barra superior FIJA, fuera del ScrollView y con fondo propio: el contenido
+ * se desplaza por debajo de la barra, así que nada puede quedar tapado por el botón ni el botón sobre texto.
+ * El nombre aparece en la barra cuando la foto sale de pantalla.
+ */
+export function ProfileDetailSheet({
+  profile,
+  visible,
+  onClose,
+  footer,
+  context,
+  showDistance = false,
+}: Props) {
   if (!profile) return null;
   return (
     <Modal
@@ -55,7 +69,13 @@ export function ProfileDetailSheet({ profile, visible, onClose, footer, context 
       accessibilityViewIsModal
     >
       {visible ? (
-        <SheetBody profile={profile} onClose={onClose} footer={footer} context={context} />
+        <SheetBody
+          profile={profile}
+          onClose={onClose}
+          footer={footer}
+          context={context}
+          showDistance={showDistance}
+        />
       ) : null}
     </Modal>
   );
@@ -66,13 +86,14 @@ function SheetBody({
   onClose,
   footer,
   context,
+  showDistance,
 }: Omit<Props, 'profile' | 'visible'> & { profile: PublicProfile }) {
   const insets = useSafeAreaInsets();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const width = Math.min(winWidth, CONTENT_MAX_WIDTH);
-  const heroHeight = Math.min(Math.round(width * 1.25), Math.round(winHeight * 0.56));
-  const [page, setPage] = useState(0);
-  const carousel = useRef<ScrollViewInstance>(null);
+  const photoWidth = width - spacing.lg * 2;
+  const photoHeight = Math.min(Math.round(photoWidth * 1.25), Math.round(winHeight * 0.55));
+  const [pastPhoto, setPastPhoto] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -83,78 +104,55 @@ function SheetBody({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const count = profile.portraits.length;
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setPastPhoto(e.nativeEvent.contentOffset.y > photoHeight - MIN_TOUCH);
 
-  const goTo = (index: number) => {
-    const next = Math.max(0, Math.min(count - 1, index));
-    setPage(next);
-    carousel.current?.scrollTo({ x: next * width, animated: true });
-  };
-  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setPage(Math.round(e.nativeEvent.contentOffset.x / width));
-
-  const distance =
-    profile.distanceKm != null ? ` · a unos ${Math.max(1, Math.round(profile.distanceKm))} km` : '';
+  const km = profile.distanceKm != null ? Math.max(1, Math.round(profile.distanceKm)) : null;
+  const hasIntent = profile.relationshipIntent != null || !!profile.lookingFor;
 
   return (
-    <>
-      <View style={styles.root} testID="profile-detail-sheet">
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={{ width, height: heroHeight, alignSelf: 'center' }}>
-            <ScrollView
-              ref={carousel}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={onScrollEnd}
-              scrollEventThrottle={16}
-              accessibilityLabel={`Retratos de ${profile.displayName}`}
-            >
-              {profile.portraits.map((spec, i) => (
-                <Pressable
-                  key={`${spec.seed}-${i}`}
-                  disabled={count < 2}
-                  accessibilityRole={count > 1 ? 'button' : 'image'}
-                  accessibilityLabel={
-                    count > 1
-                      ? `Retrato ${i + 1} de ${count}. Pulsa para ver el siguiente`
-                      : undefined
-                  }
-                  onPress={(e) => goTo(e.nativeEvent.locationX < width / 2 ? i - 1 : i + 1)}
-                  style={{ width, height: heroHeight }}
-                >
-                  <Portrait
-                    spec={spec}
-                    name={profile.displayName}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </Pressable>
-              ))}
-            </ScrollView>
-            {count > 1 ? (
-              <View
-                style={[styles.dots, { top: insets.top + spacing.sm + 20 }]}
-                accessibilityLabel={`Retrato ${page + 1} de ${count}`}
-                accessible
-                pointerEvents="none"
-              >
-                {profile.portraits.map((_, i) => (
-                  <View key={i} style={[styles.dot, i === page && styles.dotActive]} />
-                ))}
-              </View>
-            ) : null}
-            <View style={styles.fictional} pointerEvents="none">
-              <AppText variant="overline" tone="onNight" style={styles.fictionalText}>
-                Perfil ficticio
-              </AppText>
-            </View>
-          </View>
+    <View style={styles.root} testID="profile-detail-sheet">
+      <View
+        style={[styles.bar, { paddingTop: insets.top + spacing.sm }, pastPhoto && styles.barLine]}
+      >
+        <View style={[styles.barInner, { width }]}>
+          <IconButton
+            icon="close"
+            label="Cerrar perfil"
+            onPress={onClose}
+            size="sm"
+            testID="profile-detail-close"
+          />
+          <AppText
+            variant="title"
+            numberOfLines={1}
+            style={[styles.barTitle, !pastPhoto && styles.hidden]}
+            accessibilityElementsHidden={!pastPhoto}
+            importantForAccessibility={pastPhoto ? 'auto' : 'no-hide-descendants'}
+            testID="profile-detail-bar-title"
+          >
+            {profile.displayName}
+          </AppText>
+        </View>
+      </View>
 
-          <View style={[styles.body, { width }]}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        testID="profile-detail-scroll"
+      >
+        <View style={[styles.content, { width }]}>
+          <PhotoGallery
+            profile={profile}
+            radius={radii.lg}
+            style={{ width: photoWidth, height: photoHeight, alignSelf: 'center' }}
+            testID="profile-detail-gallery"
+          />
+
+          <View style={styles.body}>
             <View style={styles.head}>
               {context ? (
                 <AppText variant="caption" tone="primary">
@@ -164,21 +162,18 @@ function SheetBody({
               <AppText variant="h1" accessibilityRole="header">
                 {profile.displayName}, {profile.age}
               </AppText>
-              <AppText tone="muted">
-                {profile.city}
-                {distance}
-                {profile.occupation ? ` · ${profile.occupation}` : ''}
-              </AppText>
-              <AppText variant="title" style={styles.tagline}>
-                {profile.tagline}
-              </AppText>
+              <AppText tone="muted">{profile.city}</AppText>
+              {profile.occupation ? <AppText tone="muted">{profile.occupation}</AppText> : null}
+              {showDistance && km != null ? (
+                <AppText variant="caption" tone="subtle">
+                  {`A unos ${km} km de ti`}
+                </AppText>
+              ) : null}
             </View>
 
-            <Section title="Sobre mí">
-              <AppText>{profile.bio}</AppText>
-            </Section>
+            {profile.bio ? <AppText>{profile.bio}</AppText> : null}
 
-            {profile.lookingFor || profile.relationshipIntent ? (
+            {hasIntent ? (
               <Section title="Qué busca">
                 {profile.relationshipIntent ? (
                   <Chip tone="accent" label={intentLabel(profile.relationshipIntent)} />
@@ -187,21 +182,15 @@ function SheetBody({
               </Section>
             ) : null}
 
-            {profile.idealPlan ? (
-              <Section title="Plan ideal">
-                <AppText>{profile.idealPlan}</AppText>
-              </Section>
-            ) : null}
-
             {profile.prompts.length > 0 ? (
-              <View style={styles.section}>
-                {profile.prompts.map((p) => (
-                  <Card key={p.id} style={styles.prompt}>
-                    <AppText variant="overline" tone="primary">
+              <View>
+                {profile.prompts.map((p, i) => (
+                  <View key={p.id} style={[styles.prompt, i > 0 && styles.promptLine]}>
+                    <AppText variant="caption" tone="muted">
                       {p.question}
                     </AppText>
                     <AppText variant="h2">{p.answer}</AppText>
-                  </Card>
+                  </View>
                 ))}
               </View>
             ) : null}
@@ -220,76 +209,58 @@ function SheetBody({
               <Section title="Estilo de vida">
                 <View style={styles.chips}>
                   {profile.lifestyle.map((i) => (
-                    <Chip key={i} label={i} tone="outline" />
+                    <Chip key={i} label={i} />
                   ))}
                 </View>
               </Section>
             ) : null}
 
             <AppText variant="caption" tone="subtle">
-              Perfil ficticio con retratos ilustrados, creado para la demo.
+              Perfil ficticio para la demo
             </AppText>
           </View>
-        </ScrollView>
-
-        <View style={[styles.closeWrap, { top: insets.top + spacing.sm }]}>
-          <IconButton
-            icon="close"
-            label="Cerrar perfil"
-            onPress={onClose}
-            size="sm"
-            testID="profile-detail-close"
-          />
         </View>
+      </ScrollView>
 
-        {footer ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-            <View style={[styles.footerInner, { width }]}>{footer}</View>
-          </View>
-        ) : null}
-      </View>
-    </>
+      {footer ? (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          <View style={[styles.footerInner, { width }]}>{footer}</View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  scroll: { paddingBottom: spacing.xxxl },
-  closeWrap: { position: 'absolute', right: spacing.lg },
-  dots: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.huge + spacing.xxxl,
+  bar: {
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    paddingBottom: spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'transparent',
+  },
+  barLine: { borderBottomColor: colors.border },
+  barInner: {
     flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  dot: { flex: 1, height: 4, borderRadius: radii.pill, backgroundColor: colors.overlay },
-  dotActive: { backgroundColor: colors.surface },
-  fictional: {
-    position: 'absolute',
-    left: spacing.lg,
-    bottom: spacing.lg,
-    backgroundColor: colors.overlay,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  fictionalText: { fontSize: 12, lineHeight: 16 },
-  body: {
-    alignSelf: 'center',
+    alignItems: 'center',
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    gap: spacing.xl,
   },
+  barTitle: { flex: 1 },
+  hidden: { opacity: 0 },
+  scroll: { paddingBottom: spacing.xxxl },
+  content: { alignSelf: 'center', gap: spacing.lg },
+  body: { paddingHorizontal: spacing.lg, gap: spacing.xl },
   head: { gap: spacing.xs },
-  tagline: { marginTop: spacing.xs },
   section: { gap: spacing.sm },
-  prompt: { gap: spacing.xs },
+  prompt: { gap: spacing.xs, paddingVertical: spacing.lg },
+  promptLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   footer: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
+    backgroundColor: colors.background,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     paddingTop: spacing.md,
     alignItems: 'center',

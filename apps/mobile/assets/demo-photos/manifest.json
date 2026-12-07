@@ -1,0 +1,1360 @@
+{
+  "version": 1,
+  "note": "Fotos sintéticas de la demo (identidades ficticias). Ver docs/DEMO_CATALOG.md.",
+  "rules": [
+    "Todas las personas son ficticias: ninguna foto puede parecerse a una persona real ni a una celebridad.",
+    "Fotos generadas por IA con una herramienta y un modelo cuya licencia permita uso comercial (anotar modelLicense).",
+    "Mantener la coherencia facial entre las fotos de una misma identidad usando su descripción `appearance` y una semilla/referencia fija.",
+    "Formato JPEG o WebP 4:5 (1080x1350), sRGB, calidad ~80, máximo 300 KB, sin metadatos EXIF/GPS.",
+    "Alt en español, breve, sin rasgos sensibles (origen, salud, religión, orientación).",
+    "Revisión humana obligatoria antes de pasar a status \"generated\": descartar manos o fondos con artefactos, texto ilegible y parecidos con personas reales.",
+    "Estados permitidos: pending (planificada), generated (archivo registrado y revisado).",
+    "Solo desarrollo: los datos y fotos de la demo no se incluyen en producción."
+  ],
+  "identities": {
+    "diego": {
+      "appearance": "33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron",
+      "photos": [
+        {
+          "id": "diego-1",
+          "file": "diego/1.jpg",
+          "scene": "En la sierra de Guadarrama",
+          "alt": "En un sendero de la sierra con mochila",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron. Scene: hiking trail in a pine forest in the Sierra de Guadarrama, backpack, mid-stride, laughing at someone off-camera, overcast soft light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "diego-2",
+          "file": "diego/2.jpg",
+          "scene": "Cocinando en casa",
+          "alt": "En una cocina con una sartén y verduras de mercado",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron. Scene: standing in a small home kitchen stirring a pan, market vegetables on the counter, warm evening light, slightly messy counter.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "diego-3",
+          "file": "diego/3.jpg",
+          "scene": "En una terraza de Lavapiés",
+          "alt": "En una terraza con una caña",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron. Scene: sitting at a small cafe terrace table with a beer, narrow street behind, golden hour, relaxed smile, looking away from camera.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "nuria": {
+      "appearance": "29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes",
+      "photos": [
+        {
+          "id": "nuria-1",
+          "file": "nuria/1.jpg",
+          "scene": "Yoga al aire libre",
+          "alt": "Haciendo yoga en un parque",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes. Scene: woman doing a yoga pose on a mat in a city park in the morning, soft low sun, slightly cropped framing, casual snapshot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "nuria-2",
+          "file": "nuria/2.jpg",
+          "scene": "En un pico de la sierra",
+          "alt": "En lo alto de un monte con vistas",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes. Scene: woman at a mountain summit with a windbreaker, wind in her hair, squinting in the sun, smiling, handheld phone photo.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "nuria-3",
+          "file": "nuria/3.jpg",
+          "scene": "En una cafetería de Malasaña",
+          "alt": "Leyendo en una cafetería",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes. Scene: woman sitting in a cozy cafe reading a paperback with a coffee, window light, candid, shot from across the table.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "javier": {
+      "appearance": "36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt",
+      "photos": [
+        {
+          "id": "javier-1",
+          "file": "javier/1.jpg",
+          "scene": "En una exposición",
+          "alt": "Mirando un cuadro en un museo",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt. Scene: man standing in a museum gallery looking at a painting, soft indoor lighting, shot from slightly behind and to the side.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "javier-2",
+          "file": "javier/2.jpg",
+          "scene": "Una partida de mesa",
+          "alt": "Jugando a un juego de mesa con amigos",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt. Scene: man at a living-room table playing a board game with cards and tokens, warm lamp light, mid-laugh, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "javier-3",
+          "file": "javier/3.jpg",
+          "scene": "De viaje en Lisboa",
+          "alt": "En una calle empinada de una ciudad antigua",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt. Scene: man walking on a steep cobbled street with tiled facades, afternoon sun, casual travel snapshot, holding a tote bag.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "marina": {
+      "appearance": "34-year-old Spanish woman, athletic broad-shouldered build, light olive skin, sleek black bob haircut, dark eyes, small hoop earrings, confident grin, technical outdoor clothing",
+      "photos": [
+        {
+          "id": "marina-1",
+          "file": "marina/1.jpg",
+          "scene": "En bici por la Casa de Campo",
+          "alt": "Con la bicicleta en un camino de tierra",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 34-year-old Spanish woman, athletic broad-shouldered build, light olive skin, sleek black bob haircut, dark eyes, small hoop earrings, confident grin, technical outdoor clothing. Scene: woman standing next to a gravel bike on a dirt track in a park, helmet in hand, dusty legs, bright midday sun.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "marina-2",
+          "file": "marina/2.jpg",
+          "scene": "En una obra",
+          "alt": "Con casco y chaleco en una obra",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 34-year-old Spanish woman, athletic broad-shouldered build, light olive skin, sleek black bob haircut, dark eyes, small hoop earrings, confident grin, technical outdoor clothing. Scene: woman wearing a hard hat and high-visibility vest on a construction site looking at plans, candid, harsh daylight.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "marina-3",
+          "file": "marina/3.jpg",
+          "scene": "Vermut con amigas",
+          "alt": "En una terraza con una copa de vino",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 34-year-old Spanish woman, athletic broad-shouldered build, light olive skin, sleek black bob haircut, dark eyes, small hoop earrings, confident grin, technical outdoor clothing. Scene: woman at a terrace table with a glass of wine laughing with friends partly in frame, evening light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "adrian": {
+      "appearance": "41-year-old Spanish man, medium build with a slight belly, light olive skin, short salt-and-pepper hair, rectangular glasses, short grey-flecked beard, relaxed expression, work shirt or wool sweater",
+      "photos": [
+        {
+          "id": "adrian-1",
+          "file": "adrian/1.jpg",
+          "scene": "En su terraza",
+          "alt": "Regando plantas en una terraza",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 41-year-old Spanish man, medium build with a slight belly, light olive skin, short salt-and-pepper hair, rectangular glasses, short grey-flecked beard, relaxed expression, work shirt or wool sweater. Scene: man watering tomato plants and herbs on an apartment terrace, morning light, rolled-up sleeves, casual snapshot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "adrian-2",
+          "file": "adrian/2.jpg",
+          "scene": "Paseo por el campo",
+          "alt": "En un camino rural con un jersey",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 41-year-old Spanish man, medium build with a slight belly, light olive skin, short salt-and-pepper hair, rectangular glasses, short grey-flecked beard, relaxed expression, work shirt or wool sweater. Scene: man walking on a country path with dry grass and almond trees, hands in pockets, afternoon sun.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "adrian-3",
+          "file": "adrian/3.jpg",
+          "scene": "En una librería",
+          "alt": "Hojeando libros en una librería",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 41-year-old Spanish man, medium build with a slight belly, light olive skin, short salt-and-pepper hair, rectangular glasses, short grey-flecked beard, relaxed expression, work shirt or wool sweater. Scene: man browsing shelves in a small bookshop holding a book, warm light, shot from the side.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "lorena": {
+      "appearance": "27-year-old Spanish woman, curvy plus-size build, very fair skin with freckles, wavy copper-red shoulder-length hair, green eyes, round earrings, colourful oversized sweater or overalls",
+      "photos": [
+        {
+          "id": "lorena-1",
+          "file": "lorena/1.jpg",
+          "scene": "En su estudio",
+          "alt": "Dibujando en una mesa con tintas",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish woman, curvy plus-size build, very fair skin with freckles, wavy copper-red shoulder-length hair, green eyes, round earrings, colourful oversized sweater or overalls. Scene: woman drawing at a desk covered in ink bottles and sketches, warm desk lamp, cat partly visible, cozy home studio.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "lorena-2",
+          "file": "lorena/2.jpg",
+          "scene": "Taller de cerámica",
+          "alt": "Con las manos en barro en un taller",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish woman, curvy plus-size build, very fair skin with freckles, wavy copper-red shoulder-length hair, green eyes, round earrings, colourful oversized sweater or overalls. Scene: woman at a pottery wheel with clay-stained hands and apron, workshop light, focused expression.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "lorena-3",
+          "file": "lorena/3.jpg",
+          "scene": "En un concierto",
+          "alt": "En una sala de conciertos pequeña",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish woman, curvy plus-size build, very fair skin with freckles, wavy copper-red shoulder-length hair, green eyes, round earrings, colourful oversized sweater or overalls. Scene: woman in a small concert venue with a drink, slightly blurred stage lights behind, smiling, handheld flash-free shot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "noa": {
+      "appearance": "31-year-old Spanish non-binary person, slim androgynous build, medium-brown skin, short curly black hair, dark eyes, small stud earring, no makeup, loose utility jacket or striped shirt",
+      "photos": [
+        {
+          "id": "noa-1",
+          "file": "noa/1.jpg",
+          "scene": "Paseo con cámara",
+          "alt": "Fotografiando en una calle del barrio",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish non-binary person, slim androgynous build, medium-brown skin, short curly black hair, dark eyes, small stud earring, no makeup, loose utility jacket or striped shirt. Scene: person holding a film camera up in a city street, neighbourhood shop fronts behind, overcast soft light, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "noa-2",
+          "file": "noa/2.jpg",
+          "scene": "En el Rastro",
+          "alt": "Mirando un puesto de objetos antiguos",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish non-binary person, slim androgynous build, medium-brown skin, short curly black hair, dark eyes, small stud earring, no makeup, loose utility jacket or striped shirt. Scene: person looking at vintage items at an outdoor flea market stall, Sunday morning sun, casual framing.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "noa-3",
+          "file": "noa/3.jpg",
+          "scene": "En un bar de barrio",
+          "alt": "En la barra de un bar con un vermut",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish non-binary person, slim androgynous build, medium-brown skin, short curly black hair, dark eyes, small stud earring, no makeup, loose utility jacket or striped shirt. Scene: person leaning on a bar counter with a small vermouth glass, warm tungsten light, relaxed smile.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "ismael": {
+      "appearance": "38-year-old Spanish man, strong stocky build, olive skin, buzz-cut dark hair, trimmed dark beard, dark-framed glasses, friendly face, polo shirt or cycling jersey",
+      "photos": [
+        {
+          "id": "ismael-1",
+          "file": "ismael/1.jpg",
+          "scene": "En bici por el Manzanares",
+          "alt": "En bicicleta junto a un río",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 38-year-old Spanish man, strong stocky build, olive skin, buzz-cut dark hair, trimmed dark beard, dark-framed glasses, friendly face, polo shirt or cycling jersey. Scene: man cycling on a paved greenway beside a river, helmet, sunny late morning, side view, motion slightly soft.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "ismael-2",
+          "file": "ismael/2.jpg",
+          "scene": "Partida de mesa",
+          "alt": "Jugando a un juego de mesa",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 38-year-old Spanish man, strong stocky build, olive skin, buzz-cut dark hair, trimmed dark beard, dark-framed glasses, friendly face, polo shirt or cycling jersey. Scene: man seated at a table with a board game, miniature pieces and dice, living-room evening light, mid-laugh.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "ismael-3",
+          "file": "ismael/3.jpg",
+          "scene": "Con su perro",
+          "alt": "Paseando con un perro por un parque",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 38-year-old Spanish man, strong stocky build, olive skin, buzz-cut dark hair, trimmed dark beard, dark-framed glasses, friendly face, polo shirt or cycling jersey. Scene: man walking a medium-size mixed-breed dog in a park, autumn leaves, golden hour, casual.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "julia": {
+      "appearance": "28-year-old Spanish woman, slim build, light olive skin, chin-length dark-brown bob with fringe, brown eyes, small gold earrings, vintage denim jacket, small compact camera on a strap",
+      "photos": [
+        {
+          "id": "julia-1",
+          "file": "julia/1.jpg",
+          "scene": "En una terraza de Gràcia",
+          "alt": "En una plaza con un café",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 28-year-old Spanish woman, slim build, light olive skin, chin-length dark-brown bob with fringe, brown eyes, small gold earrings, vintage denim jacket, small compact camera on a strap. Scene: woman at a cafe terrace in a small Barcelona square with an iced coffee, dappled shade, candid laugh.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "julia-2",
+          "file": "julia/2.jpg",
+          "scene": "De viaje en Oporto",
+          "alt": "En un mirador con vistas a un río",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 28-year-old Spanish woman, slim build, light olive skin, chin-length dark-brown bob with fringe, brown eyes, small gold earrings, vintage denim jacket, small compact camera on a strap. Scene: woman at a viewpoint over a river city with tiled roofs, backpack straps, wind in her hair, phone snapshot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "julia-3",
+          "file": "julia/3.jpg",
+          "scene": "Entrada a un teatro",
+          "alt": "Frente a un teatro con un programa en la mano",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 28-year-old Spanish woman, slim build, light olive skin, chin-length dark-brown bob with fringe, brown eyes, small gold earrings, vintage denim jacket, small compact camera on a strap. Scene: woman in front of a theatre entrance holding a printed programme, evening street light, slightly off-centre framing.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "pau": {
+      "appearance": "30-year-old Spanish man, lean surfer build, tanned skin, tousled sandy-brown wavy hair, light stubble, hazel eyes, faded t-shirt and shorts, small compact camera around his neck",
+      "photos": [
+        {
+          "id": "pau-1",
+          "file": "pau/1.jpg",
+          "scene": "En la playa al amanecer",
+          "alt": "Con una tabla de surf en la orilla",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 30-year-old Spanish man, lean surfer build, tanned skin, tousled sandy-brown wavy hair, light stubble, hazel eyes, faded t-shirt and shorts, small compact camera around his neck. Scene: man carrying a surfboard on a beach at sunrise, wet hair, cool morning light, wide casual framing.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "pau-2",
+          "file": "pau/2.jpg",
+          "scene": "Brunch en Poblenou",
+          "alt": "En un brunch con café",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 30-year-old Spanish man, lean surfer build, tanned skin, tousled sandy-brown wavy hair, light stubble, hazel eyes, faded t-shirt and shorts, small compact camera around his neck. Scene: man at an outdoor brunch table with coffee and toast, street with plane trees, sunny, mid-conversation.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "pau-3",
+          "file": "pau/3.jpg",
+          "scene": "Viaje en furgoneta",
+          "alt": "Junto a una furgoneta en la costa",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 30-year-old Spanish man, lean surfer build, tanned skin, tousled sandy-brown wavy hair, light stubble, hazel eyes, faded t-shirt and shorts, small compact camera around his neck. Scene: man sitting on the open door of a campervan on a coastal road, sunset, relaxed, holding a mug.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "samir": {
+      "appearance": "22-year-old Spanish man, medium build, light-brown skin, short black hair with a fade, thin moustache, dark eyes, hoodie or football jersey, baseball cap",
+      "photos": [
+        {
+          "id": "samir-1",
+          "file": "samir/1.jpg",
+          "scene": "Corriendo por el paseo marítimo",
+          "alt": "Corriendo por un paseo junto al mar",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 22-year-old Spanish man, medium build, light-brown skin, short black hair with a fade, thin moustache, dark eyes, hoodie or football jersey, baseball cap. Scene: young man jogging on a seaside promenade in running gear, headphones, early evening light, side tracking shot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "samir-2",
+          "file": "samir/2.jpg",
+          "scene": "Fútbol sala con amigos",
+          "alt": "En una pista de fútbol sala con amigos",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 22-year-old Spanish man, medium build, light-brown skin, short black hair with a fade, thin moustache, dark eyes, hoodie or football jersey, baseball cap. Scene: young man in a football jersey on an indoor pitch with friends, sweaty, laughing, harsh gym lighting.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "samir-3",
+          "file": "samir/3.jpg",
+          "scene": "En casa jugando",
+          "alt": "En un sofá con un mando de consola",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 22-year-old Spanish man, medium build, light-brown skin, short black hair with a fade, thin moustache, dark eyes, hoodie or football jersey, baseball cap. Scene: young man on a sofa holding a game controller, TV glow, snack bowl on a table, casual, slightly dark room.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "lucia": {
+      "appearance": "29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag",
+      "photos": [
+        {
+          "id": "lucia-1",
+          "file": "lucia/1.jpg",
+          "scene": "En el mercado de Ruzafa",
+          "alt": "Comprando fruta en un mercado",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag. Scene: woman buying fruit at a covered market stall, tote bag on shoulder, mixed daylight, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "lucia-2",
+          "file": "lucia/2.jpg",
+          "scene": "Dibujando en una terraza",
+          "alt": "Con un cuaderno en una terraza",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag. Scene: woman sketching in a notebook on a sunny terrace with a vermouth, long afternoon light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "lucia-3",
+          "file": "lucia/3.jpg",
+          "scene": "En la costa",
+          "alt": "Caminando por un sendero junto al mar",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag. Scene: woman walking on a coastal trail with cliffs and sea behind, windbreaker, bright hazy day.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "hugo": {
+      "appearance": "31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up",
+      "photos": [
+        {
+          "id": "hugo-1",
+          "file": "hugo/1.jpg",
+          "scene": "En la cocina del restaurante",
+          "alt": "En una cocina profesional con delantal",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up. Scene: man in a small restaurant kitchen wearing an apron plating food, steam, warm kitchen light, candid mid-task.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "hugo-2",
+          "file": "hugo/2.jpg",
+          "scene": "En bici por el Turia",
+          "alt": "En bicicleta por un cauce con árboles",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up. Scene: man riding a bike in a dry riverbed park with trees, sunny, side view, casual snapshot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "hugo-3",
+          "file": "hugo/3.jpg",
+          "scene": "En la Calderona",
+          "alt": "En un mirador con mochila",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up. Scene: man at a hillside viewpoint with a small backpack, pine trees, mid-afternoon sun, squinting.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "vera": {
+      "appearance": "40-year-old Spanish woman, medium build, light olive skin, long dark hair with grey streaks, round glasses, laugh lines, light cotton dress or linen shirt, no makeup",
+      "photos": [
+        {
+          "id": "vera-1",
+          "file": "vera/1.jpg",
+          "scene": "Paseo con su perra",
+          "alt": "Paseando por la playa con una perra",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 40-year-old Spanish woman, medium build, light olive skin, long dark hair with grey streaks, round glasses, laugh lines, light cotton dress or linen shirt, no makeup. Scene: woman walking a labrador-cross dog on a beach at low sun, linen clothes, shot from a few metres away.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "vera-2",
+          "file": "vera/2.jpg",
+          "scene": "En su balcón",
+          "alt": "Entre plantas en un balcón",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 40-year-old Spanish woman, medium build, light olive skin, long dark hair with grey streaks, round glasses, laugh lines, light cotton dress or linen shirt, no makeup. Scene: woman among potted herbs and plants on a small balcony, morning coffee mug, relaxed, natural light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "vera-3",
+          "file": "vera/3.jpg",
+          "scene": "En el teatro",
+          "alt": "En el vestíbulo de un teatro",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 40-year-old Spanish woman, medium build, light olive skin, long dark hair with grey streaks, round glasses, laugh lines, light cotton dress or linen shirt, no makeup. Scene: woman in a theatre foyer in a simple dark dress with a drink, warm interior lights, candid smile.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "rocio": {
+      "appearance": "25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes",
+      "photos": [
+        {
+          "id": "rocio-1",
+          "file": "rocio/1.jpg",
+          "scene": "En el estudio de baile",
+          "alt": "En un estudio de baile con espejo",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes. Scene: woman in a dance studio with a mirror wearing rehearsal clothes and flamenco skirt, mid-pose, bright fluorescent light, slightly blurred motion.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "rocio-2",
+          "file": "rocio/2.jpg",
+          "scene": "Tapeo en Triana",
+          "alt": "En una barra de tapas",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes. Scene: woman at a tapas bar counter with small plates and a glass of wine, laughing, warm evening light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "rocio-3",
+          "file": "rocio/3.jpg",
+          "scene": "Junto al río",
+          "alt": "Paseando junto a un río al atardecer",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes. Scene: woman walking on a riverside promenade at sunset, long skirt, wind in hair, casual phone snapshot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "alvaro": {
+      "appearance": "27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit",
+      "photos": [
+        {
+          "id": "alvaro-1",
+          "file": "alvaro/1.jpg",
+          "scene": "Corriendo por el río",
+          "alt": "Corriendo junto a un río por la mañana",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit. Scene: man running on a riverside path at early morning, soft light, side view, slightly sweaty.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "alvaro-2",
+          "file": "alvaro/2.jpg",
+          "scene": "En el campo de fútbol",
+          "alt": "En un campo de fútbol con chándal del club",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit. Scene: man in a club tracksuit on the sideline of a youth football pitch with cones, overcast daylight.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "alvaro-3",
+          "file": "alvaro/3.jpg",
+          "scene": "Con su gato",
+          "alt": "En el sofá con un gato",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit. Scene: man sitting on a sofa with an orange cat on his lap, evening lamp light, casual smile.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "mateo": {
+      "appearance": "32-year-old Spanish man, medium-slim build, fair skin, short brown hair, thick black-rimmed glasses, light beard, mellow expression, flannel shirt or band t-shirt",
+      "photos": [
+        {
+          "id": "mateo-1",
+          "file": "mateo/1.jpg",
+          "scene": "En el estudio de grabación",
+          "alt": "Con auriculares en un estudio de sonido",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 32-year-old Spanish man, medium-slim build, fair skin, short brown hair, thick black-rimmed glasses, light beard, mellow expression, flannel shirt or band t-shirt. Scene: man at a mixing desk wearing headphones around his neck, dim studio lighting with warm lamps, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "mateo-2",
+          "file": "mateo/2.jpg",
+          "scene": "En bici por la ría",
+          "alt": "En bicicleta junto a una ría",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 32-year-old Spanish man, medium-slim build, fair skin, short brown hair, thick black-rimmed glasses, light beard, mellow expression, flannel shirt or band t-shirt. Scene: man cycling beside an estuary with industrial cranes and green hills, grey soft sky, side view.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "mateo-3",
+          "file": "mateo/3.jpg",
+          "scene": "Café en una cafetería",
+          "alt": "Con un café en una cafetería",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 32-year-old Spanish man, medium-slim build, fair skin, short brown hair, thick black-rimmed glasses, light beard, mellow expression, flannel shirt or band t-shirt. Scene: man at a small cafe table with a flat white and a paperback, window light, looking out of frame.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "unai": {
+      "appearance": "34-year-old Spanish man, medium build, fair skin, wavy light-brown hair, short beard with a hint of red, blue-grey eyes, apron over a plain t-shirt or wool jumper",
+      "photos": [
+        {
+          "id": "unai-1",
+          "file": "unai/1.jpg",
+          "scene": "En el obrador de café",
+          "alt": "Junto a una tostadora de café",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 34-year-old Spanish man, medium build, fair skin, wavy light-brown hair, short beard with a hint of red, blue-grey eyes, apron over a plain t-shirt or wool jumper. Scene: man next to a small coffee roaster in a workshop wearing an apron, burlap sacks, warm light, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "unai-2",
+          "file": "unai/2.jpg",
+          "scene": "En un monte cercano",
+          "alt": "En lo alto de un monte con vistas al valle",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 34-year-old Spanish man, medium build, fair skin, wavy light-brown hair, short beard with a hint of red, blue-grey eyes, apron over a plain t-shirt or wool jumper. Scene: man at a green hilltop with a thermos, wind, low clouds, windbreaker, smiling at the camera.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "unai-3",
+          "file": "unai/3.jpg",
+          "scene": "Concierto pequeño",
+          "alt": "En una sala de conciertos pequeña",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 34-year-old Spanish man, medium build, fair skin, wavy light-brown hair, short beard with a hint of red, blue-grey eyes, apron over a plain t-shirt or wool jumper. Scene: man at a small gig with a beer, stage lights behind, relaxed, handheld photo.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "candela": {
+      "appearance": "33-year-old Spanish woman, strong athletic build, sun-tanned skin, long wavy sun-bleached light-brown hair, brown eyes, freckles, rash guard or beach cover-up, no makeup",
+      "photos": [
+        {
+          "id": "candela-1",
+          "file": "candela/1.jpg",
+          "scene": "Preparando una inmersión",
+          "alt": "En una barca con equipo de buceo",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish woman, strong athletic build, sun-tanned skin, long wavy sun-bleached light-brown hair, brown eyes, freckles, rash guard or beach cover-up, no makeup. Scene: woman on a small boat in a wetsuit top with diving gear, sparkling sea, bright noon sun.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "candela-2",
+          "file": "candela/2.jpg",
+          "scene": "Chiringuito",
+          "alt": "En un chiringuito frente al mar",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish woman, strong athletic build, sun-tanned skin, long wavy sun-bleached light-brown hair, brown eyes, freckles, rash guard or beach cover-up, no makeup. Scene: woman at a beach bar table with fried fish and a drink, long afternoon light, laughing, hair messy from the sea.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "candela-3",
+          "file": "candela/3.jpg",
+          "scene": "Baile en una terraza",
+          "alt": "Bailando en una terraza con amigos",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish woman, strong athletic build, sun-tanned skin, long wavy sun-bleached light-brown hair, brown eyes, freckles, rash guard or beach cover-up, no makeup. Scene: woman dancing on a rooftop terrace with friends at dusk, fairy lights, slightly motion-blurred.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "rafa": {
+      "appearance": "37-year-old Spanish man, broad sun-weathered build, tanned skin, short brown hair with sun streaks, three-day stubble, squint lines, white t-shirt and cap",
+      "photos": [
+        {
+          "id": "rafa-1",
+          "file": "rafa/1.jpg",
+          "scene": "En el kayak",
+          "alt": "En un kayak junto a una costa rocosa",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 37-year-old Spanish man, broad sun-weathered build, tanned skin, short brown hair with sun streaks, three-day stubble, squint lines, white t-shirt and cap. Scene: man in a sea kayak close to a rocky coastline, paddle raised, bright midday sun, wide shot.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "rafa-2",
+          "file": "rafa/2.jpg",
+          "scene": "En el chiringuito",
+          "alt": "Sirviendo en un chiringuito",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 37-year-old Spanish man, broad sun-weathered build, tanned skin, short brown hair with sun streaks, three-day stubble, squint lines, white t-shirt and cap. Scene: man behind a beach bar counter smiling, bottles and lights behind, cap, warm evening light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "rafa-3",
+          "file": "rafa/3.jpg",
+          "scene": "Espetos en la playa",
+          "alt": "Junto a unas brasas de espetos en la arena",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 37-year-old Spanish man, broad sun-weathered build, tanned skin, short brown hair with sun streaks, three-day stubble, squint lines, white t-shirt and cap. Scene: man tending sardine skewers over a fire in a boat on the sand, smoke, sunset glow, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "marta": {
+      "appearance": "54-year-old Spanish woman, medium soft build, fair skin, silver-grey chin-length hair, reading glasses on a chain, warm eyes and laugh lines, cardigan or linen shirt",
+      "photos": [
+        {
+          "id": "marta-1",
+          "file": "marta/1.jpg",
+          "scene": "En el huerto del pueblo",
+          "alt": "En un huerto con una cesta de tomates",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 54-year-old Spanish woman, medium soft build, fair skin, silver-grey chin-length hair, reading glasses on a chain, warm eyes and laugh lines, cardigan or linen shirt. Scene: woman in a vegetable garden with a basket of tomatoes, straw hat pushed back, summer evening light, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "marta-2",
+          "file": "marta/2.jpg",
+          "scene": "Leyendo bajo un árbol",
+          "alt": "Leyendo bajo un árbol en un pueblo",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 54-year-old Spanish woman, medium soft build, fair skin, silver-grey chin-length hair, reading glasses on a chain, warm eyes and laugh lines, cardigan or linen shirt. Scene: woman sitting under a tree in a village square with a paperback, dappled light, relaxed.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "marta-3",
+          "file": "marta/3.jpg",
+          "scene": "En una función de teatro",
+          "alt": "En un teatro antes de la función",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 54-year-old Spanish woman, medium soft build, fair skin, silver-grey chin-length hair, reading glasses on a chain, warm eyes and laugh lines, cardigan or linen shirt. Scene: woman in a theatre seat in a dark blue blouse, programme in hand, warm interior light, smiling.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "jorge": {
+      "appearance": "58-year-old Spanish man, sturdy build, weathered fair skin, thinning grey hair, grey short beard, reading glasses, work shirt with rolled sleeves, sawdust on forearms",
+      "photos": [
+        {
+          "id": "jorge-1",
+          "file": "jorge/1.jpg",
+          "scene": "En su taller",
+          "alt": "Restaurando un mueble en un taller",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 58-year-old Spanish man, sturdy build, weathered fair skin, thinning grey hair, grey short beard, reading glasses, work shirt with rolled sleeves, sawdust on forearms. Scene: man in a woodworking workshop sanding an antique chair, shafts of window light, sawdust in the air, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "jorge-2",
+          "file": "jorge/2.jpg",
+          "scene": "Paseo con su perro",
+          "alt": "Paseando por una ribera con un perro",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 58-year-old Spanish man, sturdy build, weathered fair skin, thinning grey hair, grey short beard, reading glasses, work shirt with rolled sleeves, sawdust on forearms. Scene: man walking a grey-muzzled dog on a river path in autumn, wool jacket, soft overcast light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "jorge-3",
+          "file": "jorge/3.jpg",
+          "scene": "Comida de domingo",
+          "alt": "Cocinando un guiso en casa",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 58-year-old Spanish man, sturdy build, weathered fair skin, thinning grey hair, grey short beard, reading glasses, work shirt with rolled sleeves, sawdust on forearms. Scene: man stirring a large pot on a home stove, apron, steam, warm kitchen light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "toni": {
+      "appearance": "46-year-old Spanish man, broad solid build, deeply tanned skin, short grey-brown hair under a cap, squint lines, salt-and-pepper stubble, polo shirt with a boat logo",
+      "photos": [
+        {
+          "id": "toni-1",
+          "file": "toni/1.jpg",
+          "scene": "A bordo de un barco",
+          "alt": "Al timón de una embarcación",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 46-year-old Spanish man, broad solid build, deeply tanned skin, short grey-brown hair under a cap, squint lines, salt-and-pepper stubble, polo shirt with a boat logo. Scene: man at the helm of a motor boat in a bay, sunglasses on his cap, bright light, casual shot from the side.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "toni-2",
+          "file": "toni/2.jpg",
+          "scene": "Cocinando una paella",
+          "alt": "Cocinando una paella a bordo",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 46-year-old Spanish man, broad solid build, deeply tanned skin, short grey-brown hair under a cap, squint lines, salt-and-pepper stubble, polo shirt with a boat logo. Scene: man stirring a paella on a small boat stove at anchor in a cove, turquoise water, late afternoon.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "toni-3",
+          "file": "toni/3.jpg",
+          "scene": "Con su hijo",
+          "alt": "Junto a un adolescente en un puerto",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 46-year-old Spanish man, broad solid build, deeply tanned skin, short grey-brown hair under a cap, squint lines, salt-and-pepper stubble, polo shirt with a boat logo. Scene: man standing beside a teenager (seen from behind) at a harbour wall at dusk, boats and lights, candid.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    },
+    "aina": {
+      "appearance": "43-year-old Spanish woman, medium curvy build, olive skin, dark-brown hair in a loose bun with grey streaks, brown eyes, small silver earrings, dungarees or linen dress, paint-stained hands",
+      "photos": [
+        {
+          "id": "aina-1",
+          "file": "aina/1.jpg",
+          "scene": "En su taller de restauración",
+          "alt": "Restaurando una silla antigua",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 43-year-old Spanish woman, medium curvy build, olive skin, dark-brown hair in a loose bun with grey streaks, brown eyes, small silver earrings, dungarees or linen dress, paint-stained hands. Scene: woman in a furniture restoration workshop with a brush and a chair, apron, window light, concentrated smile.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "aina-2",
+          "file": "aina/2.jpg",
+          "scene": "Entre sus plantas",
+          "alt": "Rodeada de plantas en un salón",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 43-year-old Spanish woman, medium curvy build, olive skin, dark-brown hair in a loose bun with grey streaks, brown eyes, small silver earrings, dungarees or linen dress, paint-stained hands. Scene: woman watering houseplants in a bright living room with a cat nearby, soft morning light.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        },
+        {
+          "id": "aina-3",
+          "file": "aina/3.jpg",
+          "scene": "En la playa de Ciutat Jardí",
+          "alt": "En una playa tranquila",
+          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 43-year-old Spanish woman, medium curvy build, olive skin, dark-brown hair in a loose bun with grey streaks, brown eyes, small silver earrings, dungarees or linen dress, paint-stained hands. Scene: woman sitting on the sand of a quiet beach with a towel and a book, afternoon sun, shot from a short distance.",
+          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
+          "status": "pending",
+          "provenance": {
+            "tool": "",
+            "model": "",
+            "modelLicense": "",
+            "generatedAt": "",
+            "seed": null,
+            "editedBy": ""
+          }
+        }
+      ]
+    }
+  }
+}

@@ -25,6 +25,9 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - sin colores, tamaños ni espaciados literales en pantallas: usar `@/design` y `@/components`, y `AppText` para todo texto;
   - acciones principales en `Screen footer`, visibles a 320×568;
   - «¡Flechazo!» y «Me interesa» nunca son un match.
+  - Cupido es binario (`fit` / `no_fit`): no se reintroducen dudas, saltos ni motivos sin aprobación.
+  - Las imágenes de perfil solo se cargan con `ProfilePhoto` / `PhotoGallery` (respaldo ilustrado).
+  - Sin apellidos ni distancias en el modo Cupido.
 - `apps/mobile/tsconfig.json` lo reescribe Expo CLI (excluido de Prettier); no formatearlo a mano.
 - Dependencias nuevas: justificar en el informe/CHANGELOG; versiones fijadas por lockfile (npm, uv).
 - Documentación sin duplicar: PRODUCT (qué), ARCHITECTURE (cómo), ROADMAP (cuándo), ADR (por qué).
@@ -35,6 +38,7 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
 - Datos públicos del perfil separados de preferencias privadas e internos; ubicación exacta nunca expuesta.
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
 - Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
+- Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).
 - No contratar servicios de pago, ni desplegar públicamente, ni acciones destructivas sin autorización.
 
 ## Subagentes (Sonnet)

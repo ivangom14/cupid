@@ -53,7 +53,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:ci": "jest --ci --coverage",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "demo-photos:sync": "node scripts/sync-demo-photos.mjs"
   },
   "private": true
 }

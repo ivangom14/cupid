@@ -77,19 +77,22 @@ export const colors = {
   overlay: 'rgba(26, 20, 51, 0.55)',
   scrimTop: 'rgba(26, 20, 51, 0)',
   scrimBottom: 'rgba(26, 20, 51, 0.72)',
+  /** Velo suave para leer texto/indicadores sobre la parte alta de una foto. */
+  scrimTopStrong: 'rgba(26, 20, 51, 0.38)',
+  /** Texto e indicadores sobre fotos. */
+  onPhoto: palette.white,
+  onPhotoMuted: 'rgba(255, 255, 255, 0.82)',
+  /** Indicador de galería inactivo / activo sobre foto. */
+  galleryDot: 'rgba(255, 255, 255, 0.45)',
+  galleryDotActive: palette.white,
+  /** Fondo translúcido de chips sobre foto. */
+  photoChip: 'rgba(26, 20, 51, 0.48)',
 } as const;
 
 /** Acciones de evaluación. fit = «¡Flechazo!» (coral), no_fit = neutro (nunca rojo «vergüenza»). */
 export const verdictColors = {
   fit: { fg: palette.white, bg: palette.coral100, solid: palette.coral500, label: '¡Flechazo!' },
-  unsure: {
-    fg: palette.amber800,
-    bg: palette.amber100,
-    solid: palette.amber400,
-    label: 'Tengo dudas',
-  },
   no_fit: { fg: palette.white, bg: palette.ink200, solid: palette.ink600, label: 'No encajan' },
-  skip: { fg: palette.ink600, bg: palette.ink200, solid: palette.ink400, label: 'Saltar' },
 } as const;
 
 /** Colores para retratos ilustrados (índices 0-5 en PortraitSpec). */
@@ -193,6 +196,10 @@ export const motion = {
     maxRotationDeg: 10,
     exitDuration: 260,
   },
+  /** Celebración «¡Flechazo!»: vuelo de la flecha + destello (0 con «reducir movimiento»). */
+  flechazo: { arrow: 520, burst: 380, hold: 650 },
+  /** Cambio de foto en galerías. */
+  gallery: 180,
 } as const;
 
 export const MIN_TOUCH = 44;
@@ -200,3 +207,7 @@ export const MIN_TOUCH = 44;
 export const TAB_BAR_HEIGHT = 58;
 /** Ancho máximo del contenido en pantallas grandes / escritorio. */
 export const CONTENT_MAX_WIDTH = 480;
+/** Relación de aspecto de las fotos de perfil (ancho / alto, 4:5 vertical). */
+export const PHOTO_ASPECT = 4 / 5;
+/** Altura de los indicadores de posición de una galería. */
+export const GALLERY_INDICATOR_HEIGHT = 3;

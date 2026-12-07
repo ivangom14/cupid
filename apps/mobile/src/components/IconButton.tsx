@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, MIN_TOUCH, palette, radii, verdictColors } from '@/design';
@@ -5,10 +6,13 @@ import { colors, MIN_TOUCH, palette, radii, verdictColors } from '@/design';
 import { Icon, type IconName } from './Icon';
 import { pressFeedback, type PressState } from './interaction';
 
-export type IconButtonTone = 'fit' | 'no_fit' | 'unsure' | 'skip' | 'neutral' | 'primary';
+export type IconButtonTone = 'fit' | 'no_fit' | 'neutral' | 'primary';
 
 interface Props {
-  icon: IconName;
+  /** Icono del catálogo. Se ignora si hay `children`. */
+  icon?: IconName;
+  /** Contenido propio (p. ej. un SVG como `FlechazoMark`) en lugar de `icon`. */
+  children?: ReactNode;
   /** Etiqueta accesible (obligatoria: el botón no tiene texto visible). */
   label: string;
   onPress: () => void;
@@ -22,8 +26,6 @@ interface Props {
 const tones: Record<IconButtonTone, { bg: string; fg: string; border?: string }> = {
   fit: { bg: verdictColors.fit.solid, fg: colors.ink },
   no_fit: { bg: colors.surface, fg: palette.ink600, border: colors.border },
-  unsure: { bg: verdictColors.unsure.bg, fg: verdictColors.unsure.fg },
-  skip: { bg: verdictColors.skip.bg, fg: verdictColors.skip.fg },
   neutral: { bg: colors.surface, fg: colors.ink, border: colors.border },
   primary: { bg: colors.primary, fg: colors.onPrimary },
 };
@@ -33,6 +35,7 @@ const iconSizes = { sm: 20, md: 24, lg: 30 } as const;
 
 export function IconButton({
   icon,
+  children,
   label,
   onPress,
   tone = 'neutral',
@@ -61,7 +64,7 @@ export function IconButton({
         style,
       ]}
     >
-      <Icon name={icon} size={iconSizes[size]} color={t.fg} />
+      {children ?? (icon ? <Icon name={icon} size={iconSizes[size]} color={t.fg} /> : null)}
     </Pressable>
   );
 }

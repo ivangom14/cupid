@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { type Env, getEnv } from '@/config/env';
 import type { EvaluationInput, Recommendation, RecommendationStatus } from '@/domain';
 
 import type {
@@ -15,6 +16,8 @@ export interface MockOptions {
   pageSize?: number;
   /** Persistir las decisiones de «Para ti» en AsyncStorage (por defecto true). */
   persist?: boolean;
+  /** Entorno a comprobar (por defecto `getEnv()`); inyectable para pruebas. */
+  env?: Pick<Env, 'appEnv'>;
 }
 
 export const RECOMMENDATIONS_STORAGE_KEY = 'cupii.demo.recommendations.v1';
@@ -44,6 +47,10 @@ async function loadDecisions(): Promise<Record<string, RecommendationStatus>> {
 }
 
 export function createMockRepositories(options: MockOptions = {}): Repositories {
+  // Defensa adicional a `parseEnv`: los datos sintéticos nunca se sirven en producción.
+  if ((options.env ?? getEnv()).appEnv === 'production') {
+    throw new Error('Mock repositories are not allowed when EXPO_PUBLIC_APP_ENV=production.');
+  }
   const latency = options.latencyMs ?? DEFAULT_LATENCY_MS;
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
   const persist = options.persist ?? true;
@@ -101,14 +108,17 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
     async list() {
       await ensureLoaded();
       await delay();
-      return clone(recs);
+      // Más apoyo comunitario primero; `sort` es estable, así que el empate mantiene el orden base.
+      return clone(
+        [...recs].sort((a, b) => b.communitySupport.supporters - a.communitySupport.supporters),
+      );
     },
     async respond(id, decision) {
       await ensureLoaded();
       await delay();
       const rec = recs.find((r) => r.id === id);
       if (!rec) throw new Error(`Recommendation not found: ${id}`);
-      rec.status = decision;
+      rec.status = decision; // `pending` revierte la decisión y se quita de lo persistido
       await saveDecisions();
       return clone(rec);
     },

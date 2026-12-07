@@ -36,10 +36,10 @@ Contraste: el texto principal supera 12:1 sobre el lienzo y el secundario 6:1. L
 - **Ancho:** el contenido se limita a `CONTENT_MAX_WIDTH` (480) y se centra en escritorio. Se diseña de 320 a 430 px.
 
 ## 6. Iconografía
-Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunto tipado y trazo redondeado. Se evitan los corazones como icono de acción. Iconos propios de marca (SVG): `Logo`, `ConnectorMark` y la flecha de «¡Flechazo!».
+Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunto tipado y trazo redondeado. Se evitan los corazones genéricos como icono de acción. Iconos propios de marca (SVG): `Logo`, `ConnectorMark` y **`FlechazoMark`** (Fase 1C): un corazón de dos curvas desiguales, en trazo redondeado, atravesado por una flecha con plumas, con color y acento configurables. Es el símbolo del botón positivo, del contador de Cupido y de la celebración.
 
-## 7. Componentes (contrato en `docs/phase-1b-contract.md`)
-`AppText`, `Button` (primary, accent, secondary, soft, ghost), `IconButton` (fit, no_fit, unsure, skip, neutral), `Chip`, `Card`, `Logo`, `ConnectorMark`, `Portrait`, `Screen`, `ScreenHeader`, `DemoBadge`, `SimulatedTag`, `StatTile`, `ToggleRow`, `EmptyState`, `ErrorState`, `LoadingState` y `ProfileDetailSheet`.
+## 7. Componentes (contratos en `docs/phase-1b-contract.md` y `docs/phase-1c-contract.md`)
+`ProfilePhoto` (foto con respaldo ilustrado; es el único punto de carga de imágenes), `PhotoGallery` (indicadores de posición, toque por zonas y botones accesibles), `FlechazoMark`, `AppText`, `Button` (primary, accent, secondary, soft, ghost), `IconButton` (fit, no_fit, neutral, primary; admite un icono SVG propio), `Chip`, `Card`, `Logo`, `ConnectorMark`, `Portrait`, `Screen`, `ScreenHeader`, `DemoBadge`, `SimulatedTag`, `StatTile`, `ToggleRow`, `EmptyState`, `ErrorState`, `LoadingState` y `ProfileDetailSheet`.
 
 **Estados obligatorios** en cualquier control interactivo:
 - reposo, pulsado (escala ≈ 0,96 y/o opacidad), deshabilitado (opacidad 0,4, sin respuesta) y foco visible en web (anillo violeta);
@@ -47,18 +47,27 @@ Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunt
 
 **Patrones de pantalla:**
 - `Screen` gestiona las zonas seguras y el ancho máximo. Su `footer` es una barra fija para las acciones principales (por ejemplo «Siguiente» en el tutorial o «Descartar / Me interesa» en Para ti), que quedan visibles a 320×568 sin hacer scroll.
-- `ScreenHeader` lleva el título y el indicador «Demo». Todo texto usa `AppText`.
+- `ScreenHeader` lleva el título y el indicador «Demo». Todo texto usa `AppText`. Cupido usa una cabecera propia más compacta: el título y «Demo» en una fila, y el contador en la siguiente.
+- **Hojas de perfil:** barra superior fija con «Cerrar» fuera del scroll; nunca hay un botón flotante sobre el texto.
+- **Menos cajas:** las secciones se separan con títulos y líneas finas. `Card` se reserva para lo que debe destacar.
 - En la baraja de Cupido, el par siguiente se dibuja **real e inerte** debajo de la tarjeta (sin botones, `aria-hidden` y oculto a lectores de pantalla). Así, al salir la tarjeta nunca queda un hueco vacío.
 
 ## 8. Movimiento y microinteracciones (`motion`)
 - Duraciones `fast 150`, `base 250` y `slow 420`, con muelles suaves (`motion.spring`).
 - **Swipe:** la tarjeta sigue al dedo con una rotación máxima de 10°. La decisión se toma al llegar al 28 % del ancho o al superar 900 px/s. Si no se alcanza el umbral, vuelve con un muelle; si se alcanza, sale de la pantalla en 260 ms y entra la siguiente pareja.
-- **«¡Flechazo!»:** una flecha breve que une los dos perfiles. Es la recomendación del Cupido, no un match.
+- **«¡Flechazo!»** (`motion.flechazo`, unos 900 ms): la flecha recorre un arco entre las dos fotos y estalla en un destello coral/lima/violeta con «¡Flechazo!». El subtítulo aclara que no es un match. No bloquea: la siguiente pareja ya está debajo.
+- **Galerías:** las fotos cambian con un fundido de 180 ms (`motion.gallery`).
+- **Para ti:** el swipe usa los mismos umbrales. Tras decidir aparece un aviso no intrusivo con «Deshacer» en la zona de acciones.
 - **Reducir movimiento:** sin rotaciones ni trayectorias; transiciones por opacidad.
 - **Háptica:** solo en nativo (`@/lib/haptics`) y siempre opcional.
 
 ## 9. Imágenes de perfil
-Fase 1B: **retratos ilustrados originales** en SVG (`Portrait` + `PortraitSpec`), sin fotos reales ni recursos externos. Pendiente (antes de la beta): retratos sintéticos fotorrealistas generados con licencia comercial y documentada, o fotos propias de modelos con cesión de derechos. Nunca se usarán imágenes de perfiles reales.
+- **Fotos protagonistas** en proporción 4:5 (`PHOTO_ASPECT`), con degradado inferior (`scrimTop` → `scrimBottom`) para leer «Nombre, edad» encima. Indicadores en barras arriba (`galleryDot`).
+  - En Para ti, la altura se ajusta al espacio visible para que el nombre y el primer motivo se vean sin scroll.
+- **Fotos de demostración** fotorrealistas generadas por IA (personas ficticias, estilo foto de móvil, escenas cotidianas): manifiesto y reglas en [DEMO_CATALOG](DEMO_CATALOG.md) y [ADR 0007](decisions/0007-perfiles-sinteticos-e-imagenes.md).
+  - Hasta tenerlas, y siempre que una foto falle, se muestra el **retrato ilustrado** del mismo índice.
+  - Las ilustraciones se mantienen como elemento de marca en la bienvenida, el tutorial y el avatar de la persona usuaria.
+- Nunca se usarán fotos de personas reales ni de bancos de imágenes con personas identificables.
 
 ## 10. Transparencia de los datos de demostración
 - Indicador **«Demo»** discreto y permanente en la cabecera.
@@ -80,8 +89,8 @@ Se analizaron patrones de interacción, no interfaces que copiar.
 Conclusiones aplicadas: una sola decisión visible a la vez, acciones al alcance del pulgar, detalle bajo demanda, onboarding corto y saltable, feedback inmediato y estados vacíos y de error con personalidad.
 
 ## 12. Gamificación futura (preparada, no implementada)
-Huecos de diseño reservados:
-- «Mi impacto» en el perfil (hoy, actividad local).
+Huecos de diseño reservados (evolución y principios en ROADMAP, Fase 9):
+- «Mi actividad como Cupido» en el perfil (hoy, actividad local).
 - Contador de actividad en Cupido.
 - Pantalla de fin de parejas.
 

@@ -1,5 +1,5 @@
 import { intentLabel } from './labels';
-import type { AffinityReason, AffinitySpark, CandidatePair, PublicProfile } from './types';
+import type { AffinitySpark, CandidatePair, PublicProfile } from './types';
 
 export const MAX_SPARKS = 4;
 export const NEARBY_KM = 10;
@@ -31,16 +31,42 @@ export function sparksForPair(pair: CandidatePair): AffinitySpark[] {
   return sparks.slice(0, MAX_SPARKS);
 }
 
-const hasPlan = (p: PublicProfile): boolean => Boolean(p.idealPlan && p.idealPlan.trim());
+export const MAX_HIGHLIGHTS = 2;
 
-/** Motivos de afinidad ofrecibles: solo los que sustentan los datos (+ valores y humor, subjetivos). */
-export function applicableReasons(pair: CandidatePair): AffinityReason[] {
-  const { first, second } = pair;
-  const reasons: AffinityReason[] = [];
-  if (pair.sharedInterests.length > 0) reasons.push('shared_interests');
-  if (common(first.lifestyle, second.lifestyle).length > 0) reasons.push('lifestyle');
-  if (common(first.goals, second.goals).length > 0) reasons.push('life_goals');
-  reasons.push('values', 'humor');
-  if (hasPlan(first) && hasPlan(second)) reasons.push('plans');
-  return reasons;
+/**
+ * Intereses propios que ayudan a conocer a la persona sin repetir las «Chispas en común»:
+ * los primeros que NO comparte con la otra persona del par (máx. 2).
+ */
+export function highlightsFor(person: PublicProfile, other: PublicProfile): string[] {
+  return person.interests.filter((x) => !other.interests.includes(x)).slice(0, MAX_HIGHLIGHTS);
+}
+
+export const MAX_REASONS = 3;
+
+type Comparable = Pick<PublicProfile, 'interests' | 'relationshipIntent'> & {
+  lifestyle?: readonly string[];
+};
+
+const listEs = (items: readonly string[]): string => {
+  const lower = items.map((x) => x.toLowerCase());
+  if (lower.length <= 1) return lower.join('');
+  return `${lower.slice(0, -1).join(', ')} y ${lower[lower.length - 1]}`;
+};
+
+/**
+ * Motivos de «Para ti» derivados SOLO de los datos de ambas personas (nunca porcentajes ni
+ * probabilidades). Máx. 3 frases cortas en segunda persona del plural.
+ */
+export function reasonsForRecommendation(me: Comparable, other: Comparable): string[] {
+  const reasons: string[] = [];
+  const interests = common(me.interests, other.interests);
+  if (interests.length > 0) reasons.push(`Os gusta ${listEs(interests.slice(0, 2))}`);
+  if (me.relationshipIntent && me.relationshipIntent === other.relationshipIntent) {
+    reasons.push(`Buscáis lo mismo: ${intentLabel(me.relationshipIntent).toLowerCase()}`);
+  }
+  const lifestyle = common(me.lifestyle ?? [], other.lifestyle ?? []);
+  if (lifestyle.length > 0)
+    reasons.push(`Estilo de vida parecido: ${listEs(lifestyle.slice(0, 2))}`);
+  if (interests.length > 2) reasons.push(`Y también ${listEs(interests.slice(2, 4))}`);
+  return reasons.slice(0, MAX_REASONS);
 }

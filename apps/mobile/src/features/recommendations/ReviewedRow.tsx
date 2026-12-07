@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, Portrait } from '@/components';
-import { colors, radii, spacing } from '@/design';
+import { AppText, Button, ProfilePhoto } from '@/components';
+import { colors, MIN_TOUCH, radii, spacing } from '@/design';
 import type { Recommendation } from '@/domain';
 
 import { locationLine } from './RecommendationCard';
@@ -10,25 +10,31 @@ interface Props {
   recommendation: Recommendation;
   busy?: boolean;
   onOpenProfile: () => void;
+  /** Cambia una descartada a «Me interesa». */
   onAccept: () => void;
+  /** Devuelve una descartada a «Nuevas». */
+  onRecover: () => void;
 }
 
 /** Propuesta ya revisada. Todo es local: en la demo la otra persona nunca responde. */
-export function ReviewedRow({ recommendation: r, busy, onOpenProfile, onAccept }: Props) {
+export function ReviewedRow({
+  recommendation: r,
+  busy,
+  onOpenProfile,
+  onAccept,
+  onRecover,
+}: Props) {
   const { profile } = r;
   const accepted = r.status === 'accepted';
   return (
-    <Card style={styles.card} testID={`reviewed-${r.id}`}>
-      <View style={styles.top}>
-        <View style={styles.avatar}>
-          <Portrait
-            spec={profile.portraits[0]!}
-            name={profile.displayName}
-            crop="head"
-            radius={radii.pill}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
+    <View style={styles.row} testID={`reviewed-${r.id}`}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Ver perfil de ${profile.displayName}`}
+        onPress={onOpenProfile}
+        style={styles.top}
+      >
+        <ProfilePhoto profile={profile} crop="head" radius={radii.pill} style={styles.avatar} />
         <View style={styles.flex}>
           <AppText variant="title" numberOfLines={1}>
             {profile.displayName}, {profile.age}
@@ -37,47 +43,51 @@ export function ReviewedRow({ recommendation: r, busy, onOpenProfile, onAccept }
             {locationLine(profile)}
           </AppText>
         </View>
-      </View>
-      <View style={[styles.status, accepted ? styles.accepted : styles.dismissed]}>
-        <AppText variant="label" style={{ color: accepted ? colors.primary : colors.inkMuted }}>
+      </Pressable>
+      <View style={styles.status}>
+        <AppText variant="label" tone={accepted ? 'primary' : 'muted'}>
           {accepted ? 'Te interesa · Esperando su respuesta' : 'Descartada'}
         </AppText>
         {accepted ? (
           <AppText variant="caption" tone="muted">
-            En la demo no hay respuesta de la otra persona.
+            En la demo no hay respuesta de la otra persona, y esto no es un match.
           </AppText>
         ) : null}
       </View>
-      <View style={styles.actions}>
-        <Button
-          label="Ver perfil"
-          variant="soft"
-          onPress={onOpenProfile}
-          accessibilityLabel={`Ver perfil de ${profile.displayName}`}
-          style={styles.flex}
-        />
-        {!accepted ? (
+      {!accepted ? (
+        <View style={styles.actions}>
+          <Button
+            label="Recuperar"
+            variant="soft"
+            disabled={busy}
+            onPress={onRecover}
+            accessibilityLabel={`Recuperar a ${profile.displayName} en Nuevas`}
+            style={styles.flex}
+          />
           <Button
             label="Me interesa"
             variant="secondary"
             disabled={busy}
             onPress={onAccept}
-            accessibilityLabel={`Cambiar a Me interesa: ${profile.displayName}`}
+            accessibilityLabel={`Me interesa ${profile.displayName}`}
             style={styles.flex}
           />
-        ) : null}
-      </View>
-    </Card>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md },
+  row: {
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   flex: { flex: 1 },
-  top: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  avatar: { width: 56, height: 56, borderRadius: radii.pill, overflow: 'hidden' },
-  status: { borderRadius: radii.md, padding: spacing.md, gap: 2 },
-  accepted: { backgroundColor: colors.primarySoft },
-  dismissed: { backgroundColor: colors.border },
+  top: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: MIN_TOUCH },
+  avatar: { width: 56, height: 56 },
+  status: { gap: spacing.xxs },
   actions: { flexDirection: 'row', gap: spacing.sm },
 });
