@@ -18,3 +18,8 @@ export function useSubmitEvaluation() {
   const { cupid } = useRepositories();
   return useMutation({ mutationFn: (input: EvaluationInput) => cupid.submitEvaluation(input) });
 }
+
+export function useRetractEvaluation() {
+  const { cupid } = useRepositories();
+  return useMutation({ mutationFn: (pairId: string) => cupid.retractEvaluation(pairId) });
+}

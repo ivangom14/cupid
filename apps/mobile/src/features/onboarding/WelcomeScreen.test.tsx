@@ -7,22 +7,27 @@ import { renderWithProviders } from '@/test/utils';
 import { WelcomeScreen } from './WelcomeScreen';
 
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace }),
+  Redirect: () => null,
+}));
 
 describe('WelcomeScreen', () => {
   beforeEach(() => mockReplace.mockClear());
 
-  it('shows identity and age note', async () => {
+  it('shows identity, mechanic and age note', async () => {
     await renderWithProviders(<WelcomeScreen />);
-    expect(screen.getByText('cupii')).toBeTruthy();
+    // El logotipo es SVG: se identifica por su etiqueta accesible, no por texto.
+    expect(screen.getByLabelText('cupii')).toBeTruthy();
     expect(screen.getByText('El amor es cosa de todos')).toBeTruthy();
+    expect(screen.getByText('La comunidad propone parejas. Tú decides.')).toBeTruthy();
     expect(screen.getByText('Solo para mayores de 18 años')).toBeTruthy();
   });
 
   it.each([
-    ['Quiero ser Cupido', ['cupid'], '/cupid'],
-    ['Quiero encontrar pareja', ['candidate'], '/recommendations'],
-    ['Quiero ambas cosas', ['cupid', 'candidate'], '/cupid'],
+    ['Ser Cupido', ['cupid'], '/onboarding'],
+    ['Encontrar pareja', ['candidate'], '/recommendations'],
+    ['Ambas cosas', ['cupid', 'candidate'], '/onboarding'],
   ])('persists roles for "%s" and navigates', async (label, roles, route) => {
     await renderWithProviders(<WelcomeScreen />);
     await fireEvent.press(screen.getByRole('button', { name: label }));

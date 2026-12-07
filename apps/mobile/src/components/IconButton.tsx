@@ -1,0 +1,72 @@
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+
+import { colors, MIN_TOUCH, palette, radii, verdictColors } from '@/design';
+
+import { Icon, type IconName } from './Icon';
+import { pressFeedback, type PressState } from './interaction';
+
+export type IconButtonTone = 'fit' | 'no_fit' | 'unsure' | 'skip' | 'neutral' | 'primary';
+
+interface Props {
+  icon: IconName;
+  /** Etiqueta accesible (obligatoria: el botón no tiene texto visible). */
+  label: string;
+  onPress: () => void;
+  tone?: IconButtonTone;
+  size?: 'sm' | 'md' | 'lg';
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+const tones: Record<IconButtonTone, { bg: string; fg: string; border?: string }> = {
+  fit: { bg: verdictColors.fit.solid, fg: colors.ink },
+  no_fit: { bg: colors.surface, fg: palette.ink600, border: colors.border },
+  unsure: { bg: verdictColors.unsure.bg, fg: verdictColors.unsure.fg },
+  skip: { bg: verdictColors.skip.bg, fg: verdictColors.skip.fg },
+  neutral: { bg: colors.surface, fg: colors.ink, border: colors.border },
+  primary: { bg: colors.primary, fg: colors.onPrimary },
+};
+
+const sizes = { sm: MIN_TOUCH, md: 52, lg: 66 } as const;
+const iconSizes = { sm: 20, md: 24, lg: 30 } as const;
+
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  tone = 'neutral',
+  size = 'md',
+  disabled,
+  style,
+  testID,
+}: Props) {
+  const t = tones[tone];
+  const dim = sizes[size];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      hitSlop={size === 'sm' ? 4 : 0}
+      style={(state: PressState) => [
+        styles.base,
+        { width: dim, height: dim, borderRadius: radii.pill, backgroundColor: t.bg },
+        t.border ? { borderWidth: 1.5, borderColor: t.border } : null,
+        disabled && styles.disabled,
+        pressFeedback(state, 0.9),
+        style,
+      ]}
+    >
+      <Icon name={icon} size={iconSizes[size]} color={t.fg} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: { alignItems: 'center', justifyContent: 'center' },
+  disabled: { opacity: 0.4 },
+});

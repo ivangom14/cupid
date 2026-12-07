@@ -30,6 +30,29 @@
 - Sistema de diseño centralizado en `src/design/tokens.ts`; identidad comercial en `src/config/brand.json` (leída por `app.config.ts` y `src/config/brand.ts`).
 - Navegación inferior filtrada por roles (`domain`: `allowedTabs(roles)`).
 
+### Móvil — añadido en la Fase 1B ✅
+- **Interacción:** `react-native-gesture-handler` 3 y `react-native-reanimated` 4 (ADR 0006).
+  - La lógica de decisión es pura y probada: `features/cupid/swipe.ts` (`resolveSwipe`) y `deckReducer.ts`.
+  - `useEvaluationDeck` coordina la baraja. Tiene un bloqueo síncrono contra votos duplicados y un registro por `pairId` para deshacer.
+  - `useSwipeCard` solo anima. Gesto, botones y teclado entran por un único `commit`.
+- **Dominio:**
+  - `domain/affinity.ts` (`sparksForPair`, `applicableReasons`) calcula «chispas» y motivos a partir de datos reales del par;
+  - `domain/labels.ts` contiene los textos de veredictos, motivos e intención.
+- **Repositorios:** `CupidRepository.submitEvaluation` es idempotente por par. Se añaden `retractEvaluation(pairId)` para deshacer y `demo?.reset()`, solo en `mock`.
+- **Sesión** (`session/SessionProvider.tsx`, AsyncStorage):
+
+  | Clave | Contenido |
+  |---|---|
+  | `cupii.roles.v1` | Roles activos |
+  | `cupii.activity.v1` | Actividad local real del Cupido |
+  | `cupii.onboarding.v1` | Tutorial visto |
+  | `cupii.demo.recommendations.v1` | Respuestas en Para ti; solo `mock` |
+
+- **Navegación:**
+  - `TabBar` propia sobre `expo-router/js-tabs`, con zonas seguras; las pestañas no permitidas por rol usan `href: null`;
+  - ruta `/onboarding` (tutorial); `index.tsx` redirige según roles y tutorial.
+- **Web:** `web.output: "single"` con la plantilla `public/index.html`, que añade `viewport-fit=cover` y `100dvh`. `tsconfig.json` lo gestiona Expo CLI.
+
 ### Backend — `apps/api`
 - FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.
 - `create_app()` factory; configuración por entorno (`APP_ENV`: development, test, staging, production) validada al arrancar.

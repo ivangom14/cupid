@@ -1,4 +1,10 @@
-import { createMockRepositories } from './mockRepositories';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { createMockRepositories, RECOMMENDATIONS_STORAGE_KEY } from './mockRepositories';
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+});
 
 describe('mock repositories', () => {
   it('paginates pairs with a cursor until exhausted', async () => {
@@ -12,7 +18,7 @@ describe('mock repositories', () => {
       cursor = page.nextCursor;
       pages++;
     } while (cursor);
-    expect(seen.length).toBeGreaterThanOrEqual(8);
+    expect(seen.length).toBeGreaterThanOrEqual(10);
     expect(new Set(seen).size).toBe(seen.length);
     expect(pages).toBe(Math.ceil(seen.length / 4));
   });
@@ -23,7 +29,7 @@ describe('mock repositories', () => {
     for (const pair of page.items) {
       for (const p of [pair.first, pair.second]) {
         expect(p.isSynthetic).toBe(true);
-        expect(p.age).toBeGreaterThanOrEqual(22);
+        expect(p.age).toBeGreaterThanOrEqual(18);
         expect(p.age).toBeLessThanOrEqual(45);
       }
     }
@@ -60,5 +66,46 @@ describe('mock repositories', () => {
   it('returns a synthetic user', async () => {
     const { profile } = createMockRepositories({ latencyMs: 0 });
     expect((await profile.getMe()).isSynthetic).toBe(true);
+  });
+
+  it('submitEvaluation is idempotent per pair and retractEvaluation is safe', async () => {
+    const { cupid } = createMockRepositories({ latencyMs: 0 });
+    const id = (await cupid.getPairs()).items[0]!.id;
+    await cupid.submitEvaluation({ pairId: id, verdict: 'fit', reasons: [] });
+    await expect(
+      cupid.submitEvaluation({ pairId: id, verdict: 'no_fit', reasons: [] }),
+    ).resolves.toEqual({ accepted: true });
+    await expect(cupid.retractEvaluation(id)).resolves.toBeUndefined();
+    await expect(cupid.retractEvaluation(id)).resolves.toBeUndefined();
+    await expect(cupid.retractEvaluation('unknown')).resolves.toBeUndefined();
+  });
+
+  it('persists recommendation decisions across instances and resets them', async () => {
+    const first = createMockRepositories({ latencyMs: 0 });
+    const list = await first.recommendations.list();
+    await first.recommendations.respond(list[1]!.id, 'dismissed');
+    expect(await AsyncStorage.getItem(RECOMMENDATIONS_STORAGE_KEY)).toContain('dismissed');
+
+    const second = createMockRepositories({ latencyMs: 0 });
+    expect((await second.recommendations.list())[1]!.status).toBe('dismissed');
+
+    await second.demo!.reset();
+    expect(await AsyncStorage.getItem(RECOMMENDATIONS_STORAGE_KEY)).toBeNull();
+    const third = createMockRepositories({ latencyMs: 0 });
+    expect((await third.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
+    expect((await second.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
+  });
+
+  it('does not touch storage when persistence is disabled', async () => {
+    const repos = createMockRepositories({ latencyMs: 0, persist: false });
+    const list = await repos.recommendations.list();
+    await repos.recommendations.respond(list[0]!.id, 'accepted');
+    expect(await AsyncStorage.getItem(RECOMMENDATIONS_STORAGE_KEY)).toBeNull();
+  });
+
+  it('tolerates corrupted persisted data', async () => {
+    await AsyncStorage.setItem(RECOMMENDATIONS_STORAGE_KEY, '{not json');
+    const repos = createMockRepositories({ latencyMs: 0 });
+    expect((await repos.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
   });
 });

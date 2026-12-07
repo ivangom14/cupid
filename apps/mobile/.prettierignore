@@ -4,3 +4,5 @@ coverage
 .expo
 package-lock.json
 assets
+# Expo CLI reescribe tsconfig.json al arrancar; se deja con su formato.
+tsconfig.json

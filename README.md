@@ -7,16 +7,29 @@
 
 | | |
 |---|---|
-| **Fase actual** | 1 — Fundamentos técnicos y primera interfaz · 🧪 **pendiente de validación del propietario** |
-| **Último punto de control** | 2026-12-05 · Fase 1 implementada, verificada y subida a la rama `claude/cupii-fase-1-dev-n21oq8` (sin PR ni merge) |
-| **Próxima tarea concreta** | Validación manual de la Fase 1 por el propietario (M1–M13) → si se aprueba, Fase 2 (tarea `F2-MOB-1`) |
-| **Bloqueos** | Ninguno. Estado de la CI y validaciones pendientes: [docs/QUALITY.md](docs/QUALITY.md). |
+| **Fase actual** | 1B — Rediseño UX/UI e interacciones locales · 🧪 **pendiente de validación del propietario en su móvil** |
+| **Último punto de control** | 2026-12-07 · Fase 1B implementada, verificada en el entorno cloud (Chromium emulado) y subida con autorización a `claude/cupii-fase-1-dev-n21oq8` (sin PR ni merge). Fase 1 validada (`8d0d2c2`). |
+| **Próxima tarea concreta** | Prueba del propietario en Safari de iPhone y Expo Go (B1–B16) → si se aprueba, Fase 2 (`F2-MOB-1`). |
+| **Bloqueos** | Ninguno. Resultados y limitaciones: [docs/QUALITY.md](docs/QUALITY.md). |
 
-**Completado (real):** monorepo; API FastAPI con health/readiness, OpenAPI, errores RFC 9457, request-id, logs JSON, configuración por entornos; SQLAlchemy + Alembic (migración base); PostgreSQL/PostGIS en Docker; app Expo (iOS/Android/web) con navegación por roles, sistema de diseño y 4 pantallas; pruebas y CI.
+**Completado (real):**
+- Monorepo y CI.
+- API FastAPI con health/readiness, OpenAPI y errores RFC 9457; SQLAlchemy + Alembic; PostgreSQL/PostGIS en Docker.
+- App Expo (iOS/Android/web) con identidad propia ([DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md)):
+  - Bienvenida y tutorial;
+  - **swipe de parejas** con gesto, botones, teclado y ratón, «¡Flechazo!» y deshacer;
+  - Para ti; Perfil con modos independientes; barra inferior por rol.
 
-**Simulado (datos sintéticos, etiquetados en la UI):** perfiles y parejas, evaluaciones (no se envían a ningún servidor), recomendaciones y «apoyo comunitario», aceptar/descartar (solo local), estadísticas del perfil. **No existe todavía:** autenticación, persistencia de perfiles, matchmaking, matches, chat, rankings, notificaciones.
+**Simulado (datos sintéticos, con la etiqueta «Demo»):**
+- perfiles ilustrados y parejas;
+- evaluaciones (no se envían a ningún servidor);
+- propuestas y «apoyo comunitario»;
+- «Me interesa»/«Descartar» (solo local);
+- cifras «Ejemplo» del perfil.
 
-**Cambios pendientes / riesgos:** ver [Riesgos](#riesgos-y-pendientes).
+La actividad de «Mi impacto» es real, pero solo de este dispositivo.
+
+**No existe todavía:** autenticación, persistencia de perfiles en servidor, matchmaking, matches, chat, rankings, notificaciones.
 
 ## Stack
 
@@ -29,10 +42,10 @@ Arquitectura: monolito modular + app móvil con repositorios intercambiables →
 ## Estructura
 
 ```
-apps/mobile/    App Expo: src/app (rutas) · features · components · design · data (repos + mock) · domain · session · config
+apps/mobile/    App Expo: src/app (rutas) · features · components · design · lib · data (repos + mock) · domain · session · config · public (plantilla web)
 apps/api/       FastAPI: src/cupid_api (core, api/v1, health) · migrations (Alembic) · tests
 infra/          postgres/init (crea la BD de pruebas)
-docs/           PRODUCT · ARCHITECTURE · ROADMAP · CHANGELOG · decisions/ (ADR)
+docs/           PRODUCT · ARCHITECTURE · DESIGN_SYSTEM · ROADMAP · CHANGELOG · QUALITY · decisions/ (ADR)
 .github/        workflows/ci.yml
 Makefile        comandos reproducibles (`make help`)
 ```
@@ -79,30 +92,54 @@ make mobile-export-web
 
 Resultados reales, validaciones pendientes y clasificación de `npm audit`: [docs/QUALITY.md](docs/QUALITY.md).
 
-### Batería de pruebas manuales (Fase 1)
+### Probar la Fase 1B en tu servidor (Tailscale)
+
+Cuando la rama esté subida:
+
+`<IP_TAILSCALE>` es la IP Tailscale del servidor (`tailscale ip -4`).
+
+```bash
+cd ~/cupid && git pull
+cd apps/mobile && npm ci          # hay dependencias nuevas (gestos, animación, SVG, fuentes)
+REACT_NATIVE_PACKAGER_HOSTNAME=<IP_TAILSCALE> npx expo start
+```
+
+- **Safari del iPhone:** abre `http://<IP_TAILSCALE>:8081`.
+- **Expo Go:** escanea el QR, con Tailscale activo.
+- **Volver a empezar:** Perfil → «Reiniciar demo», o borra los datos del sitio.
+
+### Batería de pruebas manuales (Fase 1B)
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| M1 | Abrir la app por primera vez | Bienvenida con «cupii», eslogan, 3 opciones y aviso 18+ |
-| M2 | Elegir «Quiero ser Cupido» | Pestañas: Cupido y Perfil (sin Recomendaciones) |
-| M3 | En Cupido, marcar motivos y pulsar «Creo que encajan» | Mensaje de agradecimiento, contador +1, nueva pareja con animación |
-| M4 | Pulsar «Saltar» | Nueva pareja; el contador no cambia |
-| M5 | Evaluar/saltar todas las parejas | Estado vacío con «Reiniciar demo» |
-| M6 | Perfil → «Buscar pareja» | Pestañas: Recomendaciones y Perfil |
-| M7 | Recomendaciones → «Me interesa» | «Aceptada — esperando respuesta de la otra persona (simulado)»; nunca aparece un match ni un chat |
-| M8 | Recomendaciones → «Descartar» | La propuesta desaparece de la lista |
-| M9 | Comprobar etiquetas | «Datos de demostración», «Perfil ficticio», «Simulado» y aviso de que el apoyo no es una predicción |
-| M10 | Perfil → «Ambas», recargar la app | Se conservan los 3 roles y las 3 pestañas |
-| M11 | Perfil → «Reiniciar demo» | Vuelve a la Bienvenida |
-| M12 | `curl localhost:8000/api/v1/health/ready` con y sin `make db-down` | 200 `{"status":"ok",…}` / 503 `unavailable` |
-| M13 | Abrir http://localhost:8000/docs | Swagger de «cupii API» con los endpoints de health |
+| B1 | Abrir por primera vez | Logo, «El amor es cosa de todos», ilustración, 3 tarjetas de modo y aviso 18+ |
+| B2 | «Ser Cupido» | Tutorial de swipe (con «Saltar»); después, la pestaña Cupido. Barra: Cupido · Perfil |
+| B3 | Arrastrar la pareja un poco y soltar | Vuelve a su sitio; no cuenta |
+| B4 | Arrastrar a la derecha | Sello «¡Flechazo!» y salida; animación «¡Flechazo!» (no es match); «1 evaluada · 1 flechazo»; ya se ve la siguiente pareja |
+| B5 | Arrastrar a la izquierda, después «?» y luego «Saltar» | No encajan y dudas cuentan; saltar no cuenta como evaluación |
+| B6 | «Deshacer» varias veces | Vuelven la pareja, el contador y los motivos marcados |
+| B7 | Pulsar ¡Flechazo! muy rápido varias veces | Solo una evaluación por pareja |
+| B8 | Marcar motivos, pasar de pareja | Los motivos empiezan vacíos en la nueva pareja |
+| B9 | Tocar un retrato | Hoja con bio, intereses, estilo de vida, «Qué busca», plan ideal y preguntas; se cierra |
+| B10 | Hacer scroll vertical sobre la tarjeta | La página no se mueve de lado ni evalúa por error |
+| B11 | Perfil → activar «Busco pareja» | Aparece «Para ti»; nunca hay pestañas vacías |
+| B12 | Para ti → ⓘ, flechas, «Me interesa» | Explicación (no es probabilidad); «Esperando su respuesta»; aparece en Revisadas; sin match |
+| B13 | Para ti → «Descartar» todas | «Estás al día» con «Ver revisadas» |
+| B14 | Perfil → «Mi impacto»; recargar la página | Actividad real frente a «Ejemplo»; los modos y la actividad se conservan |
+| B15 | Safari de iPhone, vertical | Barra inferior completa (sin recortes), sin scroll horizontal |
+| B16 | Ajustes → texto grande / reducir movimiento | Textos legibles; sin rotación en el swipe |
+
+La batería de la Fase 1 (M12–M13, API) sigue siendo válida: `curl localhost:8000/api/v1/health/ready` y `/docs`.
 
 ## Riesgos y pendientes
 
 - Imagen Docker original no construible en el entorno cloud (proxy TLS); se valida en CI y en Docker Desktop.
 - `npm audit`: 22 avisos moderados en herramientas de desarrollo (no van en la app); no se fuerzan cambios que rompan Expo.
+- **Fase 1B:**
+  - Solo se ha probado en Chromium emulado (8 resoluciones). Falta probar en Safari/iOS y Android reales: gesto táctil, háptica, lectores de pantalla y texto grande.
+  - Los retratos son ilustraciones; las fotos sintéticas con licencia quedan pendientes. Más detalle en [QUALITY](docs/QUALITY.md).
 - Aspectos que requieren asesoramiento jurídico: ver [docs/PRODUCT.md §6](docs/PRODUCT.md).
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué y reglas) · [QUALITY](docs/QUALITY.md) (pruebas y avisos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo) · [ROADMAP](docs/ROADMAP.md) (fases y criterios) · [CHANGELOG](docs/CHANGELOG.md) · [ADR](docs/decisions/README.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué y reglas) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) (identidad y componentes) · [QUALITY](docs/QUALITY.md) (pruebas y avisos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo) · [ROADMAP](docs/ROADMAP.md) (fases y criterios) · [CHANGELOG](docs/CHANGELOG.md) · [ADR](docs/decisions/README.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

@@ -1,3 +1,4 @@
+/** @deprecated Fase 1: usar `DemoBadge` (cabecera) o `SimulatedTag`. */
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing } from '@/design';

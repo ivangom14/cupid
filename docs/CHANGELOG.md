@@ -2,6 +2,54 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-07 · Fase 1B — Rediseño UX/UI e interacciones locales (pendiente de validación)
+
+Sin cambios en el backend (`apps/api` intacto). Todo sigue siendo local y simulado.
+
+- **Identidad:**
+  - colores: violeta de marca, crema, coral («¡Flechazo!») y lima («chispas»);
+  - tipografías Bricolage Grotesque y Plus Jakarta Sans;
+  - logo «cupii» en el que las dos «i» son dos personas unidas por un arco;
+  - tokens ampliados y [docs/DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+- **Componentes** (`src/components`):
+  - AppText, Button, IconButton, Icon, Chip, Card, Logo, ConnectorMark, Portrait;
+  - Screen (con `footer` fijo), ScreenHeader, DemoBadge, SimulatedTag, StatTile, ToggleRow, ProfileDetailSheet, TabBar;
+  - estados vacío, error y carga.
+- **Bienvenida:** eslogan, ilustración de dos personas conectadas, 3 tarjetas de modo y aviso 18+. Tutorial de swipe la primera vez como Cupido, que se puede saltar.
+- **Cupido:**
+  - una tarjeta doble que se decide como una unidad: derecha = ¡Flechazo!, izquierda = No encajan; «Tengo dudas» y «Saltar» se distinguen; Deshacer restaura tarjeta, contador y motivos;
+  - umbral con vuelta en muelle; los mismos resultados con gesto, botones, teclado (← → ↑ ? s z) y ratón;
+  - momento «¡Flechazo!», que no es un match; «Chispas en común» y motivos opcionales fieles a los datos;
+  - triple bloqueo contra evaluaciones duplicadas.
+  - Integración: el par siguiente se ve debajo (inerte y oculto a lectores de pantalla), sin hueco vacío al salir la tarjeta.
+- **Para ti:**
+  - una tarjeta grande con retrato, «N Cupidos creen que encajáis» y una explicación (no es una probabilidad);
+  - intereses compartidos y motivos; navegación entre propuestas; pestaña Revisadas;
+  - Me interesa / Descartar en barra fija. Aceptar muestra «Esperando su respuesta», nunca un match.
+- **Perfil:** estilo social; dos interruptores de modo independientes y persistentes; «Mi impacto» con actividad local real frente a cifras de ejemplo etiquetadas; las estadísticas de citas se ocultan si no aplican.
+- **Navegación:** `TabBar` propia con zonas seguras; nombres cortos Cupido / Para ti / Perfil; sin pestañas vacías. Plantilla `public/index.html` (`viewport-fit=cover`, `100dvh`) para corregir el recorte en Safari de iOS.
+- **Datos de demostración:**
+  - 12 parejas coherentes geográficamente (incluidas parejas mujer–mujer y hombre–hombre, y parejas con poca afinidad);
+  - 6 propuestas en Madrid; perfiles con frase, «Qué busca», plan ideal y preguntas;
+  - etiquetas «Demo», «Simulado» y «Ejemplo» más discretas; las guardas de producción no cambian.
+- **Persistencia local:** `cupii.roles.v1`, `cupii.activity.v1`, `cupii.onboarding.v1`, `cupii.demo.recommendations.v1`.
+- **Dependencias nuevas** (instaladas con `npx expo install` y fijadas por el lockfile; ver ADR 0006):
+
+  | Dependencia | Versión | Para qué |
+  |---|---|---|
+  | `react-native-gesture-handler` | ~3.3 | Gesto de swipe |
+  | `react-native-reanimated` | 4.7.1 | Animaciones en el hilo de UI |
+  | `react-native-worklets` | 0.13.0 | Dependencia *peer* obligatoria de Reanimated 4 |
+  | `react-native-svg` | 15.16 | Logo, conector y retratos ilustrados |
+  | `expo-haptics` | ~58.0 | Respuesta háptica opcional |
+  | `expo-asset` | ~58.0 | Requerido por `expo-font` para cargar las fuentes |
+  | `@expo-google-fonts/bricolage-grotesque` | ^0.4 | Tipografía de títulos (OFL) |
+  | `@expo-google-fonts/plus-jakarta-sans` | ^0.4 | Tipografía de texto (OFL) |
+- **Pruebas:** 99 pruebas móviles en 15 suites; antes eran 31 en 8.
+  - Las 31 originales se adaptaron a los nuevos textos y componentes, conservando lo que comprueban: roles, guardas, repositorios, contador, aceptación ≠ match, etiquetas de simulación.
+  - Se añadieron pruebas de swipe, baraja, deshacer, afinidad, fixtures, tutorial, Para ti, Perfil y componentes.
+  - La API mantiene sus 26 pruebas, sin cambios.
+
 ## 2026-12-05 · Fase 1 — revisión previa al commit
 
 - Corregido el temporizador abierto en las pruebas Jest (`gcTime` de *mutations* en el cliente de pruebas); la suite ya no se cuelga con `--runInBand`.

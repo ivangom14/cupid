@@ -1,151 +1,243 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import {
-  Avatar,
+  AppText,
   Button,
   Card,
   Chip,
   ErrorState,
-  LoadingState,
+  Portrait,
   Screen,
-  SimulatedBadge,
+  ScreenHeader,
+  SimulatedTag,
   StatTile,
+  ToggleRow,
 } from '@/components';
-import { colors, MIN_TOUCH, radii, spacing, typography } from '@/design';
-import { MODE_CHOICES, type ModeChoice, type Role } from '@/domain';
+import { colors, radii, spacing } from '@/design';
+import { intentLabel, toggleRole, type Role } from '@/domain';
 import { useSession } from '@/session/SessionProvider';
 
 import { useMe } from './hooks';
 
-const MODE_LABELS: Record<ModeChoice, string> = {
-  cupid: 'Cupido',
-  candidate: 'Buscar pareja',
-  both: 'Ambas',
-};
-const ROLE_LABELS: Record<Role, string> = { cupid: 'Cupido', candidate: 'Busco pareja' };
+const AVATAR = 96;
 
 export function ProfileScreen() {
   const router = useRouter();
   const me = useMe();
-  const { roles, mode, setMode, resetDemo, evaluationsThisSession } = useSession();
+  const { roles, setRoles, activity, resetDemo } = useSession();
+  const [confirming, setConfirming] = useState(false);
 
-  const reset = async () => {
+  const isCupid = roles.includes('cupid');
+  const isCandidate = roles.includes('candidate');
+  const onlyOne = roles.length === 1;
+
+  const toggle = (role: Role) => (enabled: boolean) => {
+    const next = toggleRole(roles, role, enabled);
+    if (next) void setRoles(next);
+  };
+
+  const doReset = async () => {
+    setConfirming(false);
     await resetDemo();
     router.replace('/welcome');
   };
 
-  return (
-    <Screen>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">
-          Perfil
-        </Text>
-        <SimulatedBadge />
-      </View>
+  const askReset = () => {
+    if (Platform.OS === 'web') {
+      setConfirming(true);
+      return;
+    }
+    Alert.alert(
+      '¿Reiniciar la demo?',
+      'Se borrarán tu actividad, tus modos y tus respuestas de esta demo.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Reiniciar', style: 'destructive', onPress: () => void doReset() },
+      ],
+    );
+  };
 
+  return (
+    <Screen header={<ScreenHeader title="Perfil" />}>
       {me.isPending ? (
-        <LoadingState label="Cargando perfil…" />
+        <View
+          style={styles.skeleton}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Cargando perfil…"
+        />
       ) : me.isError ? (
         <ErrorState onRetry={() => void me.refetch()} />
       ) : (
-        <Card style={styles.gap}>
-          <View style={styles.top}>
-            <Avatar name={me.data.displayName} seed={7} variant="small" />
-            <View style={styles.flex}>
-              <Text style={styles.name}>
-                {me.data.displayName}, {me.data.age}
-              </Text>
-              <Text style={styles.meta}>{me.data.city} · Perfil ficticio</Text>
-            </View>
+        <Card style={styles.headerCard} testID="profile-header">
+          <View style={styles.avatar}>
+            <Portrait
+              spec={me.data.portrait}
+              name={me.data.displayName}
+              crop="head"
+              radius={radii.pill}
+              style={StyleSheet.absoluteFill}
+            />
           </View>
-          <Text style={styles.body}>{me.data.bio}</Text>
-          <View style={styles.row}>
+          <View style={styles.center}>
+            <AppText variant="h1" accessibilityRole="header" style={styles.centerText}>
+              {me.data.displayName}, {me.data.age}
+            </AppText>
+            <AppText variant="bodyStrong" tone="muted">
+              {me.data.city}
+            </AppText>
+            {me.data.relationshipIntent ? (
+              <View style={styles.selfCenter}>
+                <Chip label={intentLabel(me.data.relationshipIntent)} tone="accent" size="sm" />
+              </View>
+            ) : null}
+          </View>
+          <AppText variant="body" style={styles.centerText}>
+            {me.data.bio}
+          </AppText>
+          <View style={styles.chips}>
             {me.data.interests.map((i) => (
-              <Chip key={i} label={i} />
+              <Chip key={i} label={i} size="sm" />
             ))}
           </View>
-          <Text style={styles.label}>Estadísticas</Text>
-          <View style={styles.row}>
-            <StatTile
-              value={me.data.stats.evaluations + evaluationsThisSession}
-              label="Parejas evaluadas"
-              simulated
-            />
-            <StatTile
-              value={me.data.stats.recommendationsReceived}
-              label="Propuestas recibidas"
-              simulated
-            />
-            <StatTile
-              value={me.data.stats.proposalsAccepted}
-              label="Propuestas aceptadas"
-              simulated
-            />
+          <View style={styles.selfCenter}>
+            <SimulatedTag label="Ejemplo" />
           </View>
         </Card>
       )}
 
-      <Card style={styles.gap}>
-        <Text style={styles.h2}>Tus roles activos</Text>
-        <View style={styles.row} testID="active-roles">
-          {roles.map((r) => (
-            <Chip key={r} label={ROLE_LABELS[r]} tone="accent" />
-          ))}
-        </View>
-        <Text style={styles.label}>Cambiar de modo</Text>
-        <View style={styles.segmented} accessibilityRole="radiogroup">
-          {MODE_CHOICES.map((c) => {
-            const selected = mode === c;
-            return (
-              <Pressable
-                key={c}
-                accessibilityRole="radio"
-                accessibilityLabel={`Modo ${MODE_LABELS[c]}`}
-                accessibilityState={{ selected }}
-                onPress={() => void setMode(c)}
-                style={[styles.segment, selected && styles.segmentSelected]}
-              >
-                <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                  {MODE_LABELS[c]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Card>
+      <View style={styles.section}>
+        <AppText variant="h2" accessibilityRole="header">
+          Mis modos
+        </AppText>
+        <ToggleRow
+          icon="sparkles"
+          title="Cupido"
+          description="Evalúa parejas y ayuda a otros"
+          value={isCupid}
+          disabled={onlyOne && isCupid}
+          onValueChange={toggle('cupid')}
+          testID="toggle-cupid"
+        />
+        <ToggleRow
+          icon="people"
+          title="Busco pareja"
+          description="Recibe propuestas de la comunidad"
+          value={isCandidate}
+          disabled={onlyOne && isCandidate}
+          onValueChange={toggle('candidate')}
+          testID="toggle-candidate"
+        />
+        {onlyOne ? (
+          <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
+            Necesitas al menos un modo activo.
+          </AppText>
+        ) : null}
+        <AppText variant="caption" tone="muted">
+          Si desactivas Busco pareja, puedes seguir jugando como Cupido y dejas de aparecer como
+          candidato.
+        </AppText>
+      </View>
 
-      <Button label="Reiniciar demo" variant="secondary" onPress={() => void reset()} />
+      {/* Mi impacto. Futuro: niveles e insignias se añadirán aquí (no implementados en la Fase 1B). */}
+      <View style={styles.section}>
+        <AppText variant="h2" accessibilityRole="header">
+          Mi impacto
+        </AppText>
+        {isCupid ? (
+          <View style={styles.block} testID="impact-local">
+            <AppText variant="label">Tu actividad en esta demo</AppText>
+            <View style={styles.row}>
+              <StatTile
+                tag="local"
+                icon="people-outline"
+                value={activity.evaluated}
+                label="Parejas evaluadas"
+              />
+              <StatTile
+                tag="local"
+                icon="sparkles-outline"
+                value={activity.fit}
+                label="Flechas positivas"
+              />
+            </View>
+            <View style={styles.row}>
+              <StatTile
+                tag="local"
+                icon="help-circle-outline"
+                value={activity.unsure}
+                label="Dudas"
+              />
+              <StatTile
+                tag="local"
+                icon="play-skip-forward"
+                value={activity.skipped}
+                label="Saltadas"
+              />
+            </View>
+          </View>
+        ) : null}
+        {isCandidate && me.data ? (
+          <View style={styles.block} testID="impact-example">
+            <AppText variant="label">Como candidato (ejemplo)</AppText>
+            <View style={styles.row}>
+              <StatTile
+                tag="example"
+                value={me.data.stats.recommendationsReceived}
+                label="Recomendaciones recibidas"
+              />
+              <StatTile
+                tag="example"
+                value={me.data.stats.proposalsAccepted}
+                label="Propuestas aceptadas"
+              />
+            </View>
+          </View>
+        ) : null}
+      </View>
+
+      {confirming ? (
+        <Card style={styles.confirm} testID="reset-confirm">
+          <AppText variant="title" accessibilityRole="alert">
+            ¿Reiniciar la demo?
+          </AppText>
+          <AppText variant="body" tone="muted">
+            Se borrarán tu actividad, tus modos y tus respuestas de esta demo.
+          </AppText>
+          <View style={styles.row}>
+            <Button
+              label="Cancelar"
+              variant="secondary"
+              onPress={() => setConfirming(false)}
+              style={styles.flex}
+            />
+            <Button
+              label="Sí, reiniciar"
+              variant="primary"
+              onPress={() => void doReset()}
+              style={styles.flex}
+            />
+          </View>
+        </Card>
+      ) : (
+        <Button label="Reiniciar demo" variant="secondary" icon="refresh" onPress={askReset} />
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing.sm },
-  title: { ...typography.h1, color: colors.ink },
-  gap: { gap: spacing.md },
   flex: { flex: 1 },
-  top: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  name: { ...typography.h2, color: colors.ink },
-  meta: { ...typography.caption, color: colors.inkMuted },
-  body: { ...typography.body, color: colors.ink },
-  h2: { ...typography.h2, color: colors.ink },
-  label: { ...typography.label, color: colors.ink },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  segmented: {
-    flexDirection: 'row',
-    backgroundColor: colors.primarySoft,
-    borderRadius: radii.pill,
-    padding: 4,
-  },
-  segment: {
-    flex: 1,
-    minHeight: MIN_TOUCH,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-  },
-  segmentSelected: { backgroundColor: colors.primary },
-  segmentText: { ...typography.label, color: colors.primary },
-  segmentTextSelected: { color: colors.onPrimary },
+  skeleton: { height: 280, borderRadius: radii.lg, backgroundColor: colors.border },
+  headerCard: { alignItems: 'center', gap: spacing.md },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: radii.pill, overflow: 'hidden' },
+  center: { alignItems: 'center', gap: spacing.xs },
+  selfCenter: { alignSelf: 'center' },
+  centerText: { textAlign: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
+  section: { gap: spacing.md },
+  block: { gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  confirm: { gap: spacing.md },
 });

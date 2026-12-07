@@ -1,3 +1,4 @@
+/** @deprecated Fase 1: usar `Portrait` (retrato ilustrado). Se conserva hasta que migren las pantallas. */
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 

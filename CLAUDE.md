@@ -20,7 +20,12 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
 - Python: Ruff + mypy --strict + pytest. TS: ESLint + Prettier + tsc strict + Jest/RNTL.
 - Reglas de negocio en el servidor con restricciones de BD, transacciones e idempotencia; el cliente solo valida por UX.
 - Pruebas que dependan de PostgreSQL usan PostgreSQL real (`cupid_test`), nunca SQLite.
-- Textos de UI en español. Sistema de diseño en `apps/mobile/src/design/tokens.ts`; evitar rosas/corazones típicos.
+- Textos de UI en español. Sistema de diseño: tokens en `apps/mobile/src/design/tokens.ts` y guía en [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md); evitar rosas/corazones típicos.
+- UI móvil:
+  - sin colores, tamaños ni espaciados literales en pantallas: usar `@/design` y `@/components`, y `AppText` para todo texto;
+  - acciones principales en `Screen footer`, visibles a 320×568;
+  - «¡Flechazo!» y «Me interesa» nunca son un match.
+- `apps/mobile/tsconfig.json` lo reescribe Expo CLI (excluido de Prettier); no formatearlo a mano.
 - Dependencias nuevas: justificar en el informe/CHANGELOG; versiones fijadas por lockfile (npm, uv).
 - Documentación sin duplicar: PRODUCT (qué), ARCHITECTURE (cómo), ROADMAP (cuándo), ADR (por qué).
 

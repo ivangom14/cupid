@@ -40,3 +40,11 @@ export function isRole(value: unknown): value is Role {
 export function firstAllowedTab(roles: readonly Role[]): TabName {
   return allowedTabs(roles)[0] ?? 'profile';
 }
+
+const ROLE_ORDER: readonly Role[] = ['cupid', 'candidate'];
+
+/** Activa/desactiva un rol de forma independiente. Devuelve null si quedaría sin roles. */
+export function toggleRole(roles: readonly Role[], role: Role, enabled: boolean): Role[] | null {
+  const next = ROLE_ORDER.filter((r) => (r === role ? enabled : roles.includes(r)));
+  return next.length > 0 ? next : null;
+}

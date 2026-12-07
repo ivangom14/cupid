@@ -1,8 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '@/design';
+import { colors, radii, spacing } from '@/design';
 
+import { AppText } from './AppText';
 import { Button } from './Button';
+import { Icon } from './Icon';
 
 interface Props {
   message?: string;
@@ -12,9 +14,14 @@ interface Props {
 export function ErrorState({ message = 'Algo ha salido mal.', onRetry }: Props) {
   return (
     <View style={styles.box} accessibilityRole="alert">
-      <Text style={styles.title}>No hemos podido cargar los datos</Text>
-      <Text style={styles.msg}>{message}</Text>
-      <Button label="Reintentar" onPress={onRetry} variant="secondary" />
+      <Icon name="alert-circle-outline" size={32} color={colors.danger} />
+      <AppText variant="h2" style={styles.center}>
+        No hemos podido cargar los datos
+      </AppText>
+      <AppText tone="muted" style={styles.center}>
+        {message}
+      </AppText>
+      <Button label="Reintentar" onPress={onRetry} variant="secondary" icon="refresh" />
     </View>
   );
 }
@@ -27,6 +34,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dangerSoft,
     borderRadius: radii.lg,
   },
-  title: { ...typography.h2, color: colors.ink, textAlign: 'center' },
-  msg: { ...typography.body, color: colors.inkMuted, textAlign: 'center' },
+  center: { textAlign: 'center' },
 });

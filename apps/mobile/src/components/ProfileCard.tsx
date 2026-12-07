@@ -1,3 +1,4 @@
+/** @deprecated Fase 1: sustituir por las tarjetas nuevas con `Portrait`. */
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '@/design';

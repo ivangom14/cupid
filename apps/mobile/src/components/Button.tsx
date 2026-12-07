@@ -1,69 +1,102 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
-import { colors, MIN_TOUCH, radii, spacing, typography } from '@/design';
+import { colors, MIN_TOUCH, radii, spacing } from '@/design';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
+import { pressFeedback, type PressState } from './interaction';
+
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'soft' | 'ghost';
 
 interface Props {
   label: string;
   onPress: () => void;
-  variant?: Variant;
+  variant?: ButtonVariant;
+  size?: 'md' | 'lg';
+  icon?: IconName;
   disabled?: boolean;
+  loading?: boolean;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
+
+const variants = {
+  primary: { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary },
+  accent: { bg: colors.accent, pressed: colors.accentPressed, fg: colors.ink },
+  secondary: { bg: colors.surface, pressed: colors.primarySoft, fg: colors.primary },
+  soft: { bg: colors.primarySoft, pressed: colors.primaryLine, fg: colors.primary },
+  ghost: { bg: 'transparent', pressed: colors.primarySoft, fg: colors.primary },
+} as const;
 
 export function Button({
   label,
   onPress,
   variant = 'primary',
+  size = 'md',
+  icon,
   disabled,
+  loading,
   accessibilityLabel,
+  accessibilityHint,
   style,
   testID,
 }: Props) {
+  const v = variants[variant];
+  const inactive = !!disabled || !!loading;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      disabled={inactive}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
+      style={(state: PressState) => [
         styles.base,
-        variant === 'primary' && {
-          backgroundColor: pressed ? colors.primaryPressed : colors.primary,
-        },
-        variant === 'secondary' && {
-          backgroundColor: pressed ? colors.primarySoft : colors.surface,
-          borderWidth: 1.5,
-          borderColor: colors.primary,
-        },
-        variant === 'ghost' && { backgroundColor: pressed ? colors.primarySoft : 'transparent' },
+        size === 'lg' && styles.large,
+        { backgroundColor: state.pressed ? v.pressed : v.bg },
+        variant === 'secondary' && styles.outlined,
         disabled && styles.disabled,
+        pressFeedback(state),
         style,
       ]}
     >
-      <Text
-        style={[styles.label, { color: variant === 'primary' ? colors.onPrimary : colors.primary }]}
-      >
-        {label}
-      </Text>
+      <View style={styles.row}>
+        {loading ? (
+          <ActivityIndicator size="small" color={v.fg} />
+        ) : icon ? (
+          <Icon name={icon} size={size === 'lg' ? 22 : 20} color={v.fg} />
+        ) : null}
+        <AppText variant="label" style={[styles.label, { color: v.fg }]}>
+          {label}
+        </AppText>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: MIN_TOUCH,
+    minHeight: MIN_TOUCH + 4,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { ...typography.label, fontSize: 15, textAlign: 'center' },
-  disabled: { opacity: 0.5 },
+  large: { minHeight: 56, paddingHorizontal: spacing.xxl },
+  outlined: { borderWidth: 1.5, borderColor: colors.primary },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  label: { fontSize: 15, lineHeight: 20, textAlign: 'center' },
+  disabled: { opacity: 0.45 },
 });

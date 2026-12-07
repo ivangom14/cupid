@@ -5,5 +5,5 @@
   "slogan": "El amor es cosa de todos",
   "bundleId": "app.cupii.mobile",
   "minAge": 18,
-  "colors": { "primary": "#5B3DF5", "background": "#F6F4FF" }
+  "colors": { "primary": "#5B3DF5", "background": "#FFF7EC" }
 }

@@ -6,7 +6,8 @@
 
 | Fase | Nombre | Estado |
 |---|---|---|
-| 1 | Fundamentos técnicos y primera interfaz | 🧪 |
+| 1 | Fundamentos técnicos y primera interfaz | ✅ (validada por el propietario) |
+| 1B | Rediseño UX/UI e interacciones locales | 🧪 |
 | 2 | Perfiles, roles y preferencias (UI + dominio, aún local) | ⏳ |
 | 3 | Autenticación y seguridad de usuarios | ⏳ |
 | 4 | Persistencia e integración de perfiles con el backend | ⏳ |
@@ -24,7 +25,7 @@ Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** básicos se adela
 
 ---
 
-## Fase 1 — Fundamentos técnicos y primera interfaz 🧪
+## Fase 1 — Fundamentos técnicos y primera interfaz ✅
 
 **Objetivo:** base técnica sólida y primera experiencia visual interactiva con datos sintéticos.
 **Dependencias:** ninguna.
@@ -54,7 +55,44 @@ Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** básicos se adela
 - `make check` en verde y CI configurada.
 
 **Pruebas manuales:** ver «Batería de pruebas manuales» en el README. **Resultados reales y validaciones pendientes:** [QUALITY.md](QUALITY.md).
-**Entregables:** código, documentación, pruebas y CI (rama `claude/cupii-fase-1-dev-n21oq8`). Pendiente: validación del propietario.
+**Entregables:** código, documentación, pruebas y CI (rama `claude/cupii-fase-1-dev-n21oq8`, commit `8d0d2c2`, CI en verde). Validada por el propietario desde el navegador del móvil.
+
+---
+
+## Fase 1B — Rediseño UX/UI e interacciones locales 🧪
+
+**Objetivo:** que la app parezca un producto social moderno y que evaluar parejas sea rápido y divertido.
+**Alcance:** solo interfaz e interacciones locales; sin cambios en el backend.
+**Dependencias:** Fase 1.
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F1B-DOC-1 | Referencias de mercado, identidad y [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md); contrato de componentes; ADR 0006 | 🧪 |
+| F1B-MOB-1 | Tokens, tipografías, logo y componentes reutilizables | 🧪 |
+| F1B-MOB-2 | Bienvenida con 3 modos y tutorial de swipe que se puede saltar | 🧪 |
+| F1B-MOB-3 | Swipe de Cupido (gesto, botones, teclado, ratón), «¡Flechazo!», deshacer, chispas y motivos | 🧪 |
+| F1B-MOB-4 | Perfil ampliado (hoja de detalle) y retratos ilustrados; fixtures coherentes | 🧪 |
+| F1B-MOB-5 | Para ti: tarjeta grande, apoyo comunitario explicado, barra de acciones fija, Revisadas | 🧪 |
+| F1B-MOB-6 | Perfil social, modos independientes y «Mi impacto» (real local frente a ejemplo) | 🧪 |
+| F1B-MOB-7 | Barra inferior con zonas seguras, nombres cortos, por rol; corrección `100dvh` en Safari | 🧪 |
+| F1B-QA-1 | Pruebas adaptadas y nuevas (99/99) y Playwright en 8 resoluciones (emuladas) | 🧪 |
+
+**Criterios de aceptación**
+- **Swipe:**
+  - las acciones dan el mismo resultado con gesto, botones o teclado;
+  - si no se llega al umbral, la tarjeta vuelve a su sitio;
+  - deshacer restaura la tarjeta, el contador y los motivos;
+  - las pulsaciones rápidas nunca duplican una evaluación.
+- **«¡Flechazo!» y «Me interesa»** nunca se presentan como match. El apoyo comunitario nunca aparece como probabilidad.
+- **Pantallas de 320 a 430 px y escritorio:**
+  - sin scroll horizontal;
+  - acciones principales visibles sin hacer scroll;
+  - barra inferior completa en Safari de iOS.
+- **Roles:** sin pestañas vacías; los modos persisten tras recargar.
+- **Datos simulados:** etiquetados de forma discreta; las guardas de producción siguen activas.
+- **Pruebas en dispositivo:** el propietario prueba en su móvil (batería B1–B16 del README).
+
+**Resultados reales:** [QUALITY.md](QUALITY.md). Subida a `claude/cupii-fase-1-dev-n21oq8`. Pendiente: validación del propietario en dispositivo físico (Safari de iPhone, Expo Go).
 
 ---
 

@@ -1,4 +1,10 @@
-import { allowedTabs, choiceFromRoles, firstAllowedTab, rolesFromChoice } from './roles';
+import {
+  allowedTabs,
+  choiceFromRoles,
+  firstAllowedTab,
+  rolesFromChoice,
+  toggleRole,
+} from './roles';
 
 describe('role rules', () => {
   it('maps choices to roles', () => {
@@ -30,5 +36,25 @@ describe('role rules', () => {
   it('picks the first allowed tab', () => {
     expect(firstAllowedTab(['candidate'])).toBe('recommendations');
     expect(firstAllowedTab(['cupid', 'candidate'])).toBe('cupid');
+  });
+});
+
+describe('toggleRole', () => {
+  it('adds a role keeping a stable order', () => {
+    expect(toggleRole(['candidate'], 'cupid', true)).toEqual(['cupid', 'candidate']);
+    expect(toggleRole(['cupid'], 'candidate', true)).toEqual(['cupid', 'candidate']);
+  });
+
+  it('removes a role', () => {
+    expect(toggleRole(['cupid', 'candidate'], 'cupid', false)).toEqual(['candidate']);
+  });
+
+  it('returns null when it would leave no roles', () => {
+    expect(toggleRole(['cupid'], 'cupid', false)).toBeNull();
+    expect(toggleRole([], 'cupid', false)).toBeNull();
+  });
+
+  it('is idempotent', () => {
+    expect(toggleRole(['cupid'], 'cupid', true)).toEqual(['cupid']);
   });
 });

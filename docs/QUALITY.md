@@ -2,6 +2,51 @@
 
 > Registro del **resultado real** de las verificaciones. Actualizar al cerrar cada fase.
 
+## Fase 1B — Pruebas ejecutadas (2026-12-07, entorno de desarrollo cloud)
+
+| Ámbito | Comando | Resultado |
+|---|---|---|
+| Móvil lint/formato/tipos | `npx eslint src --max-warnings 0` · `npx prettier --check src` · `npx tsc --noEmit` | ✅ sin incidencias |
+| Móvil pruebas | `npx jest` y `--runInBand` | ✅ **99/99**, 15 suites, sin procesos colgados |
+| Móvil dependencias | `npx expo-doctor` | ✅ 20/20 |
+| Móvil build web | `npx expo export --platform web` | ✅; servidor de desarrollo `expo start --web` sin errores |
+| API | `make check-api` | ✅ Ruff, mypy estricto, pytest **26/26**; sin cambios en `apps/api` |
+| Navegador (Playwright, **Chromium emulado**) | Recorrido completo en 8 perfiles: iPhone SE 320×568, Galaxy S9+ 320×658, Galaxy S8 360×740, iPhone SE3 375×667, iPhone 13 390×664, Pixel 7 412×839, iPhone 14 Pro Max 430×740, escritorio 1280×800 | ✅ en los 8 perfiles (detalle abajo) |
+
+**Comprobaciones del recorrido, en los 8 perfiles:**
+- botones de acción visibles sin scroll;
+- arrastre con el ratón a la derecha: «1 evaluada · 1 flechazo»;
+- dudas + saltar dan «2 evaluadas»; 2× deshacer vuelve a 1;
+- 4 pulsaciones rápidas cuentan como 1;
+- la hoja de perfil abre y se cierra con Escape;
+- aceptar en Para ti muestra «Esperando su respuesta», sin la palabra «match»;
+- las pestañas persisten tras recargar;
+- sin scroll horizontal y 0 errores de consola.
+
+Los textos fuera de la ventana que detecta el script son contenido desplazable o de pestañas ocultas, no recortes.
+
+**Corregido durante la integración:**
+- Al salir una tarjeta quedaba ~300 ms un hueco blanco. Ahora el par siguiente se ve debajo, inerte y oculto a lectores de pantalla; tiene una prueba de regresión.
+- «Siguiente» del tutorial y las acciones de Para ti quedaban fuera de pantalla a 320×568: pasaron a barras fijas (`Screen.footer`).
+- Error de hidratación #418 con `web.output: static`: se vuelve a `single` con plantilla (ADR 0006).
+- Interruptor de color incorrecto en web.
+
+**No comprobado (requiere el móvil del propietario):**
+- Safari/WebKit real; Firefox no se ha probado.
+- Gesto táctil frente al scroll vertical en iOS/Android; háptica; animaciones nativas con worklets.
+- VoiceOver/TalkBack; tamaño de texto del sistema aumentado.
+- Notch y zonas seguras reales.
+
+En el contenedor solo está Chromium; no se instalan otros navegadores. «Emulado» significa ventana y agente de usuario de móvil en Chromium de escritorio, no un dispositivo.
+
+**Limitaciones conocidas:**
+- La tarjeta de fondo de la baraja es decorativa.
+- «Reiniciar» la baraja conserva la actividad local.
+- Descartar en Para ti no se deshace, aunque se puede aceptar después desde Revisadas.
+- La página de Para ti vuelve a la primera propuesta al volver a montarse.
+- Los retratos son ilustraciones; las fotos sintéticas con licencia están pendientes.
+- En escritorio, la sombra de la tarjeta se ve algo marcada.
+
 ## Fase 1 — Pruebas ejecutadas (2026-12-05, entorno de desarrollo cloud)
 
 | Ámbito | Comando | Resultado |
@@ -19,7 +64,7 @@
 
 ## Pendiente de validación
 
-- Ejecución de la CI en GitHub (primer push de la rama).
+- Fase 1: ejecución de la CI en GitHub ✅ (3 jobs en verde, commit `8d0d2c2`). Fase 1B: CI del commit de la Fase 1B en GitHub Actions (resultado en el informe de entrega).
 - `docker compose up` con el `Dockerfile` original en una red normal (CI y Docker Desktop del propietario).
 - Pruebas en dispositivo real con Expo Go (iOS/Android) — batería manual M1–M13 del README.
 - Accesibilidad con lectores de pantalla (VoiceOver/TalkBack): no probada.

@@ -1,92 +1,231 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
-import { Screen } from '@/components';
+import { AppText, ConnectorMark, Icon, Logo, Portrait, Screen, type IconName } from '@/components';
 import { brand } from '@/config/brand';
-import { colors, MIN_TOUCH, radii, shadows, spacing, typography } from '@/design';
+import { colors, MIN_TOUCH, radii, shadows, spacing } from '@/design';
 import { firstAllowedTab, rolesFromChoice, type ModeChoice } from '@/domain';
+import { haptic } from '@/lib/haptics';
+import { useReducedMotion } from '@/lib/motion';
 import { useSession } from '@/session/SessionProvider';
 
-export const MODE_OPTIONS: readonly {
+import { DEMO_PEOPLE } from './demoProfiles';
+
+export interface ModeOption {
   choice: ModeChoice;
   title: string;
   description: string;
-}[] = [
+  icon: IconName;
+  /** Color del icono de la tarjeta y su texto. */
+  tint: { bg: string; fg: string };
+}
+
+export const MODE_OPTIONS: readonly ModeOption[] = [
   {
     choice: 'cupid',
-    title: 'Quiero ser Cupido',
-    description: 'Evalúa si dos personas encajan y ayuda a la comunidad.',
+    title: 'Ser Cupido',
+    description: 'Ayuda a otros a encontrar pareja',
+    icon: 'sparkles',
+    tint: { bg: colors.primary, fg: colors.onPrimary },
   },
   {
     choice: 'candidate',
-    title: 'Quiero encontrar pareja',
-    description: 'Recibe propuestas de personas que la comunidad cree afines.',
+    title: 'Encontrar pareja',
+    description: 'Deja que la comunidad te ayude',
+    icon: 'search',
+    tint: { bg: colors.accent, fg: colors.ink },
   },
   {
     choice: 'both',
-    title: 'Quiero ambas cosas',
-    description: 'Ayuda a otros y recibe también tus propias recomendaciones.',
+    title: 'Ambas cosas',
+    description: 'Juega a ser Cupido mientras buscas pareja',
+    icon: 'swap-horizontal',
+    tint: { bg: colors.lime, fg: colors.onLime },
   },
 ];
 
+function Float({ phase, children }: { phase: number; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const y = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) {
+      y.set(0);
+      return;
+    }
+    y.value = withDelay(
+      phase,
+      withRepeat(
+        withSequence(
+          withTiming(-4, { duration: 1500, easing: Easing.inOut(Easing.quad) }),
+          withTiming(4, { duration: 1500, easing: Easing.inOut(Easing.quad) }),
+        ),
+        -1,
+        true,
+      ),
+    );
+  }, [reduced, phase, y]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/** Dos personas unidas por el arco de la flecha de cupido. */
+function Hero({ compact }: { compact: boolean }) {
+  const p = compact ? 60 : 84;
+  const gap = compact ? 20 : 26;
+  const connector = (p + gap) / 0.8;
+  const top = connector * 0.36 + 2;
+  const [first, second] = DEMO_PEOPLE;
+  if (!first || !second) return null;
+  return (
+    <View
+      style={[styles.hero, { height: top + p + 8, width: p * 2 + gap }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={[styles.connector, { left: p / 2 - connector * 0.1 }]}>
+        <ConnectorMark size={connector} dots={false} />
+      </View>
+      <View style={[styles.people, { top }]}>
+        <Float phase={0}>
+          <Portrait
+            spec={first.spec}
+            name={first.name}
+            crop="head"
+            radius={p / 2}
+            style={[styles.bubble, { width: p, height: p }]}
+          />
+        </Float>
+        <Float phase={700}>
+          <Portrait
+            spec={second.spec}
+            name={second.name}
+            crop="head"
+            radius={p / 2}
+            style={[styles.bubble, { width: p, height: p }]}
+          />
+        </Float>
+      </View>
+    </View>
+  );
+}
+
+function ModeCard({ option, onPress }: { option: ModeOption; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={option.title}
+      accessibilityHint={option.description}
+      onPress={onPress}
+      testID={`mode-${option.choice}`}
+      style={({ pressed, ...rest }) => [
+        styles.card,
+        pressed && styles.cardPressed,
+        (rest as { focused?: boolean }).focused && styles.cardFocused,
+      ]}
+    >
+      <View style={[styles.cardIcon, { backgroundColor: option.tint.bg }]}>
+        <Icon name={option.icon} size={24} color={option.tint.fg} />
+      </View>
+      <View style={styles.cardText}>
+        <AppText variant="title">{option.title}</AppText>
+        <AppText variant="caption" tone="muted">
+          {option.description}
+        </AppText>
+      </View>
+      <Icon name="chevron-forward" size={20} color={colors.inkSubtle} />
+    </Pressable>
+  );
+}
+
 export function WelcomeScreen() {
   const router = useRouter();
-  const { setMode } = useSession();
+  const { setMode, onboardingSeen } = useSession();
+  const { height } = useWindowDimensions();
+  const compact = height < 700;
 
   const choose = async (choice: ModeChoice) => {
+    haptic('light');
     await setMode(choice);
-    router.replace(`/${firstAllowedTab(rolesFromChoice(choice))}`);
+    const roles = rolesFromChoice(choice);
+    router.replace(
+      roles.includes('cupid') && !onboardingSeen ? '/onboarding' : `/${firstAllowedTab(roles)}`,
+    );
   };
 
   return (
-    <Screen>
-      <View style={styles.hero}>
-        <Text style={styles.wordmark} accessibilityRole="header">
-          {brand.name}
-        </Text>
-        <Text style={styles.slogan}>{brand.slogan}</Text>
+    <Screen contentStyle={styles.content}>
+      <View style={styles.brand}>
+        <Logo size={compact ? 112 : 136} />
+        <AppText variant={compact ? 'h2' : 'h1'} accessibilityRole="header" style={styles.center}>
+          {brand.slogan}
+        </AppText>
       </View>
-      <Text style={styles.intro}>
-        En cupii la comunidad propone y evalúa posibles parejas. Tú decides siempre.
-      </Text>
+      <Hero compact={compact} />
+      <AppText variant="bodyStrong" tone="muted" style={styles.center}>
+        La comunidad propone parejas. Tú decides.
+      </AppText>
       <View style={styles.options}>
         {MODE_OPTIONS.map((o) => (
-          <Pressable
-            key={o.choice}
-            accessibilityRole="button"
-            accessibilityLabel={o.title}
-            accessibilityHint={o.description}
-            onPress={() => void choose(o.choice)}
-            style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
-          >
-            <Text style={styles.optionTitle}>{o.title}</Text>
-            <Text style={styles.optionDesc}>{o.description}</Text>
-          </Pressable>
+          <ModeCard key={o.choice} option={o} onPress={() => void choose(o.choice)} />
         ))}
       </View>
-      <Text style={styles.age}>Solo para mayores de {brand.minAge} años</Text>
+      <AppText variant="caption" tone="muted" style={styles.center}>
+        Solo para mayores de {brand.minAge} años
+      </AppText>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: spacing.xs, paddingTop: spacing.xxl },
-  wordmark: { ...typography.display, fontSize: 56, lineHeight: 62, color: colors.primary },
-  slogan: { ...typography.h2, color: colors.ink },
-  intro: { ...typography.body, color: colors.inkMuted },
-  options: { gap: spacing.md },
-  option: {
-    minHeight: MIN_TOUCH * 2,
+  content: { alignItems: 'stretch', gap: spacing.md },
+  brand: { alignItems: 'center', gap: spacing.sm },
+  center: { textAlign: 'center' },
+  hero: { alignSelf: 'center' },
+  connector: { position: 'absolute', top: 0 },
+  people: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  bubble: { borderWidth: 3, borderColor: colors.surface, ...shadows.soft },
+  options: { gap: spacing.sm + 2 },
+  card: {
+    minHeight: MIN_TOUCH + 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    padding: spacing.xl,
-    gap: spacing.xs,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
     ...shadows.soft,
   },
-  optionPressed: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  optionTitle: { ...typography.h2, color: colors.ink },
-  optionDesc: { ...typography.body, color: colors.inkMuted },
-  age: { ...typography.caption, color: colors.inkMuted, textAlign: 'center' },
+  cardPressed: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+    transform: [{ scale: 0.98 }],
+  },
+  cardFocused: { borderColor: colors.primary, borderWidth: 3 },
+  cardIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardText: { flex: 1, gap: 2 },
 });

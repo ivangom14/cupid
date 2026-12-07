@@ -32,6 +32,20 @@ Dos roles independientes, combinables en una cuenta y activables/desactivables p
 
 La evaluación se centra en la **afinidad entre personas**, nunca en el atractivo físico individual.
 
+**Reglas de interacción (Fase 1B):**
+- **Decisiones de la tarjeta de pareja.** Se decide como una sola unidad:
+  - derecha = **«¡Flechazo!»** (*Creo que encajan*); es la recomendación del Cupido, **no un match**;
+  - izquierda = *No encajan*; «?» = *Tengo dudas*.
+- **Saltar** no es un voto: no cuenta como evaluación, solo pasa de pareja. *Tengo dudas* sí cuenta.
+- **Deshacer** retira la última decisión, incluido un salto. Restaura la pareja, el contador y los motivos.
+- **Motivos opcionales.** Solo se ofrecen los que encajan con los datos de la pareja y se reinician en cada pareja.
+- **Gesto, botones y teclado** producen exactamente la misma acción. Nunca hay dos votos por pareja.
+- **Para ti:**
+  - «Me interesa» registra solo la decisión propia y muestra «Esperando su respuesta». Nunca se simula la respuesta de la otra persona.
+  - «N Cupidos creen que encajáis» se explica como opinión de la comunidad.
+- **Mi impacto.** Separa la actividad real del dispositivo (evaluaciones, flechazos, dudas, saltos) de las cifras de ejemplo, etiquetadas «Ejemplo». Los datos de citas se ocultan a quien solo es Cupido.
+- **Gamificación ligera.** Sin rachas, cuentas atrás, urgencia artificial ni estadísticas inventadas presentadas como reales.
+
 ## 4. Recomendaciones y matches
 
 Señales de recomendación: preferencias recíprocas, edad, ubicación/distancia, orientación y tipo de relación, intereses, estilo de vida, objetivos, número de evaluaciones, apoyo comunitario, reputación de los Cupidos y equilibrio de exposición.

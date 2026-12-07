@@ -1,23 +1,41 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '@/design';
+import { colors, radii, spacing } from '@/design';
+
+import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
+import { SimulatedTag } from './SimulatedTag';
 
 interface Props {
   value: number | string;
   label: string;
+  icon?: IconName;
+  /** `local` = dato de esta sesión; `example` = cifra de ejemplo. */
+  tag?: 'local' | 'example';
+  /** @deprecated Usar `tag="example"`. */
   simulated?: boolean;
 }
 
-export function StatTile({ value, label, simulated }: Props) {
+export function StatTile({ value, label, icon, tag, simulated }: Props) {
+  const example = tag === 'example' || simulated;
+  const suffix = example ? ' (ejemplo)' : tag === 'local' ? ' (esta sesión)' : '';
   return (
-    <View
-      style={styles.tile}
-      accessible
-      accessibilityLabel={`${label}: ${value}${simulated ? ' (simulado)' : ''}`}
-    >
-      <Text style={styles.value}>{value}</Text>
-      <Text style={styles.label}>{label}</Text>
-      {simulated ? <Text style={styles.sim}>Simulado</Text> : null}
+    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}${suffix}`}>
+      <View style={styles.top}>
+        {icon ? <Icon name={icon} size={18} color={colors.primary} /> : null}
+        <AppText variant="h1" tone="primary" style={styles.value}>
+          {value}
+        </AppText>
+      </View>
+      <AppText variant="caption" tone="muted">
+        {label}
+      </AppText>
+      {example ? <SimulatedTag label={simulated ? 'Simulado' : 'Ejemplo'} /> : null}
+      {tag === 'local' ? (
+        <AppText variant="overline" tone="subtle" style={styles.local}>
+          Esta sesión
+        </AppText>
+      ) : null}
     </View>
   );
 }
@@ -26,12 +44,14 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     minWidth: 92,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.surface,
     borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: spacing.md,
-    gap: 2,
+    gap: spacing.xs,
   },
-  value: { fontSize: 28, fontWeight: '900', color: colors.primary },
-  label: { ...typography.caption, color: colors.ink },
-  sim: { fontSize: 10.5, fontWeight: '800', color: '#A8400F' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  value: { fontSize: 28, lineHeight: 32 },
+  local: { fontSize: 12, lineHeight: 16 },
 });

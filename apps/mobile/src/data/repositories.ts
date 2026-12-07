@@ -2,7 +2,10 @@ import type { CandidatePair, EvaluationInput, Page, Recommendation, UserSummary 
 
 export interface CupidRepository {
   getPairs(cursor?: string | null): Promise<Page<CandidatePair>>;
+  /** Idempotente por pairId: una nueva valoración sustituye a la anterior. */
   submitEvaluation(input: EvaluationInput): Promise<{ accepted: boolean }>;
+  /** Retira la valoración de un par (deshacer). No falla si no existía. */
+  retractEvaluation(pairId: string): Promise<void>;
 }
 
 export interface RecommendationRepository {
@@ -18,4 +21,6 @@ export interface Repositories {
   cupid: CupidRepository;
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
+  /** Solo en la fuente mock: restablece el estado de la demo. */
+  demo?: { reset(): Promise<void> };
 }

@@ -1,9 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 
+import { Icon, InTabsContext, TabBar, TAB_META } from '@/components';
 import { colors } from '@/design';
-import { allowedTabs } from '@/domain';
+import { allowedTabs, type TabName } from '@/domain';
 import { useSession } from '@/session/SessionProvider';
+
+const TAB_ORDER: readonly TabName[] = ['cupid', 'recommendations', 'profile'];
 
 export default function TabsLayout() {
   const { ready, roles } = useSession();
@@ -11,50 +14,32 @@ export default function TabsLayout() {
   const allowed = allowedTabs(roles);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.inkMuted,
-        tabBarLabelStyle: { fontWeight: '700', fontSize: 12 },
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 62,
-          paddingTop: 6,
-          paddingBottom: 6,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="cupid"
-        options={{
-          title: 'Cupido',
-          href: allowed.includes('cupid') ? undefined : null,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="sparkles" color={color as string} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="recommendations"
-        options={{
-          title: 'Recomendaciones',
-          href: allowed.includes('recommendations') ? undefined : null,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people" color={color as string} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Perfil',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" color={color as string} size={size} />
-          ),
-        }}
-      />
-    </Tabs>
+    <InTabsContext.Provider value>
+      <Tabs
+        tabBar={(props) => <TabBar {...props} />}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
+      >
+        {TAB_ORDER.map((name) => {
+          const meta = TAB_META[name];
+          return (
+            <Tabs.Screen
+              key={name}
+              name={name}
+              options={{
+                title: meta.title,
+                href: allowed.includes(name) ? undefined : null,
+                tabBarIcon: ({ focused }) => (
+                  <Icon
+                    name={focused ? meta.iconActive : meta.icon}
+                    size={22}
+                    color={focused ? colors.primary : colors.inkMuted}
+                  />
+                ),
+              }}
+            />
+          );
+        })}
+      </Tabs>
+    </InTabsContext.Provider>
   );
 }

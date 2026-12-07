@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!--
+      viewport-fit=cover habilita env(safe-area-inset-*) en iPhone (lo usa useSafeAreaInsets),
+      evitando que la barra inferior quede recortada por la barra de Safari.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Color = tokens.colors.background (src/design/tokens.ts). Mantener sincronizado. -->
+    <meta name="theme-color" content="#FFF7EC" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      /* Altura dinámica: 100dvh excluye las barras del navegador móvil; nunca 100vh. */
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background-color: #fff7ec;
+        overscroll-behavior: none;
+      }
+      body {
+        overflow: hidden;
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+        min-height: 0;
+      }
+      @supports (height: 100dvh) {
+        html,
+        body,
+        #root {
+          height: 100dvh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Necesitas activar JavaScript para usar cupii.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

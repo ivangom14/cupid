@@ -1,8 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/design';
+import { spacing } from '@/design';
 
+import { AppText } from './AppText';
 import { Button } from './Button';
+import { ConnectorMark } from './ConnectorMark';
 
 interface Props {
   title: string;
@@ -14,8 +16,15 @@ interface Props {
 export function EmptyState({ title, message, actionLabel, onAction }: Props) {
   return (
     <View style={styles.box} accessibilityRole="summary">
-      <Text style={styles.title}>{title}</Text>
-      {message ? <Text style={styles.msg}>{message}</Text> : null}
+      <ConnectorMark size={88} />
+      <AppText variant="h2" style={styles.center}>
+        {title}
+      </AppText>
+      {message ? (
+        <AppText tone="muted" style={styles.center}>
+          {message}
+        </AppText>
+      ) : null}
       {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} /> : null}
     </View>
   );
@@ -23,6 +32,5 @@ export function EmptyState({ title, message, actionLabel, onAction }: Props) {
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', gap: spacing.md, padding: spacing.xxl },
-  title: { ...typography.h2, color: colors.ink, textAlign: 'center' },
-  msg: { ...typography.body, color: colors.inkMuted, textAlign: 'center' },
+  center: { textAlign: 'center' },
 });

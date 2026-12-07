@@ -1,4 +1,6 @@
-import type { Recommendation } from '@/domain';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import type { EvaluationInput, Recommendation, RecommendationStatus } from '@/domain';
 
 import type {
   CupidRepository,
@@ -11,21 +13,66 @@ import { me, pairs, recommendations } from './fixtures';
 export interface MockOptions {
   latencyMs?: number;
   pageSize?: number;
+  /** Persistir las decisiones de «Para ti» en AsyncStorage (por defecto true). */
+  persist?: boolean;
 }
+
+export const RECOMMENDATIONS_STORAGE_KEY = 'cupii.demo.recommendations.v1';
 
 const DEFAULT_LATENCY_MS = 300;
 const DEFAULT_PAGE_SIZE = 3;
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+const isDecision = (v: unknown): v is RecommendationStatus =>
+  v === 'accepted' || v === 'dismissed' || v === 'pending';
+
+async function loadDecisions(): Promise<Record<string, RecommendationStatus>> {
+  try {
+    const raw = await AsyncStorage.getItem(RECOMMENDATIONS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    const out: Record<string, RecommendationStatus> = {};
+    for (const [id, status] of Object.entries(parsed)) {
+      if (isDecision(status)) out[id] = status;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export function createMockRepositories(options: MockOptions = {}): Repositories {
   const latency = options.latencyMs ?? DEFAULT_LATENCY_MS;
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+  const persist = options.persist ?? true;
   const delay = () =>
     latency > 0 ? new Promise<void>((resolve) => setTimeout(resolve, latency)) : Promise.resolve();
 
   const recs: Recommendation[] = clone(recommendations);
-  const evaluated: { pairId: string }[] = [];
+  const evaluated = new Map<string, EvaluationInput>();
+
+  let loaded: Promise<void> | null = null;
+  const ensureLoaded = (): Promise<void> => {
+    loaded ??= persist
+      ? loadDecisions().then((decisions) => {
+          for (const rec of recs) rec.status = decisions[rec.id] ?? rec.status;
+        })
+      : Promise.resolve();
+    return loaded;
+  };
+
+  const saveDecisions = async () => {
+    if (!persist) return;
+    const decisions: Record<string, RecommendationStatus> = {};
+    for (const rec of recs) if (rec.status !== 'pending') decisions[rec.id] = rec.status;
+    try {
+      await AsyncStorage.setItem(RECOMMENDATIONS_STORAGE_KEY, JSON.stringify(decisions));
+    } catch {
+      // La persistencia de la demo es best-effort.
+    }
+  };
 
   const cupid: CupidRepository = {
     async getPairs(cursor) {
@@ -41,21 +88,28 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
     async submitEvaluation(input) {
       await delay();
       if (!pairs.some((x) => x.id === input.pairId)) return { accepted: false };
-      evaluated.push({ pairId: input.pairId });
+      evaluated.set(input.pairId, clone(input));
       return { accepted: true };
+    },
+    async retractEvaluation(pairId) {
+      await delay();
+      evaluated.delete(pairId);
     },
   };
 
   const recommendationsRepo: RecommendationRepository = {
     async list() {
+      await ensureLoaded();
       await delay();
       return clone(recs);
     },
     async respond(id, decision) {
+      await ensureLoaded();
       await delay();
       const rec = recs.find((r) => r.id === id);
       if (!rec) throw new Error(`Recommendation not found: ${id}`);
       rec.status = decision;
+      await saveDecisions();
       return clone(rec);
     },
   };
@@ -67,5 +121,23 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
     },
   };
 
-  return { cupid, recommendations: recommendationsRepo, profile };
+  return {
+    cupid,
+    recommendations: recommendationsRepo,
+    profile,
+    demo: {
+      async reset() {
+        evaluated.clear();
+        for (const rec of recs) rec.status = 'pending';
+        loaded = Promise.resolve();
+        if (persist) {
+          try {
+            await AsyncStorage.removeItem(RECOMMENDATIONS_STORAGE_KEY);
+          } catch {
+            // best-effort
+          }
+        }
+      },
+    },
+  };
 }
