@@ -20,27 +20,29 @@ import {
   ProfileDetailSheet,
   Screen,
 } from '@/components';
-import { colors, radii, spacing } from '@/design';
+import { colors, motion, radii, spacing } from '@/design';
 import { VERDICT_LABELS, type EvaluationVerdict, type PublicProfile } from '@/domain';
 import { haptic, swipeTouchAction, useSwipeCard } from '@/lib';
 import { useSession } from '@/session/SessionProvider';
 
 import { ActionBar } from './ActionBar';
 import { DeckSummary } from './DeckSummary';
-import { FlechazoMoment } from './FlechazoMoment';
+import { FlechazoMoment, type MomentRequest } from './FlechazoMoment';
 import { PairCard } from './PairCard';
 import type { DeckAction } from './deckReducer';
 import { useEvaluationDeck } from './useEvaluationDeck';
 
 const TOAST_MS = 3500;
-const COUNTER_MARK = 16;
-/** Teclas sueltas (sin Ctrl/Cmd): → ¡Flechazo!, ← No encajan, U deshacer. */
-const KEY_ACTIONS: Record<string, EvaluationVerdict | 'undo'> = {
+const COUNTER_MARK = 18;
+/** Teclas sueltas: → ¡Flechazo!, ← No encajan. Con Ctrl/Cmd/Alt se deja actuar al navegador. */
+const KEY_ACTIONS: Record<string, EvaluationVerdict> = {
   ArrowRight: 'fit',
   ArrowLeft: 'no_fit',
-  u: 'undo',
-  U: 'undo',
 };
+/** Márgenes verticales del contenedor de la baraja (arriba, abajo). */
+const DECK_PAD_TOP = spacing.xs;
+const DECK_PAD_BOTTOM = spacing.sm;
+const DECK_PAD_X = spacing.md;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -61,10 +63,11 @@ export function CupidScreen({ active = true }: Props) {
   const deck = useEvaluationDeck();
   const { activity } = useSession();
   const { width: windowWidth } = useWindowDimensions();
-  const [cardW, setCardW] = useState(() => Math.min(windowWidth - spacing.lg * 2, 448));
+  const [cardW, setCardW] = useState(() => Math.min(windowWidth - DECK_PAD_X * 2, 448));
   const [sheetProfile, setSheetProfile] = useState<PublicProfile | null>(null);
   const [areaH, setAreaH] = useState(0);
-  const [flechazo, setFlechazo] = useState(0);
+  const [moment, setMoment] = useState<MomentRequest | null>(null);
+  const momentSeq = useRef(0);
   const [toast, setToast] = useState<string | null>(null);
   const busy = useRef(false);
   /** true tras avanzar: la tarjeta nueva aparece al instante cuando React la monte (ya se veía debajo). */
@@ -84,33 +87,51 @@ export function CupidScreen({ active = true }: Props) {
     [],
   );
 
-  const commitRef = useRef<(action: DeckAction) => Promise<void>>(async () => undefined);
+  const commitRef = useRef<(action: DeckAction, fromX?: number) => Promise<void>>(
+    async () => undefined,
+  );
   const swipe = useSwipeCard({
     width: cardW,
-    onSwipe: (direction) => void commitRef.current(direction === 'right' ? 'fit' : 'no_fit'),
+    onSwipe: (direction) =>
+      void commitRef.current(
+        direction === 'right' ? 'fit' : 'no_fit',
+        // La tarjeta ya iba arrastrada: la animación parte de ahí para no dar un salto.
+        (direction === 'right' ? 1 : -1) * cardW * motion.swipe.thresholdRatio,
+      ),
     testID: 'cupid-swipe-pan',
   });
   const { animateOut, enter, hide } = swipe;
-  const { decide, undo, status } = deck;
+  const { decide, status, current } = deck;
 
-  /** Punto único de entrada: gesto, botones y teclado terminan aquí y luego en `decide`. */
+  /**
+   * Punto único de entrada: gesto, botones y teclado terminan aquí y luego en `decide`.
+   * ¡Flechazo!: la pareja que se va se anima como instantánea sin esperar; el voto se registra ya.
+   */
   const commit = useCallback(
-    async (action: DeckAction) => {
+    async (action: DeckAction, fromX = 0) => {
       if (busy.current || status !== 'ready' || sheetProfile) return;
       busy.current = true;
       let advanced = false;
       try {
-        await new Promise<void>((resolve) =>
-          animateOut(action === 'fit' ? 'right' : 'left', resolve),
-        );
+        if (action === 'fit' && current) {
+          momentSeq.current += 1;
+          setMoment({ id: momentSeq.current, pair: current, fromX: Math.max(0, fromX) });
+          hide();
+        } else {
+          await new Promise<void>((resolve) =>
+            animateOut(action === 'fit' ? 'right' : 'left', resolve),
+          );
+        }
         const result = await decide(action);
         if (result === 'done') {
           advanced = true;
           haptic(action === 'fit' ? 'success' : 'light');
           announce(`${VERDICT_LABELS[action]}: registrado`);
-          if (action === 'fit') setFlechazo((n) => n + 1);
-        } else if (result === 'failed') {
-          showToast('No se pudo guardar tu evaluación. Inténtalo de nuevo.');
+        } else {
+          setMoment(null);
+          if (result === 'failed') {
+            showToast('No se pudo guardar tu evaluación. Inténtalo de nuevo.');
+          }
         }
       } finally {
         if (advanced) revealNext.current = true;
@@ -118,29 +139,11 @@ export function CupidScreen({ active = true }: Props) {
         busy.current = false;
       }
     },
-    [animateOut, decide, enter, showToast, sheetProfile, status],
+    [animateOut, current, decide, enter, hide, showToast, sheetProfile, status],
   );
   useEffect(() => {
     commitRef.current = commit;
   }, [commit]);
-
-  const handleUndo = useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      hide();
-      const result = await undo();
-      if (result === 'done') announce('Última decisión deshecha');
-      else if (result === 'failed') showToast('No se pudo deshacer. Inténtalo de nuevo.');
-    } finally {
-      enter();
-      busy.current = false;
-    }
-  }, [enter, hide, showToast, undo]);
-  const undoRef = useRef(handleUndo);
-  useEffect(() => {
-    undoRef.current = handleUndo;
-  }, [handleUndo]);
 
   const sheetOpen = sheetProfile !== null;
   useEffect(() => {
@@ -149,17 +152,11 @@ export function CupidScreen({ active = true }: Props) {
       if (e.altKey || e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      const modified = e.ctrlKey || e.metaKey;
-      // Ctrl/Cmd+Z deshace; cualquier otra combinación con Ctrl/Cmd se deja al navegador.
-      const mapped = modified
-        ? e.key === 'z' || e.key === 'Z'
-          ? 'undo'
-          : undefined
-        : KEY_ACTIONS[e.key];
+      if (e.ctrlKey || e.metaKey) return;
+      const mapped = KEY_ACTIONS[e.key];
       if (!mapped) return;
       e.preventDefault();
-      if (mapped === 'undo') void undoRef.current();
-      else void commitRef.current(mapped);
+      void commitRef.current(mapped);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -181,10 +178,9 @@ export function CupidScreen({ active = true }: Props) {
     const h = Math.round(e.nativeEvent.layout.height);
     if (h > 0 && h !== areaH) setAreaH(h);
   };
-  /** Altura que la tarjeta puede ocupar sin desplazarse: el área menos los márgenes de la baraja. */
-  const cardH = areaH > 0 ? areaH - (spacing.xs + spacing.sm + spacing.md + spacing.xs) : undefined;
+  /** Altura que la tarjeta puede ocupar sin desplazarse: la del contenedor medido menos sus márgenes. */
+  const cardH = areaH > 0 ? areaH - (DECK_PAD_TOP + DECK_PAD_BOTTOM) : undefined;
 
-  const { current } = deck;
   const currentId = current?.id;
   useLayoutEffect(() => {
     if (!revealNext.current) return;
@@ -198,18 +194,11 @@ export function CupidScreen({ active = true }: Props) {
   } else if (deck.status === 'error') {
     body = <ErrorState onRetry={deck.refetch} />;
   } else if (deck.status === 'done' || !current) {
-    body = (
-      <DeckSummary
-        activity={activity}
-        onRestart={deck.restart}
-        onUndo={deck.canUndo ? () => void handleUndo() : undefined}
-      />
-    );
+    body = <DeckSummary activity={activity} onRestart={deck.restart} />;
   } else {
     body = (
       <>
         <View style={styles.stack} onLayout={onLayout}>
-          {deck.next ? <View style={[styles.layer, styles.layerBack]} /> : null}
           {deck.next ? (
             <View
               style={styles.nextCard}
@@ -261,7 +250,7 @@ export function CupidScreen({ active = true }: Props) {
         accessibilityLabel={`Tu actividad: ${counterText}`}
         testID="session-counter"
       >
-        <FlechazoMark size={COUNTER_MARK} color={colors.primary} />
+        <FlechazoMark size={COUNTER_MARK} sparkle={false} />
         <AppText variant="caption" tone="primary" numberOfLines={1}>
           {counterText}
         </AppText>
@@ -274,15 +263,7 @@ export function CupidScreen({ active = true }: Props) {
       scroll={false}
       padded={false}
       header={header}
-      footer={
-        showBar ? (
-          <ActionBar
-            canUndo={deck.canUndo}
-            onDecide={(a) => void commit(a)}
-            onUndo={() => void handleUndo()}
-          />
-        ) : undefined
-      }
+      footer={showBar ? <ActionBar onDecide={(a) => void commit(a)} /> : undefined}
       contentStyle={styles.screen}
     >
       {toast ? (
@@ -299,10 +280,18 @@ export function CupidScreen({ active = true }: Props) {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           onLayout={onAreaLayout}
+          testID="deck-scroll"
         >
           {body}
+          <View style={styles.momentLayer} pointerEvents="none">
+            <FlechazoMoment
+              moment={moment}
+              cardWidth={cardW}
+              cardHeight={cardH}
+              onDone={(id) => setMoment((m) => (m?.id === id ? null : m))}
+            />
+          </View>
         </ScrollView>
-        <FlechazoMoment trigger={flechazo} />
       </View>
       <ProfileDetailSheet
         profile={sheetProfile}
@@ -341,18 +330,19 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     backgroundColor: colors.danger,
   },
-  deckContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm },
-  stack: { marginBottom: spacing.md },
-  layer: {
+  deckContent: {
+    flexGrow: 1,
+    paddingHorizontal: DECK_PAD_X,
+    paddingTop: DECK_PAD_TOP,
+    paddingBottom: DECK_PAD_BOTTOM,
+  },
+  stack: {},
+  /** Capa de la animación: sobre la baraja, con los mismos márgenes que la tarjeta. */
+  momentLayer: {
     position: 'absolute',
-    top: spacing.md,
-    left: spacing.md,
-    right: spacing.md,
-    bottom: -spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    top: DECK_PAD_TOP,
+    left: DECK_PAD_X,
+    right: DECK_PAD_X,
   },
   /** El par siguiente, real, justo debajo: al salir la tarjeta se ve sin hueco vacío. */
   nextCard: {
@@ -364,5 +354,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: radii.lg,
   },
-  layerBack: { left: spacing.xxl, right: spacing.xxl, bottom: -spacing.md - 2, opacity: 0.7 },
 });

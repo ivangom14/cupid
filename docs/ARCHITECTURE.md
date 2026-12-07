@@ -33,12 +33,12 @@
 ### Móvil — añadido en la Fase 1B ✅
 - **Interacción:** `react-native-gesture-handler` 3 y `react-native-reanimated` 4 (ADR 0006).
   - La lógica de decisión es pura y probada: `resolveSwipe` (desde la 1C en `lib/swipe.ts`) y `deckReducer.ts`.
-  - `useEvaluationDeck` coordina la baraja. Tiene un bloqueo síncrono contra votos duplicados y un registro por `pairId` para deshacer.
+  - `useEvaluationDeck` coordina la baraja. Tiene un bloqueo síncrono contra votos duplicados. Desde el cierre de la 1C no hay historial ni deshacer: los votos son definitivos.
   - `useSwipeCard` solo anima. Gesto, botones y teclado entran por un único `commit`.
 - **Dominio:**
   - `domain/affinity.ts` calcula «chispas» a partir de datos reales del par (en la 1C, `applicableReasons` se sustituye por `highlightsFor` y `reasonsForRecommendation`);
   - `domain/labels.ts` contiene los textos de veredictos, motivos e intención.
-- **Repositorios:** `CupidRepository.submitEvaluation` es idempotente por par. Se añaden `retractEvaluation(pairId)` para deshacer y `demo?.reset()`, solo en `mock`.
+- **Repositorios:** `CupidRepository.submitEvaluation` es idempotente por par. `demo?.reset()` existe solo en `mock` (`retractEvaluation` se eliminó en el cierre de la 1C).
 - **Sesión** (`session/SessionProvider.tsx`, AsyncStorage):
 
   | Clave | Contenido |

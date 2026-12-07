@@ -9,11 +9,10 @@ const ICON = spacing.huge + spacing.xxl;
 interface Props {
   activity: Activity;
   onRestart: () => void;
-  onUndo?: () => void;
 }
 
 /** Final de la baraja: agradecimiento y resumen real de la actividad local. Sin cifras inventadas. */
-export function DeckSummary({ activity, onRestart, onUndo }: Props) {
+export function DeckSummary({ activity, onRestart }: Props) {
   const rows: { label: string; value: number }[] = [
     { label: 'Evaluadas', value: activity.evaluated },
     { label: 'Flechazos', value: activity.fit },
@@ -46,7 +45,6 @@ export function DeckSummary({ activity, onRestart, onUndo }: Props) {
       <AppText variant="caption" tone="muted" style={styles.center}>
         Solo reinicia el recorrido: tu actividad se conserva.
       </AppText>
-      {onUndo ? <Button label="Deshacer la última" variant="ghost" onPress={onUndo} /> : null}
     </View>
   );
 }

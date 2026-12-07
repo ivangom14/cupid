@@ -57,7 +57,6 @@ interface SessionValue {
   /** Roles independientes; se ignora una lista vacía o inválida. */
   setRoles: (roles: Role[]) => Promise<void>;
   recordVerdict: (pairId: string, verdict: EvaluationVerdict) => void;
-  retractVerdict: (pairId: string) => void;
   markOnboardingSeen: () => Promise<void>;
   resetDemo: () => Promise<void>;
 }
@@ -177,16 +176,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [commitLedger],
   );
 
-  const retractVerdict = useCallback(
-    (pairId: string) => {
-      const current = ledgerRef.current;
-      if (!(pairId in current.verdicts)) return;
-      const { [pairId]: _removed, ...rest } = current.verdicts;
-      commitLedger({ ...current, verdicts: rest });
-    },
-    [commitLedger],
-  );
-
   const markOnboardingSeen = useCallback(async () => {
     setOnboardingSeen(true);
     await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
@@ -219,7 +208,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMode,
       setRoles,
       recordVerdict,
-      retractVerdict,
       markOnboardingSeen,
       resetDemo,
     }),
@@ -232,7 +220,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMode,
       setRoles,
       recordVerdict,
-      retractVerdict,
       markOnboardingSeen,
       resetDemo,
     ],

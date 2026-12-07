@@ -1,5 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
+import { createMockRepositories } from '@/data/mock';
+import { ACTIVITY_STORAGE_KEY } from '@/session/SessionProvider';
 import { renderWithProviders } from '@/test/utils';
 
 import { SwipeTutorial } from './SwipeTutorial';
@@ -19,35 +22,41 @@ describe('SwipeTutorial', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/cupid'));
   });
 
-  it('has accessible decision buttons and advances through the steps', async () => {
+  it('is one short screen with exactly the two real buttons and no Undo', async () => {
     await renderWithProviders(<SwipeTutorial />, { roles: ['cupid', 'candidate'] });
-    expect(await screen.findByRole('button', { name: '¡Flechazo!' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'No encajan' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
-    expect(screen.getByText('Tú llevas el control')).toBeTruthy();
-    expect(screen.getByLabelText(/Deshacer/)).toBeTruthy();
-    expect(screen.getByLabelText(/^¡Flechazo!: .*no un match/)).toBeTruthy();
+    const bar = within(await screen.findByTestId('action-bar'));
+    expect(bar.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+      'No encajan',
+      '¡Flechazo!',
+    ]);
+    expect(screen.queryByText(/Deshacer|deshaz/i)).toBeNull();
+    expect(screen.queryByLabelText(/Deshacer|deshaz/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Siguiente' })).toBeNull();
+    expect(
+      screen.getAllByTestId('flechazo-mark', { includeHiddenElements: true }).length,
+    ).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Empezar' }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/cupid'));
   });
 
-  it('only explains right/left and undo: no doubts or skips anywhere', async () => {
+  it('only explains right/left: no doubts, skips or undo anywhere', async () => {
     await renderWithProviders(<SwipeTutorial />, { roles: ['cupid'] });
     await screen.findByTestId('swipe-demo-card');
-    for (let i = 0; i < 2; i++) {
-      expect(screen.queryByText(/dudas|Saltar|saltar/)).toBeNull();
-      expect(screen.queryByLabelText(/dudas|Saltar|saltar/)).toBeNull();
-      await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
-    }
-    expect(screen.queryByText(/dudas|Saltar|saltar/)).toBeNull();
-    expect(screen.queryByLabelText(/dudas|Saltar|saltar/)).toBeNull();
+    expect(screen.queryByText(/dudas|Saltar|saltar|Deshacer/)).toBeNull();
+    expect(screen.queryByLabelText(/dudas|Saltar|saltar|Deshacer/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Omitir' })).toBeTruthy();
   });
 
-  it('demo buttons give feedback', async () => {
-    await renderWithProviders(<SwipeTutorial />, { roles: ['cupid'] });
-    await fireEvent.press(await screen.findByTestId('demo-fit'));
+  it('practising gives feedback but registers no real votes', async () => {
+    const repositories = createMockRepositories({ latencyMs: 0 });
+    const submit = jest.spyOn(repositories.cupid, 'submitEvaluation');
+    await renderWithProviders(<SwipeTutorial />, { roles: ['cupid'], repositories });
+    await fireEvent.press(await screen.findByRole('button', { name: '¡Flechazo!' }));
     expect(await screen.findByText(/Así dices «creo que encajan»/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'No encajan' }));
+    expect(await screen.findByText(/Así dices «no veo la chispa»/)).toBeTruthy();
+    expect(submit).not.toHaveBeenCalled();
+    const stored = JSON.parse((await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY)) ?? '{}');
+    expect(Object.keys(stored.verdicts ?? {})).toHaveLength(0);
   });
 });

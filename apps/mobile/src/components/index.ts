@@ -13,7 +13,7 @@ export { Logo } from './Logo';
 export { Portrait } from './Portrait';
 export { mediaCount, ProfilePhoto } from './ProfilePhoto';
 export { PhotoGallery } from './PhotoGallery';
-export { FlechazoMark } from './FlechazoMark';
+export { FLECHAZO_PATHS, FlechazoMark, type FlechazoTone } from './FlechazoMark';
 export { ProfileDetailSheet } from './ProfileDetailSheet';
 export { Screen } from './Screen';
 export { ScreenHeader } from './ScreenHeader';

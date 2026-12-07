@@ -37,7 +37,7 @@ La evaluación se centra en la **afinidad entre personas**, nunca en el atractiv
   - derecha = **«¡Flechazo!»**, la recomendación del Cupido, **nunca un match**;
   - izquierda = **«No encajan»**.
   - No hay «Tengo dudas», «Saltar» ni motivos opcionales. Para no votar, basta con salir de la pantalla.
-- **Deshacer** (secundario y discreto) retira la última decisión y restaura la pareja y el contador.
+- **Sin deshacer en Cupido** (cierre 1C): cada voto es definitivo y solo hay dos botones. «Para ti» sí conserva «Deshacer» y «Recuperar».
 - **Gesto, botones, teclado y ratón** producen la misma acción. Nunca hay dos votos por pareja, ni siquiera con gestos rápidos o durante una animación.
 - **Tras recargar** no reaparecen las parejas ya evaluadas en este dispositivo. Los contadores de Cupido y de Perfil salen del mismo registro.
 - **Información visible en la tarjeta:**

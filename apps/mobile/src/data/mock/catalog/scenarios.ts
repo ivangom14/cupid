@@ -72,7 +72,30 @@ interface PairSpec {
 }
 
 const PAIR_SPECS: PairSpec[] = [
+  // Primero, parejas en las que ambas personas tienen fotos (mezcla de afinidades y de nº de fotos).
   { firstId: 'lucia', secondId: 'hugo', distanceBetweenKm: 4, scenarios: ['many_affinities'] },
+  { firstId: 'irene', secondId: 'diego', distanceBetweenKm: 4, scenarios: ['many_affinities'] },
+  {
+    firstId: 'rocio',
+    secondId: 'alvaro',
+    distanceBetweenKm: 3,
+    scenarios: ['complementary', 'few_affinities'],
+  },
+  {
+    firstId: 'nuria',
+    secondId: 'javier',
+    distanceBetweenKm: 5,
+    scenarios: ['complementary', 'few_affinities'],
+  },
+  { firstId: 'marcos', secondId: 'sara', distanceBetweenKm: 3, scenarios: ['moderate'] },
+  { firstId: 'sara', secondId: 'nuria', distanceBetweenKm: 4, scenarios: ['same_gender'] },
+  {
+    firstId: 'irene',
+    secondId: 'marcos',
+    distanceBetweenKm: 5,
+    scenarios: ['different_goals', 'few_affinities'],
+  },
+  // Después, parejas con retratos ilustrados (identidades sin fotos todavía).
   {
     firstId: 'mateo',
     secondId: 'unai',
@@ -80,8 +103,6 @@ const PAIR_SPECS: PairSpec[] = [
     scenarios: ['many_affinities', 'same_gender'],
   },
   { firstId: 'julia', secondId: 'pau', distanceBetweenKm: 5, scenarios: ['many_affinities'] },
-  { firstId: 'rocio', secondId: 'alvaro', distanceBetweenKm: 3, scenarios: ['complementary'] },
-  { firstId: 'nuria', secondId: 'javier', distanceBetweenKm: 5, scenarios: ['complementary'] },
   {
     firstId: 'lorena',
     secondId: 'marina',
@@ -115,7 +136,6 @@ const PAIR_SPECS: PairSpec[] = [
   },
   { firstId: 'marta', secondId: 'jorge', distanceBetweenKm: 4, scenarios: ['many_affinities'] },
   { firstId: 'toni', secondId: 'aina', distanceBetweenKm: 3, scenarios: ['complementary'] },
-  { firstId: 'diego', secondId: 'nuria', distanceBetweenKm: 4, scenarios: ['moderate'] },
 ];
 
 function buildPair(spec: PairSpec, index: number): CandidatePair {
@@ -167,7 +187,7 @@ export const me: UserSummary = {
   interests: ['Cocina de mercado', 'Senderismo', 'Cine independiente', 'Libros', 'Yoga', 'Viajar'],
   portrait: anaPortrait,
   relationshipIntent: 'long_term_open',
-  stats: { evaluations: 18, recommendationsReceived: 6, proposalsAccepted: 2 },
+  stats: { evaluations: 18, recommendationsReceived: 8, proposalsAccepted: 2 },
   isSynthetic: true,
 };
 
@@ -199,6 +219,8 @@ const REC_SPECS: RecSpec[] = [
   { id: 'rec-4', identityId: 'marina', distanceKm: 9, support: { supporters: 2, evaluations: 9 } },
   { id: 'rec-5', identityId: 'adrian', distanceKm: 12, support: { supporters: 1, evaluations: 6 } },
   { id: 'rec-6', identityId: 'lorena', distanceKm: 7, support: { supporters: 3, evaluations: 8 } },
+  { id: 'rec-7', identityId: 'sara', distanceKm: 5, support: { supporters: 6, evaluations: 10 } },
+  { id: 'rec-8', identityId: 'marcos', distanceKm: 3, support: { supporters: 4, evaluations: 9 } },
 ];
 
 function buildRecommendation(spec: RecSpec): Recommendation {

@@ -2,6 +2,42 @@
 
 > Registro del **resultado real** de las verificaciones. Actualizar al cerrar cada fase.
 
+## Fase 1C (cierre) — Pruebas ejecutadas (2026-12-07, entorno cloud, Chromium emulado)
+
+**Todas las pruebas son emuladas.** No hay pruebas en dispositivos físicos y WebKit no está instalado en el entorno.
+
+| Comprobación | Resultado |
+|---|---|
+| `tsc --noEmit` · `eslint . --max-warnings 0` · `prettier --check .` | ✅ |
+| Jest (app) | ✅ 174/174 en 22 suites (antes 140/20) |
+| `demo-photos:sync --check` (26 fotos: dimensiones reales, `01` principal, sin duplicados ni URL) | ✅ |
+| `expo-doctor` | ✅ 20/20 |
+| Exportación web | ✅ JS 2 940 → 2 952 KB (+12 KB); imágenes +26 WebP (≈ 4 963 KB); total 9,0 → 14,0 MB |
+| API: ruff · mypy · pytest (PostgreSQL real) | ✅ 26/26 (`apps/api`, `infra` y `.github` sin cambios) |
+
+**Playwright (Chromium, táctil, UA de iPhone)** en 10 tamaños: 320×568, 320×658, 375×667, 375×812, 390×664, 390×844, 393×700, 393×852, 430×740 y 430×932. En todos:
+- **Sin errores ni elementos problemáticos:** 0 errores de consola, 0 peticiones externas, sin scroll horizontal, sin fotos deformadas (proporción renderizada = natural) y sin fotos sin cargar.
+- **Cupido, presentación:**
+  - sin «Deshacer»; los dos botones son visibles;
+  - las chispas se ven por encima de los botones y la baraja no necesita scroll (ni siquiera a 320×568);
+  - las fotos ocupan el 67–85 % de la tarjeta (tras corregir el tope de proporción en las pantallas altas).
+- **Cupido, votación:**
+  - arrastrar a la derecha o a la izquierda cuenta una vez;
+  - 4 pulsaciones rápidas cuentan una;
+  - U y Ctrl+Z no hacen nada; ← funciona.
+- **Cupido, perfil y persistencia:**
+  - el perfil abierto no muestra km, y pasar sus fotos no vota;
+  - al cerrarlo sigue la misma pareja;
+  - tras recargar se mantiene el contador.
+- **Tutorial:** sin «Deshacer», con los dos botones; practicar no guarda votos.
+- **Para ti:**
+  - tocar la galería no decide;
+  - «Me interesa» → «Deshacer» devuelve la misma propuesta;
+  - botones visibles y fotos sin deformar.
+- **Animación de Flechazo** (fotogramas a 90, 250, 420, 620 y 900 ms): corazón → flecha que une las fotos y destello → salida → siguiente pareja.
+
+**No verificado:** Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil real frente a scroll, y rendimiento de carga en una red Tailscale real.
+
 ## Fase 1C — Pruebas ejecutadas (2026-12-07, entorno de desarrollo cloud)
 
 | Ámbito | Comando | Resultado |

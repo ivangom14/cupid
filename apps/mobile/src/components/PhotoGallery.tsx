@@ -7,7 +7,7 @@ import { colors, GALLERY_INDICATOR_HEIGHT, motion, radii, spacing } from '@/desi
 import type { PublicProfile } from '@/domain';
 import { useDuration } from '@/lib/motion';
 
-import { mediaCount, ProfilePhoto } from './ProfilePhoto';
+import { mediaCount, prefetchPhoto, ProfilePhoto } from './ProfilePhoto';
 
 interface Props {
   profile: PublicProfile;
@@ -44,16 +44,26 @@ export function PhotoGallery({
 
   const duration = useDuration(motion.gallery);
   const fade = useSharedValue(1);
-  const first = useRef(true);
+  // Fundido cruzado: la foto anterior queda debajo, fija, hasta que la nueva termina de aparecer
+  // (nunca se ve un fondo vacío ni un destello).
+  const [previous, setPrevious] = useState<number | null>(null);
+  const last = useRef(current);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    fade.set(0.35);
+    if (last.current === current) return;
+    const old = last.current;
+    last.current = current;
+    setPrevious(old);
+    fade.set(0);
     fade.set(withTiming(1, { duration }));
+    const timer = setTimeout(() => setPrevious(null), duration + 60);
+    return () => clearTimeout(timer);
   }, [current, duration, fade]);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
+
+  // Solo se monta la foto visible (y la anterior durante el fundido); se precarga la siguiente.
+  useEffect(() => {
+    prefetchPhoto(profile.photos[current + 1]);
+  }, [profile.photos, current]);
 
   const go = (next: number) => {
     const clamped = Math.max(0, Math.min(count - 1, next));
@@ -70,6 +80,11 @@ export function PhotoGallery({
       testID={testID}
       accessibilityLabel={`Fotos de ${profile.displayName}`}
     >
+      {previous !== null && previous !== current ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <ProfilePhoto profile={profile} index={previous} style={StyleSheet.absoluteFill} />
+        </View>
+      ) : null}
       <Animated.View style={[StyleSheet.absoluteFill, fadeStyle]}>
         <ProfilePhoto profile={profile} index={current} style={StyleSheet.absoluteFill} />
       </Animated.View>
@@ -82,7 +97,8 @@ export function PhotoGallery({
       ) : null}
       {overlay != null ? (
         <LinearGradient
-          colors={[colors.scrimTop, colors.scrimBottom]}
+          colors={[colors.scrimTop, colors.scrimBottom, colors.scrimBottom]}
+          locations={[0, 0.8, 1]}
           style={styles.scrimBottom}
           pointerEvents="none"
         />
@@ -139,8 +155,8 @@ export function PhotoGallery({
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', backgroundColor: colors.backgroundAlt },
-  scrimTop: { position: 'absolute', left: 0, right: 0, top: 0, height: '28%' },
-  scrimBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
+  scrimTop: { position: 'absolute', left: 0, right: 0, top: 0, height: '24%' },
+  scrimBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '60%' },
   zones: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
   zoneSide: { flex: 1 },
   zoneMid: { flex: 1 },

@@ -1,182 +1,215 @@
 {
   "version": 1,
-  "note": "Fotos sintéticas de la demo (identidades ficticias). Ver docs/DEMO_CATALOG.md.",
+  "note": "Fotos sintéticas de la demo (identidades ficticias). 10 identidades con fotos reales (generated) y 14 con fotos planificadas (pending). Ver docs/DEMO_CATALOG.md.",
   "rules": [
     "Todas las personas son ficticias: ninguna foto puede parecerse a una persona real ni a una celebridad.",
-    "Fotos generadas por IA con una herramienta y un modelo cuya licencia permita uso comercial (anotar modelLicense).",
-    "Mantener la coherencia facial entre las fotos de una misma identidad usando su descripción `appearance` y una semilla/referencia fija.",
-    "Formato JPEG o WebP 4:5 (1080x1350), sRGB, calidad ~80, máximo 300 KB, sin metadatos EXIF/GPS.",
+    "Las fotos generadas lo están por IA (herramienta externa, a cargo del propietario del proyecto); anotar herramienta, modelo y licencia (`modelLicense`). Mientras la licencia del modelo figure «Pendiente de confirmar», no usar fuera de desarrollo.",
+    "Mantener la coherencia facial entre las fotos de una misma identidad (descripción `appearance` y semilla o referencia fija).",
+    "Formato WebP (o JPEG), sRGB, lado mayor ≤ 1280 px, máximo 300 KB, sin metadatos EXIF/GPS. Proporciones admitidas: vertical 3:4 (960x1280), 4:5 (1024x1280) y horizontal 4:3 (1280x960). Nunca se deforman: se recortan por el punto de interés `focus`.",
+    "Nombre `<id>/NN.webp` con NN consecutivo desde 01; `01` es la principal. `width`, `height` y `focus` (centro de la cara, 0-1) son obligatorios en las fotos generadas; `faceSize` = ancho de la cara / ancho de la foto.",
     "Alt en español, breve, sin rasgos sensibles (origen, salud, religión, orientación).",
     "Revisión humana obligatoria antes de pasar a status \"generated\": descartar manos o fondos con artefactos, texto ilegible y parecidos con personas reales.",
-    "Estados permitidos: pending (planificada), generated (archivo registrado y revisado).",
+    "Estados permitidos: pending (planificada, con prompt) y generated (archivo registrado y revisado).",
+    "Sin URL remotas: las fotos de la demo se cargan solo con `require` local.",
     "Solo desarrollo: los datos y fotos de la demo no se incluyen en producción."
   ],
   "identities": {
     "diego": {
-      "appearance": "33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron",
+      "appearance": "Hombre de unos 32-35 años, con barba y complexión robusta; chaqueta vaquera, ropa de montaña y delantal de cocina.",
       "photos": [
         {
           "id": "diego-1",
-          "file": "diego/1.jpg",
-          "scene": "En la sierra de Guadarrama",
-          "alt": "En un sendero de la sierra con mochila",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron. Scene: hiking trail in a pine forest in the Sierra de Guadarrama, backpack, mid-stride, laughing at someone off-camera, overcast soft light.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "diego/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.46,
+            "y": 0.28
+          },
+          "faceSize": 0.37,
+          "scene": "En una calle de ladrillo",
+          "alt": "Con chaqueta vaquera en una calle de ladrillo",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "diego_01.webp"
         },
         {
           "id": "diego-2",
-          "file": "diego/2.jpg",
-          "scene": "Cocinando en casa",
-          "alt": "En una cocina con una sartén y verduras de mercado",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron. Scene: standing in a small home kitchen stirring a pan, market vegetables on the counter, warm evening light, slightly messy counter.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "diego/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.47,
+            "y": 0.16
+          },
+          "faceSize": 0.14,
+          "scene": "De ruta por la sierra",
+          "alt": "De ruta con mochila por un pinar de la sierra",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "diego_02.webp"
         },
         {
           "id": "diego-3",
-          "file": "diego/3.jpg",
-          "scene": "En una terraza de Lavapiés",
-          "alt": "En una terraza con una caña",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 33-year-old Spanish man, stocky build, light olive skin, short dark-brown wavy hair, two-day stubble, small scar on left eyebrow, warm brown eyes, casual dark linen shirt or chef apron. Scene: sitting at a small cafe terrace table with a beer, narrow street behind, golden hour, relaxed smile, looking away from camera.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "diego/03.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.46,
+            "y": 0.19
+          },
+          "faceSize": 0.18,
+          "scene": "Cocinando en su cocina",
+          "alt": "Cocinando con delantal en su cocina",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "diego_03.webp"
         }
       ]
     },
     "nuria": {
-      "appearance": "29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes",
+      "appearance": "Mujer de unos 28-30 años, pelirroja con media melena; americana gris, cazadora vaquera y jersey verde.",
       "photos": [
         {
           "id": "nuria-1",
-          "file": "nuria/1.jpg",
-          "scene": "Yoga al aire libre",
-          "alt": "Haciendo yoga en un parque",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes. Scene: woman doing a yoga pose on a mat in a city park in the morning, soft low sun, slightly cropped framing, casual snapshot.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "nuria/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.49,
+            "y": 0.37
+          },
+          "faceSize": 0.36,
+          "scene": "En una calle del barrio",
+          "alt": "Con americana gris en una calle del barrio",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "nuria_01.webp"
         },
         {
           "id": "nuria-2",
-          "file": "nuria/2.jpg",
-          "scene": "En un pico de la sierra",
-          "alt": "En lo alto de un monte con vistas",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes. Scene: woman at a mountain summit with a windbreaker, wind in her hair, squinting in the sun, smiling, handheld phone photo.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "nuria/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.5,
+            "y": 0.31
+          },
+          "faceSize": 0.12,
+          "scene": "Paseo por una calle empedrada",
+          "alt": "Paseando por una calle empedrada con cazadora vaquera",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "nuria_02.webp"
         },
         {
           "id": "nuria-3",
-          "file": "nuria/3.jpg",
-          "scene": "En una cafetería de Malasaña",
-          "alt": "Leyendo en una cafetería",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, athletic slim build, fair skin with light freckles, light-brown hair in a messy bun, hazel eyes, no makeup, sporty casual clothes. Scene: woman sitting in a cozy cafe reading a paperback with a coffee, window light, candid, shot from across the table.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "nuria/03.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.49,
+            "y": 0.27
+          },
+          "faceSize": 0.23,
+          "scene": "Café en una terraza",
+          "alt": "En una terraza con un café y jersey verde",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "nuria_03.webp"
         }
       ]
     },
     "javier": {
-      "appearance": "36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt",
+      "appearance": "Hombre que aparenta unos 40-44 años, con bigote; camisa de lino y ropa cómoda de paseo.",
       "photos": [
         {
           "id": "javier-1",
-          "file": "javier/1.jpg",
-          "scene": "En una exposición",
-          "alt": "Mirando un cuadro en un museo",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt. Scene: man standing in a museum gallery looking at a painting, soft indoor lighting, shot from slightly behind and to the side.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "javier/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.48,
+            "y": 0.23
+          },
+          "faceSize": 0.37,
+          "scene": "Patio con azulejos y plantas",
+          "alt": "Con camisa de lino en un patio con azulejos y plantas",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "javier_01.webp"
         },
         {
           "id": "javier-2",
-          "file": "javier/2.jpg",
-          "scene": "Una partida de mesa",
-          "alt": "Jugando a un juego de mesa con amigos",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt. Scene: man at a living-room table playing a board game with cards and tokens, warm lamp light, mid-laugh, candid.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "javier/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.46,
+            "y": 0.17
+          },
+          "faceSize": 0.12,
+          "scene": "Paseo por la orilla",
+          "alt": "Paseando por la orilla de la playa",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
-        },
-        {
-          "id": "javier-3",
-          "file": "javier/3.jpg",
-          "scene": "De viaje en Lisboa",
-          "alt": "En una calle empinada de una ciudad antigua",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 36-year-old Spanish man, tall slim build, fair skin, short black hair with early grey at the temples, round tortoiseshell glasses, thin face, gentle smile, cardigan or button-down shirt. Scene: man walking on a steep cobbled street with tiled facades, afternoon sun, casual travel snapshot, holding a tote bag.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
-          "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
-            "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "javier_02.webp"
         }
       ]
     },
@@ -629,114 +662,150 @@
       ]
     },
     "lucia": {
-      "appearance": "29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag",
+      "appearance": "Mujer de unos 28-30 años, pelo largo, rizado y oscuro; camisa blanca, jersey naranja, cámara de fotos y mochila.",
       "photos": [
         {
           "id": "lucia-1",
-          "file": "lucia/1.jpg",
-          "scene": "En el mercado de Ruzafa",
-          "alt": "Comprando fruta en un mercado",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag. Scene: woman buying fruit at a covered market stall, tote bag on shoulder, mixed daylight, candid.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "lucia/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.55,
+            "y": 0.35
+          },
+          "faceSize": 0.34,
+          "scene": "Terraza de ladrillo",
+          "alt": "Con camisa blanca en una terraza de ladrillo",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "lucia_01.webp"
         },
         {
           "id": "lucia-2",
-          "file": "lucia/2.jpg",
-          "scene": "Dibujando en una terraza",
-          "alt": "Con un cuaderno en una terraza",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag. Scene: woman sketching in a notebook on a sunny terrace with a vermouth, long afternoon light.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "lucia/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.45,
+            "y": 0.23
+          },
+          "faceSize": 0.12,
+          "scene": "Fotografiando un pueblo de piedra",
+          "alt": "Con cámara de fotos y mochila en un pueblo de piedra",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "lucia_02.webp"
         },
         {
           "id": "lucia-3",
-          "file": "lucia/3.jpg",
-          "scene": "En la costa",
-          "alt": "Caminando por un sendero junto al mar",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 29-year-old Spanish woman, slim build, light skin, wavy light-brown shoulder-length hair, brown eyes, small gold earrings, linen shirt, sketchbook in a tote bag. Scene: woman walking on a coastal trail with cliffs and sea behind, windbreaker, bright hazy day.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "lucia/03.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.51,
+            "y": 0.33
+          },
+          "faceSize": 0.21,
+          "scene": "Tostada en casa",
+          "alt": "En casa con jersey naranja, comiendo una tostada",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "lucia_03.webp"
         }
       ]
     },
     "hugo": {
-      "appearance": "31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up",
+      "appearance": "Hombre de unos 30-32 años, de tez oscura y sonriente; sudadera beige, ropa de pádel y un perro golden retriever.",
       "photos": [
         {
           "id": "hugo-1",
-          "file": "hugo/1.jpg",
-          "scene": "En la cocina del restaurante",
-          "alt": "En una cocina profesional con delantal",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up. Scene: man in a small restaurant kitchen wearing an apron plating food, steam, warm kitchen light, candid mid-task.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "hugo/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.44,
+            "y": 0.29
+          },
+          "faceSize": 0.36,
+          "scene": "En una calle",
+          "alt": "Con sudadera beige en una calle",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "hugo_01.webp"
         },
         {
           "id": "hugo-2",
-          "file": "hugo/2.jpg",
-          "scene": "En bici por el Turia",
-          "alt": "En bicicleta por un cauce con árboles",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up. Scene: man riding a bike in a dry riverbed park with trees, sunny, side view, casual snapshot.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "hugo/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.43,
+            "y": 0.14
+          },
+          "faceSize": 0.13,
+          "scene": "Pádel en una pista",
+          "alt": "Con una pala de pádel en una pista",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "hugo_02.webp"
         },
         {
           "id": "hugo-3",
-          "file": "hugo/3.jpg",
-          "scene": "En la Calderona",
-          "alt": "En un mirador con mochila",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 31-year-old Spanish man, medium athletic build, olive skin, short dark-brown hair, light stubble, warm smile, plain t-shirt, sleeves rolled up. Scene: man at a hillside viewpoint with a small backpack, pine trees, mid-afternoon sun, squinting.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "hugo/03.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.64,
+            "y": 0.24
+          },
+          "faceSize": 0.08,
+          "scene": "En el césped con su perro",
+          "alt": "Sentado en el césped de un parque con su perro",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "hugo_03.webp"
         }
       ]
     },
@@ -797,114 +866,150 @@
       ]
     },
     "rocio": {
-      "appearance": "25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes",
+      "appearance": "Mujer de unos 24-27 años, pelo oscuro y rizado; camiseta beige y ropa informal de verano.",
       "photos": [
         {
           "id": "rocio-1",
-          "file": "rocio/1.jpg",
-          "scene": "En el estudio de baile",
-          "alt": "En un estudio de baile con espejo",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes. Scene: woman in a dance studio with a mirror wearing rehearsal clothes and flamenco skirt, mid-pose, bright fluorescent light, slightly blurred motion.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "rocio/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.46,
+            "y": 0.34
+          },
+          "faceSize": 0.24,
+          "scene": "En una calle con hiedra",
+          "alt": "Con camiseta beige en una calle con hiedra",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "rocio_01.webp"
         },
         {
           "id": "rocio-2",
-          "file": "rocio/2.jpg",
-          "scene": "Tapeo en Triana",
-          "alt": "En una barra de tapas",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes. Scene: woman at a tapas bar counter with small plates and a glass of wine, laughing, warm evening light.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "rocio/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.55,
+            "y": 0.24
+          },
+          "faceSize": 0.11,
+          "scene": "En bici por un parque",
+          "alt": "Con su bici en un parque",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "rocio_02.webp"
         },
         {
           "id": "rocio-3",
-          "file": "rocio/3.jpg",
-          "scene": "Junto al río",
-          "alt": "Paseando junto a un río al atardecer",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 25-year-old Spanish woman, slim dancer build, tanned olive skin, long straight black hair often in a high ponytail, dark expressive eyes, bold red lipstick not always, simple dress or rehearsal clothes. Scene: woman walking on a riverside promenade at sunset, long skirt, wind in hair, casual phone snapshot.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "rocio/03.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.48,
+            "y": 0.35
+          },
+          "faceSize": 0.18,
+          "scene": "Terraza frente a la playa",
+          "alt": "En una terraza frente a la playa con una bebida",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "rocio_03.webp"
         }
       ]
     },
     "alvaro": {
-      "appearance": "27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit",
+      "appearance": "Hombre joven (aprox. 27-29 años) y deportista; chaqueta verde, ropa de ciclismo y ropa informal de casa.",
       "photos": [
         {
           "id": "alvaro-1",
-          "file": "alvaro/1.jpg",
-          "scene": "Corriendo por el río",
-          "alt": "Corriendo junto a un río por la mañana",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit. Scene: man running on a riverside path at early morning, soft light, side view, slightly sweaty.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "alvaro/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.53,
+            "y": 0.33
+          },
+          "faceSize": 0.36,
+          "scene": "Retrato en una plaza arbolada",
+          "alt": "Retrato con chaqueta verde en una plaza arbolada",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "alvaro_01.webp"
         },
         {
           "id": "alvaro-2",
-          "file": "alvaro/2.jpg",
-          "scene": "En el campo de fútbol",
-          "alt": "En un campo de fútbol con chándal del club",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit. Scene: man in a club tracksuit on the sideline of a youth football pitch with cones, overcast daylight.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "alvaro/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.45,
+            "y": 0.14
+          },
+          "faceSize": 0.13,
+          "scene": "Con su bici de gravel entre olivos",
+          "alt": "Con su bici de gravel en un camino entre olivos",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "alvaro_02.webp"
         },
         {
           "id": "alvaro-3",
-          "file": "alvaro/3.jpg",
-          "scene": "Con su gato",
-          "alt": "En el sofá con un gato",
-          "prompt": "Candid smartphone photo, natural available light, realistic skin texture with small imperfections, slight grain, casual off-centre framing, 4:5 vertical, everyday activity, not a professional photoshoot. Subject: 27-year-old Spanish man, athletic build, tanned olive skin, short black hair, trimmed beard, brown eyes, running shirt or club tracksuit. Scene: man sitting on a sofa with an orange cat on his lap, evening lamp light, casual smile.",
-          "negativePrompt": "professional model, studio lighting, retouched skin, airbrushed, plastic skin, extra fingers, deformed hands, distorted face, text, watermark, logo, celebrity, famous person, lookalike of a real person, cartoon, illustration, oversaturated, HDR",
-          "status": "pending",
+          "file": "alvaro/03.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.47,
+            "y": 0.26
+          },
+          "faceSize": 0.15,
+          "scene": "Tocando la guitarra en casa",
+          "alt": "Tocando la guitarra en el sofá de casa",
+          "status": "generated",
           "provenance": {
-            "tool": "",
-            "model": "",
-            "modelLicense": "",
-            "generatedAt": "",
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
             "seed": null,
-            "editedBy": ""
-          }
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "alvaro_03.webp"
         }
       ]
     },
@@ -1353,6 +1458,159 @@
             "seed": null,
             "editedBy": ""
           }
+        }
+      ]
+    },
+    "irene": {
+      "appearance": "Mujer de unos 27-29 años, rubia; chaqueta granate y equipamiento de patinaje en línea (casco y protecciones).",
+      "photos": [
+        {
+          "id": "irene-1",
+          "file": "irene/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.55,
+            "y": 0.29
+          },
+          "faceSize": 0.35,
+          "scene": "Parque con árboles en flor",
+          "alt": "Con chaqueta granate en un parque con árboles en flor",
+          "status": "generated",
+          "provenance": {
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
+            "seed": null,
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "irene_01.webp"
+        },
+        {
+          "id": "irene-2",
+          "file": "irene/02.webp",
+          "width": 1024,
+          "height": 1280,
+          "focus": {
+            "x": 0.5,
+            "y": 0.14
+          },
+          "faceSize": 0.14,
+          "scene": "Patinando en línea",
+          "alt": "Patinando en línea con casco y protecciones",
+          "status": "generated",
+          "provenance": {
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
+            "seed": null,
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "irene_02.webp"
+        }
+      ]
+    },
+    "marcos": {
+      "appearance": "Hombre de unos 32-35 años, con gafas; camisa de cuadros y ropa de cocina casera.",
+      "photos": [
+        {
+          "id": "marcos-1",
+          "file": "marcos/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.56,
+            "y": 0.26
+          },
+          "faceSize": 0.31,
+          "scene": "Terraza",
+          "alt": "Con camisa de cuadros en una terraza",
+          "status": "generated",
+          "provenance": {
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
+            "seed": null,
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "marcos_01.webp"
+        },
+        {
+          "id": "marcos-2",
+          "file": "marcos/02.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.54,
+            "y": 0.22
+          },
+          "faceSize": 0.19,
+          "scene": "Pizza casera",
+          "alt": "Preparando pizza casera en su cocina",
+          "status": "generated",
+          "provenance": {
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
+            "seed": null,
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "marcos_02.webp"
+        }
+      ]
+    },
+    "sara": {
+      "appearance": "Mujer de unos 34-37 años, pelo corto oscuro y gafas; chaqueta amarilla y ropa de taller de cerámica.",
+      "photos": [
+        {
+          "id": "sara-1",
+          "file": "sara/01.webp",
+          "width": 960,
+          "height": 1280,
+          "focus": {
+            "x": 0.53,
+            "y": 0.33
+          },
+          "faceSize": 0.34,
+          "scene": "Balcón con café",
+          "alt": "Con chaqueta amarilla en un balcón con un café",
+          "status": "generated",
+          "provenance": {
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
+            "seed": null,
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "sara_01.webp"
+        },
+        {
+          "id": "sara-2",
+          "file": "sara/02.webp",
+          "width": 1280,
+          "height": 960,
+          "focus": {
+            "x": 0.45,
+            "y": 0.22
+          },
+          "faceSize": 0.2,
+          "scene": "Torno de cerámica",
+          "alt": "Modelando cerámica en el torno de un taller",
+          "status": "generated",
+          "provenance": {
+            "tool": "Herramienta de IA externa (generadas por el propietario del proyecto)",
+            "model": "No indicado",
+            "modelLicense": "Pendiente de confirmar por el propietario",
+            "generatedAt": "2026-12",
+            "seed": null,
+            "editedBy": "Optimización WebP con Pillow (1280 px, q68–80, sin metadatos)"
+          },
+          "originalFile": "sara_02.webp"
         }
       ]
     }

@@ -17,7 +17,7 @@ interface Props {
   label: string;
   onPress: () => void;
   tone?: IconButtonTone;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -30,8 +30,8 @@ const tones: Record<IconButtonTone, { bg: string; fg: string; border?: string }>
   primary: { bg: colors.primary, fg: colors.onPrimary },
 };
 
-const sizes = { sm: MIN_TOUCH, md: 52, lg: 66 } as const;
-const iconSizes = { sm: 20, md: 24, lg: 30 } as const;
+const sizes = { sm: MIN_TOUCH, md: 52, lg: 64, xl: 76 } as const;
+const iconSizes = { sm: 20, md: 24, lg: 28, xl: 34 } as const;
 
 export function IconButton({
   icon,

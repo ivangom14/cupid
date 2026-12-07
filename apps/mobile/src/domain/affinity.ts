@@ -7,27 +7,37 @@ export const NEARBY_KM = 10;
 const common = (a: readonly string[], b: readonly string[]): string[] =>
   a.filter((x) => b.includes(x));
 
-/** «Chispas en común»: hasta 4 puntos de afinidad, derivados solo de los datos del par. */
+/**
+ * «Chispas en común»: hasta 4 puntos de afinidad, derivados solo de los datos de ambas personas.
+ * Orden por relevancia: intención sentimental compartida → aficiones compartidas (máx. 2) →
+ * hábito de vida → objetivo → cercanía. Sin etiquetas repetidas y sin kilómetros (en Cupido no se
+ * muestran distancias: la cercanía es un «Viven cerca» genérico).
+ */
 export function sparksForPair(pair: CandidatePair): AffinitySpark[] {
   const { first, second } = pair;
-  const sparks: AffinitySpark[] = [];
+  const candidates: AffinitySpark[] = [];
 
-  for (const label of pair.sharedInterests.slice(0, 2)) {
-    sparks.push({ kind: 'interest', label });
-  }
   if (first.relationshipIntent && first.relationshipIntent === second.relationshipIntent) {
-    sparks.push({ kind: 'intent', label: intentLabel(first.relationshipIntent) });
+    candidates.push({ kind: 'intent', label: intentLabel(first.relationshipIntent) });
   }
+  const shared = pair.sharedInterests.filter(
+    (x) => first.interests.includes(x) && second.interests.includes(x),
+  );
+  for (const label of shared.slice(0, 2)) candidates.push({ kind: 'interest', label });
   const lifestyle = common(first.lifestyle, second.lifestyle)[0];
-  if (lifestyle) sparks.push({ kind: 'lifestyle', label: lifestyle });
+  if (lifestyle) candidates.push({ kind: 'lifestyle', label: lifestyle });
   const goal = common(first.goals, second.goals)[0];
-  if (goal) sparks.push({ kind: 'goal', label: goal });
-  if (pair.distanceBetweenKm <= NEARBY_KM) {
-    sparks.push({
-      kind: 'nearby',
-      label: `A ${Math.max(1, Math.round(pair.distanceBetweenKm))} km`,
-    });
-  }
+  if (goal) candidates.push({ kind: 'goal', label: goal });
+  if (pair.distanceBetweenKm <= NEARBY_KM)
+    candidates.push({ kind: 'nearby', label: 'Viven cerca' });
+
+  const seen = new Set<string>();
+  const sparks = candidates.filter(({ label }) => {
+    const key = label.trim().toLocaleLowerCase('es');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   return sparks.slice(0, MAX_SPARKS);
 }
 

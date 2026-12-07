@@ -7,28 +7,28 @@
 
 | | |
 |---|---|
-| **Fase actual** | 1C — Refinamiento visual y funcional · 🧪 **pendiente de validación del propietario en su iPhone** |
-| **Último punto de control** | 2026-12-07 · Fase 1C implementada, verificada en el entorno cloud (Chromium emulado) y **subida con autorización** a `claude/cupii-fase-1-dev-n21oq8` (sin PR ni merge). 1B validada (`150c9a5`) y 1 validada (`8d0d2c2`). |
-| **Próxima tarea concreta** | Prueba del propietario (batería C1–C18) → generar las fotos del catálogo ([DEMO_CATALOG](docs/DEMO_CATALOG.md)) → si se aprueba, Fase 2 (`F2-MOB-1`). |
-| **Bloqueos** | Fotos fotorrealistas sin generar: aquí no hay ninguna herramienta adecuada (ver [ADR 0007](docs/decisions/0007-perfiles-sinteticos-e-imagenes.md)). Mientras tanto se usan retratos ilustrados. |
+| **Fase actual** | 1C — cierre (fotos fotorrealistas + pulido) · 🧪 **pendiente de validación del propietario en su iPhone** |
+| **Último punto de control** | 2026-12-07 · Cierre de 1C implementado, verificado en el entorno cloud (Chromium emulado: 174 pruebas de app y 26 de API) y **subido con autorización** a `claude/cupii-fase-1-dev-n21oq8` (sin PR ni merge). 1C inicial: `be0f1a0`. 1B validada (`150c9a5`) y 1 validada (`8d0d2c2`). |
+| **Próxima tarea concreta** | Prueba del propietario en iPhone (batería C1–C18) → si se aprueba, Fase 2: perfiles, roles y preferencias (`F2-MOB-1`…, ver [ROADMAP](docs/ROADMAP.md)). |
+| **Bloqueos** | Ninguno. Pendiente: confirmar la licencia del modelo de IA de las 26 fotos (manifiesto) y fotos para 17 identidades (usan ilustración). |
 
 **Completado (real):**
 - Monorepo y CI.
 - API FastAPI con health/readiness, OpenAPI y errores RFC 9457; SQLAlchemy + Alembic; PostgreSQL/PostGIS en Docker.
 - App Expo (iOS/Android/web) con identidad propia ([DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md)):
   - Bienvenida y tutorial;
-  - **Cupido binario**: «¡Flechazo!» / «No encajan» con gesto, botones, teclado y ratón, y deshacer;
+  - **Cupido binario**: «¡Flechazo!» / «No encajan» con gesto, dos botones, teclado y ratón; **sin deshacer** (los votos son definitivos); tarjeta a toda altura con fotos protagonistas;
   - Para ti con galería, swipe, deshacer y recuperar;
   - perfil individual con galería;
   - Mi perfil (actividad, conexiones, modos, configuración).
 
 **Simulado (datos sintéticos, con la etiqueta «Demo»):**
-- catálogo de 24 identidades ficticias y sus parejas;
+- catálogo de 27 identidades ficticias y 17 parejas; **10 con fotos fotorrealistas** (26 fotos sintéticas de IA, locales) y 17 con retrato ilustrado;
 - evaluaciones (no se envían a ningún servidor);
 - propuestas y «apoyo comunitario»;
 - «Me interesa»/«Descartar» (solo local).
 
-Las fotos todavía son retratos ilustrados. La actividad como Cupido es real, pero solo de este dispositivo.
+Las 7 primeras parejas de Cupido y 5 propuestas de «Para ti» tienen fotos. La actividad como Cupido es real, pero solo de este dispositivo.
 
 **No existe todavía:** autenticación, persistencia de perfiles en servidor, matchmaking, matches, chat, rankings, notificaciones.
 
@@ -107,28 +107,28 @@ REACT_NATIVE_PACKAGER_HOSTNAME=<IP_TAILSCALE> npx expo start --clear
 - **Expo Go:** escanea el QR, con Tailscale activo.
 - **Volver a empezar:** Perfil → «Reiniciar demo», o una pestaña privada.
 
-### Batería de pruebas manuales (Fase 1C)
+### Batería de pruebas manuales (Fase 1C, cierre)
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| C1 | Abrir por primera vez → «Ambas cosas» | Tutorial de 2 decisiones (sin dudas ni saltos), enlace «Omitir» |
-| C2 | Cupido, vertical | Cabecera compacta (Cupido · Demo · contador), dos fotos grandes con «Nombre, edad», chips propios y «Chispas en común» sin repetir; botones visibles **sin hacer scroll** |
-| C3 | Comprobar textos | No aparecen «¿Por qué?», «Tengo dudas», «Saltar», «Pareja N» ni apellidos |
-| C4 | Arrastrar a la derecha | Celebración breve (flecha + destello, «No es un match»); la siguiente pareja aparece al instante; «1 evaluada · 1 flechazo» |
-| C5 | Arrastrar a la izquierda / botón ✕ | «No encajan»; cuenta como evaluada, no como flechazo |
-| C6 | Arrastrar poco y soltar | La tarjeta vuelve; no cuenta |
-| C7 | Pulsar ¡Flechazo! muy rápido 3-4 veces o arrastrar y pulsar a la vez | Una sola evaluación |
-| C8 | Deshacer (botón pequeño a la izquierda) | Vuelven la pareja y el contador |
-| C9 | Tocar una foto → hacer scroll → cerrar | Perfil con galería e indicadores; el botón cerrar no tapa el texto; **sin distancia**; al cerrar sigue la misma pareja |
-| C10 | Evaluar 2 parejas, recargar la página | El contador se mantiene y no reaparecen las parejas evaluadas |
-| C11 | Ir a Perfil | Las cifras de «Mi actividad como Cupido» coinciden con Cupido; no hay dudas ni saltadas |
-| C12 | Para ti | Foto grande, «N Cupidos creen que encajáis» arriba, nombre abajo y motivos visibles sin scroll; ordenadas de más a menos apoyo |
-| C13 | Tocar los lados de la foto | Cambia la foto y su indicador; no decide |
-| C14 | Arrastrar a la derecha / izquierda | Me interesa / Descartar; aviso «Javier pasa a Revisadas» con «Deshacer» |
-| C15 | Deshacer y luego Revisadas → «Recuperar» | Vuelve a Nuevas; «Te interesa · Esperando su respuesta» nunca dice match |
+| C1 | Abrir por primera vez → «Ambas cosas» | Tutorial de una pantalla: tarjeta de práctica que se mece, «← Desliza →», **los mismos dos botones** que Cupido, «Omitir»; sin «Deshacer» |
+| C2 | Practicar en el tutorial (gesto y botones) → «Empezar» | La práctica no cuenta: Cupido empieza en «0 evaluadas» |
+| C3 | Cupido, vertical | Tarjeta hasta casi los botones, **fotos fotorrealistas** protagonistas (Lucía · Hugo), «Nombre, edad» y ciudad legibles, nº de fotos arriba, chispas por tipo; **sin scroll** y sin hueco vacío |
+| C4 | Comprobar la barra | Solo ✕ «No encajan» y «¡Flechazo!» (más grande, coral, nuevo símbolo); no existe «Deshacer»; no aparecen «¿Por qué?», dudas, saltar ni apellidos |
+| C5 | Arrastrar a la derecha / pulsar ¡Flechazo! | El corazón crece, una flecha une las fotos, destello y sale la tarjeta (< 1 s); la siguiente pareja ya responde; nunca dice «match» |
+| C6 | Arrastrar a la izquierda / ✕ | «No encajan»; cuenta como evaluada, no como flechazo |
+| C7 | Arrastrar poco y soltar; deslizar en vertical | La tarjeta vuelve; no cuenta |
+| C8 | Pulsar ¡Flechazo! 3-4 veces muy rápido | Una sola evaluación |
+| C9 | Tocar una foto → pasar fotos tocando los laterales → cerrar | Perfil con 2 o 3 fotos e indicadores exactos, caras visibles, sin deformar; sin distancia; al cerrar, misma pareja y mismo contador |
+| C10 | Evaluar 2 parejas y recargar | El contador se mantiene y no reaparecen |
+| C11 | Ir a Perfil | Cifras iguales a Cupido; «Flechazos enviados» con el nuevo símbolo |
+| C12 | Para ti | Javier (2 fotos) primero; «N Cupidos creen que encajáis»; nombre legible sobre la foto; botones visibles |
+| C13 | Tocar los lados de la foto | Cambia la foto (fundido suave); no decide |
+| C14 | Arrastrar a la derecha / izquierda | Me interesa / Descartar con aviso y **«Deshacer»** (se mantiene en Para ti) |
+| C15 | Deshacer y Revisadas → «Recuperar» | Vuelve a Nuevas; miniatura con la cara centrada; nunca dice match |
 | C16 | «Ver perfil completo» desde Para ti | Muestra «A unos N km de ti» |
-| C17 | Perfil → desactivar «Busco pareja» | Desaparece Para ti y «Mis conexiones» muestra cómo activarlo; Cupido sigue |
-| C18 | Ajustes del iPhone → texto grande / reducir movimiento | Textos legibles (se permite scroll en la tarjeta, botones visibles); celebración solo con fundido |
+| C17 | Girar a horizontal o ampliar/encoger la barra de Safari | La tarjeta se reajusta sin solaparse con los botones |
+| C18 | Ajustes → texto grande / reducir movimiento | Textos legibles (scroll permitido, botones visibles); Flechazo solo con fundido del corazón |
 
 La batería de la Fase 1 (M12–M13, API) sigue siendo válida: `curl localhost:8000/api/v1/health/ready` y `/docs`.
 
@@ -137,9 +137,13 @@ La batería de la Fase 1 (M12–M13, API) sigue siendo válida: `curl localhost:
 - Imagen Docker original no construible en el entorno cloud (proxy TLS); se valida en CI y en Docker Desktop.
 - `npm audit`: 22 avisos moderados en herramientas de desarrollo (no van en la app); no se fuerzan cambios que rompan Expo.
 - **Fase 1C:**
-  - **Fotos:** el catálogo, el manifiesto y los prompts están listos, pero las fotos no se han generado. Cómo hacerlo sin coste: [DEMO_CATALOG](docs/DEMO_CATALOG.md).
-  - **Pruebas:** solo se ha probado en Chromium emulado. Falta Safari/WebKit real, gesto táctil frente a scroll, háptica, VoiceOver/TalkBack y texto grande. Detalle en [QUALITY](docs/QUALITY.md).
-  - **Bundle:** los datos de demo se excluyen en tiempo de ejecución, pero aún no en tiempo de compilación. Es una tarea previa a la beta (ADR 0007).
+  - **Fotos:** 10 de 27 identidades tienen fotos; licencia del modelo de IA pendiente de confirmar. Las imágenes suman ~4,9 MB en la exportación web (se cargan solo al mostrarse). Ver [DEMO_CATALOG](docs/DEMO_CATALOG.md).
+  - **Pruebas:** solo se ha probado en Chromium emulado (WebKit no está disponible en el entorno cloud). Falta Safari/WebKit real, gesto táctil frente a scroll, háptica, VoiceOver/TalkBack y texto grande. Detalle en [QUALITY](docs/QUALITY.md).
+  - **Antes de la beta:**
+    - excluir los datos y fotos de demo en tiempo de compilación (hoy solo en ejecución; ADR 0007);
+    - confirmar la licencia del modelo de IA de las fotos;
+    - pruebas en dispositivos reales (WebKit, VoiceOver/TalkBack);
+    - revisar `npm audit` al actualizar el SDK.
 - Aspectos que requieren asesoramiento jurídico: ver [docs/PRODUCT.md §6](docs/PRODUCT.md).
 
 ## Documentación

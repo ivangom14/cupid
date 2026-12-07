@@ -98,10 +98,6 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
       evaluated.set(input.pairId, clone(input));
       return { accepted: true };
     },
-    async retractEvaluation(pairId) {
-      await delay();
-      evaluated.delete(pairId);
-    },
   };
 
   const recommendationsRepo: RecommendationRepository = {

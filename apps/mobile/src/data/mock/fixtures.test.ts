@@ -13,13 +13,13 @@ const eligible = (viewer: Eligibility, otherGender: string, otherAge: number, km
   km <= viewer.maxDistanceKm;
 
 describe('demo catalog integrity', () => {
-  it('has 24 identities with unique lowercase ids and unique single-word first names', () => {
-    expect(identities).toHaveLength(24);
+  it('has 27 identities with unique lowercase ids and unique single-word first names', () => {
+    expect(identities).toHaveLength(27);
     const ids = identities.map((i) => i.id);
-    expect(new Set(ids).size).toBe(24);
+    expect(new Set(ids).size).toBe(27);
     for (const id of ids) expect(id).toBe(id.toLowerCase());
     const names = identities.map((i) => i.displayName);
-    expect(new Set(names).size).toBe(24);
+    expect(new Set(names).size).toBe(27);
     for (const n of names) expect(n).toMatch(/^\p{L}+$/u);
   });
 
@@ -107,9 +107,9 @@ describe('demo catalog integrity', () => {
 });
 
 describe('pair scenarios', () => {
-  it('has ~14 pairs with unique ids, each identity in at most 2 pairs', () => {
+  it('has 13-18 pairs with unique ids, each identity in at most 2 pairs', () => {
     expect(pairs.length).toBeGreaterThanOrEqual(13);
-    expect(pairs.length).toBeLessThanOrEqual(16);
+    expect(pairs.length).toBeLessThanOrEqual(18);
     expect(new Set(pairs.map((p) => p.id)).size).toBe(pairs.length);
     pairs.forEach((p, i) => expect(p.id).toBe(`pair-${i + 1}`));
     const uses = new Map<string, number>();
@@ -127,6 +127,27 @@ describe('pair scenarios', () => {
       expect(eligible(a.eligibility, b.eligibility.gender, b.age, km)).toBe(true);
       expect(eligible(b.eligibility, a.eligibility.gender, a.age, km)).toBe(true);
     }
+  });
+
+  it('starts with pairs where both people have photos, mixing affinities and photo counts', () => {
+    const lead = pairs.slice(0, 7);
+    for (const p of lead) {
+      expect(p.first.photos.length).toBeGreaterThanOrEqual(2);
+      expect(p.second.photos.length).toBeGreaterThanOrEqual(2);
+    }
+    const counts = new Set(lead.flatMap((p) => [p.first.photos.length, p.second.photos.length]));
+    expect(counts).toEqual(new Set([2, 3]));
+    expect(lead.some((p) => p.sharedInterests.length >= 3)).toBe(true);
+    expect(lead.some((p) => p.sharedInterests.length <= 1)).toBe(true);
+    // Las parejas ilustradas siguen después y conservan su retrato de respaldo.
+    const rest = pairs.slice(7);
+    expect(rest.length).toBeGreaterThanOrEqual(6);
+    for (const p of rest.flatMap((x) => [x.first, x.second])) {
+      expect(p.portraits.length).toBeGreaterThanOrEqual(2);
+    }
+    expect(rest.some((p) => p.first.photos.length === 0 && p.second.photos.length === 0)).toBe(
+      true,
+    );
   });
 
   it('computes sharedInterests as the true intersection and truthful hints', () => {
@@ -202,9 +223,9 @@ describe('demo user and recommendations', () => {
     expect(meEligibility.interestedIn).toEqual(expect.arrayContaining(['man', 'woman']));
   });
 
-  it('has 6-7 Madrid-area recommendations eligible with Ana', () => {
+  it('has 6-8 Madrid-area recommendations eligible with Ana', () => {
     expect(recommendations.length).toBeGreaterThanOrEqual(6);
-    expect(recommendations.length).toBeLessThanOrEqual(7);
+    expect(recommendations.length).toBeLessThanOrEqual(8);
     for (const r of recommendations) {
       const id = identities.find((i) => i.id === r.profile.id)!;
       const km = r.profile.distanceKm!;
@@ -215,6 +236,17 @@ describe('demo user and recommendations', () => {
       expect(eligible(meEligibility, id.eligibility.gender, id.age, km)).toBe(true);
       expect(r.status).toBe('pending');
     }
+  });
+
+  it('includes recommended profiles with 2 and 3 photos', () => {
+    const counts = new Set(recommendations.map((r) => r.profile.photos.length));
+    expect(counts.has(2)).toBe(true);
+    expect(counts.has(3)).toBe(true);
+    expect(
+      recommendations.filter((r) => r.profile.photos.length > 0).length,
+    ).toBeGreaterThanOrEqual(4);
+    // Y las ilustradas siguen presentes.
+    expect(recommendations.some((r) => r.profile.photos.length === 0)).toBe(true);
   });
 
   it('derives shared interests and reasons from data, with varied simulated support', () => {

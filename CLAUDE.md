@@ -25,8 +25,8 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - sin colores, tamaños ni espaciados literales en pantallas: usar `@/design` y `@/components`, y `AppText` para todo texto;
   - acciones principales en `Screen footer`, visibles a 320×568;
   - «¡Flechazo!» y «Me interesa» nunca son un match.
-  - Cupido es binario (`fit` / `no_fit`): no se reintroducen dudas, saltos ni motivos sin aprobación.
-  - Las imágenes de perfil solo se cargan con `ProfilePhoto` / `PhotoGallery` (respaldo ilustrado).
+  - Cupido es binario (`fit` / `no_fit`) y **sin deshacer** (votos definitivos): no se reintroducen dudas, saltos, motivos ni deshacer sin aprobación. «Para ti» sí tiene deshacer.
+  - Las imágenes de perfil solo se cargan con `ProfilePhoto` / `PhotoGallery` (respaldo ilustrado, recorte por `focus` sin deformar). El símbolo de Flechazo es siempre `FlechazoMark`.
   - Sin apellidos ni distancias en el modo Cupido.
 - `apps/mobile/tsconfig.json` lo reescribe Expo CLI (excluido de Prettier); no formatearlo a mano.
 - Dependencias nuevas: justificar en el informe/CHANGELOG; versiones fijadas por lockfile (npm, uv).

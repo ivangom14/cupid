@@ -113,12 +113,14 @@ Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** básicos se adela
 | F1C-DAT-1 | Catálogo de 24 identidades ficticias, 14 pares por escenario y 6 propuestas; elegibilidad mutua probada | 🧪 |
 | F1C-DAT-2 | Manifiesto de fotos (apariencia, escenas, prompts, procedencia), `demo-photos:sync` y guía [DEMO_CATALOG](DEMO_CATALOG.md) | 🧪 (fotos **pendientes de generar**) |
 | F1C-QA-1 | Pruebas nuevas, regresión y Playwright en 8 perfiles emulados | 🧪 |
+| F1C-FIN-1 | **Cierre:** 26 fotos sintéticas reales de 10 identidades (3 nuevas), recorte por foco sin deformar, miniaturas por cara | 🧪 |
+| F1C-FIN-2 | **Cierre:** tarjeta de Cupido a toda altura, solo dos botones (sin deshacer), nuevo `FlechazoMark` y animación, chispas por tipo, tutorial compacto | 🧪 |
 
 **Criterios de aceptación**
 - **Decisiones de Cupido:**
   - solo dos (¡Flechazo! / No encajan), con equivalencia total entre gesto, botones, teclado y ratón;
   - nunca hay votos duplicados;
-  - deshacer funciona;
+  - sin deshacer en Cupido (cierre 1C); «Deshacer» y «Recuperar» siguen en «Para ti»;
   - tras recargar no reaparecen las parejas evaluadas, y los contadores coinciden entre Cupido y Perfil.
 - **Espacio en pantalla:** en 375×667 y 390×664 la tarjeta de pareja y los botones caben sin scroll. En pantallas más pequeñas los botones siguen siempre visibles.
 - **Datos que se muestran:**

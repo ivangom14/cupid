@@ -9,210 +9,231 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 
-import { AppText, FlechazoMark } from '@/components';
-import { colors, motion, radii, shadows, spacing } from '@/design';
+import { FLECHAZO_PATHS } from '@/components';
+import { colors, motion, radii, spacing } from '@/design';
+import type { CandidatePair } from '@/domain';
 import { useReducedMotion } from '@/lib/motion';
 
-const { arrow: ARROW_MS, burst: BURST_MS } = motion.flechazo;
-/** Duración total del momento (ms): vuelo de la flecha + destello. Es solo decoración. */
-export const FLECHAZO_DURATION = ARROW_MS + BURST_MS;
-/** Con «reducir movimiento»: fundido de entrada, pausa y fundido de salida. */
-const REDUCED_IN_MS = motion.fast;
-const REDUCED_HOLD_MS = motion.slow;
-
-const ARROW_LEN = spacing.xxxl;
-const ARROW_THICK = spacing.xl;
-const ARC_HEIGHT = spacing.huge + spacing.xl;
-const BURST_RADIUS = spacing.huge + spacing.xl;
-const PARTICLE = spacing.sm;
-const MARK_SIZE = spacing.huge + spacing.xxl;
-/** Los dos extremos del vuelo, como fracción del ancho: el centro de cada foto. */
-const FROM = 0.25;
-const TO = 0.75;
-const BURST_COLORS = [colors.accent, colors.lime, colors.primary] as const;
-const PARTICLES = 9;
-
-interface Props {
-  /** Cambia en cada ¡Flechazo! para relanzar el momento. 0 = nada que mostrar. */
-  trigger: number;
-}
-
-/** Flecha horizontal (apunta a +x); se rota según la tangente del arco. */
-function ArrowGlyph() {
-  return (
-    <Svg width={ARROW_LEN} height={ARROW_THICK} viewBox="0 0 32 20" aria-hidden>
-      <Path
-        d="M2 10 H29 M22 3 L29 10 L22 17 M2 10 L2 4 M2 10 L2 16 M7 10 L7 5 M7 10 L7 15"
-        stroke={colors.accent}
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    </Svg>
-  );
-}
-
-function Particle({
-  index,
-  progress,
-  start,
-}: {
-  index: number;
-  progress: SharedValue<number>;
-  start: number;
-}) {
-  const angle = (index / PARTICLES) * Math.PI * 2;
-  const color = BURST_COLORS[index % BURST_COLORS.length] ?? colors.accent;
-  const style = useAnimatedStyle(() => {
-    const t = interpolate(progress.get(), [start, 1], [0, 1], Extrapolation.CLAMP);
-    const r = BURST_RADIUS * (0.55 + 0.45 * (index % 2)) * t;
-    return {
-      opacity: interpolate(t, [0, 0.15, 1], [0, 1, 0]),
-      transform: [
-        { translateX: Math.cos(angle) * r },
-        { translateY: Math.sin(angle) * r },
-        { scale: 1 - 0.6 * t },
-      ],
-    };
-  });
-  return <Animated.View style={[styles.particle, { backgroundColor: color }, style]} />;
-}
+import { PairCard } from './PairCard';
 
 /**
- * Momento «¡Flechazo!»: una flecha recorre un arco entre las dos fotos y estalla en un destello.
- * Es la recomendación de un Cupido, nunca un match. No captura toques (la siguiente pareja ya está
- * debajo y es utilizable de inmediato) y los lectores de pantalla ya reciben el aviso del registro.
+ * Línea de tiempo del momento «¡Flechazo!» (ms desde el voto). Es solo decoración: el voto ya está
+ * registrado y la pareja siguiente es utilizable desde el primer instante.
+ *   1. el corazón se expande            0 – 170
+ *   2. la flecha cruza y une las fotos  120 – 380
+ *   3. destello                          340 – 520
+ *   4. la tarjeta sale                   460 – 700
  */
-export function FlechazoMoment({ trigger }: Props) {
-  const reduced = useReducedMotion();
-  const [hiddenFor, setHiddenFor] = useState(0);
-  const [stageW, setStageW] = useState(0);
-  const progress = useSharedValue(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+export const FLECHAZO_TOTAL_MS = 700;
+/** Con «reducir movimiento»: solo un fundido breve del símbolo, sin desplazamientos. */
+export const FLECHAZO_REDUCED_MS = motion.fast + motion.base;
 
-  useEffect(() => {
-    if (trigger === 0) return;
-    const total = reduced ? REDUCED_IN_MS * 2 + REDUCED_HOLD_MS : FLECHAZO_DURATION;
-    progress.set(0);
-    progress.set(withTiming(1, { duration: total, easing: Easing.linear }));
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setHiddenFor(trigger), total);
-  }, [trigger, progress, reduced]);
+const at = (ms: number) => ms / FLECHAZO_TOTAL_MS;
+const T = {
+  heartEnd: at(170),
+  arrowStart: at(120),
+  arrowEnd: at(380),
+  sparkStart: at(340),
+  sparkEnd: at(520),
+  exitStart: at(460),
+} as const;
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+const SETTLE = 0.17;
+const BACKDROP_OPACITY = 0.7;
 
-  const landing = ARROW_MS / FLECHAZO_DURATION;
-  const x0 = stageW * FROM;
-  const x1 = stageW * TO;
+export interface MomentRequest {
+  /** Identificador único de cada ¡Flechazo! (relanza la animación). */
+  id: number;
+  /** La pareja que se va (instantánea): la siguiente ya está debajo. */
+  pair: CandidatePair;
+  /** Desplazamiento horizontal con el que venía la tarjeta (px): evita saltos tras un swipe. */
+  fromX: number;
+}
 
-  const arrowStyle = useAnimatedStyle(() => {
-    const t = Math.min(1, progress.get() / landing);
-    const eased = 1 - (1 - t) * (1 - t);
-    const x = x0 + (x1 - x0) * eased;
-    // Arco parabólico; la tangente da la inclinación de la flecha.
-    const y = ARC_HEIGHT - 4 * ARC_HEIGHT * eased * (1 - eased);
-    const dy = -4 * ARC_HEIGHT * (1 - 2 * eased);
-    const angle = Math.atan2(dy, x1 - x0);
+interface Props {
+  moment: MomentRequest | null;
+  cardWidth: number;
+  cardHeight?: number;
+  onDone: (id: number) => void;
+}
+
+function FlechazoSymbol({
+  progress,
+  stageW,
+  reduced,
+}: {
+  progress: SharedValue<number>;
+  stageW: number;
+  reduced: boolean;
+}) {
+  const dist = stageW / 2;
+  const heartSize = dist * 0.62;
+  const arrowSize = dist * 1.12;
+  const sparkSize = dist * 0.34;
+
+  const backdrop = useAnimatedStyle(() => ({
+    opacity: reduced
+      ? interpolate(progress.get(), [0, 0.3, 0.7, 1], [0, 1, 1, 0]) * BACKDROP_OPACITY
+      : interpolate(progress.get(), [0, T.heartEnd, T.exitStart, 1], [0, 1, 1, 0]) *
+        BACKDROP_OPACITY,
+  }));
+  const heart = useAnimatedStyle(() => {
+    const p = progress.get();
+    if (reduced) {
+      return { opacity: interpolate(p, [0, 0.3, 0.7, 1], [0, 1, 1, 0]) };
+    }
     return {
-      opacity: interpolate(progress.get(), [0, 0.05, landing, landing + 0.05], [0, 1, 1, 0]),
+      opacity: interpolate(p, [0, 0.04, 1], [0, 1, 1]),
       transform: [
-        { translateX: x - ARROW_LEN / 2 },
-        { translateY: y - ARROW_THICK / 2 },
-        { rotate: `${angle}rad` },
+        {
+          scale: interpolate(
+            p,
+            [0, T.heartEnd * 0.7, T.heartEnd * 1.3, T.arrowEnd],
+            [0.3, 1.25, 1, 1],
+            Extrapolation.CLAMP,
+          ),
+        },
       ],
     };
   });
+  const arrow = useAnimatedStyle(() => {
+    const t = interpolate(progress.get(), [T.arrowStart, T.arrowEnd], [0, 1], Extrapolation.CLAMP);
+    const eased = 1 - (1 - t) * (1 - t) * (1 - t);
+    return {
+      opacity: interpolate(t, [0, 0.15, 1], [0, 1, 1]),
+      transform: [{ translateX: -arrowSize * 0.9 * (1 - eased) }, { rotate: '45deg' }],
+    };
+  });
+  const spark = useAnimatedStyle(() => {
+    const t = interpolate(progress.get(), [T.sparkStart, T.sparkEnd], [0, 1], Extrapolation.CLAMP);
+    return {
+      opacity: interpolate(t, [0, 0.25, 1], [0, 1, 0]),
+      transform: [{ scale: interpolate(t, [0, 0.4, 1], [0.2, 1.3, 0.9]) }],
+    };
+  });
 
-  const burstStyle = useAnimatedStyle(() => ({
-    opacity: reduced
-      ? interpolate(progress.get(), [0, 0.2, 0.8, 1], [0, 1, 1, 0])
-      : interpolate(progress.get(), [landing - 0.02, landing + 0.06, 0.95, 1], [0, 1, 1, 0]),
-    transform: [
-      {
-        scale: reduced
-          ? 1
-          : interpolate(progress.get(), [landing, landing + 0.12], [0.5, 1], Extrapolation.CLAMP),
-      },
-    ],
-  }));
-
-  if (trigger === 0 || hiddenFor === trigger) return null;
-  const onLayout = (e: LayoutChangeEvent) => setStageW(e.nativeEvent.layout.width);
   return (
-    <View
-      style={[StyleSheet.absoluteFill, styles.overlay]}
-      pointerEvents="none"
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-      testID="flechazo-moment"
-      onLayout={onLayout}
-    >
-      <View style={styles.stage}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdrop]} />
+      <View style={[StyleSheet.absoluteFill, styles.center]}>
+        <Animated.View style={[styles.layer, heart]}>
+          <Svg width={heartSize} height={heartSize} viewBox="0 0 48 48" aria-hidden>
+            <Path d={FLECHAZO_PATHS.heart} fill={colors.accent} />
+          </Svg>
+        </Animated.View>
         {reduced ? null : (
           <>
-            <View style={[styles.arc, { height: ARC_HEIGHT + ARROW_THICK }]}>
-              <Animated.View style={[styles.arrow, arrowStyle]}>
-                <ArrowGlyph />
-              </Animated.View>
-            </View>
-            <View style={styles.burstOrigin}>
-              {Array.from({ length: PARTICLES }, (_, i) => (
-                <Particle key={i} index={i} progress={progress} start={landing} />
-              ))}
-            </View>
+            <Animated.View style={[styles.layer, arrow]} testID="flechazo-arrow">
+              <Svg width={arrowSize} height={arrowSize} viewBox="0 0 48 48" aria-hidden>
+                <Path
+                  d={FLECHAZO_PATHS.shaft}
+                  stroke={colors.onNight}
+                  strokeWidth={3.2}
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <G fill={colors.onNight}>
+                  {FLECHAZO_PATHS.feathers.map((d) => (
+                    <Path key={d} d={d} />
+                  ))}
+                </G>
+                <Path
+                  d={FLECHAZO_PATHS.head}
+                  fill={colors.onNight}
+                  stroke={colors.onNight}
+                  strokeWidth={2.2}
+                  strokeLinejoin="round"
+                />
+              </Svg>
+            </Animated.View>
+            <Animated.View
+              style={[styles.layer, { marginLeft: dist * 0.34, marginTop: -dist * 0.3 }, spark]}
+              testID="flechazo-spark"
+            >
+              <Svg width={sparkSize} height={sparkSize} viewBox="4 4 13 13" aria-hidden>
+                <Path d={FLECHAZO_PATHS.spark} fill={colors.lime} />
+              </Svg>
+            </Animated.View>
           </>
         )}
-        <Animated.View style={[styles.badge, burstStyle]}>
-          <FlechazoMark size={MARK_SIZE} />
-          <AppText variant="h2" tone="accent">
-            ¡Flechazo!
-          </AppText>
-          <AppText variant="caption" tone="muted" style={styles.center}>
-            Tu recomendación ha llegado a los dos. No es un match.
-          </AppText>
-        </Animated.View>
       </View>
     </View>
   );
 }
 
+/**
+ * Momento «¡Flechazo!»: sobre la pareja que se va, el corazón se expande, una flecha cruza y une
+ * las dos fotos, hay un destello y la tarjeta sale. Dura ~0,7 s, no captura toques y la pareja
+ * siguiente (ya montada debajo) responde desde el primer instante. Nunca es un match ni una
+ * pantalla de celebración. Con «reducir movimiento» solo hay un fundido breve del símbolo.
+ */
+export function FlechazoMoment({ moment, cardWidth, cardHeight, onDone }: Props) {
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(0);
+  const [stageW, setStageW] = useState(cardWidth);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  }, [onDone]);
+
+  const id = moment?.id;
+  useEffect(() => {
+    if (id === undefined) return;
+    const total = reduced ? FLECHAZO_REDUCED_MS : FLECHAZO_TOTAL_MS;
+    progress.set(0);
+    progress.set(withTiming(1, { duration: total, easing: Easing.linear }));
+    const timer = setTimeout(() => onDoneRef.current(id), total + spacing.xxxl);
+    return () => clearTimeout(timer);
+  }, [id, reduced, progress]);
+
+  const fromX = moment?.fromX ?? 0;
+  const style = useAnimatedStyle(() => {
+    const p = progress.get();
+    if (reduced) {
+      return { opacity: interpolate(p, [0, 0.7, 1], [1, 1, 0], Extrapolation.CLAMP) };
+    }
+    const settle = interpolate(p, [0, SETTLE], [1, 0], Extrapolation.CLAMP);
+    const e = interpolate(p, [T.exitStart, 1], [0, 1], Extrapolation.CLAMP);
+    const out = e * e;
+    return {
+      opacity: interpolate(e, [0, 0.7, 1], [1, 1, 0]),
+      transform: [
+        { translateX: fromX * settle + out * cardWidth * 1.3 },
+        { rotate: `${out * motion.swipe.maxRotationDeg}deg` },
+      ],
+    };
+  });
+
+  if (!moment) return null;
+  const onLayout = (e: LayoutChangeEvent) => setStageW(e.nativeEvent.layout.width);
+  return (
+    <Animated.View
+      style={[styles.snapshot, { width: cardWidth }, style]}
+      pointerEvents="none"
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="flechazo-moment"
+    >
+      <PairCard
+        pair={moment.pair}
+        width={cardWidth}
+        availableHeight={cardHeight}
+        overlay={
+          <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
+            <FlechazoSymbol progress={progress} stageW={stageW} reduced={reduced} />
+          </View>
+        }
+      />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  overlay: { alignItems: 'center' },
-  stage: { position: 'absolute', top: '12%', left: 0, right: 0, alignItems: 'center' },
-  arc: { alignSelf: 'stretch' },
-  arrow: { position: 'absolute', left: 0, top: 0 },
-  burstOrigin: {
-    position: 'absolute',
-    top: ARC_HEIGHT + ARROW_THICK / 2,
-    left: `${TO * 100}%`,
-    width: 0,
-    height: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  particle: {
-    position: 'absolute',
-    width: PARTICLE,
-    height: PARTICLE,
-    borderRadius: radii.pill,
-  },
-  badge: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    maxWidth: '80%',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    ...shadows.floating,
-  },
-  center: { textAlign: 'center' },
+  snapshot: { position: 'absolute', top: 0, left: 0 },
+  backdrop: { backgroundColor: colors.night, borderRadius: radii.md },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  layer: { position: 'absolute' },
 });

@@ -4,8 +4,6 @@ export interface CupidRepository {
   getPairs(cursor?: string | null): Promise<Page<CandidatePair>>;
   /** Idempotente por pairId: una nueva valoración sustituye a la anterior. */
   submitEvaluation(input: EvaluationInput): Promise<{ accepted: boolean }>;
-  /** Retira la valoración de un par (deshacer). No falla si no existía. */
-  retractEvaluation(pairId: string): Promise<void>;
 }
 
 export interface RecommendationRepository {

@@ -1,12 +1,15 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { act } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { createMockRepositories } from '@/data/mock';
 import { pairs } from '@/data/mock/fixtures';
-import { highlightsFor } from '@/domain';
+import { mediaCount } from '@/components';
+import { sparksForPair } from '@/domain';
+import { ACTIVITY_STORAGE_KEY } from '@/session/SessionProvider';
 import { renderWithProviders } from '@/test/utils';
 
 import { CupidScreen } from './CupidScreen';
@@ -15,6 +18,12 @@ const [p1, p2, p3] = [pairs[0]!, pairs[1]!, pairs[2]!];
 /** «Nombre, edad» de la primera persona de un par (derivado de los fixtures, nunca a mano). */
 const heading = (p: typeof p1) => new RegExp(`^${p.first.displayName}, \\d+`);
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const photoHeight = (id: string) =>
+  StyleSheet.flatten(screen.getByTestId(`photo-frame-${id}`).props.style).height as number;
+const setViewport = (height: number) =>
+  fireEvent(screen.getByTestId('deck-scroll'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
+  });
 const counter = () => within(screen.getByTestId('session-counter'));
 
 describe('CupidScreen', () => {
@@ -25,11 +34,21 @@ describe('CupidScreen', () => {
     expect(screen.getByText('Chispas en común')).toBeTruthy();
     expect(screen.getByText('Demo')).toBeTruthy();
     expect(counter().getByText('0 evaluadas · 0 flechazos')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Deshacer' }).props.accessibilityState.disabled).toBe(
-      true,
+  });
+
+  it('shows the common sparks inside the card, typed by kind with an icon and an accessible name', async () => {
+    await renderWithProviders(<CupidScreen />);
+    await screen.findByText(heading(p1));
+    const sparks = sparksForPair(p1);
+    expect(sparks.length).toBeGreaterThan(0);
+    for (const sp of sparks) {
+      expect(screen.getByText(sp.label)).toBeTruthy();
+      expect(screen.getAllByTestId(`spark-${sp.kind}`).length).toBeGreaterThan(0);
+    }
+    const first = sparks[0]!;
+    expect(screen.getAllByTestId(`spark-${first.kind}`)[0]!.props.accessibilityLabel).toMatch(
+      new RegExp(`: ${first.label}$`),
     );
-    const own = highlightsFor(p1.first, p1.second)[0];
-    if (own) expect(screen.getByText(own)).toBeTruthy();
   });
 
   it('is binary: no doubts, skip or reasons anywhere', async () => {
@@ -40,40 +59,83 @@ describe('CupidScreen', () => {
     expect(screen.queryByText(/¿Por qué\?/)).toBeNull();
     expect(screen.queryByText(/Pareja \d/)).toBeNull();
     expect(screen.queryByRole('button', { name: /dudas|Saltar|Por qué/ })).toBeNull();
-    const names = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(names).toEqual(expect.arrayContaining(['Deshacer', 'No encajan', '¡Flechazo!']));
   });
 
-  it('opens a profile from either photo with an accessible button', async () => {
+  it('has exactly two decision buttons with their labels and no Undo anywhere', async () => {
     await renderWithProviders(<CupidScreen />);
+    await screen.findByText(heading(p1));
+    const bar = within(screen.getByTestId('action-bar'));
+    expect(bar.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+      'No encajan',
+      '¡Flechazo!',
+    ]);
+    expect(bar.getByText('No encajan', { includeHiddenElements: true })).toBeTruthy();
+    expect(bar.getByText('¡Flechazo!', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Deshacer/ })).toBeNull();
+    expect(screen.queryByText(/Deshacer/)).toBeNull();
+    expect(screen.queryByTestId('action-undo')).toBeNull();
+  });
+
+  it('opening a profile and looking at photos never votes and keeps the same pair', async () => {
+    const repositories = createMockRepositories({ latencyMs: 0 });
+    const submit = jest.spyOn(repositories.cupid, 'submitEvaluation');
+    await renderWithProviders(<CupidScreen />, { repositories });
     await screen.findByText(heading(p1));
     expect(
       screen.getByRole('button', { name: `Ver perfil de ${p1.second.displayName}` }),
     ).toBeTruthy();
     await press(`Ver perfil de ${p1.first.displayName}`);
     expect(await screen.findByText(p1.first.bio)).toBeTruthy();
-    expect(
-      within(screen.getByTestId('session-counter', { includeHiddenElements: true })).getByText(
-        '0 evaluadas · 0 flechazos',
-        { includeHiddenElements: true },
-      ),
-    ).toBeTruthy();
+    await press('Cerrar perfil');
+    await press(`Ver perfil de ${p1.second.displayName}`);
+    expect(await screen.findByText(p1.second.bio)).toBeTruthy();
+    await press('Cerrar perfil');
+    expect(submit).not.toHaveBeenCalled();
+    expect(screen.getByText(heading(p1))).toBeTruthy();
+    expect(counter().getByText('0 evaluadas · 0 flechazos')).toBeTruthy();
   });
 
-  it('¡Flechazo! counts the evaluation, shows the moment and the next pair at once', async () => {
+  it('shows how many photos each person has, discreetly', async () => {
+    await renderWithProviders(<CupidScreen />);
+    await screen.findByText(heading(p1));
+    for (const person of [p1.first, p1.second]) {
+      const n = mediaCount(person);
+      const badge = screen.queryByTestId(`photo-count-${person.id}`, {
+        includeHiddenElements: true,
+      });
+      if (n > 1)
+        expect(within(badge!).getByText(String(n), { includeHiddenElements: true })).toBeTruthy();
+      else expect(badge).toBeNull();
+    }
+  });
+
+  it('the card uses the container height: the photos grow and shrink with it', async () => {
+    await renderWithProviders(<CupidScreen />);
+    await screen.findByText(heading(p1));
+    await setViewport(430);
+    const small = photoHeight(p1.first.id);
+    await setViewport(560);
+    const large = photoHeight(p1.first.id);
+    expect(large).toBeGreaterThan(small);
+    // Con muy poca altura las fotos tienen un mínimo y la tarjeta se desplaza en vez de aplastarse.
+    await setViewport(120);
+    const tiny = photoHeight(p1.first.id);
+    expect(tiny).toBeGreaterThan(0);
+    expect(tiny).toBeLessThanOrEqual(small);
+    expect(photoHeight(p1.second.id)).toBe(tiny);
+  });
+
+  it('¡Flechazo! counts the evaluation, plays the moment and shows the next pair at once', async () => {
     await renderWithProviders(<CupidScreen />);
     await screen.findByText(heading(p1));
     await press('¡Flechazo!');
     expect(await screen.findByText(heading(p2))).toBeTruthy();
+    // La instantánea de la pareja que se va está oculta a lectores de pantalla y no captura toques.
     expect(screen.queryByText(heading(p1))).toBeNull();
     expect(counter().getByText('1 evaluada · 1 flechazo')).toBeTruthy();
     const moment = screen.getByTestId('flechazo-moment', { includeHiddenElements: true });
     expect(moment.props.pointerEvents).toBe('none');
-    expect(
-      within(moment).getByText(/Tu recomendación ha llegado a los dos/, {
-        includeHiddenElements: true,
-      }),
-    ).toBeTruthy();
+    expect(screen.queryByText(/match/i)).toBeNull();
   });
 
   it('the celebration does not block the next decision', async () => {
@@ -113,26 +175,6 @@ describe('CupidScreen', () => {
     expect(submit).toHaveBeenNthCalledWith(1, { pairId: p1.id, verdict: 'no_fit' });
     expect(submit).toHaveBeenNthCalledWith(2, { pairId: p2.id, verdict: 'fit' });
     expect(counter().getByText('2 evaluadas · 1 flechazo')).toBeTruthy();
-  });
-
-  it('undo restores the pair and the counters and retracts the evaluation', async () => {
-    const repositories = createMockRepositories({ latencyMs: 0 });
-    const retract = jest.spyOn(repositories.cupid, 'retractEvaluation');
-    await renderWithProviders(<CupidScreen />, { repositories });
-    await screen.findByText(heading(p1));
-    await press('¡Flechazo!');
-    await screen.findByText(heading(p2));
-    await press('Deshacer');
-    expect(await screen.findByText(heading(p1))).toBeTruthy();
-    expect(retract).toHaveBeenCalledWith(p1.id);
-    expect(counter().getByText('0 evaluadas · 0 flechazos')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Deshacer' }).props.accessibilityState.disabled).toBe(
-      true,
-    );
-    // Volver a decidir sustituye, no duplica.
-    await press('No encajan');
-    await screen.findByText(heading(p2));
-    expect(counter().getByText('1 evaluada · 0 flechazos')).toBeTruthy();
   });
 
   it('rapid double/triple presses and button+key evaluate only once', async () => {
@@ -201,11 +243,28 @@ describe('CupidScreen', () => {
     expect(await screen.findByText(heading(p2))).toBeTruthy();
     expect(screen.queryByText(heading(p1))).toBeNull();
     expect(counter().getByText('1 evaluada · 1 flechazo')).toBeTruthy();
-    // Lo evaluado en esta sesión sigue el flujo normal (con deshacer).
+    await press('No encajan');
+    expect(await screen.findByText(heading(p3))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Deshacer/ })).toBeNull();
+  });
+
+  it('persists the votes: after reloading the screen evaluated pairs do not come back', async () => {
+    const repositories = createMockRepositories({ latencyMs: 0 });
+    const first = await renderWithProviders(<CupidScreen />, { repositories });
+    await screen.findByText(heading(p1));
+    await press('¡Flechazo!');
+    await screen.findByText(heading(p2));
     await press('No encajan');
     await screen.findByText(heading(p3));
-    await press('Deshacer');
-    expect(await screen.findByText(heading(p2))).toBeTruthy();
+    first.unmount();
+    const stored = await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY);
+    expect(JSON.parse(stored ?? '{}').verdicts).toEqual({ [p1.id]: 'fit', [p2.id]: 'no_fit' });
+    await renderWithProviders(<CupidScreen />, {
+      repositories,
+      activity: { verdicts: JSON.parse(stored ?? '{}').verdicts },
+    });
+    expect(await screen.findByText(heading(p3))).toBeTruthy();
+    expect(counter().getByText('2 evaluadas · 1 flechazo')).toBeTruthy();
   });
 
   it('legacy "unsure" data neither breaks the screen nor counts', async () => {
@@ -285,7 +344,7 @@ describe('CupidScreen keyboard (web)', () => {
     jest.restoreAllMocks();
   });
 
-  it('→ is ¡Flechazo!, ← is No encajan, U and Ctrl/Cmd+Z undo', async () => {
+  it('→ is ¡Flechazo!, ← is No encajan; U and Ctrl/Cmd+Z do nothing (no undo)', async () => {
     const repositories = createMockRepositories({ latencyMs: 0 });
     const submit = jest.spyOn(repositories.cupid, 'submitEvaluation');
     await renderWithProviders(<CupidScreen />, { repositories });
@@ -297,10 +356,12 @@ describe('CupidScreen keyboard (web)', () => {
     expect(submit).toHaveBeenNthCalledWith(1, { pairId: p1.id, verdict: 'fit' });
     expect(submit).toHaveBeenNthCalledWith(2, { pairId: p2.id, verdict: 'no_fit' });
     await key('u');
-    await screen.findByText(heading(p2));
+    await key('U');
     await key('z', { ctrlKey: true });
-    await screen.findByText(heading(p1));
-    expect(counter().getByText('0 evaluadas · 0 flechazos')).toBeTruthy();
+    await key('z', { metaKey: true });
+    expect(screen.getByText(heading(p3))).toBeTruthy();
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(counter().getByText('2 evaluadas · 1 flechazo')).toBeTruthy();
   });
 
   it('a key press and a button press together evaluate only once', async () => {

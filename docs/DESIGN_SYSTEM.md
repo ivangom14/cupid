@@ -17,7 +17,7 @@ Moderna, juvenil, *fashion*, elegante, social, cercana, divertida y profesional.
 | Lienzo | `background` (crema) / `surface` (blanco) | Fondo cálido y tarjetas |
 | Noche | `night` (violeta 900) | Fondos inmersivos (tarjeta de pareja, vista ampliada) |
 | «¡Flechazo!» | `accent` (coral) | Evaluación positiva e indicador de swipe a la derecha |
-| Chispas | `lime` | «Chispas en común» y logros |
+| Chispas | `lime` (aficiones), `accentSoft` (intención), `primarySoft` (hábitos y objetivos) | «Chispas en común», cada tipo con su icono y nombre accesible («Intención: …»); sin repetidos ni km |
 | Dudas | `warning` (ámbar) | Acción «Tengo dudas» |
 | No encajan | `inkMuted` (neutro) | Swipe a la izquierda: nunca en rojo, para no avergonzar |
 
@@ -39,7 +39,7 @@ Contraste: el texto principal supera 12:1 sobre el lienzo y el secundario 6:1. L
 Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunto tipado y trazo redondeado. Se evitan los corazones genéricos como icono de acción. Iconos propios de marca (SVG): `Logo`, `ConnectorMark` y **`FlechazoMark`** (Fase 1C): un corazón de dos curvas desiguales, en trazo redondeado, atravesado por una flecha con plumas, con color y acento configurables. Es el símbolo del botón positivo, del contador de Cupido y de la celebración.
 
 ## 7. Componentes (contratos en `docs/phase-1b-contract.md` y `docs/phase-1c-contract.md`)
-`ProfilePhoto` (foto con respaldo ilustrado; es el único punto de carga de imágenes), `PhotoGallery` (indicadores de posición, toque por zonas y botones accesibles), `FlechazoMark`, `AppText`, `Button` (primary, accent, secondary, soft, ghost), `IconButton` (fit, no_fit, neutral, primary; admite un icono SVG propio), `Chip`, `Card`, `Logo`, `ConnectorMark`, `Portrait`, `Screen`, `ScreenHeader`, `DemoBadge`, `SimulatedTag`, `StatTile`, `ToggleRow`, `EmptyState`, `ErrorState`, `LoadingState` y `ProfileDetailSheet`.
+`ProfilePhoto` (foto con respaldo ilustrado; es el único punto de carga de imágenes), `PhotoGallery` (indicadores de posición, toque por zonas y botones accesibles), `FlechazoMark` (símbolo de marca, ver §8 bis), `AppText`, `Button` (primary, accent, secondary, soft, ghost), `IconButton` (fit, no_fit, neutral, primary; admite un icono SVG propio), `Chip`, `Card`, `Logo`, `ConnectorMark`, `Portrait`, `Screen`, `ScreenHeader`, `DemoBadge`, `SimulatedTag`, `StatTile`, `ToggleRow`, `EmptyState`, `ErrorState`, `LoadingState` y `ProfileDetailSheet`.
 
 **Estados obligatorios** en cualquier control interactivo:
 - reposo, pulsado (escala ≈ 0,96 y/o opacidad), deshabilitado (opacidad 0,4, sin respuesta) y foco visible en web (anillo violeta);
@@ -55,17 +55,26 @@ Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunt
 ## 8. Movimiento y microinteracciones (`motion`)
 - Duraciones `fast 150`, `base 250` y `slow 420`, con muelles suaves (`motion.spring`).
 - **Swipe:** la tarjeta sigue al dedo con una rotación máxima de 10°. La decisión se toma al llegar al 28 % del ancho o al superar 900 px/s. Si no se alcanza el umbral, vuelve con un muelle; si se alcanza, sale de la pantalla en 260 ms y entra la siguiente pareja.
-- **«¡Flechazo!»** (`motion.flechazo`, unos 900 ms): la flecha recorre un arco entre las dos fotos y estalla en un destello coral/lima/violeta con «¡Flechazo!». El subtítulo aclara que no es un match. No bloquea: la siguiente pareja ya está debajo.
+- **«¡Flechazo!»** (≈ 700 ms, sin texto de celebración): el corazón se expande (0–170 ms), una flecha cruza y une las dos fotos (120–380), destello (340–520) y la tarjeta sale (460–700). El voto se registra al instante y la siguiente pareja ya responde; la animación es una instantánea inerte. Con movimiento reducido, solo un fundido del corazón.
 - **Galerías:** las fotos cambian con un fundido de 180 ms (`motion.gallery`).
 - **Para ti:** el swipe usa los mismos umbrales. Tras decidir aparece un aviso no intrusivo con «Deshacer» en la zona de acciones.
 - **Reducir movimiento:** sin rotaciones ni trayectorias; transiciones por opacidad.
 - **Háptica:** solo en nativo (`@/lib/haptics`) y siempre opcional.
 
+## 8 bis. Símbolo de «¡Flechazo!» (`FlechazoMark`)
+- **Forma:** corazón **sólido** atravesado en diagonal por una flecha de Cupido con **una sola punta** triangular y **plumas en hoja** en la cola, más un destello de cuatro puntas en el hueco superior. Todo relleno y redondeado (viewBox 48); bajo 22 px se simplifica a un par de plumas.
+- **Por qué:** el símbolo anterior (corazón de contorno + flecha de trazo con esquinas en L) se leía como un icono de redimensionar. Lo resuelven el relleno, la punta triangular distinta de las plumas y que la flecha pase *detrás* del corazón.
+- **Tonos** (`tone`): `onAccent` (corazón blanco, flecha violeta noche y destello lima sobre el coral del botón), `onLight` (corazón coral, flecha noche y destello violeta) y `onNight`.
+- **Uso:** botón y sello de Cupido, contador, animación, tutorial, resumen y «Flechazos enviados». `FLECHAZO_PATHS` permite animar las piezas sin duplicar geometría. No sustituye al logotipo.
+
 ## 9. Imágenes de perfil
-- **Fotos protagonistas** en proporción 4:5 (`PHOTO_ASPECT`), con degradado inferior (`scrimTop` → `scrimBottom`) para leer «Nombre, edad» encima. Indicadores en barras arriba (`galleryDot`).
-  - En Para ti, la altura se ajusta al espacio visible para que el nombre y el primer motivo se vean sin scroll.
-- **Fotos de demostración** fotorrealistas generadas por IA (personas ficticias, estilo foto de móvil, escenas cotidianas): manifiesto y reglas en [DEMO_CATALOG](DEMO_CATALOG.md) y [ADR 0007](decisions/0007-perfiles-sinteticos-e-imagenes.md).
-  - Hasta tenerlas, y siempre que una foto falle, se muestra el **retrato ilustrado** del mismo índice.
+- **Fotos protagonistas** con degradado inferior (`scrimTop` → `scrimBottom`) para leer «Nombre, edad» encima. Indicadores en barras arriba (`galleryDot`), uno por foto real (2 o 3; nunca se repiten fotos para rellenar).
+  - **Cupido:** la tarjeta mide la altura real de su contenedor (no la de la ventana, por la barra de Safari). Las fotos se llevan el espacio sobrante (≈ 67–85 % de la tarjeta según la pantalla, proporción alto/ancho entre 1,1 y 3) y, si no cabe, se permite scroll.
+  - **Para ti:** la altura se ajusta al espacio visible para que el nombre y el primer motivo se vean sin scroll.
+- **Encuadre sin deformar** (`components/photoCrop.ts`): escala uniforme tipo *cover* y desplazamiento para dejar la cara (`focus` del manifiesto) a ~38 % de altura, sin huecos. Las miniaturas (`crop="head"`) amplían hasta que la cara ocupa ~55 % del ancho. Sin dimensiones (futuras fotos remotas), recorte centrado.
+- **Carga:** solo se monta la foto visible y se precarga la siguiente; sin red para la demo.
+- **Fotos de demostración:** 26 fotos sintéticas (IA, externas) de 10 identidades ficticias. Manifiesto y reglas en [DEMO_CATALOG](DEMO_CATALOG.md) y [ADR 0007](decisions/0007-perfiles-sinteticos-e-imagenes.md).
+  - Sin foto, o si una foto falla, se muestra el **retrato ilustrado** del mismo índice.
   - Las ilustraciones se mantienen como elemento de marca en la bienvenida, el tutorial y el avatar de la persona usuaria.
 - Nunca se usarán fotos de personas reales ni de bancos de imágenes con personas identificables.
 
@@ -79,7 +88,7 @@ Se analizaron patrones de interacción, no interfaces que copiar.
 
 | Producto | Patrón útil | Cómo lo aplicamos |
 |---|---|---|
-| Tinder, Badoo (*Encounters*) | Pila de tarjetas con swipe binario, botones que replican el gesto, deshacer | Swipe de la **pareja completa**; botones siempre visibles con la misma lógica; deshacer local |
+| Tinder, Badoo (*Encounters*) | Pila de tarjetas con swipe binario, botones que replican el gesto, deshacer | Swipe de la **pareja completa**; dos botones siempre visibles con la misma lógica; deshacer solo en «Para ti» |
 | Hinge | Perfil compuesto de fotos y **preguntas con respuesta**; decisiones más pausadas | Preguntas y respuestas en la vista ampliada para valorar afinidad, no aspecto |
 | Bumble | Insignias de estilo de vida con icono; identidad de color fuerte y amable | Chips con icono y «Chispas en común» compactas |
 | Instagram y redes sociales | Cabecera de perfil social, carrusel con puntos de página, barra inferior compacta | Perfil tipo red social, carrusel de retratos y pestañas cortas |

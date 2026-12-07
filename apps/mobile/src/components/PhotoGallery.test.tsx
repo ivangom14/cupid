@@ -100,4 +100,27 @@ describe('PhotoGallery', () => {
     await render(<PhotoGallery profile={makeProfile(2)} overlay={<Text>Contenido encima</Text>} />);
     expect(screen.getByText('Contenido encima')).toBeTruthy();
   });
+
+  it('generates exactly as many indicators as photos (2 and 3), without repeating images', async () => {
+    for (const n of [2, 3]) {
+      const { unmount } = await render(<PhotoGallery profile={makeProfile(n)} />);
+      expect(screen.getAllByTestId(/^gallery-bar/)).toHaveLength(n);
+      const seen = new Set<string>();
+      for (let i = 0; i < n; i++) {
+        seen.add(
+          screen.getByLabelText(new RegExp(`^Foto ${i + 1} de Marta: `)).props.accessibilityLabel,
+        );
+        if (i < n - 1)
+          await fireEvent.press(screen.getByRole('button', { name: 'Foto siguiente' }));
+      }
+      expect(seen.size).toBe(n);
+      expect(screen.getByRole('button', { name: 'Foto siguiente' })).toBeDisabled();
+      await unmount();
+    }
+  });
+
+  it('does not mount every photo at once', async () => {
+    await render(<PhotoGallery profile={makeProfile(3)} />);
+    expect(screen.getAllByLabelText(/^Foto \d+ de Marta/)).toHaveLength(1);
+  });
 });

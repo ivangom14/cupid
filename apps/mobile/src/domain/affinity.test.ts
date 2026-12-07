@@ -46,7 +46,7 @@ describe('sparksForPair', () => {
     expect(sparksForPair(mk({ interests: ['A'] }, { interests: ['B'] }))).toEqual([]);
   });
 
-  it('prioritises up to two shared interests, then intent, lifestyle, goals, nearby; max 4', () => {
+  it('prioritises intent, then up to two shared interests, lifestyle, goals, nearby; max 4', () => {
     const pair = mk(
       {
         interests: ['A', 'B', 'C'],
@@ -63,16 +63,25 @@ describe('sparksForPair', () => {
       { distanceBetweenKm: 6 },
     );
     expect(sparksForPair(pair)).toEqual([
+      { kind: 'intent', label: 'Relación estable' },
       { kind: 'interest', label: 'A' },
       { kind: 'interest', label: 'B' },
-      { kind: 'intent', label: 'Relación estable' },
       { kind: 'lifestyle', label: 'L' },
     ]);
   });
 
-  it('adds nearby only within 10 km, with an approximate label', () => {
+  it('never repeats a label across kinds', () => {
+    const pair = mk(
+      { interests: ['Cocina'], lifestyle: ['cocina'], goals: ['Cocina'] },
+      { interests: ['Cocina'], lifestyle: ['cocina'], goals: ['Cocina'] },
+    );
+    expect(sparksForPair(pair)).toEqual([{ kind: 'interest', label: 'Cocina' }]);
+  });
+
+  it('adds nearby only within 10 km, without showing kilometres in Cupid', () => {
     const near = sparksForPair(mk({}, {}, { distanceBetweenKm: 6 }));
-    expect(near).toEqual([{ kind: 'nearby', label: 'A 6 km' }]);
+    expect(near).toEqual([{ kind: 'nearby', label: 'Viven cerca' }]);
+    expect(near[0]!.label).not.toMatch(/km/);
     expect(sparksForPair(mk({}, {}, { distanceBetweenKm: 11 }))).toEqual([]);
   });
 

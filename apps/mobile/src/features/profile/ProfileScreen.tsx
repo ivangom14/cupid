@@ -12,6 +12,7 @@ import {
   Screen,
   ScreenHeader,
   SimulatedTag,
+  FlechazoMark,
   StatTile,
   ToggleRow,
 } from '@/components';
@@ -122,7 +123,11 @@ export function ProfileScreen() {
                 value={activity.evaluated}
                 label="Parejas evaluadas"
               />
-              <StatTile icon="sparkles-outline" value={activity.fit} label="Flechazos enviados" />
+              <StatTile
+                leading={<FlechazoMark size={spacing.xl} />}
+                value={activity.fit}
+                label="Flechazos enviados"
+              />
             </View>
             <AppText variant="caption" tone="muted">
               En este dispositivo

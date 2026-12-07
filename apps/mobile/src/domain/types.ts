@@ -38,8 +38,13 @@ export interface ProfilePhoto {
   source: { uri: string } | number;
   /** Descripción accesible breve de la escena (sin rasgos sensibles). */
   alt: string;
+  /** Dimensiones originales en píxeles: permiten un recorte por punto de interés sin deformar. */
   width?: number;
   height?: number;
+  /** Punto de interés normalizado (0–1), normalmente el centro de la cara. Sin él, recorte centrado. */
+  focus?: { x: number; y: number };
+  /** Ancho relativo de la cara respecto al ancho de la foto (0–1): encuadre de miniaturas. */
+  faceSize?: number;
 }
 
 export interface PublicProfile {

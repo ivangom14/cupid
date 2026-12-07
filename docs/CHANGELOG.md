@@ -2,6 +2,33 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-07 · Fase 1C — Cierre: fotos fotorrealistas y pulido (pendiente de validación)
+
+Sin cambios en el backend ni dependencias nuevas.
+
+- **Fotos:** 26 fotos sintéticas (IA, aportadas por el propietario) de 10 identidades ficticias. Siete ya existían (Álvaro, Diego, Hugo, Javier, Lucía, Nuria, Rocío) y tres son nuevas (Irene, Marcos, Sara).
+  - Se optimizaron de 10,0 MB a 4,85 MB en WebP: 1280 px, calidad 68–80, sin EXIF, ≤ 285 KB por foto.
+  - El manifiesto guarda dimensiones, foco de la cara y procedencia; `demo-photos:sync` valida dimensiones reales, numeración `01…` y que no haya duplicados ni URL.
+  - Javier pasa a 42 años, por coherencia con sus fotos.
+- **Datos de demo:**
+  - 17 parejas; las 7 primeras tienen fotos en ambas personas.
+  - 8 propuestas en «Para ti», 5 de ellas con fotos.
+  - La elegibilidad no cambia.
+- **Recorte por punto de interés** (`photoCrop.ts`): no deforma, mantiene la cara visible y centra las miniaturas en la cara. La galería tiene indicadores dinámicos y fundido cruzado, monta solo la foto visible y precarga la siguiente.
+- **Cupido:**
+  - La tarjeta ocupa toda la altura disponible, medida en su contenedor (Safari) y no en la ventana. Las fotos ocupan el 67–85 % de la tarjeta.
+  - Conector más pequeño, menos sombras y bordes.
+  - Se eliminan los intereses propios de la tarjeta.
+- **Sin deshacer en Cupido:** se eliminan el botón, la tecla U, Ctrl/Cmd+Z, `retractEvaluation`, `retractVerdict` y el historial del reducer. Quedan dos botones simétricos. «Para ti» conserva «Deshacer».
+- **Nuevo `FlechazoMark`:** corazón sólido, flecha de Cupido con punta y plumas, y destello (ver DESIGN_SYSTEM §8 bis).
+  - Nueva animación de unos 700 ms: corazón → flecha que une las fotos → destello → salida. Sin texto de celebración.
+- **Chispas:**
+  - el orden es intención → aficiones → hábito → objetivo → cercanía;
+  - no se repiten;
+  - «Viven cerca» sustituye a los km;
+  - cada tipo tiene su color e icono.
+- **Tutorial:** una sola pantalla con práctica, los dos botones reales y sin deshacer.
+
 ## 2026-12-07 · Fase 1C — Refinamiento visual y funcional (pendiente de validación)
 
 El backend no cambia (`apps/api` intacto). No hay dependencias nuevas.

@@ -11,7 +11,7 @@ import {
   type DeckEvent,
   type DeckState,
 } from './deckReducer';
-import { usePairs, useRetractEvaluation, useSubmitEvaluation } from './hooks';
+import { usePairs, useSubmitEvaluation } from './hooks';
 
 export type DeckResult = 'done' | 'ignored' | 'failed';
 export type DeckStatus = 'loading' | 'error' | 'ready' | 'done';
@@ -26,7 +26,6 @@ const PREFETCH_AHEAD = 2;
 export function useEvaluationDeck() {
   const pairsQuery = usePairs();
   const submit = useSubmitEvaluation();
-  const retract = useRetractEvaluation();
   const session = useSession();
 
   const stateRef = useRef<DeckState>(initialDeckState);
@@ -39,7 +38,7 @@ export function useEvaluationDeck() {
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, isError, isPending } = pairsQuery;
   /**
    * Pares ya evaluados antes de abrir Cupido (instantánea única al estar lista la sesión):
-   * no reaparecen al recargar. Los evaluados durante la sesión siguen el flujo normal con deshacer.
+   * no reaparecen al recargar. Los votos son definitivos: no hay deshacer.
    */
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string> | null>(null);
   if (session.ready && hiddenIds === null) setHiddenIds(new Set(Object.keys(session.verdicts)));
@@ -76,7 +75,7 @@ export function useEvaluationDeck() {
     state.index,
   ]);
 
-  const { recordVerdict, retractVerdict } = session;
+  const { recordVerdict } = session;
 
   const decide = useCallback(
     async (action: DeckAction): Promise<DeckResult> => {
@@ -91,27 +90,11 @@ export function useEvaluationDeck() {
         return 'failed';
       }
       recordVerdict(pair.id, action);
-      apply({ type: 'advance', pairId: pair.id, action });
+      apply({ type: 'advance' });
       return 'done';
     },
     [apply, recordVerdict, submit],
   );
-
-  const undo = useCallback(async (): Promise<DeckResult> => {
-    const before = stateRef.current;
-    const last = before.history[before.history.length - 1];
-    if (!last || before.locked) return 'ignored';
-    apply({ type: 'lock' });
-    try {
-      await retract.mutateAsync(last.pairId);
-    } catch {
-      apply({ type: 'unlock' });
-      return 'failed';
-    }
-    retractVerdict(last.pairId);
-    apply({ type: 'undo' });
-    return 'done';
-  }, [apply, retract, retractVerdict]);
 
   /** Vuelve a recorrer todas las parejas (también las evaluadas antes): la actividad se conserva. */
   const restart = useCallback(() => {
@@ -129,10 +112,8 @@ export function useEvaluationDeck() {
     status,
     current,
     next,
-    canUndo: state.history.length > 0,
     locked: state.locked,
     decide,
-    undo,
     restart,
     refetch: () => void pairsQuery.refetch(),
   };

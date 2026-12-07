@@ -118,4 +118,23 @@ describe('ProfileDetailSheet', () => {
     await wrap(<ProfileDetailSheet profile={null} visible onClose={jest.fn()} />);
     expect(screen.queryByTestId('profile-detail-sheet')).toBeNull();
   });
+
+  it('shows the main photo first and one indicator per photo', async () => {
+    const withPhotos: PublicProfile = {
+      ...profile,
+      photos: [1, 2, 3].map((n) => ({
+        id: `ph${n}`,
+        source: { uri: `https://example.test/${n}.jpg` },
+        alt: `Escena ${n}`,
+        width: 960,
+        height: 1280,
+        focus: { x: 0.5, y: 0.3 },
+      })),
+    };
+    await wrap(<ProfileDetailSheet profile={withPhotos} visible onClose={jest.fn()} />);
+    expect(screen.getByLabelText('Foto 1 de Marta: Escena 1')).toBeTruthy();
+    expect(screen.getAllByTestId(/^gallery-bar/)).toHaveLength(3);
+    await fireEvent.press(screen.getByRole('button', { name: 'Foto siguiente' }));
+    expect(screen.getByLabelText('Foto 2 de Marta: Escena 2')).toBeTruthy();
+  });
 });

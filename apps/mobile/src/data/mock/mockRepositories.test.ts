@@ -71,16 +71,14 @@ describe('mock repositories', () => {
     expect((await profile.getMe()).isSynthetic).toBe(true);
   });
 
-  it('submitEvaluation is idempotent per pair and retractEvaluation is safe', async () => {
+  it('submitEvaluation is idempotent per pair and Cupid votes cannot be retracted', async () => {
     const { cupid } = createMockRepositories({ latencyMs: 0 });
     const id = (await cupid.getPairs()).items[0]!.id;
     await cupid.submitEvaluation({ pairId: id, verdict: 'fit' });
     await expect(cupid.submitEvaluation({ pairId: id, verdict: 'no_fit' })).resolves.toEqual({
       accepted: true,
     });
-    await expect(cupid.retractEvaluation(id)).resolves.toBeUndefined();
-    await expect(cupid.retractEvaluation(id)).resolves.toBeUndefined();
-    await expect(cupid.retractEvaluation('unknown')).resolves.toBeUndefined();
+    expect('retractEvaluation' in cupid).toBe(false);
   });
 
   it('persists recommendation decisions across instances and resets them', async () => {

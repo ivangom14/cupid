@@ -55,7 +55,7 @@ describe('SessionProvider', () => {
     expect(hook.result.current.evaluationsThisSession).toBe(1);
   });
 
-  it('retracts verdicts idempotently', async () => {
+  it('keeps verdicts final: no retract API and persisted across reloads', async () => {
     const hook = await setup();
     await ready(hook);
     await act(() => {
@@ -64,11 +64,8 @@ describe('SessionProvider', () => {
     });
     expect(hook.result.current.activity).toEqual({ evaluated: 2, fit: 1, noFit: 1 });
     expect(hook.result.current.verdicts).toEqual({ a: 'no_fit', b: 'fit' });
-    await act(() => {
-      hook.result.current.retractVerdict('a');
-      hook.result.current.retractVerdict('a');
-    });
-    expect(hook.result.current.activity).toEqual({ evaluated: 1, fit: 1, noFit: 0 });
+    expect('retractVerdict' in hook.result.current).toBe(false);
+    expect(await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY)).toContain('"b":"fit"');
   });
 
   it('ignores legacy «unsure» verdicts and skip counters without turning them into votes', async () => {
