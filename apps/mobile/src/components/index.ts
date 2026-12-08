@@ -5,6 +5,7 @@ export { Chip } from './Chip';
 export { ConnectorMark } from './ConnectorMark';
 export { DemoBadge } from './DemoBadge';
 export { EmptyState } from './EmptyState';
+export * from './form';
 export { ErrorState } from './ErrorState';
 export { Icon, type IconName } from './Icon';
 export { IconButton, type IconButtonTone } from './IconButton';

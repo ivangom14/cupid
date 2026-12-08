@@ -2,30 +2,180 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { emptyFormValues } from '@/domain';
+
 import { createMockRepositories } from '@/data/mock';
-import { me, recommendations } from '@/data/mock/fixtures';
+import { recommendations } from '@/data/mock/fixtures';
+import type { Repositories } from '@/data/repositories';
+import type { MyProfileInput, SearchPreferences } from '@/domain';
 import { ACTIVITY_STORAGE_KEY, ROLES_STORAGE_KEY } from '@/session/SessionProvider';
 import { renderWithProviders } from '@/test/utils';
 
 import { ProfileScreen } from './ProfileScreen';
 
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
+}));
 
-const NAME = new RegExp(me.displayName);
+const input: MyProfileInput = {
+  basics: { firstName: 'Lucía', birthDate: '1995-06-15', city: 'Sevilla', gender: 'woman' },
+  about: { bio: '', occupation: null, interests: [], lifestyle: [], traits: [] },
+  intent: null,
+  prompts: [],
+  photos: [],
+};
+const prefs: SearchPreferences = {
+  genders: ['man'],
+  ageMin: 28,
+  ageMax: 42,
+  maxDistanceKm: 50,
+  intents: [],
+  strict: { age: true, distance: false, intent: false },
+};
+const complete: MyProfileInput = {
+  ...input,
+  intent: 'long_term',
+  photos: [
+    {
+      id: 'device-1',
+      ref: { kind: 'device', uri: 'file:///p.jpg' },
+      source: { uri: 'file:///p.jpg' },
+      width: 800,
+      height: 1000,
+      mimeType: 'image/jpeg',
+      byteSize: 1000,
+      processingStatus: 'ready',
+      moderationStatus: 'not_reviewed',
+    },
+  ],
+};
+
+async function withProfile(profile: MyProfileInput | null, withPrefs = false) {
+  const repositories: Repositories = createMockRepositories({ latencyMs: 0, persist: false });
+  if (profile) {
+    await repositories.me.saveProfile(profile);
+    if (withPrefs) await repositories.me.updatePreferences(prefs);
+  }
+  return repositories;
+}
+
+const loaded = () => screen.findByTestId(/^(profile-header|profile-cta)$/);
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockReplace.mockClear();
+});
 
 const stored = async () => AsyncStorage.getItem(ROLES_STORAGE_KEY);
 
 describe('ProfileScreen', () => {
   it('renders the profile header', async () => {
     await renderWithProviders(<ProfileScreen />, { roles: ['cupid', 'candidate'] });
-    expect(await screen.findByText(NAME)).toBeTruthy();
-    expect(within(screen.getByTestId('profile-header')).getByText('Ejemplo')).toBeTruthy();
+    expect(await screen.findByTestId('profile-cta')).toBeTruthy();
+  });
+
+  it('shows the create-profile CTA when there is no profile', async () => {
+    await renderWithProviders(<ProfileScreen />, { roles: ['cupid'] });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Crea tu perfil' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/setup');
+    expect(screen.queryByText('Mi perfil')).toBeNull();
+    expect(screen.queryByText('Completa tu perfil')).toBeNull();
+  });
+
+  it('offers to continue a saved draft', async () => {
+    const repositories = await withProfile(null);
+    await repositories.me.saveDraft({
+      step: 'photos',
+      values: { ...emptyFormValues(), firstName: 'Lu' },
+      updatedAt: '2026-12-08T10:00:00.000Z',
+    });
+    await renderWithProviders(<ProfileScreen />, { roles: ['cupid'], repositories });
+    expect(await screen.findByRole('button', { name: 'Continuar mi perfil' })).toBeTruthy();
+  });
+
+  it('renders header and sections for an existing profile', async () => {
+    const repositories = await withProfile(complete, true);
+    await renderWithProviders(<ProfileScreen />, {
+      roles: ['cupid', 'candidate'],
+      repositories,
+    });
+    const header = await screen.findByTestId('profile-header');
+    expect(within(header).getByText(/^Lucía, \d+$/)).toBeTruthy();
+    expect(within(header).getByText('Sevilla')).toBeTruthy();
+    expect(within(header).getByText('Perfil de prueba')).toBeTruthy();
+    expect(within(header).queryByText(/verificad/i)).toBeNull();
+    await fireEvent.press(within(header).getByRole('button', { name: 'Ver como me ven' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/preview');
+    await fireEvent.press(within(header).getByRole('button', { name: 'Editar' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/edit/basics');
+    for (const section of ['basics', 'photos', 'about', 'intent', 'preferences', 'prompts']) {
+      expect(screen.getByTestId(`profile-row-${section}`)).toBeTruthy();
+    }
+    expect(within(screen.getByTestId('profile-row-photos')).getByText('1 de 6')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar Preferencias' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/edit/preferences');
+    expect(screen.getByTestId('completeness-ready')).toBeTruthy();
+    expect(screen.getByText(/fecha de nacimiento exacta, tu género/)).toBeTruthy();
+  });
+
+  it('lists what is missing for a seeking profile, required first, with links', async () => {
+    const repositories = await withProfile(input);
+    await renderWithProviders(<ProfileScreen />, {
+      roles: ['cupid', 'candidate'],
+      repositories,
+    });
+    const section = await screen.findByTestId('completeness-section');
+    expect(within(section).getByTestId('completeness-percent')).toBeTruthy();
+    expect(within(section).queryByTestId('completeness-ready')).toBeNull();
+    expect(within(section).getByText('Al menos una foto')).toBeTruthy();
+    expect(within(section).getByText('Qué buscas')).toBeTruthy();
+    expect(within(section).getByText('A quién te gustaría conocer (privado)')).toBeTruthy();
+    expect(within(section).queryByText('Tu nombre')).toBeNull();
+    await fireEvent.press(within(section).getByTestId('completeness-item-photo'));
+    expect(mockPush).toHaveBeenCalledWith('/profile/edit/photos');
+  });
+
+  it('hides preferences, completeness and extra sections for Cupid-only', async () => {
+    const repositories = await withProfile(input);
+    await renderWithProviders(<ProfileScreen />, { roles: ['cupid'], repositories });
+    await screen.findByTestId('profile-header');
+    expect(screen.getByTestId('profile-row-basics')).toBeTruthy();
+    expect(screen.queryByTestId('profile-row-preferences')).toBeNull();
+    expect(screen.queryByTestId('profile-row-photos')).toBeNull();
+    expect(screen.queryByTestId('completeness-section')).toBeNull();
+    expect(
+      screen.getByText('Para ayudar como Cupido no necesitas perfil sentimental'),
+    ).toBeTruthy();
+  });
+
+  it('turning on Busco pareja with an incomplete profile warns and links to complete it', async () => {
+    const repositories = await withProfile(input);
+    await renderWithProviders(<ProfileScreen />, { roles: ['cupid'], repositories });
+    await screen.findByTestId('profile-header');
+    expect(screen.queryByTestId('seeking-incomplete')).toBeNull();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Busco pareja' }));
+    await waitFor(async () => expect(await stored()).toBe('["cupid","candidate"]'));
+    const warning = await screen.findByTestId('seeking-incomplete');
+    expect(within(warning).getByText(/No aparecerás ante otras personas/)).toBeTruthy();
+    await fireEvent.press(within(warning).getByRole('button', { name: 'Completar perfil' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/edit/photos');
+  });
+
+  it('no warning when the profile is ready', async () => {
+    const repositories = await withProfile(complete, true);
+    await renderWithProviders(<ProfileScreen />, {
+      roles: ['cupid', 'candidate'],
+      repositories,
+    });
+    await screen.findByTestId('profile-header');
+    expect(screen.queryByTestId('seeking-incomplete')).toBeNull();
   });
 
   it('toggles each mode independently and persists', async () => {
     await renderWithProviders(<ProfileScreen />, { roles: ['cupid', 'candidate'] });
-    await screen.findByText(NAME);
+    await loaded();
     await fireEvent.press(screen.getByRole('switch', { name: 'Busco pareja' }));
     await waitFor(async () => expect(await stored()).toBe('["cupid"]'));
     expect(screen.getByRole('switch', { name: 'Cupido' })).toBeChecked();
@@ -35,7 +185,7 @@ describe('ProfileScreen', () => {
 
   it('does not allow turning off the last active mode', async () => {
     await renderWithProviders(<ProfileScreen />, { roles: ['cupid'] });
-    await screen.findByText(NAME);
+    await loaded();
     expect(screen.getByRole('switch', { name: 'Cupido' })).toBeDisabled();
     expect(screen.getByText('Necesitas al menos un modo activo.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('switch', { name: 'Cupido' }));
@@ -44,7 +194,7 @@ describe('ProfileScreen', () => {
 
   it('shows the sections and no leftover stats', async () => {
     await renderWithProviders(<ProfileScreen />, { roles: ['cupid', 'candidate'] });
-    await screen.findByText(NAME);
+    await loaded();
     expect(screen.getByText('Mi actividad como Cupido')).toBeTruthy();
     expect(screen.getByText('Mis conexiones')).toBeTruthy();
     expect(screen.getByText('Mis modos')).toBeTruthy();
@@ -85,7 +235,7 @@ describe('ProfileScreen', () => {
 
   it('replaces connections with a hint when only cupid is active', async () => {
     await renderWithProviders(<ProfileScreen />, { roles: ['cupid'] });
-    await screen.findByText(NAME);
+    await loaded();
     expect(
       screen.getByText('Activa Busco pareja para recibir propuestas de la comunidad'),
     ).toBeTruthy();
@@ -94,7 +244,7 @@ describe('ProfileScreen', () => {
 
   it('replaces cupid activity with a hint when only candidate is active', async () => {
     await renderWithProviders(<ProfileScreen />, { roles: ['candidate'] });
-    await screen.findByText(NAME);
+    await loaded();
     expect(screen.queryByLabelText(/Parejas evaluadas/)).toBeNull();
     expect(screen.getByText(/Activa Cupido en Mis modos/)).toBeTruthy();
   });
@@ -112,6 +262,25 @@ describe('ProfileScreen', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome'));
     expect(await stored()).toBeNull();
     expect(await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY)).toBeNull();
+    alert.mockRestore();
+  });
+
+  it('reset demo also removes the test profile and its draft', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const repositories = await withProfile(input);
+    await repositories.me.saveDraft({
+      step: 'about',
+      values: emptyFormValues(),
+      updatedAt: '2026-12-08T10:00:00.000Z',
+    });
+    await renderWithProviders(<ProfileScreen />, { roles: ['cupid'], repositories });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reiniciar demo' }));
+    expect(alert.mock.calls[0]?.[1]).toMatch(/perfil de prueba/);
+    const buttons = alert.mock.calls[0]?.[2] ?? [];
+    await buttons.find((b) => b.style === 'destructive')?.onPress?.();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome'));
+    expect(await repositories.me.getMyProfile()).toBeNull();
+    expect(await repositories.me.getDraft()).toBeNull();
     alert.mockRestore();
   });
 });

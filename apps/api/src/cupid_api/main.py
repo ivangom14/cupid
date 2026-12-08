@@ -1,17 +1,21 @@
 """Application factory."""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from cupid_api.api.v1.router import api_router
+from cupid_api.api.v1.router import build_api_router
 from cupid_api.core.config import Settings, get_settings
 from cupid_api.core.db import create_engine, create_sessionmaker
 from cupid_api.core.errors import register_exception_handlers
 from cupid_api.core.logging import configure_logging
 from cupid_api.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from cupid_api.modules.profiles.application.service import ProfileService
+from cupid_api.modules.profiles.infrastructure.memory_store import InMemoryProfileStore
+from cupid_api.modules.profiles.presentation.routers import register_profile_exception_handlers
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -31,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url="/docs" if settings.docs_enabled else None,
         redoc_url="/redoc" if settings.docs_enabled else None,
         lifespan=lifespan,
+        separate_input_output_schemas=False,
     )
     app.state.settings = settings
     app.state.engine = engine
@@ -48,7 +53,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     register_exception_handlers(app)
-    app.include_router(api_router)
+    if settings.dev_sandbox_enabled:
+        logging.getLogger("cupid_api.sandbox").warning(
+            "Development sandbox enabled: /api/v1/me/* trusts X-Dev-User-Id (NOT authentication)."
+        )
+        app.state.profile_service = ProfileService(InMemoryProfileStore())
+        register_profile_exception_handlers(app)
+    app.include_router(build_api_router(settings))
     return app
 
 

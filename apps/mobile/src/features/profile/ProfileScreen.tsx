@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -8,27 +8,39 @@ import {
   Card,
   Chip,
   ErrorState,
-  Portrait,
+  Icon,
+  ProfilePhoto,
   Screen,
   ScreenHeader,
-  SimulatedTag,
   FlechazoMark,
   StatTile,
   ToggleRow,
 } from '@/components';
-import { colors, radii, spacing } from '@/design';
-import { intentLabel, toggleRole, type Role } from '@/domain';
+import { colors, MIN_TOUCH, radii, spacing } from '@/design';
+import {
+  computeCompleteness,
+  declaredAge,
+  intentLabel,
+  PROFILE_LIMITS,
+  roleFlags,
+  toggleRole,
+  type MyProfile,
+  type Role,
+} from '@/domain';
 import { useSession } from '@/session/SessionProvider';
 
 import { useRecommendations } from '@/features/recommendations/hooks';
+import { photosAsProfile } from '@/features/profile-photos';
 
-import { useMe } from './hooks';
+import { useMyProfileQuery, useProfileDraftQuery } from './hooks';
+import { REQUIREMENT_INFO, type EditSection } from './requirements';
 
 const AVATAR = 80;
 
 export function ProfileScreen() {
   const router = useRouter();
-  const me = useMe();
+  const mine = useMyProfileQuery();
+  const draft = useProfileDraftQuery();
   const { roles, setRoles, activity, resetDemo } = useSession();
   const recs = useRecommendations();
   const [confirming, setConfirming] = useState(false);
@@ -37,6 +49,16 @@ export function ProfileScreen() {
   const isCupid = roles.includes('cupid');
   const isCandidate = roles.includes('candidate');
   const onlyOne = roles.length === 1;
+  const profile = mine.data ?? null;
+  const today = new Date();
+  const completeness = profile ? computeCompleteness(profile, roleFlags(roles), today) : null;
+  const seekingIncomplete = isCandidate && !completeness?.seekingReady;
+  const edit = (section: EditSection) => router.push(`/profile/edit/${section}`);
+  const firstMissing = completeness?.missingRequired[0];
+  const completeProfile = () =>
+    !profile
+      ? router.push('/profile/setup')
+      : edit(firstMissing ? REQUIREMENT_INFO[firstMissing].section : 'basics');
 
   const toggle = (role: Role) => (enabled: boolean) => {
     const next = toggleRole(roles, role, enabled);
@@ -56,7 +78,7 @@ export function ProfileScreen() {
     }
     Alert.alert(
       '¿Reiniciar la demo?',
-      'Se borrarán tu actividad, tus modos y tus respuestas de esta demo.',
+      'Se borrarán tu actividad, tus modos, tu perfil de prueba, su borrador y tus fotos de esta demo.',
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Reiniciar', style: 'destructive', onPress: () => void doReset() },
@@ -66,49 +88,77 @@ export function ProfileScreen() {
 
   return (
     <Screen header={<ScreenHeader title="Perfil" />}>
-      {me.isPending ? (
+      {mine.isPending ? (
         <View
           style={styles.skeleton}
           accessibilityRole="progressbar"
           accessibilityLabel="Cargando perfil…"
         />
-      ) : me.isError ? (
-        <ErrorState onRetry={() => void me.refetch()} />
+      ) : mine.isError ? (
+        <ErrorState onRetry={() => void mine.refetch()} />
+      ) : profile ? (
+        <ProfileHeader
+          profile={profile}
+          age={declaredAge(profile.basics.birthDate, today)}
+          onPreview={() => router.push('/profile/preview')}
+          onEdit={() => edit('basics')}
+        />
       ) : (
-        <View style={styles.header} testID="profile-header">
-          <View style={styles.headerTop}>
-            <View style={styles.avatar}>
-              <Portrait
-                spec={me.data.portrait}
-                name={me.data.displayName}
-                crop="head"
-                radius={radii.pill}
-                style={StyleSheet.absoluteFill}
-              />
-            </View>
-            <View style={styles.headerText}>
-              <AppText variant="h1" accessibilityRole="header">
-                {me.data.displayName}, {me.data.age}
-              </AppText>
-              <AppText variant="bodyStrong" tone="muted">
-                {me.data.city}
-              </AppText>
-              <View style={styles.tags}>
-                {me.data.relationshipIntent ? (
-                  <Chip label={intentLabel(me.data.relationshipIntent)} tone="accent" size="sm" />
-                ) : null}
-                <SimulatedTag label="Ejemplo" />
-              </View>
-            </View>
-          </View>
-          <AppText variant="body">{me.data.bio}</AppText>
-          <View style={styles.chips}>
-            {me.data.interests.map((i) => (
-              <Chip key={i} label={i} size="sm" />
-            ))}
-          </View>
-        </View>
+        <Card style={styles.cta} testID="profile-cta">
+          <AppText variant="h2" accessibilityRole="header">
+            Tu perfil de prueba
+          </AppText>
+          <AppText variant="body" tone="muted">
+            Créalo para elegir cómo te ven otras personas. Se guarda solo en este dispositivo.
+          </AppText>
+          <Button
+            label={draft.data ? 'Continuar mi perfil' : 'Crea tu perfil'}
+            icon="person-outline"
+            onPress={() => router.push('/profile/setup')}
+            testID="profile-cta-button"
+          />
+        </Card>
       )}
+
+      {profile && completeness && isCandidate ? (
+        <View style={styles.section} testID="completeness-section">
+          <View style={styles.divider} />
+          <AppText variant="h2" accessibilityRole="header">
+            {completeness.percent >= 100 ? 'Tu perfil está completo' : 'Completa tu perfil'}
+          </AppText>
+          <View
+            style={styles.track}
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Perfil completo al ${completeness.percent} %`}
+            accessibilityValue={{ min: 0, max: 100, now: completeness.percent }}
+          >
+            <View style={[styles.fill, { width: `${completeness.percent}%` }]} />
+          </View>
+          <AppText variant="bodyStrong" testID="completeness-percent">
+            {completeness.percent} %
+          </AppText>
+          {completeness.seekingReady ? (
+            <AppText variant="body" tone="muted" testID="completeness-ready">
+              Ya puedes aparecer en propuestas de la comunidad
+            </AppText>
+          ) : null}
+          {[...completeness.missingRequired, ...completeness.missingRecommended].length > 0 ? (
+            <View style={styles.list}>
+              <AppText variant="caption" tone="muted">
+                {completeness.seekingReady ? 'Para mejorarlo' : 'Te falta'}
+              </AppText>
+              {completeness.missingRequired.map((id) => (
+                <MissingRow key={id} id={id} required onPress={edit} />
+              ))}
+              {completeness.missingRecommended.map((id) => (
+                <MissingRow key={id} id={id} onPress={edit} />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {profile ? <MyProfileSection profile={profile} seeking={isCandidate} onEdit={edit} /> : null}
 
       <View style={styles.section} testID="activity-section">
         <View style={styles.divider} />
@@ -191,6 +241,19 @@ export function ProfileScreen() {
           onValueChange={toggle('candidate')}
           testID="toggle-candidate"
         />
+        {seekingIncomplete ? (
+          <Card style={styles.warning} testID="seeking-incomplete" accessibilityLiveRegion="polite">
+            <AppText variant="body">
+              No aparecerás ante otras personas hasta completar tu perfil.
+            </AppText>
+            <Button
+              label="Completar perfil"
+              variant="accent"
+              onPress={completeProfile}
+              testID="seeking-incomplete-cta"
+            />
+          </Card>
+        ) : null}
         {onlyOne ? (
           <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
             Necesitas al menos un modo activo.
@@ -198,7 +261,7 @@ export function ProfileScreen() {
         ) : null}
         <AppText variant="caption" tone="muted">
           Puedes participar solo como Cupido sin aparecer como candidato: si desactivas Busco
-          pareja, dejas de recibir propuestas y de aparecer ante otros.
+          pareja, dejas de recibir propuestas y de aparecer ante otros; tus datos se conservan.
         </AppText>
       </View>
 
@@ -211,13 +274,18 @@ export function ProfileScreen() {
           Los perfiles, recomendaciones y cifras de conexiones son datos de demostración ficticios.
           Tu actividad se guarda solo en este dispositivo.
         </AppText>
+        <AppText variant="caption" tone="muted" testID="privacy-note">
+          Privado: tu fecha de nacimiento exacta, tu género y tus preferencias de búsqueda nunca se
+          muestran a otras personas; solo se ven tu edad declarada y tu ciudad.
+        </AppText>
         {confirming ? (
           <Card style={styles.confirm} testID="reset-confirm">
             <AppText variant="title" accessibilityRole="alert">
               ¿Reiniciar la demo?
             </AppText>
             <AppText variant="body" tone="muted">
-              Se borrarán tu actividad, tus modos y tus respuestas de esta demo.
+              Se borrarán tu actividad, tus modos, tu perfil de prueba, su borrador y tus fotos de
+              esta demo.
             </AppText>
             <View style={styles.row}>
               <Button
@@ -242,6 +310,173 @@ export function ProfileScreen() {
   );
 }
 
+function ProfileHeader({
+  profile,
+  age,
+  onPreview,
+  onEdit,
+}: {
+  profile: MyProfile;
+  age: number;
+  onPreview: () => void;
+  onEdit: () => void;
+}) {
+  const name = profile.basics.firstName;
+  const avatar = photosAsProfile(profile.photos.slice(0, 1), name);
+  return (
+    <View style={styles.header} testID="profile-header">
+      <View style={styles.headerTop}>
+        <View style={styles.avatar}>
+          <ProfilePhoto
+            profile={avatar}
+            crop="head"
+            radius={radii.pill}
+            style={StyleSheet.absoluteFill}
+            testID="profile-avatar"
+          />
+        </View>
+        <View style={styles.headerText}>
+          <AppText variant="h1" accessibilityRole="header">
+            {name}, {age}
+          </AppText>
+          {profile.basics.city ? (
+            <AppText variant="bodyStrong" tone="muted">
+              {profile.basics.city}
+            </AppText>
+          ) : null}
+          <View style={styles.tags}>
+            <Chip label="Perfil de prueba" tone="accent" size="sm" />
+          </View>
+        </View>
+      </View>
+      <View style={styles.row}>
+        <Button
+          label="Ver como me ven"
+          variant="secondary"
+          icon="eye-outline"
+          onPress={onPreview}
+          style={styles.flex}
+          testID="profile-preview"
+        />
+        <Button label="Editar" variant="soft" onPress={onEdit} testID="profile-edit" />
+      </View>
+    </View>
+  );
+}
+
+function MissingRow({
+  id,
+  required,
+  onPress,
+}: {
+  id: keyof typeof REQUIREMENT_INFO;
+  required?: boolean;
+  onPress: (section: EditSection) => void;
+}) {
+  const info = REQUIREMENT_INFO[id];
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${info.label}${required ? '' : ' (recomendado)'}`}
+      accessibilityHint="Abre la sección para completarlo"
+      onPress={() => onPress(info.section)}
+      style={styles.missing}
+      testID={`completeness-item-${id}`}
+    >
+      <View style={styles.flex}>
+        <AppText variant="body">{info.label}</AppText>
+        {required ? null : (
+          <AppText variant="caption" tone="muted">
+            Recomendado
+          </AppText>
+        )}
+      </View>
+      <Icon name="chevron-forward" size={18} color={colors.inkMuted} />
+    </Pressable>
+  );
+}
+
+function summaries(profile: MyProfile): Record<EditSection, string> {
+  const { basics, about, preferences } = profile;
+  return {
+    basics: [basics.firstName, basics.city].filter(Boolean).join(' · '),
+    photos: `${profile.photos.length} de ${PROFILE_LIMITS.photosMax}`,
+    about: about.interests.length
+      ? `${about.interests.length} ${about.interests.length === 1 ? 'interés' : 'intereses'}`
+      : about.bio
+        ? 'Descripción añadida'
+        : 'Sin completar',
+    intent: profile.intent ? intentLabel(profile.intent) : 'Sin completar',
+    preferences: preferences
+      ? `${preferences.ageMin}–${preferences.ageMax} años · hasta ${preferences.maxDistanceKm} km`
+      : 'Sin completar',
+    prompts: `${profile.prompts.length} de ${PROFILE_LIMITS.promptsMax}`,
+  };
+}
+
+const SECTION_TITLES: Record<EditSection, string> = {
+  basics: 'Información básica',
+  photos: 'Fotos',
+  about: 'Sobre ti',
+  intent: 'Qué buscas',
+  preferences: 'Preferencias',
+  prompts: 'Preguntas',
+};
+
+function MyProfileSection({
+  profile,
+  seeking,
+  onEdit,
+}: {
+  profile: MyProfile;
+  seeking: boolean;
+  onEdit: (section: EditSection) => void;
+}) {
+  const sums = summaries(profile);
+  const sections: EditSection[] = seeking
+    ? ['basics', 'photos', 'about', 'intent', 'preferences', 'prompts']
+    : ['basics'];
+  return (
+    <View style={styles.section} testID="my-profile-section">
+      <View style={styles.divider} />
+      <AppText variant="h2" accessibilityRole="header">
+        Mi perfil
+      </AppText>
+      {sections.map((section) => (
+        <Pressable
+          key={section}
+          accessibilityRole="button"
+          accessibilityLabel={`Editar ${SECTION_TITLES[section]}`}
+          accessibilityHint={sums[section]}
+          onPress={() => onEdit(section)}
+          style={styles.profileRow}
+          testID={`profile-row-${section}`}
+        >
+          <View style={styles.flex}>
+            <View style={styles.titleRow}>
+              <AppText variant="bodyStrong">{SECTION_TITLES[section]}</AppText>
+              {section === 'preferences' ? (
+                <Chip label="Privado" icon="shield-checkmark-outline" tone="outline" size="sm" />
+              ) : null}
+            </View>
+            <AppText variant="caption" tone="muted">
+              {sums[section]}
+            </AppText>
+          </View>
+          <AppText variant="label" tone="primary">
+            Editar
+          </AppText>
+        </Pressable>
+      ))}
+      {seeking ? null : (
+        <AppText variant="caption" tone="muted" testID="cupid-only-note">
+          Para ayudar como Cupido no necesitas perfil sentimental
+        </AppText>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   skeleton: { height: 200, borderRadius: radii.lg, backgroundColor: colors.border },
@@ -256,4 +491,28 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   row: { flexDirection: 'row', gap: spacing.sm },
   confirm: { gap: spacing.md },
+  cta: { gap: spacing.md },
+  warning: { gap: spacing.md, backgroundColor: colors.accentSoft },
+  list: { gap: spacing.xs },
+  track: {
+    height: spacing.sm,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primarySoft,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.primary },
+  missing: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  profileRow: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
 });

@@ -1,0 +1,2129 @@
+{
+  "today": "2026-12-08",
+  "cases": [
+    {
+      "name": "basics: valid",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: empty name",
+      "section": "basics",
+      "input": {
+        "firstName": "",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: whitespace-only name",
+      "section": "basics",
+      "input": {
+        "firstName": "   ",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: null name",
+      "section": "basics",
+      "input": {
+        "firstName": null,
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: 31-char name",
+      "section": "basics",
+      "input": {
+        "firstName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "too_long"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: 30-char name",
+      "section": "basics",
+      "input": {
+        "firstName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: digit in name",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana2",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: underscore in name",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana_",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: starts with hyphen",
+      "section": "basics",
+      "input": {
+        "firstName": "-Ana",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "invalid_format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: accents, space and apostrophe",
+      "section": "basics",
+      "input": {
+        "firstName": "María José D'Arcy",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: hyphen and diaeresis",
+      "section": "basics",
+      "input": {
+        "firstName": "Jean-Luc Zoë",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: name is trimmed before measuring",
+      "section": "basics",
+      "input": {
+        "firstName": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: invalid calendar date",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "2000-02-30",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.birthDate",
+            "code": "invalid_date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: non-ISO date",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "08/12/2000",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.birthDate",
+            "code": "invalid_date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: missing birth date",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": null,
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.birthDate",
+            "code": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: future date",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "2027-01-01",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.birthDate",
+            "code": "future_date"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: 17 years 364 days is underage",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "2008-12-09",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.birthDate",
+            "code": "underage"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: exactly 18 is valid",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "2008-12-08",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: 29 Feb birthday, age 18",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "2008-02-29",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: 99 is valid",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1927-12-08",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: 99 years 364 days is valid",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1926-12-09",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: exactly 100 is too old",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1926-12-08",
+        "city": "Madrid",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.birthDate",
+            "code": "too_old"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: city too short",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1995-06-15",
+        "city": "M",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.city",
+            "code": "too_short"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: city 2 chars",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1995-06-15",
+        "city": "Vo",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: city too long",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1995-06-15",
+        "city": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.city",
+            "code": "too_long"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: blank city is absent",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1995-06-15",
+        "city": "  ",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "basics: unknown gender",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "birthDate": "1995-06-15",
+        "city": "Madrid",
+        "gender": "robot"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.gender",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: several errors at once",
+      "section": "basics",
+      "input": {
+        "firstName": "",
+        "birthDate": "2030-01-01",
+        "city": "x",
+        "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.firstName",
+            "code": "required"
+          },
+          {
+            "field": "basics.birthDate",
+            "code": "future_date"
+          },
+          {
+            "field": "basics.city",
+            "code": "too_short"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: valid",
+      "section": "about",
+      "input": {
+        "bio": "Hola",
+        "occupation": "Diseñadora",
+        "interests": [
+          "running",
+          "books",
+          "wine"
+        ],
+        "lifestyle": [
+          "early_bird",
+          "has_dog"
+        ],
+        "traits": [
+          "calm",
+          "humor"
+        ]
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "about: bio 300",
+      "section": "about",
+      "input": {
+        "bio": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [],
+        "traits": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "about: bio 301",
+      "section": "about",
+      "input": {
+        "bio": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.bio",
+            "code": "too_long"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: occupation 51",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": "ooooooooooooooooooooooooooooooooooooooooooooooooooo",
+        "interests": [],
+        "lifestyle": [],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.occupation",
+            "code": "too_long"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: unknown interest",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [
+          "running",
+          "chess"
+        ],
+        "lifestyle": [],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.interests[1]",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: duplicate interest",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [
+          "running",
+          "yoga",
+          "running"
+        ],
+        "lifestyle": [],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.interests[2]",
+            "code": "duplicate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: 10 interests",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [
+          "running",
+          "cycling",
+          "swimming",
+          "padel",
+          "football",
+          "yoga",
+          "skating",
+          "climbing",
+          "gym",
+          "live_music"
+        ],
+        "lifestyle": [],
+        "traits": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "about: 11 interests",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [
+          "running",
+          "cycling",
+          "swimming",
+          "padel",
+          "football",
+          "yoga",
+          "skating",
+          "climbing",
+          "gym",
+          "live_music",
+          "guitar"
+        ],
+        "lifestyle": [],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.interests",
+            "code": "too_many"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: exclusive schedule conflict",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [
+          "early_bird",
+          "night_owl"
+        ],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.lifestyle[1]",
+            "code": "exclusive_conflict"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: exclusive pace conflict",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [
+          "quiet_life",
+          "has_dog",
+          "spontaneous"
+        ],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.lifestyle[2]",
+            "code": "exclusive_conflict"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: non-exclusive category allows several",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [
+          "has_dog",
+          "has_cat"
+        ],
+        "traits": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "about: 7 lifestyle options",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [
+          "regular_exercise",
+          "has_dog",
+          "has_cat",
+          "home_cooking",
+          "vegetarian",
+          "remote_work",
+          "car_free"
+        ],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.lifestyle",
+            "code": "too_many"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: unknown lifestyle",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [
+          "sleepwalker"
+        ],
+        "traits": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.lifestyle[0]",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: 3 traits",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [],
+        "traits": [
+          "calm",
+          "humor",
+          "empathy"
+        ]
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "about: 4 traits",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [],
+        "traits": [
+          "calm",
+          "humor",
+          "empathy",
+          "adventure"
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.traits",
+            "code": "too_many"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: duplicate trait",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [],
+        "traits": [
+          "calm",
+          "calm"
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.traits[1]",
+            "code": "duplicate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: unknown trait",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [],
+        "lifestyle": [],
+        "traits": [
+          "telepathy"
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.traits[0]",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intent: valid new option",
+      "section": "intent",
+      "input": {
+        "intent": "open_to_options"
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "intent: unknown",
+      "section": "intent",
+      "input": {
+        "intent": "marriage_now"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "intent",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "intent: absent is valid",
+      "section": "intent",
+      "input": {
+        "intent": null
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "prompts: valid",
+      "section": "prompts",
+      "input": {
+        "prompts": [
+          {
+            "questionId": "sunday",
+            "answer": "Café y paseo."
+          },
+          {
+            "questionId": "date",
+            "answer": "Una exposición."
+          }
+        ]
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "prompts: empty list",
+      "section": "prompts",
+      "input": {
+        "prompts": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "prompts: duplicate question",
+      "section": "prompts",
+      "input": {
+        "prompts": [
+          {
+            "questionId": "sunday",
+            "answer": "a"
+          },
+          {
+            "questionId": "sunday",
+            "answer": "b"
+          }
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "prompts[1].questionId",
+            "code": "duplicate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prompts: empty answer",
+      "section": "prompts",
+      "input": {
+        "prompts": [
+          {
+            "questionId": "sunday",
+            "answer": "  "
+          }
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "prompts[0].answer",
+            "code": "required"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prompts: answer 140",
+      "section": "prompts",
+      "input": {
+        "prompts": [
+          {
+            "questionId": "sunday",
+            "answer": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "prompts: answer 141",
+      "section": "prompts",
+      "input": {
+        "prompts": [
+          {
+            "questionId": "sunday",
+            "answer": "ok"
+          },
+          {
+            "questionId": "date",
+            "answer": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "prompts[1].answer",
+            "code": "too_long"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prompts: four prompts",
+      "section": "prompts",
+      "input": {
+        "prompts": [
+          {
+            "questionId": "sunday",
+            "answer": "a"
+          },
+          {
+            "questionId": "date",
+            "answer": "a"
+          },
+          {
+            "questionId": "laugh",
+            "answer": "a"
+          },
+          {
+            "questionId": "talk",
+            "answer": "a"
+          }
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "prompts",
+            "code": "too_many"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prompts: unknown question",
+      "section": "prompts",
+      "input": {
+        "prompts": [
+          {
+            "questionId": "pet_peeve",
+            "answer": "a"
+          }
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "prompts[0].questionId",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: valid",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "preferences: min greater than max",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 40,
+        "ageMax": 30,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.ageMin",
+            "code": "invalid_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: min equals max",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 30,
+        "ageMax": 30,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "preferences: min under 18",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 17,
+        "ageMax": 40,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.ageMin",
+            "code": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: max over 99",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 100,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.ageMax",
+            "code": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: full range 18-99",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 18,
+        "ageMax": 99,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "preferences: distance 0",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 0,
+        "intents": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.maxDistanceKm",
+            "code": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: distance 301",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 301,
+        "intents": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.maxDistanceKm",
+            "code": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: distance 1",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 1,
+        "intents": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "preferences: distance 300",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 300,
+        "intents": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "preferences: duplicate genders",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman",
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.genders[1]",
+            "code": "duplicate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: unknown gender",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman",
+          "alien"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.genders[1]",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: duplicate intents",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 50,
+        "intents": [
+          "long_term",
+          "long_term"
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.intents[1]",
+            "code": "duplicate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: unknown intent",
+      "section": "preferences",
+      "input": {
+        "genders": [
+          "woman"
+        ],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 50,
+        "intents": [
+          "forever"
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "preferences.intents[0]",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preferences: empty genders is valid input",
+      "section": "preferences",
+      "input": {
+        "genders": [],
+        "ageMin": 25,
+        "ageMax": 40,
+        "maxDistanceKm": 50,
+        "intents": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "photo: valid jpeg",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 1000000,
+        "width": 800,
+        "height": 1000
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "photo: heic",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/heic",
+        "byteSize": 1000000,
+        "width": 800,
+        "height": 1000
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "photo: gif unsupported",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/gif",
+        "byteSize": 1000000,
+        "width": 800,
+        "height": 1000
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "photo.mimeType",
+            "code": "unsupported_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "photo: exactly 10 MiB",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 10485760,
+        "width": 800,
+        "height": 1000
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "photo: 10 MiB + 1",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 10485761,
+        "width": 800,
+        "height": 1000
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "photo.byteSize",
+            "code": "file_too_large"
+          }
+        ]
+      }
+    },
+    {
+      "name": "photo: zero bytes",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 0,
+        "width": 800,
+        "height": 1000
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "photo.byteSize",
+            "code": "out_of_range"
+          }
+        ]
+      }
+    },
+    {
+      "name": "photo: width 319",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 1000000,
+        "width": 319,
+        "height": 1000
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "photo.width",
+            "code": "too_small"
+          }
+        ]
+      }
+    },
+    {
+      "name": "photo: height 319",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 1000000,
+        "width": 1000,
+        "height": 319
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "photo.height",
+            "code": "too_small"
+          }
+        ]
+      }
+    },
+    {
+      "name": "photo: 320 x 320",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 1000000,
+        "width": 320,
+        "height": 320
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
+      "name": "photo: both sides too small",
+      "section": "photo",
+      "input": {
+        "mimeType": "image/jpeg",
+        "byteSize": 1000000,
+        "width": 100,
+        "height": 100
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "photo.width",
+            "code": "too_small"
+          },
+          {
+            "field": "photo.height",
+            "code": "too_small"
+          }
+        ]
+      }
+    },
+    {
+      "name": "completeness: empty profile, cupid only",
+      "section": "completeness",
+      "roles": {
+        "cupid": true,
+        "seeking": false
+      },
+      "input": {
+        "basics": {},
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": null,
+        "prompts": [],
+        "photos": [],
+        "preferences": null
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": false,
+          "seekingReady": false,
+          "missingRequired": [
+            "first_name",
+            "birth_date"
+          ],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 0
+        }
+      }
+    },
+    {
+      "name": "completeness: cupid only with name and birth date",
+      "section": "completeness",
+      "roles": {
+        "cupid": true,
+        "seeking": false
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": null,
+        "prompts": [],
+        "photos": [],
+        "preferences": null
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": false,
+          "missingRequired": [],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 17
+        }
+      }
+    },
+    {
+      "name": "completeness: seeking, incomplete",
+      "section": "completeness",
+      "roles": {
+        "cupid": true,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [],
+        "preferences": null
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": false,
+          "missingRequired": [
+            "gender",
+            "photo",
+            "preference_genders"
+          ],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 33
+        }
+      }
+    },
+    {
+      "name": "completeness: seeking only, nothing filled",
+      "section": "completeness",
+      "roles": {
+        "cupid": false,
+        "seeking": true
+      },
+      "input": {
+        "basics": {},
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": null,
+        "prompts": [],
+        "photos": [],
+        "preferences": null
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": false,
+          "seekingReady": false,
+          "missingRequired": [
+            "first_name",
+            "birth_date",
+            "city",
+            "gender",
+            "photo",
+            "intent",
+            "preference_genders"
+          ],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 0
+        }
+      }
+    },
+    {
+      "name": "completeness: seeking, all required only",
+      "section": "completeness",
+      "roles": {
+        "cupid": true,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          }
+        ],
+        "preferences": {
+          "genders": [
+            "man"
+          ]
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": true,
+          "missingRequired": [],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 58
+        }
+      }
+    },
+    {
+      "name": "completeness: seeking, everything",
+      "section": "completeness",
+      "roles": {
+        "cupid": true,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "Hola",
+          "occupation": null,
+          "interests": [
+            "running",
+            "books",
+            "wine"
+          ],
+          "lifestyle": [
+            "early_bird"
+          ],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [
+          {
+            "questionId": "sunday",
+            "answer": "Paseo"
+          }
+        ],
+        "photos": [
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          },
+          {
+            "processingStatus": "pending_upload",
+            "moderationStatus": "not_reviewed"
+          }
+        ],
+        "preferences": {
+          "genders": [
+            "man",
+            "woman"
+          ]
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": true,
+          "missingRequired": [],
+          "missingRecommended": [],
+          "percent": 100
+        }
+      }
+    },
+    {
+      "name": "completeness: failed photo does not count",
+      "section": "completeness",
+      "roles": {
+        "cupid": false,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [
+          {
+            "processingStatus": "failed",
+            "moderationStatus": "not_reviewed"
+          }
+        ],
+        "preferences": {
+          "genders": [
+            "man"
+          ]
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": false,
+          "missingRequired": [
+            "photo"
+          ],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 50
+        }
+      }
+    },
+    {
+      "name": "completeness: rejected photo does not count",
+      "section": "completeness",
+      "roles": {
+        "cupid": false,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "rejected"
+          },
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          }
+        ],
+        "preferences": {
+          "genders": [
+            "man"
+          ]
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": true,
+          "missingRequired": [],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 58
+        }
+      }
+    },
+    {
+      "name": "completeness: two valid photos satisfy more_photos",
+      "section": "completeness",
+      "roles": {
+        "cupid": false,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          },
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          }
+        ],
+        "preferences": {
+          "genders": [
+            "man"
+          ]
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": true,
+          "missingRequired": [],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "lifestyle"
+          ],
+          "percent": 67
+        }
+      }
+    },
+    {
+      "name": "completeness: underage birth date is not a birth date",
+      "section": "completeness",
+      "roles": {
+        "cupid": true,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "2010-01-01",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          }
+        ],
+        "preferences": {
+          "genders": [
+            "man"
+          ]
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": false,
+          "seekingReady": false,
+          "missingRequired": [
+            "birth_date"
+          ],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 50
+        }
+      }
+    },
+    {
+      "name": "completeness: preferences without genders",
+      "section": "completeness",
+      "roles": {
+        "cupid": false,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          }
+        ],
+        "preferences": {
+          "genders": []
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": false,
+          "missingRequired": [
+            "preference_genders"
+          ],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 50
+        }
+      }
+    },
+    {
+      "name": "completeness: two interests do not reach the recommended three",
+      "section": "completeness",
+      "roles": {
+        "cupid": false,
+        "seeking": true
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15",
+          "city": "Madrid",
+          "gender": "woman"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [
+            "running",
+            "books"
+          ],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [
+          {
+            "processingStatus": "ready",
+            "moderationStatus": "approved"
+          }
+        ],
+        "preferences": {
+          "genders": [
+            "man"
+          ]
+        }
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": true,
+          "missingRequired": [],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 58
+        }
+      }
+    },
+    {
+      "name": "completeness: seeking inactive hides non-cupid requirements",
+      "section": "completeness",
+      "roles": {
+        "cupid": true,
+        "seeking": false
+      },
+      "input": {
+        "basics": {
+          "firstName": "Ana",
+          "birthDate": "1995-06-15"
+        },
+        "about": {
+          "bio": "",
+          "occupation": null,
+          "interests": [],
+          "lifestyle": [],
+          "traits": []
+        },
+        "intent": "long_term",
+        "prompts": [],
+        "photos": [],
+        "preferences": null
+      },
+      "expect": {
+        "completeness": {
+          "cupidReady": true,
+          "seekingReady": false,
+          "missingRequired": [],
+          "missingRecommended": [
+            "bio",
+            "interests",
+            "prompts",
+            "more_photos",
+            "lifestyle"
+          ],
+          "percent": 25
+        }
+      }
+    }
+  ]
+}

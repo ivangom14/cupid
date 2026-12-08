@@ -57,6 +57,8 @@ jobs:
         run: uv run alembic upgrade head
       - name: Pytest
         run: uv run pytest
+      - name: Contracts up to date (OpenAPI + catálogo)
+        run: uv run python -m cupid_api.contracts check
 
   mobile:
     name: Mobile (lint, typecheck, jest, web export)
@@ -73,6 +75,7 @@ jobs:
           cache: npm
           cache-dependency-path: apps/mobile/package-lock.json
       - run: npm ci
+      - run: npm run contracts:check
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

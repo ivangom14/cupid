@@ -11,7 +11,17 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   backgroundColor: brand.colors.background,
-  plugins: ['expo-router'],
+  plugins: [
+    'expo-router',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'cupii usa tus fotos solo para tu perfil de prueba en este dispositivo.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+  ],
   ios: { supportsTablet: true, bundleIdentifier: brand.bundleId },
   android: {
     package: brand.bundleId,

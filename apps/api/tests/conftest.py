@@ -15,7 +15,10 @@ ClientFactory = Callable[[Settings], httpx.AsyncClient]
 
 @pytest.fixture
 def test_settings() -> Settings:
-    return Settings(app_env="test", database_url=Settings().test_database_url)
+    # The /me sandbox needs an explicit opt-in (ADR 0009); the shared test client enables it.
+    return Settings(
+        app_env="test", dev_sandbox_enabled=True, database_url=Settings().test_database_url
+    )
 
 
 @pytest.fixture

@@ -38,8 +38,10 @@ Contraste: el texto principal supera 12:1 sobre el lienzo y el secundario 6:1. L
 ## 6. Iconografía
 Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunto tipado y trazo redondeado. Se evitan los corazones genéricos como icono de acción. Iconos propios de marca (SVG): `Logo`, `ConnectorMark` y **`FlechazoMark`** (Fase 1C): un corazón de dos curvas desiguales, en trazo redondeado, atravesado por una flecha con plumas, con color y acento configurables. Es el símbolo del botón positivo, del contador de Cupido y de la celebración.
 
-## 7. Componentes (contratos en `docs/phase-1b-contract.md` y `docs/phase-1c-contract.md`)
+## 7. Componentes (contratos en `docs/phases/contracts/01B-contract.md` y `docs/phases/contracts/01C-contract.md`)
 `ProfilePhoto` (foto con respaldo ilustrado; es el único punto de carga de imágenes), `PhotoGallery` (indicadores de posición, toque por zonas y botones accesibles), `FlechazoMark` (símbolo de marca, ver §8 bis), `AppText`, `Button` (primary, accent, secondary, soft, ghost), `IconButton` (fit, no_fit, neutral, primary; admite un icono SVG propio), `Chip`, `Card`, `Logo`, `ConnectorMark`, `Portrait`, `Screen`, `ScreenHeader`, `DemoBadge`, `SimulatedTag`, `StatTile`, `ToggleRow`, `EmptyState`, `ErrorState`, `LoadingState` y `ProfileDetailSheet`.
+
+**Formularios (Fase 2, `components/form`):** `TextField` (contador y error), `DateOfBirthField` (día/mes/año; muestra «N años (edad declarada)», nunca «verificada»), `ChoiceChips` (única o múltiple, máximo y grupos exclusivos), `NumberStepper`, `StepProgress`, `FormSection`, `FieldErrorText`. Los errores llegan como códigos del dominio y se traducen en `features/profile-editor/messages.ts`. `PhotoManager` (`features/profile-photos`) gestiona fotos solo con botones accesibles (sin arrastrar). Los datos privados llevan la marca «Privado» con escudo.
 
 **Estados obligatorios** en cualquier control interactivo:
 - reposo, pulsado (escala ≈ 0,96 y/o opacidad), deshabilitado (opacidad 0,4, sin respuesta) y foco visible en web (anillo violeta);

@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -19,6 +19,7 @@ DEFAULT_DATABASE_URL = "postgresql+psycopg://cupid:cupid_dev_password@localhost:
 DEFAULT_TEST_DATABASE_URL = (
     "postgresql+psycopg://cupid:cupid_dev_password@localhost:5432/cupid_test"
 )
+_SANDBOX_ENVS: frozenset[str] = frozenset({"development", "test"})
 _WEAK_PASSWORDS = {"", "cupid_dev_password", "cupid", "postgres", "password", "changeme"}
 
 
@@ -50,9 +51,45 @@ class Settings(BaseSettings):
     db_connect_timeout: int = Field(default=5, ge=1)
     db_ready_timeout: float = Field(default=2.0, gt=0)
 
+    # Development sandbox (`/api/v1/me/*` with `X-Dev-User-Id`, in-memory). NOT authentication.
+    # Off by default; see `_sandbox_guard` for the double explicit opt-in.
+    dev_sandbox_enabled: bool = False
+
     @property
     def docs_enabled(self) -> bool:
         return self.app_env != "production"
+
+    @field_validator("dev_sandbox_enabled", mode="before")
+    @classmethod
+    def _strict_sandbox_flag(cls, value: object) -> object:
+        """Only an unambiguous true/false is accepted: typos never enable the sandbox."""
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            if normalized in ("", "false"):
+                return False
+            if normalized == "true":
+                return True
+        msg = "dev_sandbox_enabled must be exactly 'true' or 'false'"
+        raise ValueError(msg)
+
+    @model_validator(mode="after")
+    def _sandbox_guard(self) -> Self:
+        """Double explicit opt-in: APP_ENV set explicitly to development/test AND the flag.
+
+        `app_env` defaults to development for local convenience, so the default alone must never
+        mount the sandbox (a deployment that forgets APP_ENV keeps it off).
+        """
+        if not self.dev_sandbox_enabled:
+            return self
+        if self.app_env not in _SANDBOX_ENVS:
+            msg = "dev_sandbox_enabled is only allowed in development and test"
+            raise ValueError(msg)
+        if "app_env" not in self.model_fields_set:
+            msg = "dev_sandbox_enabled requires APP_ENV to be set explicitly (development or test)"
+            raise ValueError(msg)
+        return self
 
     @model_validator(mode="after")
     def _production_guard(self) -> Self:

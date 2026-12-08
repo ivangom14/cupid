@@ -4,9 +4,9 @@ API := apps/api
 MOBILE := apps/mobile
 
 .PHONY: help setup setup-api setup-mobile db-up db-down db-logs migrate up down \
-        api-dev api-test api-lint api-typecheck api-format \
+        api-dev api-sandbox api-test api-lint api-typecheck api-format \
         mobile-dev mobile-web mobile-test mobile-lint mobile-typecheck mobile-export-web \
-        check check-api check-mobile
+        check check-api check-mobile contracts contracts-check
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -43,6 +43,9 @@ down: ## Detiene todo (conserva los datos)
 api-dev: migrate ## API local con recarga (requiere db-up)
 	cd $(API) && uv run uvicorn cupid_api.main:app --reload --host 127.0.0.1 --port 8000
 
+api-sandbox: migrate ## API local + sandbox /api/v1/me/* (X-Dev-User-Id; NO es autenticación)
+	cd $(API) && APP_ENV=development DEV_SANDBOX_ENABLED=true uv run uvicorn cupid_api.main:app --reload --host 127.0.0.1 --port 8000
+
 api-test: ## Pruebas del backend (requiere db-up)
 	cd $(API) && uv run pytest
 
@@ -74,7 +77,16 @@ mobile-typecheck:
 mobile-export-web: ## Build web estático de verificación (dist/)
 	cd $(MOBILE) && npx expo export --platform web
 
+# ---------- Contratos (fuente de verdad: apps/api) ----------
+contracts: ## Regenera contracts/*.json (OpenAPI + catálogo) y los tipos TS de la app
+	cd $(API) && uv run python -m cupid_api.contracts export
+	cd $(MOBILE) && npm run contracts:generate
+
+contracts-check: ## Falla si los contratos o los tipos generados no están al día
+	cd $(API) && uv run python -m cupid_api.contracts check
+	cd $(MOBILE) && npm run contracts:check
+
 # ---------- Calidad ----------
 check-api: api-lint api-typecheck api-test
 check-mobile: mobile-lint mobile-typecheck mobile-test
-check: check-api check-mobile ## Todo lo que ejecuta la CI (requiere db-up)
+check: check-api contracts-check check-mobile ## Todo lo que ejecuta la CI (requiere db-up)

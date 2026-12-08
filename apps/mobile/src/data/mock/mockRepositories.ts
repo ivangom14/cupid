@@ -10,6 +10,7 @@ import type {
   Repositories,
 } from '../repositories';
 import { me, pairs, recommendations } from './fixtures';
+import { createMockMyProfileRepository } from './myProfileRepository';
 
 export interface MockOptions {
   latencyMs?: number;
@@ -127,12 +128,16 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
     },
   };
 
+  const myProfile = createMockMyProfileRepository({ delay, persist });
+
   return {
     cupid,
     recommendations: recommendationsRepo,
     profile,
+    me: myProfile,
     demo: {
       async reset() {
+        await myProfile.reset();
         evaluated.clear();
         for (const rec of recs) rec.status = 'pending';
         loaded = Promise.resolve();

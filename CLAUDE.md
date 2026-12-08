@@ -1,13 +1,18 @@
 # CLAUDE.md — instrucciones permanentes (cupii / repo `cupid`)
 
 Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config/brand.json` y `APP_NAME` de la API). Nombre técnico: `cupid`.
-**Lee siempre primero [README.md](README.md)**: estado actual, fase, comandos y próxima tarea.
+**Lee siempre primero [README.md](README.md)**: estado actual, fase, comandos y próxima tarea. Histórico por fases en [docs/phases/](docs/phases/INDEX.md).
 
-## Protocolo de sesión
-- Inicio: leer CLAUDE.md y README.md → `git status` → identificar la fase **aprobada** → leer solo los docs/archivos necesarios.
-- Trabajo: implementar solo el alcance aprobado → `make check` → corregir → revisar regresiones.
-- Cierre: actualizar README (estado, punto de control, próxima tarea), `docs/ROADMAP.md`, `docs/CHANGELOG.md`, ADR si hay decisión nueva; registrar resultados reales de pruebas; dar comandos y pruebas manuales; indicar si se puede hacer /clear; **esperar validación**.
-- Nunca avanzar de fase sin aprobación. No commit/push/merge sin autorización explícita.
+## Protocolo de sesión (pensado para trabajar con `/clear` frecuente)
+**Mapa documental (sin duplicar):** README = punto de entrada y estado · CLAUDE.md = reglas · `docs/phases/` = histórico detallado por fase · PRODUCT (qué) · ARCHITECTURE (cómo) · PROJECT_TREE (dónde está cada cosa) · ROADMAP (cuándo y criterios) · `decisions/` (por qué) · QUALITY (estrategia y estado de pruebas) · CHANGELOG (resumen por fecha).
+
+1. **Recuperar contexto:** README → CLAUDE.md → [docs/phases/INDEX.md](docs/phases/INDEX.md) → documento de la **fase activa** (y su contrato en `docs/phases/contracts/`). Consultar fases anteriores, ARCHITECTURE, PROJECT_TREE o ADR **solo** si la tarea los toca. `git status`, rama y últimos commits.
+2. **Identificar** la última fase completada y la fase **aprobada** por el propietario. Nunca avanzar de fase sin aprobación explícita.
+3. **Al empezar una fase:** crear `docs/phases/NN-nombre.md` con la plantilla de INDEX (estado 🛠) y, si hay subagentes, su contrato en `docs/phases/contracts/` (archivos exclusivos por subagente).
+4. **Durante el trabajo** (no solo al final): actualizar progresivamente el documento de la fase activa al cerrar cada bloque (estado, archivos, decisiones, resultados reales). Decisión nueva relevante ⇒ ADR. Implementar solo el alcance aprobado → `make check` → corregir → revisar regresiones.
+5. **Al cerrar un bloque o la fase:** actualizar README (estado, punto de control, próxima tarea), ROADMAP, PROJECT_TREE (si cambian módulos o funcionalidades), CHANGELOG, QUALITY (estado actual) e INDEX. Registrar resultados **reales** distinguiendo automatizado, emulado y dispositivo físico; dar comandos y pruebas manuales.
+6. **Dejar instrucciones para continuar tras `/clear`**: el README indica la próxima tarea concreta y el documento de fase lo pendiente. Indicar si se puede hacer `/clear`.
+7. **Esperar validación.** No commit/push/merge sin autorización explícita.
 
 ## Arquitectura (detalle en docs/ARCHITECTURE.md)
 - Monorepo: `apps/mobile` (Expo + RN + TS estricto + Expo Router + TanStack Query), `apps/api` (FastAPI + Pydantic + SQLAlchemy async/psycopg3 + Alembic), `infra/`, `docs/`.
@@ -30,12 +35,14 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Sin apellidos ni distancias en el modo Cupido.
 - `apps/mobile/tsconfig.json` lo reescribe Expo CLI (excluido de Prettier); no formatearlo a mano.
 - Dependencias nuevas: justificar en el informe/CHANGELOG; versiones fijadas por lockfile (npm, uv).
-- Documentación sin duplicar: PRODUCT (qué), ARCHITECTURE (cómo), ROADMAP (cuándo), ADR (por qué).
+- Documentación sin duplicar (ver mapa documental arriba).
+- Contratos: la fuente de verdad es Python (`apps/api`) → `contracts/*.json` → tipos TS generados en `apps/mobile/src/contracts/` (`make contracts`). Nunca editar a mano los `*.generated.ts` ni duplicar tipos de la API en TS.
 
 ## Seguridad y privacidad
 - Nunca secretos en Git (`.env` ignorado; solo `.env.example`). Nunca datos personales reales ni en logs.
 - Autorización siempre en el servidor. Validar toda entrada. No criptografía propia.
-- Datos públicos del perfil separados de preferencias privadas e internos; ubicación exacta nunca expuesta.
+- Datos públicos del perfil separados de preferencias privadas e internos; ubicación exacta nunca expuesta. Clasificación de datos y quién ve qué: [ARCHITECTURE §7](docs/ARCHITECTURE.md).
+- Rutas `/api/v1/me/*`: solo sandbox de desarrollo (`X-Dev-User-Id`, memoria; **no es autenticación**) hasta la Fase 3. Desactivado por defecto: exige `APP_ENV` explícito `development`/`test` **y** `DEV_SANDBOX_ENABLED=true` (`make api-sandbox`); nunca en staging/producción ni con valores ambiguos ([ADR 0010](docs/decisions/0010-sandbox-con-doble-activacion-explicita.md)). No relajar estas guardas.
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
 - Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
 - Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).

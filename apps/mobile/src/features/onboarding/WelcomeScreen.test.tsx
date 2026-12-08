@@ -25,13 +25,13 @@ describe('WelcomeScreen', () => {
   });
 
   it.each([
-    ['Ser Cupido', ['cupid'], '/onboarding'],
-    ['Encontrar pareja', ['candidate'], '/recommendations'],
-    ['Ambas cosas', ['cupid', 'candidate'], '/onboarding'],
-  ])('persists roles for "%s" and navigates', async (label, roles, route) => {
+    ['Ser Cupido', ['cupid']],
+    ['Encontrar pareja', ['candidate']],
+    ['Ambas cosas', ['cupid', 'candidate']],
+  ])('persists roles for "%s" and opens the profile wizard', async (label, roles) => {
     await renderWithProviders(<WelcomeScreen />);
     await fireEvent.press(screen.getByRole('button', { name: label }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(route));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/profile/setup'));
     expect(JSON.parse((await AsyncStorage.getItem(ROLES_STORAGE_KEY)) ?? 'null')).toEqual(roles);
   });
 });

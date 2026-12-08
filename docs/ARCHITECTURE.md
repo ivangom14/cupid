@@ -74,6 +74,16 @@
   - `Screen.onViewportHeight` permite ajustar la foto de Para ti al alto visible;
   - Cupido calcula la altura de las fotos de la pareja según el espacio disponible, para votar sin scroll.
 
+### Fase 2 — Perfiles, roles y preferencias 🧪
+- **Contratos** ([ADR 0008](decisions/0008-contratos-openapi-y-tipos-generados.md)): Python → `contracts/openapi.json` + `contracts/profile-catalog.json` → `apps/mobile/src/contracts/*.generated.ts` (`make contracts`, comprobado en CI). Casos de validación compartidos en `contracts/validation-cases.json`.
+- **Backend:** primer módulo de negocio `modules/profiles/` (domain: catálogo, modelos, reglas; application: `ProfileService` sobre el puerto `ProfileStore`; infrastructure: `InMemoryProfileStore`; presentation: esquemas y routers). `GET /api/v1/catalog/profile` siempre; `/api/v1/me/*` solo en el sandbox de desarrollo, desactivado por defecto ([ADR 0009](decisions/0009-modelo-de-perfil-privacidad-y-sandbox.md), [0010](decisions/0010-sandbox-con-doble-activacion-explicita.md)). `api/v1/router.py` pasa a `build_api_router(settings)`.
+- **App:** dominio puro `src/domain/profile/` (tipos alias de los generados, edad declarada, validación, completitud, vista pública); repositorio `Repositories.me` (`MyProfileRepository`, mock en AsyncStorage con borrador); asistente `/profile/setup`, edición `/profile/edit/[section]`, vista previa `/profile/preview` (`features/profile-editor`); `PhotoManager` (`features/profile-photos`, `expo-image-picker`); pestaña Perfil evolucionada.
+
+  | Clave AsyncStorage (nueva) | Contenido |
+  |---|---|
+  | `cupii.demo.my-profile.v1` | Perfil de prueba (`{ v: 1, … }`; fotos por referencia, nunca la imagen) |
+  | `cupii.demo.profile-draft.v1` | Borrador del asistente y paso actual |
+
 ### Backend — `apps/api`
 - FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.
 - `create_app()` factory; configuración por entorno (`APP_ENV`: development, test, staging, production) validada al arrancar.
@@ -143,3 +153,26 @@ Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; *
 - Sin datos personales en logs; errores sin detalles internos.
 - Credenciales en el dispositivo con `expo-secure-store` (Fase 3); autenticación con estándares (OAuth 2.0/OIDC, tokens de corta duración + refresh rotatorio) 🔜.
 - Separación pública/privada de datos de perfil y ubicación aproximada 🔜.
+
+## 7. Clasificación de datos del perfil y visibilidad (Fase 2)
+
+| Clase | Datos | Quién los ve | Notas |
+|---|---|---|---|
+| **Público** | Nombre de pila, edad, ciudad, profesión, bio, intereses, estilo de vida, rasgos, intención, preguntas, fotos | Propietario, Cupidos que evalúan, quien recibe la recomendación, match futuro | Sin apellidos. A Cupidos nunca se muestra distancia |
+| **Privado** | Fecha de nacimiento exacta, preferencias de búsqueda, completitud, roles | Solo el propietario (y el servidor para elegibilidad) | La edad se deriva; nunca se presenta como verificada (Fase 3) |
+| **Sensible** (art. 9 RGPD) | Género y géneros buscados (revelan orientación) | Solo el propietario y el servidor | Requiere consentimiento explícito y revisión jurídica antes de usuarios reales |
+| **Interno** | Ubicación precisa (futura, PostGIS), estados de moderación/procesamiento, métricas, señales antiabuso | Solo el servidor | A otras personas solo distancia aproximada en «Para ti» |
+
+Reglas: la vista pública se construye con una función dedicada (`to_public_view` / `toPublicProfile`) y las pruebas comprueban que no contiene datos privados; no se registran cuerpos de petición ni la cabecera de identidad; no se infiere nada (orientación, personalidad, preferencias) a partir de fotos. **Pendiente de revisión jurídica y de seguridad antes de datos reales:** base legal y consentimiento de datos sensibles, verificación de edad, conservación, exportación y eliminación (RGPD), EIPD, términos y privacidad, moderación de fotos.
+
+## 8. Esquema previsto para la Fase 4 (no implementado) 🔜
+
+Tablas del módulo `profiles` (y `users`/`identity` de la Fase 3), pensadas para que la generación de candidatos (Fase 5) sea una consulta acotada e indexada, nunca todos contra todos:
+
+- `profiles(user_id PK/FK, first_name, birth_date, city, gender, bio, occupation, intent, is_cupid, is_seeking, seeking_ready, updated_at, version)` — `CHECK (is_cupid OR is_seeking)`, `CHECK (birth_date <= current_date - interval '18 years')`.
+- `profile_locations(user_id, point geography(Point) aproximado, city_id)` — índice GiST; nunca se expone.
+- `search_preferences(user_id PK, genders gender[], age_min, age_max, max_distance_km, intents intent[], strict_age, strict_distance, strict_intent)` — `CHECK (18 <= age_min AND age_min <= age_max AND age_max <= 99)`.
+- `profile_interests(user_id, interest_id, PK(user_id, interest_id))`, `profile_lifestyle(...)`, `profile_traits(...)` — ids del catálogo (texto estable o enum de PostgreSQL); índice por `interest_id` para afinidades.
+- `profile_prompts(user_id, question_id, answer, PK(user_id, question_id))`.
+- `profile_photos(id uuid PK, user_id, position, storage_key, width, height, mime_type, byte_size, processing_status, moderation_status, created_at)` — `UNIQUE(user_id, position) DEFERRABLE` para reordenar en una transacción; `CHECK (position BETWEEN 0 AND 5)`.
+- **Elegibilidad:** índice parcial `ON profiles (gender, birth_date) WHERE is_seeking AND seeking_ready` + GiST de ubicación; las restricciones obligatorias filtran en SQL y las flexibles se aplican después (puntuación en su fase).

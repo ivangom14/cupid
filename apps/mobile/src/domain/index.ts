@@ -2,3 +2,4 @@ export * from './types';
 export * from './roles';
 export * from './labels';
 export * from './affinity';
+export * from './profile';

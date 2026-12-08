@@ -14,7 +14,7 @@ import Animated, {
 import { AppText, ConnectorMark, Icon, Logo, Portrait, Screen, type IconName } from '@/components';
 import { brand } from '@/config/brand';
 import { colors, MIN_TOUCH, radii, shadows, spacing } from '@/design';
-import { firstAllowedTab, rolesFromChoice, type ModeChoice } from '@/domain';
+import type { ModeChoice } from '@/domain';
 import { haptic } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/motion';
 import { useSession } from '@/session/SessionProvider';
@@ -149,17 +149,15 @@ function ModeCard({ option, onPress }: { option: ModeOption; onPress: () => void
 
 export function WelcomeScreen() {
   const router = useRouter();
-  const { setMode, onboardingSeen } = useSession();
+  const { setMode } = useSession();
   const { height } = useWindowDimensions();
   const compact = height < 700;
 
   const choose = async (choice: ModeChoice) => {
     haptic('light');
     await setMode(choice);
-    const roles = rolesFromChoice(choice);
-    router.replace(
-      roles.includes('cupid') && !onboardingSeen ? '/onboarding' : `/${firstAllowedTab(roles)}`,
-    );
+    // Primer uso: tras elegir el modo se crea el perfil (el asistente decide el resto del flujo).
+    router.replace('/profile/setup');
   };
 
   return (

@@ -2,6 +2,32 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-08 · Fase 2 — Revisión técnica final (commit y push autorizados)
+
+Detalle: [phases/02 § Revisión técnica final](phases/02-profiles-and-preferences.md#revisión-técnica-final). Decisiones: ADR 0010 (nuevo), anexo de ADR 0008.
+
+- **Seguridad (D-3):** el sandbox `/api/v1/me/*` queda desactivado por defecto; exige `APP_ENV` explícito `development`/`test` **y** `DEV_SANDBOX_ENABLED=true`; valores ambiguos detienen el arranque; imposible en staging/producción; aviso en el log. Nuevo `make api-sandbox`; `make api-dev` y Compose arrancan sin sandbox.
+- **Fotos en web:** limitación documentada (URI `blob:`) con aviso en el gestor de fotos; sin almacenamiento provisional ni dependencias.
+- **Generador de contratos:** revisado sin cambios de implementación; 3 pruebas nuevas (rechazos, determinismo, `--check` con archivo desfasado); motivos y criterios de sustitución en ADR 0008.
+- **Pruebas:** app 393 → 397; API 167 → 189; Playwright 69/69 en 4 tamaños (emulado).
+
+## 2026-12-08 · Fase 2 — Perfiles, roles y preferencias (pendiente de validación)
+
+Detalle: [phases/02](phases/02-profiles-and-preferences.md). Decisiones: ADR 0008 y 0009.
+
+- **Documentación por fases:** `docs/phases/` (INDEX, un documento por fase, contratos de trabajo), `docs/PROJECT_TREE.md`; QUALITY pasa a estrategia y estado actual (los registros detallados de 1–1C se trasladan a sus fases); ROADMAP enlaza al histórico; CLAUDE.md con el protocolo para trabajar con `/clear`.
+- **Contratos:** Python como fuente de verdad → `contracts/openapi.json`, `contracts/profile-catalog.json` → tipos TS generados (`make contracts`, comprobado en CI); 94 casos de validación compartidos por pytest y Jest.
+- **API:** módulo `profiles` (dominio, servicio, almacén en memoria); `GET /api/v1/catalog/profile`; `/api/v1/me/*` solo en el sandbox de desarrollo (`X-Dev-User-Id`, nunca en staging/producción); topes anti-abuso en las entradas.
+- **Catálogo:** 60 intereses en 12 categorías, 13 opciones de estilo de vida, 10 rasgos, 6 intenciones (nueva: «Ver qué surge»), 4 géneros (privados), 6 preguntas; ids estables.
+- **App:**
+  - asistente de 7 pasos con borrador (autoguardado y recuperación); solo Cupido completa únicamente el paso 1;
+  - edición por secciones con cancelar/guardar y vista previa «así te ven» (sin fecha exacta, género ni preferencias);
+  - gestor de fotos (6 máx.; fotos de prueba ficticias o del dispositivo, sin subir nada; principal, mover, sustituir, eliminar);
+  - pestaña Perfil con cabecera propia, completitud, «Ver como me ven» y avisos de roles;
+  - componentes de formulario reutilizables (`components/form`).
+- **Dependencia nueva:** `expo-image-picker` ~58.0.10.
+- **Pruebas:** app 174 → 393; API 26 → 167; Playwright 69/69 en 4 tamaños (emulado).
+
 ## 2026-12-07 · Fase 1C — Cierre: fotos fotorrealistas y pulido (pendiente de validación)
 
 Sin cambios en el backend ni dependencias nuevas.

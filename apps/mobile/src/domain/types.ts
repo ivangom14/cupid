@@ -1,9 +1,10 @@
+import type { RelationshipIntent as GeneratedRelationshipIntent } from '@/contracts/api.generated';
+
 export type Role = 'cupid' | 'candidate';
 export type ModeChoice = 'cupid' | 'candidate' | 'both';
 
-/** Intención de relación declarada (Fase 1B: solo datos sintéticos). */
-export type RelationshipIntent =
-  'long_term' | 'long_term_open' | 'short_term_open' | 'friends_first' | 'figuring_out';
+/** Intención de relación declarada. Vocabulario generado desde la API (contracts/openapi.json). */
+export type RelationshipIntent = GeneratedRelationshipIntent;
 
 /** Parámetros de un retrato ilustrado original (no es una foto real). */
 export interface PortraitSpec {
@@ -77,7 +78,8 @@ export interface PublicProfile {
   portraits: PortraitSpec[];
   /** @deprecated Fase 1; se mantiene por compatibilidad del avatar por iniciales. */
   avatarSeed: number;
-  isSynthetic: true;
+  /** `true` en el catálogo ficticio de la demo; `false` en el perfil propio de la persona usuaria. */
+  isSynthetic: boolean;
 }
 
 export type SparkKind = 'interest' | 'lifestyle' | 'goal' | 'intent' | 'plan' | 'nearby';
