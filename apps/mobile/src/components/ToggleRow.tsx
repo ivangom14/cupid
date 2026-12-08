@@ -2,6 +2,7 @@ import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { colors, MIN_TOUCH, radii, spacing } from '@/design';
 import { haptic } from '@/lib/haptics';
+import { useFocusVisible } from '@/platform';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -27,22 +28,25 @@ export function ToggleRow({
   disabled,
   testID,
 }: Props) {
+  const { focusVisible, focusProps } = useFocusVisible();
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={title}
       accessibilityHint={description}
-      accessibilityState={{ checked: value, disabled: !!disabled }}
+      aria-checked={value}
+      aria-disabled={!!disabled}
       disabled={disabled}
       onPress={() => {
         haptic('selection');
         onValueChange(!value);
       }}
       testID={testID}
+      {...focusProps}
       style={(state: PressState) => [
         styles.row,
         disabled && styles.disabled,
-        pressFeedback(state, 0.985),
+        pressFeedback(state, 0.985, focusVisible),
       ]}
     >
       {icon ? (

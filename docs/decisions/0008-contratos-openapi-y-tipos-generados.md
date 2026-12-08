@@ -37,3 +37,5 @@ La decisión se mantiene; **no se cambia la implementación** (no había una mej
 3. se quieren tipos de operaciones (rutas, parámetros, respuestas) o un cliente HTTP generado — previsiblemente al conectar la app a la API real (Fase 4);
 4. el mantenimiento del script supera claramente el coste de la dependencia (cambios frecuentes del generador por cada cambio de esquema).
 La sustitución debe producir tipos equivalentes (mismo `make contracts-check` en CI) y se registrará en un ADR nuevo.
+
+> **Nota (2026-12-08, Fase 2E):** los casos de validación compartidos (`contracts/validation-cases.json`) pasan de 94 a **132** (fechas, preferencias, recorte de fotos; sin intenciones). El generador no cambia. Ver [phases/02E](../phases/02E-ux-refinement.md).

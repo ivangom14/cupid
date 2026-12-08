@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, CONTENT_MAX_WIDTH, MIN_TOUCH, radii, spacing } from '@/design';
-import { intentLabel, type PublicProfile } from '@/domain';
+import type { PublicProfile } from '@/domain';
 
 import { AppText } from './AppText';
 import { Chip } from './Chip';
@@ -108,7 +108,6 @@ function SheetBody({
     setPastPhoto(e.nativeEvent.contentOffset.y > photoHeight - MIN_TOUCH);
 
   const km = profile.distanceKm != null ? Math.max(1, Math.round(profile.distanceKm)) : null;
-  const hasIntent = profile.relationshipIntent != null || !!profile.lookingFor;
 
   return (
     <View style={styles.root} testID="profile-detail-sheet">
@@ -172,15 +171,6 @@ function SheetBody({
             </View>
 
             {profile.bio ? <AppText>{profile.bio}</AppText> : null}
-
-            {hasIntent ? (
-              <Section title="Qué busca">
-                {profile.relationshipIntent ? (
-                  <Chip tone="accent" label={intentLabel(profile.relationshipIntent)} />
-                ) : null}
-                {profile.lookingFor ? <AppText>{profile.lookingFor}</AppText> : null}
-              </Section>
-            ) : null}
 
             {profile.prompts.length > 0 ? (
               <View>

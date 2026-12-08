@@ -21,6 +21,8 @@ const CODES: Record<ValidationCode, true> = {
   unsupported_type: true,
   file_too_large: true,
   too_small: true,
+  conflict: true,
+  invalid_crop: true,
 };
 
 describe('errorMessage', () => {

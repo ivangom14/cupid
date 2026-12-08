@@ -10,7 +10,6 @@ from uuid import UUID, uuid4
 from cupid_api.modules.profiles.domain.catalog import (
     PROFILE_LIMITS,
     PhotoMimeType,
-    RelationshipIntent,
     ValidationCode,
 )
 from cupid_api.modules.profiles.domain.errors import (
@@ -28,11 +27,13 @@ from cupid_api.modules.profiles.domain.models import (
 from cupid_api.modules.profiles.domain.rules import (
     RawAbout,
     RawBasics,
+    RawCrop,
     RawPhoto,
     RawPreferences,
     RawPrompt,
     build_about,
     build_basics,
+    build_crop,
     build_preferences,
     build_prompts,
     compute_completeness,
@@ -40,7 +41,7 @@ from cupid_api.modules.profiles.domain.rules import (
     to_public_view,
     validate_about,
     validate_basics,
-    validate_intent,
+    validate_crop,
     validate_photo,
     validate_preferences,
     validate_prompts,
@@ -61,8 +62,6 @@ class ProfileUpdateInput:
 
     basics: RawBasics | None = None
     about: RawAbout | None = None
-    set_intent: bool = False
-    intent: str | None = None
     prompts: list[RawPrompt] | None = None
 
 
@@ -122,8 +121,6 @@ class ProfileService:
             errors += validate_basics(data.basics, today)
         if data.about is not None:
             errors += validate_about(data.about)
-        if data.set_intent:
-            errors += validate_intent(data.intent)
         if data.prompts is not None:
             errors += validate_prompts(data.prompts)
         if errors:
@@ -134,8 +131,6 @@ class ProfileService:
                 profile.basics = build_basics(data.basics)
             if data.about is not None:
                 profile.about = build_about(data.about)
-            if data.set_intent:
-                profile.intent = RelationshipIntent(data.intent) if data.intent else None
             if data.prompts is not None:
                 profile.prompts = build_prompts(data.prompts)
             return await self._commit(user_id, profile)
@@ -186,6 +181,7 @@ class ProfileService:
                 height=raw.height,
                 mime_type=PhotoMimeType(raw.mime_type),
                 byte_size=raw.byte_size,
+                crop=build_crop(raw.crop) if raw.crop is not None else None,
             )
             profile.photos.append(photo)
             await self._commit(user_id, profile)
@@ -223,3 +219,16 @@ class ProfileService:
                 photo.position = position
             profile.photos = remaining
             await self._commit(user_id, profile)
+
+    async def set_photo_crop(self, user_id: UUID, photo_id: UUID, raw: RawCrop) -> Photo:
+        async with self._lock:
+            profile = await self._load(user_id)
+            photo = next((p for p in profile.photos if p.id == photo_id), None)
+            if photo is None:
+                raise ProfileNotFoundError
+            errors = validate_crop(raw, photo.width, photo.height)
+            if errors:
+                raise DomainValidationError(errors)
+            photo.crop = build_crop(raw)
+            await self._commit(user_id, profile)
+            return photo

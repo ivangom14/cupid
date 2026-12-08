@@ -42,8 +42,8 @@ El detalle (alcance, tareas, criterios, pruebas y limitaciones) está en el hist
 | F2-API-1 | Módulo `profiles` (dominio, servicio, almacén en memoria), catálogo y sandbox `/me` desactivado por defecto con doble activación explícita (ADR 0010) | 🧪 |
 | F2-API-2 | Contratos: OpenAPI y catálogo exportados, tipos TS generados, casos de validación compartidos (ADR 0008) | 🧪 |
 | F2-SEC-1 | Clasificación de datos y vista pública sin datos privados (ADR 0009, ARCHITECTURE §7) | 🧪 |
-| F2-MOB-1 | Asistente de 7 pasos con borrador y recuperación; solo Cupido = paso 1 | 🧪 |
-| F2-MOB-2 | Preferencias privadas (géneros, edad, distancia, intenciones, imprescindibles) | 🧪 |
+| F2-MOB-1 | Asistente con borrador y recuperación; solo Cupido = paso 1 (7 pasos; **6 desde la 2E**) | 🧪 |
+| F2-MOB-2 | Preferencias privadas (géneros, edad, distancia; las intenciones e «imprescindibles» se retiraron en la 2E) | 🧪 |
 | F2-MOB-3 | Roles independientes; activar Busco pareja exige completar el perfil para ser candidato | 🧪 |
 | F2-MOB-4 | Gestor de fotos (muestras ficticias / dispositivo; principal, orden, sustituir, eliminar) | 🧪 |
 | F2-MOB-5 | Pestaña Perfil: cabecera propia, completitud, «Ver como me ven», edición por secciones | 🧪 |
@@ -56,7 +56,24 @@ El detalle (alcance, tareas, criterios, pruebas y limitaciones) está en el hist
 - Fecha exacta, género y preferencias nunca aparecen en la vista pública ni en la vista previa.
 - El borrador sobrevive a recargar; cancelar una edición no guarda; reiniciar la demo borra perfil y borrador.
 - `/api/v1/me/*` no existe en staging/producción. Cupido y «Para ti» siguen funcionando igual.
-- **Validación:** el propietario prueba en su iPhone la batería P1–P20 del README.
+- **Validación:** el propietario probó la Fase 2 en Safari; sus hallazgos se resolvieron en la Fase 2E (abajo), cuya batería sustituye a P1–P20.
+
+### Fase 2E — Refinamiento de la experiencia ✅ (pendiente de validación del propietario)
+**Objetivo:** corregir lo hallado en la validación en Safari antes de la Fase 3. Detalle: [phases/02E](phases/02E-ux-refinement.md) · contrato [02E](phases/contracts/02E-contract.md) · ADR [0011](decisions/0011-sin-intenciones-y-preferencias-como-limites.md), [0012](decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F2E-WEB-1 | Sin zoom accidental (viewport, `touch-action`, 16 px), sin desplazamiento lateral, pie visible con teclado | 🧪 (emulado) |
+| F2E-WEB-2 | Error «Cannot find single active touch» corregido (parche RNW) y gestos cancelados sin voto | 🧪 (emulado) |
+| F2E-WEB-3 | Foco visible solo con teclado; estados `aria-*` | 🧪 |
+| F2E-MOB-1 | Asistente de 6 pasos; fecha con selectores Día/Mes/Año; «Siguiente» desactivado con ayuda | 🧪 |
+| F2E-MOB-2 | Sin intenciones; preferencias simplificadas (géneros + «cualquier género», edad 18–99, distancia 5–300 km) | 🧪 |
+| F2E-MOB-3 | Selector directo de fotos, menú «⋯» y editor de encuadre 4:5 con metadatos `crop` | 🧪 (emulado) |
+| F2E-API-1 | API sin intenciones, `PATCH /me/photos/{id}`, 132 casos de validación compartidos | 🧪 |
+
+**Criterios de aceptación**
+- `make check` en verde; Playwright emulado a 4 tamaños; ningún límite de preferencias se amplía en silencio al migrar.
+- **Validación:** el propietario ejecuta la batería 2E del README en Safari (iPhone) y Expo Go. Hasta entonces los arreglos de Safari no se dan por resueltos (WebKit no probado). **No empezar la Fase 3 antes.**
 
 ## Fase 3 — Autenticación y seguridad de usuarios ⏳
 Registro/inicio de sesión con estándar consolidado (decisión ADR: proveedor OIDC gestionado vs. implementación con librería auditada; Sign in with Apple obligatorio si hay login social en iOS), tokens de acceso cortos + refresh rotatorio, `expo-secure-store`, declaración y verificación básica de edad (18+), rate limiting de endpoints de auth, eliminación de cuenta (requisito de tiendas), auditoría de eventos de seguridad.

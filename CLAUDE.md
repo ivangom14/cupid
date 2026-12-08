@@ -33,6 +33,11 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Cupido es binario (`fit` / `no_fit`) y **sin deshacer** (votos definitivos): no se reintroducen dudas, saltos, motivos ni deshacer sin aprobación. «Para ti» sí tiene deshacer.
   - Las imágenes de perfil solo se cargan con `ProfilePhoto` / `PhotoGallery` (respaldo ilustrado, recorte por `focus` sin deformar). El símbolo de Flechazo es siempre `FlechazoMark`.
   - Sin apellidos ni distancias en el modo Cupido.
+  - **Sin intenciones sentimentales** (retiradas en la 2E, [ADR 0011](docs/decisions/0011-sin-intenciones-y-preferencias-como-limites.md)): no se reintroducen, ni como filtro invisible, sin aprobación. Edad y distancia de las preferencias son **límites estrictos**; una lista vacía de géneros **no** equivale a «cualquiera» (`anyGender` es explícito y exclusivo).
+  - Foco: el anillo solo se pinta con foco de teclado (`useFocusVisible` / `pressFeedback(..., focusVisible)`), nunca al tocar. Estados accesibles con props `aria-*` (`aria-checked/selected/disabled/expanded`), no `accessibilityState` (RNW lo ignora).
+  - Web: campos con fuente ≥ 16 px (evita el zoom de Safari) y viewport sin `user-scalable=no` ni `maximum-scale` (el zoom de accesibilidad se conserva).
+  - Fotos: se guarda el original + metadatos `crop` normalizados (4:5); nunca recortes horneados ni doble recorte ([ADR 0012](docs/decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md)).
+  - `react-native-web` está parcheado con `patch-package` (`apps/mobile/patches/`); no retirar el parche sin comprobar `src/test/touchIdentifiers.test.ts`.
 - `apps/mobile/tsconfig.json` lo reescribe Expo CLI (excluido de Prettier); no formatearlo a mano.
 - Dependencias nuevas: justificar en el informe/CHANGELOG; versiones fijadas por lockfile (npm, uv).
 - Documentación sin duplicar (ver mapa documental arriba).

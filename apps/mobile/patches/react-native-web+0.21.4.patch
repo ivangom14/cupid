@@ -1,0 +1,168 @@
+diff --git a/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/createResponderEvent.js b/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/createResponderEvent.js
+index b71d41d..e23a42a 100644
+--- a/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/createResponderEvent.js
++++ b/node_modules/react-native-web/dist/cjs/modules/useResponderEvents/createResponderEvent.js
+@@ -22,8 +22,46 @@ var emptyArray = [];
+  * length to be so large as to crash the browser, if not normalized like this.
+  * In the future the `touchBank` should use an object/map instead.
+  */
+-function normalizeIdentifier(identifier) {
+-  return identifier > 20 ? identifier % 20 : identifier;
++function normalizeIdentifier(identifier, domEvent) {
++  return slotForTouchId(identifier, domEvent || emptyObject);
++}
++
++/**
++ * cupii (patch-package): Safari usa identificadores táctiles enormes y `id % 20` hace que dos dedos
++ * simultáneos puedan compartir hueco en `touchBank` ("Cannot find single active touch."). Se asigna
++ * un hueco 0-19 estable por identificador real; se libera cuando el dedo ya no está en el evento
++ * (y tras normalizar el propio touchend/touchcancel). Ids <= 20 conservan su valor.
++ */
++var MAX_SLOTS = 20;
++var slotByTouchId = new Map();
++function releaseStaleTouchIds(domEvent) {
++  var live = new Set();
++  Array.prototype.forEach.call(domEvent.touches || [], t => live.add(t.identifier));
++  Array.prototype.forEach.call(domEvent.changedTouches || [], t => live.add(t.identifier));
++  slotByTouchId.forEach((_slot, id) => {
++    if (!live.has(id)) slotByTouchId.delete(id);
++  });
++}
++function slotForTouchId(identifier, domEvent) {
++  if (!(identifier > MAX_SLOTS)) return identifier;
++  var slot = slotByTouchId.get(identifier);
++  if (slot !== undefined) return slot;
++  var used = new Set(slotByTouchId.values());
++  Array.prototype.forEach.call(domEvent.touches || [], t => {
++    if (!(t.identifier > MAX_SLOTS)) used.add(t.identifier);
++  });
++  for (var i = 0; i < MAX_SLOTS; i++) {
++    if (!used.has(i)) {
++      slotByTouchId.set(identifier, i);
++      return i;
++    }
++  }
++  // 20 huecos ocupados: se reutiliza el del identificador más antiguo.
++  var oldest = slotByTouchId.keys().next().value;
++  slot = oldest === undefined ? 0 : slotByTouchId.get(oldest);
++  slotByTouchId.delete(oldest);
++  slotByTouchId.set(identifier, slot);
++  return slot;
+ }
+ 
+ /**
+@@ -40,7 +78,10 @@ function createResponderEvent(domEvent, responderTouchHistoryStore) {
+   var metaKey = domEvent.metaKey === true;
+   var shiftKey = domEvent.shiftKey === true;
+   var force = domEventChangedTouches && domEventChangedTouches[0].force || 0;
+-  var identifier = normalizeIdentifier(domEventChangedTouches && domEventChangedTouches[0].identifier || 0);
++  if (domEventChangedTouches != null) {
++    releaseStaleTouchIds(domEvent);
++  }
++  var identifier = normalizeIdentifier(domEventChangedTouches && domEventChangedTouches[0].identifier || 0, domEvent);
+   var clientX = domEventChangedTouches && domEventChangedTouches[0].clientX || domEvent.clientX;
+   var clientY = domEventChangedTouches && domEventChangedTouches[0].clientY || domEvent.clientY;
+   var pageX = domEventChangedTouches && domEventChangedTouches[0].pageX || domEvent.pageX;
+@@ -51,7 +92,7 @@ function createResponderEvent(domEvent, responderTouchHistoryStore) {
+     return Array.prototype.slice.call(touches).map(touch => {
+       return {
+         force: touch.force,
+-        identifier: normalizeIdentifier(touch.identifier),
++        identifier: normalizeIdentifier(touch.identifier, domEvent),
+         get locationX() {
+           return locationX(touch.clientX);
+         },
+@@ -86,6 +127,9 @@ function createResponderEvent(domEvent, responderTouchHistoryStore) {
+     changedTouches = emulatedTouches;
+     touches = domEventType === 'mouseup' || domEventType === 'dragstart' ? emptyArray : emulatedTouches;
+   }
++  if (domEventChangedTouches != null && (domEventType === 'touchend' || domEventType === 'touchcancel')) {
++    Array.prototype.forEach.call(domEventChangedTouches, t => slotByTouchId.delete(t.identifier));
++  }
+   var responderEvent = {
+     bubbles: true,
+     cancelable: true,
+diff --git a/node_modules/react-native-web/dist/modules/useResponderEvents/createResponderEvent.js b/node_modules/react-native-web/dist/modules/useResponderEvents/createResponderEvent.js
+index 0e15e64..4f37924 100644
+--- a/node_modules/react-native-web/dist/modules/useResponderEvents/createResponderEvent.js
++++ b/node_modules/react-native-web/dist/modules/useResponderEvents/createResponderEvent.js
+@@ -17,8 +17,46 @@ var emptyArray = [];
+  * length to be so large as to crash the browser, if not normalized like this.
+  * In the future the `touchBank` should use an object/map instead.
+  */
+-function normalizeIdentifier(identifier) {
+-  return identifier > 20 ? identifier % 20 : identifier;
++function normalizeIdentifier(identifier, domEvent) {
++  return slotForTouchId(identifier, domEvent || emptyObject);
++}
++
++/**
++ * cupii (patch-package): Safari usa identificadores táctiles enormes y `id % 20` hace que dos dedos
++ * simultáneos puedan compartir hueco en `touchBank` ("Cannot find single active touch."). Se asigna
++ * un hueco 0-19 estable por identificador real; se libera cuando el dedo ya no está en el evento
++ * (y tras normalizar el propio touchend/touchcancel). Ids <= 20 conservan su valor.
++ */
++var MAX_SLOTS = 20;
++var slotByTouchId = new Map();
++function releaseStaleTouchIds(domEvent) {
++  var live = new Set();
++  Array.prototype.forEach.call(domEvent.touches || [], t => live.add(t.identifier));
++  Array.prototype.forEach.call(domEvent.changedTouches || [], t => live.add(t.identifier));
++  slotByTouchId.forEach((_slot, id) => {
++    if (!live.has(id)) slotByTouchId.delete(id);
++  });
++}
++function slotForTouchId(identifier, domEvent) {
++  if (!(identifier > MAX_SLOTS)) return identifier;
++  var slot = slotByTouchId.get(identifier);
++  if (slot !== undefined) return slot;
++  var used = new Set(slotByTouchId.values());
++  Array.prototype.forEach.call(domEvent.touches || [], t => {
++    if (!(t.identifier > MAX_SLOTS)) used.add(t.identifier);
++  });
++  for (var i = 0; i < MAX_SLOTS; i++) {
++    if (!used.has(i)) {
++      slotByTouchId.set(identifier, i);
++      return i;
++    }
++  }
++  // 20 huecos ocupados: se reutiliza el del identificador más antiguo.
++  var oldest = slotByTouchId.keys().next().value;
++  slot = oldest === undefined ? 0 : slotByTouchId.get(oldest);
++  slotByTouchId.delete(oldest);
++  slotByTouchId.set(identifier, slot);
++  return slot;
+ }
+ 
+ /**
+@@ -35,7 +73,10 @@ export default function createResponderEvent(domEvent, responderTouchHistoryStor
+   var metaKey = domEvent.metaKey === true;
+   var shiftKey = domEvent.shiftKey === true;
+   var force = domEventChangedTouches && domEventChangedTouches[0].force || 0;
+-  var identifier = normalizeIdentifier(domEventChangedTouches && domEventChangedTouches[0].identifier || 0);
++  if (domEventChangedTouches != null) {
++    releaseStaleTouchIds(domEvent);
++  }
++  var identifier = normalizeIdentifier(domEventChangedTouches && domEventChangedTouches[0].identifier || 0, domEvent);
+   var clientX = domEventChangedTouches && domEventChangedTouches[0].clientX || domEvent.clientX;
+   var clientY = domEventChangedTouches && domEventChangedTouches[0].clientY || domEvent.clientY;
+   var pageX = domEventChangedTouches && domEventChangedTouches[0].pageX || domEvent.pageX;
+@@ -46,7 +87,7 @@ export default function createResponderEvent(domEvent, responderTouchHistoryStor
+     return Array.prototype.slice.call(touches).map(touch => {
+       return {
+         force: touch.force,
+-        identifier: normalizeIdentifier(touch.identifier),
++        identifier: normalizeIdentifier(touch.identifier, domEvent),
+         get locationX() {
+           return locationX(touch.clientX);
+         },
+@@ -81,6 +122,9 @@ export default function createResponderEvent(domEvent, responderTouchHistoryStor
+     changedTouches = emulatedTouches;
+     touches = domEventType === 'mouseup' || domEventType === 'dragstart' ? emptyArray : emulatedTouches;
+   }
++  if (domEventChangedTouches != null && (domEventType === 'touchend' || domEventType === 'touchcancel')) {
++    Array.prototype.forEach.call(domEventChangedTouches, t => slotByTouchId.delete(t.identifier));
++  }
+   var responderEvent = {
+     bubbles: true,
+     cancelable: true,

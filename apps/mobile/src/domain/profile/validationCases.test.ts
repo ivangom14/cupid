@@ -7,7 +7,6 @@ import type { FieldError, RawAbout, RawBasics, RawPhoto, RawPreferences, RawProm
 import {
   validateAbout,
   validateBasics,
-  validateIntent,
   validatePhoto,
   validatePreferences,
   validatePrompts,
@@ -16,7 +15,7 @@ import {
 // Los MISMOS casos que ejecuta pytest (apps/api): contracts/validation-cases.json.
 interface Case {
   name: string;
-  section: 'basics' | 'about' | 'intent' | 'prompts' | 'preferences' | 'photo' | 'completeness';
+  section: 'basics' | 'about' | 'prompts' | 'preferences' | 'photo' | 'completeness';
   roles?: { cupid: boolean; seeking: boolean };
   input: Record<string, unknown>;
   expect: { errors?: FieldError[]; completeness?: unknown };
@@ -36,8 +35,6 @@ function errorsFor(c: Case): FieldError[] {
       return validateBasics(input as RawBasics, doc.today);
     case 'about':
       return validateAbout(input as RawAbout);
-    case 'intent':
-      return validateIntent(input.intent as string | null);
     case 'prompts':
       return validatePrompts(input.prompts as RawPrompt[]);
     case 'preferences':

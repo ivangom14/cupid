@@ -146,5 +146,5 @@ async def test_me_routes_present_with_explicit_opt_in(client: httpx.AsyncClient)
     spec = (await client.get("/api/v1/openapi.json")).json()
     assert "/api/v1/me/profile" in spec["paths"]
     assert "MyProfile" in spec["components"]["schemas"]
-    for enum in ("Gender", "InterestId", "RelationshipIntent", "ValidationCode"):
+    for enum in ("Gender", "InterestId", "ValidationCode"):
         assert "enum" in spec["components"]["schemas"][enum]

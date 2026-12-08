@@ -1,3 +1,5 @@
+import { defaultCrop } from '@/domain/profile';
+
 import { computeCrop, FOCUS_TARGET, HEAD_FACE_RATIO } from './photoCrop';
 
 const covers = (r: NonNullable<ReturnType<typeof computeCrop>>, cw: number, ch: number) =>
@@ -135,5 +137,88 @@ describe('computeCrop', () => {
       mode: 'head',
     })!;
     expect(tiny.width).toBeCloseTo(300, 6);
+  });
+});
+
+describe('computeCrop with a saved crop', () => {
+  const photos = [
+    { name: 'vertical', w: 900, h: 1600 },
+    { name: 'horizontal', w: 2400, h: 1200 },
+    { name: 'cuadrada', w: 1000, h: 1000 },
+  ];
+
+  it.each(photos)('shows exactly the saved rectangle in a 4:5 container ($name)', ({ w, h }) => {
+    const base = defaultCrop(w, h);
+    const crop = {
+      x: 0.2 * (1 - base.width * 0.5),
+      y: 0.1 * (1 - base.height * 0.5),
+      width: base.width * 0.5,
+      height: base.height * 0.5,
+    };
+    const cw = 200;
+    const ch = 250;
+    const r = computeCrop({
+      imageWidth: w,
+      imageHeight: h,
+      containerWidth: cw,
+      containerHeight: ch,
+      crop,
+      focus: { x: 0.9, y: 0.9 }, // el crop manda sobre el foco
+    })!;
+    // El contenedor muestra [x, x+width] × [y, y+height] de la imagen.
+    expect(-r.left / r.width).toBeCloseTo(crop.x, 6);
+    expect(-r.top / r.height).toBeCloseTo(crop.y, 6);
+    expect(cw / r.width).toBeCloseTo(crop.width, 6);
+    expect(ch / r.height).toBeCloseTo(crop.height, 6);
+    expect(r.width / r.height).toBeCloseTo(w / h, 6); // sin deformar
+  });
+
+  it('uses the center and size of the crop in a square container, with no gaps', () => {
+    const w = 1000;
+    const h = 1000;
+    const crop = { x: 0.1, y: 0.2, width: 0.4, height: 0.5 };
+    const r = computeCrop({
+      imageWidth: w,
+      imageHeight: h,
+      containerWidth: 100,
+      containerHeight: 100,
+      crop,
+      mode: 'head',
+    })!;
+    expect(covers(r, 100, 100)).toBe(true);
+    expect(r.width / r.height).toBeCloseTo(1, 6);
+    // El rectángulo cubre el contenedor: escala = max(cw / (w·iw), ch / (h·ih)) = 100 / 400.
+    expect(r.width).toBeCloseTo(1000 * 0.25, 6);
+    // Centro del rectángulo (0.3, 0.45) queda en el centro, salvo acotado.
+    expect(r.left + 0.3 * r.width).toBeCloseTo(50, 6);
+    expect(r.top + 0.45 * r.height).toBeCloseTo(50, 6);
+  });
+
+  it('never leaves gaps when the crop touches an edge, and ignores invalid crops', () => {
+    const r = computeCrop({
+      imageWidth: 800,
+      imageHeight: 1000,
+      containerWidth: 60,
+      containerHeight: 60,
+      crop: { x: 0, y: 0, width: 0.2, height: 0.16 },
+    })!;
+    expect(covers(r, 60, 60)).toBe(true);
+    const fallback = computeCrop({
+      imageWidth: 800,
+      imageHeight: 1000,
+      containerWidth: 80,
+      containerHeight: 100,
+      crop: { x: 0, y: 0, width: 0, height: 0 },
+    })!;
+    expect(fallback.width).toBeCloseTo(80, 6);
+    expect(
+      computeCrop({
+        imageWidth: 800,
+        imageHeight: 1000,
+        containerWidth: 80,
+        containerHeight: 100,
+        crop: null,
+      }),
+    ).toEqual(fallback);
   });
 });

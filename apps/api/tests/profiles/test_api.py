@@ -28,7 +28,11 @@ async def test_catalog_is_public(client: httpx.AsyncClient) -> None:
     assert r.status_code == 200
     body = r.json()
     assert body["limits"]["photosMax"] == 6
-    assert "open_to_options" in [i["id"] for i in body["intents"]]
+    assert "intents" not in body
+    limits = body["limits"]
+    assert (limits["distanceStepKm"], limits["distanceSliderMinKm"]) == (5, 5)
+    assert limits["photoAspect"] == 0.8
+    assert "distanceOptionsKm" not in limits
 
 
 async def test_requires_dev_user_header(client: httpx.AsyncClient) -> None:
@@ -52,7 +56,6 @@ async def test_full_flow(client: httpx.AsyncClient) -> None:
         json={
             "basics": BASICS,
             "about": {"bio": " Hola ", "interests": ["running", "books", "wine"]},
-            "intent": "long_term",
             "prompts": [{"questionId": "sunday", "answer": "Paseo"}],
         },
     )
@@ -74,7 +77,8 @@ async def test_full_flow(client: httpx.AsyncClient) -> None:
 
     r = await client.put("/api/v1/me/preferences", headers=h(), json=PREFS)
     assert r.status_code == 200
-    assert r.json()["preferences"]["strict"] == {"age": True, "distance": False, "intent": False}
+    assert r.json()["preferences"] == {**PREFS, "anyGender": False}
+    assert "intent" not in r.json()
 
     first = await _photo(client)
     second = await _photo(client)
@@ -118,7 +122,6 @@ async def test_domain_errors_are_422_problem_with_codes(client: httpx.AsyncClien
         json={
             "basics": {"firstName": "", "birthDate": "2999-01-01", "city": "M"},
             "about": {"interests": ["running", "chess"], "lifestyle": ["early_bird", "night_owl"]},
-            "intent": "nope",
             "prompts": [{"questionId": "sunday", "answer": ""}],
         },
     )
@@ -131,7 +134,6 @@ async def test_domain_errors_are_422_problem_with_codes(client: httpx.AsyncClien
         ("basics.city", "too_short"),
         ("about.interests[1]", "unknown_option"),
         ("about.lifestyle[1]", "exclusive_conflict"),
-        ("intent", "unknown_option"),
         ("prompts[0].answer", "required"),
     }
     # Nothing was stored.
@@ -200,14 +202,13 @@ async def test_users_are_isolated(client: httpx.AsyncClient) -> None:
     ).status_code == 404
 
 
-async def test_sections_replace_and_intent_can_be_cleared(client: httpx.AsyncClient) -> None:
+async def test_sections_replace_independently(client: httpx.AsyncClient) -> None:
     await client.patch(
         "/api/v1/me/profile",
         headers=h(),
-        json={"basics": BASICS, "intent": "long_term", "about": {"bio": "x"}},
+        json={"basics": BASICS, "about": {"bio": "x"}},
     )
-    r = await client.patch("/api/v1/me/profile", headers=h(), json={"intent": None})
-    assert r.json()["intent"] is None
+    r = await client.patch("/api/v1/me/profile", headers=h(), json={"prompts": []})
     assert r.json()["about"]["bio"] == "x"  # untouched section
     r = await client.patch("/api/v1/me/profile", headers=h(), json={"about": {}})
     assert r.json()["about"]["bio"] == ""
@@ -218,3 +219,109 @@ async def test_type_errors_use_generic_422(client: httpx.AsyncClient) -> None:
     r = await client.put("/api/v1/me/roles", headers=h(), json={"cupid": "maybe"})
     assert r.status_code == 422
     assert r.headers["content-type"].startswith("application/problem+json")
+
+
+async def test_any_gender_preferences(client: httpx.AsyncClient) -> None:
+    await client.patch("/api/v1/me/profile", headers=h(), json={"basics": BASICS})
+    ok = {**PREFS, "genders": [], "anyGender": True}
+    r = await client.put("/api/v1/me/preferences", headers=h(), json=ok)
+    assert r.status_code == 200
+    assert r.json()["preferences"]["anyGender"] is True
+    assert r.json()["preferences"]["genders"] == []
+    r = await client.put(
+        "/api/v1/me/preferences", headers=h(), json={**PREFS, "genders": ["man"], "anyGender": True}
+    )
+    assert r.status_code == 422
+    assert r.json()["errors"] == [{"field": "preferences.genders", "code": "conflict"}]
+    # the failed attempt changed nothing
+    stored = (await client.get("/api/v1/me/profile", headers=h())).json()["preferences"]
+    assert stored["anyGender"] is True
+
+
+async def test_old_intent_fields_are_ignored_not_stored(client: httpx.AsyncClient) -> None:
+    r = await client.patch(
+        "/api/v1/me/profile", headers=h(), json={"basics": BASICS, "intent": "long_term"}
+    )
+    assert r.status_code == 200
+    assert "intent" not in r.json()
+    r = await client.put(
+        "/api/v1/me/preferences",
+        headers=h(),
+        json={**PREFS, "intents": ["long_term"], "strict": {"age": True}},
+    )
+    assert r.status_code == 200
+    assert set(r.json()["preferences"]) == {
+        "genders",
+        "anyGender",
+        "ageMin",
+        "ageMax",
+        "maxDistanceKm",
+    }
+
+
+CROP = {"x": 0.1, "y": 0.0, "width": 0.8, "height": 1.0}  # 4:5 on a 1000x1000 image
+SQUARE_PHOTO = {"mimeType": "image/jpeg", "byteSize": 500000, "width": 1000, "height": 1000}
+
+
+async def test_photo_registration_with_crop(client: httpx.AsyncClient) -> None:
+    r = await client.post("/api/v1/me/photos", headers=h(), json={**SQUARE_PHOTO, "crop": CROP})
+    assert r.status_code == 201
+    assert r.json()["crop"] == CROP
+    plain = await client.post("/api/v1/me/photos", headers=h(), json=SQUARE_PHOTO)
+    assert plain.json()["crop"] is None
+
+
+async def test_photo_registration_rejects_bad_crops(client: httpx.AsyncClient) -> None:
+    bad_ratio = {"x": 0, "y": 0, "width": 1, "height": 1}
+    out_of_range = {"x": 0.3, "y": 0, "width": 0.8, "height": 1}
+    for crop in (bad_ratio, out_of_range, {"x": 0, "y": 0, "width": 0, "height": 1}):
+        r = await client.post("/api/v1/me/photos", headers=h(), json={**SQUARE_PHOTO, "crop": crop})
+        assert r.status_code == 422, crop
+        assert r.json()["errors"] == [{"field": "photo.crop", "code": "invalid_crop"}]
+
+
+async def test_patch_photo_crop(client: httpx.AsyncClient) -> None:
+    photo = (await client.post("/api/v1/me/photos", headers=h(), json=SQUARE_PHOTO)).json()
+    url = f"/api/v1/me/photos/{photo['id']}"
+    r = await client.patch(url, headers=h(), json={"crop": CROP})
+    assert r.status_code == 200
+    assert r.json()["id"] == photo["id"]
+    assert r.json()["crop"] == CROP
+    stored = (await client.get("/api/v1/me/profile", headers=h())).json()["photos"][0]
+    assert stored["crop"] == CROP
+    # the original image metadata is untouched (no double crop)
+    assert (stored["width"], stored["height"]) == (1000, 1000)
+
+    r = await client.patch(
+        url, headers=h(), json={"crop": {"x": 0, "y": 0, "width": 1, "height": 1}}
+    )
+    assert r.status_code == 422
+    assert r.json()["errors"] == [{"field": "photo.crop", "code": "invalid_crop"}]
+    r = await client.patch(url, headers=h(), json={})
+    assert r.status_code == 422
+    assert (await client.get("/api/v1/me/profile", headers=h())).json()["photos"][0]["crop"] == CROP
+
+
+async def test_patch_photo_crop_uses_the_photo_dimensions(client: httpx.AsyncClient) -> None:
+    photo = (await client.post("/api/v1/me/photos", headers=h(), json=PHOTO)).json()  # 800x1000
+    url = f"/api/v1/me/photos/{photo['id']}"
+    assert (await client.patch(url, headers=h(), json={"crop": CROP})).status_code == 422
+    full = {"x": 0, "y": 0, "width": 1, "height": 1}
+    assert (await client.patch(url, headers=h(), json={"crop": full})).status_code == 200
+
+
+async def test_patch_photo_crop_not_found_and_not_shared(client: httpx.AsyncClient) -> None:
+    await client.patch("/api/v1/me/profile", headers=h(), json={"basics": BASICS})
+    missing = f"/api/v1/me/photos/{uuid4()}"
+    r = await client.patch(missing, headers=h(), json={"crop": CROP})
+    assert r.status_code == 404
+    assert r.headers["content-type"].startswith("application/problem+json")
+    photo = (await client.post("/api/v1/me/photos", headers=h(), json=SQUARE_PHOTO)).json()
+    r = await client.patch(
+        f"/api/v1/me/photos/{photo['id']}", headers=h(USER_B), json={"crop": CROP}
+    )
+    assert r.status_code == 404
+    assert (await client.get("/api/v1/me/profile", headers=h())).json()["photos"][0]["crop"] is None
+    assert (
+        await client.patch(f"/api/v1/me/photos/{photo['id']}", json={"crop": CROP})
+    ).status_code == 401

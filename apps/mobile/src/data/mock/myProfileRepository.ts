@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   GENDER_IDS,
-  INTENT_IDS,
   INTEREST_IDS,
   LIFESTYLE_IDS,
   MIME_TYPES,
@@ -11,6 +10,7 @@ import {
   ProfileValidationError,
   cloneCatalog,
   emptyFormValues,
+  isValidCrop,
   validatePreferences,
   validateProfileInput,
   type Gender,
@@ -21,13 +21,13 @@ import {
   type MyProfile,
   type MyProfileInput,
   type MyPrompt,
+  type PhotoCrop,
   type PhotoMimeType,
   type PhotoModerationStatus,
   type PhotoProcessingStatus,
   type ProfileDraft,
   type ProfileFormValues,
   type PromptId,
-  type RelationshipIntent,
   type SearchPreferences,
   type TraitId,
   type WizardStepId,
@@ -36,17 +36,20 @@ import {
 import type { MyProfileRepository } from '../repositories';
 import { DEMO_PHOTOS } from './photos.generated';
 
-export const MY_PROFILE_STORAGE_KEY = 'cupii.demo.my-profile.v1';
-export const PROFILE_DRAFT_STORAGE_KEY = 'cupii.demo.profile-draft.v1';
+export const MY_PROFILE_STORAGE_KEY = 'cupii.demo.my-profile.v2';
+export const PROFILE_DRAFT_STORAGE_KEY = 'cupii.demo.profile-draft.v2';
+/** Claves de la versión anterior (con intención y «estricto»): solo se leen para migrar y se borran. */
+export const LEGACY_MY_PROFILE_STORAGE_KEY = 'cupii.demo.my-profile.v1';
+export const LEGACY_PROFILE_DRAFT_STORAGE_KEY = 'cupii.demo.profile-draft.v1';
 
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
+const LEGACY_STORAGE_VERSION = 1;
 const SAMPLE_PHOTO_COUNT = 8;
 const FALLBACK_SIZE = { width: 960, height: 1280 };
 const WIZARD_STEPS: readonly WizardStepId[] = [
   'basics',
   'photos',
   'about',
-  'intent',
   'preferences',
   'prompts',
   'preview',
@@ -103,6 +106,14 @@ function resolveSource(ref: MyPhotoRef): MyPhoto['source'] | null {
   }
 }
 
+function parseCrop(raw: unknown, width: number, height: number): PhotoCrop | undefined {
+  if (!isObj(raw) || !isNum(raw.x) || !isNum(raw.y) || !isNum(raw.width) || !isNum(raw.height)) {
+    return undefined;
+  }
+  const crop: PhotoCrop = { x: raw.x, y: raw.y, width: raw.width, height: raw.height };
+  return isValidCrop(crop, width, height) ? crop : undefined;
+}
+
 /** Foto guardada (sin `source`) → foto con `source` resuelta; null si está corrupta. */
 function hydratePhoto(raw: unknown): MyPhoto | null {
   if (!isObj(raw) || !isStr(raw.id) || !isRef(raw.ref)) return null;
@@ -116,6 +127,8 @@ function hydratePhoto(raw: unknown): MyPhoto | null {
     isObj(raw.focus) && isNum(raw.focus.x) && isNum(raw.focus.y)
       ? { x: raw.focus.x, y: raw.focus.y }
       : undefined;
+  // Un encuadre inválido se descarta (vuelve el encuadre por defecto): nunca se «arregla».
+  const crop = parseCrop(raw.crop, raw.width, raw.height);
   return {
     id: raw.id,
     ref: raw.ref,
@@ -127,6 +140,7 @@ function hydratePhoto(raw: unknown): MyPhoto | null {
     processingStatus: raw.processingStatus as PhotoProcessingStatus,
     moderationStatus: raw.moderationStatus as PhotoModerationStatus,
     ...(focus ? { focus } : {}),
+    ...(crop ? { crop } : {}),
   };
 }
 
@@ -142,6 +156,7 @@ function dehydratePhoto(photo: MyPhoto): Obj {
     processingStatus: photo.processingStatus,
     moderationStatus: photo.moderationStatus,
     ...(photo.focus ? { focus: photo.focus } : {}),
+    ...(photo.crop ? { crop: photo.crop } : {}),
   };
 }
 
@@ -162,31 +177,28 @@ function parsePreferences(raw: unknown): SearchPreferences | null {
   if (!isObj(raw) || !isNum(raw.ageMin) || !isNum(raw.ageMax) || !isNum(raw.maxDistanceKm)) {
     return null;
   }
-  const strict = isObj(raw.strict) ? raw.strict : {};
+  // `intents` y `strict` (versión anterior) se descartan; los géneros nunca se amplían y, sin
+  // `anyGender` guardado, queda en `false` (nunca se interpreta «sin elegir» como «cualquiera»).
   const prefs: SearchPreferences = {
     genders: strList(raw.genders, GENDER_IDS) as Gender[],
+    anyGender: raw.anyGender === true,
     ageMin: raw.ageMin,
     ageMax: raw.ageMax,
     maxDistanceKm: raw.maxDistanceKm,
-    intents: strList(raw.intents, INTENT_IDS) as RelationshipIntent[],
-    strict: {
-      age: strict.age !== false,
-      distance: strict.distance === true,
-      intent: strict.intent === true,
-    },
   };
   return validatePreferences(prefs).length === 0 ? prefs : null;
 }
 
-const optionalIntent = (v: unknown): RelationshipIntent | null =>
-  isStr(v) && INTENT_IDS.has(v) ? (v as RelationshipIntent) : null;
-
 /** Perfil guardado → `MyProfile`, o null si el JSON es corrupto, antiguo o no válido. */
-function parseProfile(rawText: string | null, today: Date): MyProfile | null {
+function parseProfile(
+  rawText: string | null,
+  today: Date,
+  version: number = STORAGE_VERSION,
+): MyProfile | null {
   if (!rawText) return null;
   try {
     const root: unknown = JSON.parse(rawText);
-    if (!isObj(root) || root.v !== STORAGE_VERSION || !isObj(root.profile)) return null;
+    if (!isObj(root) || root.v !== version || !isObj(root.profile)) return null;
     const p = root.profile;
     if (!isObj(p.basics) || !isObj(p.about) || !isStr(p.updatedAt)) return null;
     const { basics, about } = p;
@@ -206,7 +218,6 @@ function parseProfile(rawText: string | null, today: Date): MyProfile | null {
         lifestyle: strList(about.lifestyle, LIFESTYLE_IDS) as LifestyleId[],
         traits: strList(about.traits, TRAIT_IDS) as TraitId[],
       },
-      intent: optionalIntent(p.intent),
       prompts: parsePrompts(p.prompts),
       photos: hydratePhotos(p.photos),
       preferences: parsePreferences(p.preferences),
@@ -226,13 +237,18 @@ function serializeProfile(profile: MyProfile): string {
   });
 }
 
-function parseDraft(rawText: string | null): ProfileDraft | null {
+function parseDraft(
+  rawText: string | null,
+  version: number = STORAGE_VERSION,
+): ProfileDraft | null {
   if (!rawText) return null;
   try {
     const root: unknown = JSON.parse(rawText);
-    if (!isObj(root) || root.v !== STORAGE_VERSION || !isObj(root.draft)) return null;
+    if (!isObj(root) || root.v !== version || !isObj(root.draft)) return null;
     const d = root.draft;
-    if (!isStr(d.step) || !WIZARD_STEPS.includes(d.step as WizardStepId)) return null;
+    // El paso «Qué buscas» ya no existe: un borrador que se quedó ahí sigue en «preferences».
+    const step = d.step === 'intent' ? 'preferences' : d.step;
+    if (!isStr(step) || !WIZARD_STEPS.includes(step as WizardStepId)) return null;
     if (!isStr(d.updatedAt) || !isObj(d.values)) return null;
     const v = d.values;
     const base = emptyFormValues();
@@ -252,11 +268,10 @@ function parseDraft(rawText: string | null): ProfileDraft | null {
       interests: strList(v.interests, INTEREST_IDS) as InterestId[],
       lifestyle: strList(v.lifestyle, LIFESTYLE_IDS) as LifestyleId[],
       traits: strList(v.traits, TRAIT_IDS) as TraitId[],
-      intent: optionalIntent(v.intent),
       prompts: parsePrompts(v.prompts),
       preferences: parsePreferences(v.preferences),
     };
-    return { step: d.step as WizardStepId, values, updatedAt: d.updatedAt };
+    return { step: step as WizardStepId, values, updatedAt: d.updatedAt };
   } catch {
     return null;
   }
@@ -318,12 +333,42 @@ export function createMockMyProfileRepository(
     }
   };
 
+  // Migración v1 → v2: si no hay datos v2 se lee la v1 (descartando intención y «estricto»), se
+  // guarda como v2 y se borra la v1. Una v1 ilegible se deja intacta (no se destruye nada).
+  const readProfile = async (): Promise<MyProfile | null> => {
+    const current = await read(MY_PROFILE_STORAGE_KEY);
+    if (current !== null) return parseProfile(current, now());
+    const migrated = parseProfile(
+      await read(LEGACY_MY_PROFILE_STORAGE_KEY),
+      now(),
+      LEGACY_STORAGE_VERSION,
+    );
+    if (migrated) {
+      await write(MY_PROFILE_STORAGE_KEY, serializeProfile(migrated));
+      await write(LEGACY_MY_PROFILE_STORAGE_KEY, null);
+    }
+    return migrated;
+  };
+  const readDraft = async (): Promise<ProfileDraft | null> => {
+    const current = await read(PROFILE_DRAFT_STORAGE_KEY);
+    if (current !== null) return parseDraft(current);
+    const migrated = parseDraft(
+      await read(LEGACY_PROFILE_DRAFT_STORAGE_KEY),
+      LEGACY_STORAGE_VERSION,
+    );
+    if (migrated) {
+      await write(PROFILE_DRAFT_STORAGE_KEY, serializeDraft(migrated));
+      await write(LEGACY_PROFILE_DRAFT_STORAGE_KEY, null);
+    }
+    return migrated;
+  };
+
   const loadProfile = async (): Promise<MyProfile | null> => {
-    if (profile === undefined) profile = parseProfile(await read(MY_PROFILE_STORAGE_KEY), now());
+    if (profile === undefined) profile = await readProfile();
     return profile;
   };
   const loadDraft = async (): Promise<ProfileDraft | null> => {
-    if (draft === undefined) draft = parseDraft(await read(PROFILE_DRAFT_STORAGE_KEY));
+    if (draft === undefined) draft = await readDraft();
     return draft;
   };
   const commit = async (next: MyProfile): Promise<MyProfile> => {
@@ -362,7 +407,6 @@ export function createMockMyProfileRepository(
           lifestyle: [...input.about.lifestyle],
           traits: [...input.about.traits],
         },
-        intent: input.intent,
         prompts: input.prompts.map((p) => ({ ...p, answer: p.answer.trim() })),
         photos: input.photos,
         preferences: existing?.preferences ?? null,
@@ -424,6 +468,8 @@ export function createMockMyProfileRepository(
       draft = null;
       await write(MY_PROFILE_STORAGE_KEY, null);
       await write(PROFILE_DRAFT_STORAGE_KEY, null);
+      await write(LEGACY_MY_PROFILE_STORAGE_KEY, null);
+      await write(LEGACY_PROFILE_DRAFT_STORAGE_KEY, null);
     },
   };
 }

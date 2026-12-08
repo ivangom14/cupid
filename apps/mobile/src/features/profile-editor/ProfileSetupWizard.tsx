@@ -32,10 +32,12 @@ import {
   SAVE_ERROR_MESSAGE,
   STEP_TITLES,
   ensurePreferences,
+  nextHelpText,
   stepOfField,
   stepsFor,
   toProfileInput,
   validateStep,
+  visibleErrors,
 } from './formModel';
 import {
   useDiscardDraft,
@@ -104,7 +106,11 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
   const [index, setIndex] = useState(() =>
     Math.max(0, stepsFor(initialRoles(roles).seeking).indexOf(draft?.step ?? 'basics')),
   );
-  const [errors, setErrors] = useState<FieldError[]>([]);
+  // Errores del paso: se calculan siempre (bloquean «Siguiente»), pero solo se muestran bajo los
+  // campos tocados o tras intentar avanzar.
+  const [touched, setTouched] = useState<ReadonlySet<keyof ProfileFormValues>>(new Set());
+  const [attempted, setAttempted] = useState(false);
+  const [serverErrors, setServerErrors] = useState<FieldError[]>([]);
   const [rolesError, setRolesError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -113,6 +119,18 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
   const stepId: WizardStepId = steps[stepIndex] ?? 'basics';
   const isLast = stepIndex === steps.length - 1;
   const ctx = (seeking = flags.seeking) => ({ seeking, today });
+  const stepErrors = useMemo(
+    () => validateStep(stepId, values, { seeking: flags.seeking, today }),
+    [stepId, values, flags.seeking, today],
+  );
+  const blocked = stepErrors.length > 0;
+  const shownErrors = useMemo(
+    () => (serverErrors.length > 0 ? serverErrors : visibleErrors(stepErrors, touched, attempted)),
+    [serverErrors, stepErrors, touched, attempted],
+  );
+  const help = blocked ? nextHelpText(stepErrors, values) : null;
+  const touch = (key: keyof ProfileFormValues) =>
+    setTouched((current) => (current.has(key) ? current : new Set(current).add(key)));
 
   const persist = async (step: WizardStepId, next: ProfileFormValues, nextFlags = flags) => {
     void setRoles(rolesFromFlags(nextFlags));
@@ -142,7 +160,11 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     const next = { ...values, ...patch };
     setValues(next);
     setSaveError(null);
-    if (errors.length > 0) setErrors(validateStep(stepId, next, ctx()));
+    setServerErrors([]);
+    for (const key of Object.keys(patch) as (keyof ProfileFormValues)[]) {
+      // Las preferencias se marcan desde el propio paso (los deslizadores no «tocan» los géneros).
+      if (key !== 'preferences') touch(key);
+    }
   };
 
   const onRoleChange = (role: 'cupid' | 'seeking', enabled: boolean) => {
@@ -153,7 +175,6 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     }
     setRolesError(null);
     setFlags(next);
-    if (errors.length > 0) setErrors(validateStep(stepId, values, ctx(next.seeking)));
   };
 
   const goTo = (target: number) => {
@@ -161,7 +182,9 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     if (!id) return;
     const next = id === 'preferences' ? ensurePreferences(values, today) : values;
     setValues(next);
-    setErrors([]);
+    setTouched(new Set());
+    setAttempted(false);
+    setServerErrors([]);
     setIndex(target);
     void persist(id, next);
   };
@@ -170,7 +193,7 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     for (const [i, id] of steps.entries()) {
       const found = validateStep(id, values, ctx());
       if (found.length > 0) {
-        setErrors(found);
+        setAttempted(true);
         setIndex(i);
         return;
       }
@@ -191,7 +214,8 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
       );
     } catch (error) {
       if (error instanceof ProfileValidationError && error.errors.length > 0) {
-        setErrors(error.errors);
+        setServerErrors(error.errors);
+        setAttempted(true);
         const first = error.errors[0];
         const target = first ? steps.indexOf(stepOfField(first.field)) : -1;
         if (target >= 0) setIndex(target);
@@ -204,9 +228,11 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
   };
 
   const next = () => {
-    const found = validateStep(stepId, values, ctx());
-    setErrors(found);
-    if (found.length > 0) return;
+    // Con errores el botón está desactivado; si algo llega hasta aquí solo se enseñan los errores.
+    if (blocked) {
+      setAttempted(true);
+      return;
+    }
     if (isLast) void finish();
     else goTo(stepIndex + 1);
   };
@@ -248,24 +274,48 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
         </View>
       }
       footer={
-        <View style={styles.footer}>
-          {stepIndex > 0 ? (
-            <Button
-              label="Atrás"
-              variant="secondary"
-              onPress={() => goTo(stepIndex - 1)}
-              disabled={submitting}
-              style={styles.flex}
-              testID="wizard-back"
-            />
+        <View style={styles.footerBox}>
+          {help ? (
+            <AppText
+              variant="caption"
+              tone="muted"
+              accessibilityLiveRegion="polite"
+              testID="wizard-next-help"
+            >
+              {help}
+            </AppText>
           ) : null}
-          <Button
-            label={isLast ? 'Guardar perfil' : 'Siguiente'}
-            onPress={next}
-            loading={submitting}
-            style={styles.flex}
-            testID={isLast ? 'wizard-save' : 'wizard-next'}
-          />
+          <View style={styles.footer}>
+            {stepIndex > 0 ? (
+              <Button
+                label="Atrás"
+                variant="secondary"
+                onPress={() => goTo(stepIndex - 1)}
+                disabled={submitting}
+                style={styles.flex}
+                testID="wizard-back"
+              />
+            ) : null}
+            {/* Desactivado, pero no un callejón sin salida: tocarlo enseña los errores bajo cada
+                campo y la línea de ayuda dice qué falta. */}
+            {/* Sin `disabled` en el envoltorio: en web se traduciría en `aria-disabled` sobre un
+                ancestro del botón activo (engaña a lectores de pantalla y automatización). Solo
+                responde cuando el botón interior está bloqueado y no reclama el toque. */}
+            <Pressable
+              accessible={false}
+              onPress={blocked ? () => setAttempted(true) : undefined}
+              style={styles.flex}
+            >
+              <Button
+                label={isLast ? 'Guardar perfil' : 'Siguiente'}
+                onPress={next}
+                loading={submitting}
+                disabled={blocked}
+                accessibilityHint={help ?? undefined}
+                testID={isLast ? 'wizard-save' : 'wizard-next'}
+              />
+            </Pressable>
+          </View>
         </View>
       }
     >
@@ -283,8 +333,9 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
         step={stepId}
         values={values}
         onChange={onChange}
-        errors={errors}
+        errors={shownErrors}
         today={today}
+        onTouch={touch}
         flags={flags}
         onRoleChange={onRoleChange}
         rolesError={rolesError}
@@ -301,6 +352,7 @@ const styles = StyleSheet.create({
   header: { gap: spacing.xs },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   link: { minHeight: MIN_TOUCH, justifyContent: 'center', maxWidth: '55%' },
+  footerBox: { gap: spacing.xs + 2 },
   footer: { flexDirection: 'row', gap: spacing.sm },
   note: { textAlign: 'center' },
   error: { gap: spacing.xs },

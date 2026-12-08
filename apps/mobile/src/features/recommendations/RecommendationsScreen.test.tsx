@@ -46,6 +46,17 @@ describe('RecommendationsScreen', () => {
     expect(screen.queryByRole('button', { name: 'Propuesta siguiente' })).toBeNull();
   });
 
+  it('shows no relationship-intent text in the proposal or in its profile sheet', async () => {
+    await renderWithProviders(<RecommendationsScreen />);
+    await screen.findByTestId(`rec-${first.id}`);
+    const intent =
+      /Qué busca|Buscáis lo mismo|Relación estable|Relación seria|Sin compromiso|Formar una familia/i;
+    expect(screen.queryByText(intent)).toBeNull();
+    await press(/Ver perfil/);
+    expect(await screen.findByTestId('profile-detail-sheet')).toBeTruthy();
+    expect(screen.queryByText(intent)).toBeNull();
+  });
+
   it('shows at most three reasons, and no block at all when there are none', async () => {
     const repositories = createMockRepositories({ latencyMs: 0 });
     const list = recommendations.map((r) => ({ ...r, status: 'pending' as const }));

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { colors, MIN_TOUCH, radii, spacing } from '@/design';
+import { useFocusVisible } from '@/platform';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -52,22 +53,25 @@ export function Button({
 }: Props) {
   const v = variants[variant];
   const inactive = !!disabled || !!loading;
+  const { focusVisible, focusProps } = useFocusVisible();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      aria-disabled={!!disabled}
+      aria-busy={!!loading}
       disabled={inactive}
       onPress={onPress}
       testID={testID}
+      {...focusProps}
       style={(state: PressState) => [
         styles.base,
         size === 'lg' && styles.large,
         { backgroundColor: state.pressed ? v.pressed : v.bg },
         variant === 'secondary' && styles.outlined,
         disabled && styles.disabled,
-        pressFeedback(state),
+        pressFeedback(state, undefined, focusVisible),
         style,
       ]}
     >

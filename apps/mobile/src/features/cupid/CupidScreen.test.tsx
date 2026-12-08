@@ -51,6 +51,18 @@ describe('CupidScreen', () => {
     );
   });
 
+  it('shows no relationship-intent sparks or texts (Cupido compara afinidad, no intenciones)', async () => {
+    await renderWithProviders(<CupidScreen />);
+    await screen.findByText(heading(p1));
+    expect(screen.queryByTestId('spark-intent')).toBeNull();
+    expect(sparksForPair(p1).some((sp) => (sp.kind as string) === 'intent')).toBe(false);
+    expect(
+      screen.queryByText(
+        /Intención|Qué busca|Buscáis lo mismo|Relación estable|Relación seria|Sin compromiso|Formar una familia/i,
+      ),
+    ).toBeNull();
+  });
+
   it('is binary: no doubts, skip or reasons anywhere', async () => {
     await renderWithProviders(<CupidScreen />);
     await screen.findByText(heading(p1));

@@ -23,11 +23,12 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 1B | [Rediseño UX/UI e interacciones locales](01B-design-and-ux.md) | ✅ 🧪 👤 ☁️ | `150c9a5` |
 | 1C | [Refinamiento visual, perfiles sintéticos y fotos](01C-realistic-demo.md) | ✅ 🧪 ☁️ · aceptada como base (👤 batería C1–C18 sin resultado registrado) | `be0f1a0`, `83200a5` |
 | 2 | [Perfiles, roles y preferencias](02-profiles-and-preferences.md) | ✅ 🧪 ☁️ · 👤 pendiente (batería P1–P20) | `6dc5f31` (+ registro del hash) |
+| 2E | [Refinamiento de la experiencia y cierre de la Fase 2](02E-ux-refinement.md) | ✅ 🧪 (Chromium emulado) · 👤 pendiente (batería 2E del README) · subida para pruebas (base `eac792f`) | — |
 | 3–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo
 
-Especificaciones para orquestador y subagentes, conservadas como histórico: [01B](contracts/01B-contract.md) · [01C](contracts/01C-contract.md) · [02](contracts/02-contract.md).
+Especificaciones para orquestador y subagentes, conservadas como histórico: [01B](contracts/01B-contract.md) · [01C](contracts/01C-contract.md) · [02](contracts/02-contract.md) · [02E](contracts/02E-contract.md).
 
 ## Plantilla de un documento de fase
 

@@ -43,12 +43,6 @@ export interface GenderOption {
   label: string;
 }
 
-export interface IntentOption {
-  description: string;
-  id: RelationshipIntent;
-  label: string;
-}
-
 export interface InterestCategory {
   id: InterestCategoryId;
   interests: InterestOption[];
@@ -180,7 +174,6 @@ export interface MyProfile {
   completeness: ProfileCompleteness;
   declaredAge: number | null;
   id: string;
-  intent: RelationshipIntent | null;
   photos: PhotoMeta[];
   preferences: SearchPreferences | null;
   prompts: PromptAnswer[];
@@ -189,8 +182,21 @@ export interface MyProfile {
   version: number;
 }
 
+/** Normalised rectangle (fractions 0-1 of the original image); aspect 4:5 in pixels. */
+export interface PhotoCrop {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
+export interface PhotoCropUpdate {
+  crop: PhotoCrop;
+}
+
 export interface PhotoMeta {
   byteSize: number;
+  crop: PhotoCrop | null;
   height: number;
   id: string;
   mimeType: PhotoMimeType;
@@ -213,6 +219,7 @@ export type PhotoProcessingStatus = 'pending_upload' | 'processing' | 'ready' | 
 
 export interface PhotoRegistration {
   byteSize: number;
+  crop?: PhotoCrop | null;
   height: number;
   mimeType: string;
   width: number;
@@ -231,7 +238,6 @@ export interface ProblemDetail {
 
 export interface ProfileCatalog {
   genders: GenderOption[];
-  intents: IntentOption[];
   interestCategories: InterestCategory[];
   lifestyleCategories: LifestyleCategory[];
   limits: ProfileLimits;
@@ -253,7 +259,8 @@ export interface ProfileLimits {
   cityMin: number;
   distanceMaxKm: number;
   distanceMinKm: number;
-  distanceOptionsKm: number[];
+  distanceSliderMinKm: number;
+  distanceStepKm: number;
   firstNameMax: number;
   firstNameMin: number;
   interestsMax: number;
@@ -262,6 +269,7 @@ export interface ProfileLimits {
   maxAge: number;
   minAge: number;
   occupationMax: number;
+  photoAspect: number;
   photoMaxBytes: number;
   photoMimeTypes: PhotoMimeType[];
   photoMinDimension: number;
@@ -275,7 +283,6 @@ export interface ProfileLimits {
 export interface ProfileUpdate {
   about?: AboutInput | null;
   basics?: BasicsInput | null;
-  intent?: string | null;
   prompts?: PromptAnswerInput[] | null;
 }
 
@@ -297,6 +304,7 @@ export interface PromptOption {
 }
 
 export interface PublicPhoto {
+  crop: PhotoCrop | null;
   height: number;
   id: string;
   position: number;
@@ -310,7 +318,6 @@ export interface PublicProfileView {
   city: string | null;
   firstName: string;
   id: string;
-  intent: RelationshipIntent | null;
   interests: InterestId[];
   lifestyle: LifestyleId[];
   occupation: string | null;
@@ -328,21 +335,12 @@ export interface ReadinessResponse {
   status: 'ok' | 'unavailable';
 }
 
-export type RelationshipIntent =
-  | 'long_term'
-  | 'long_term_open'
-  | 'short_term_open'
-  | 'open_to_options'
-  | 'friends_first'
-  | 'figuring_out';
-
 export type RequirementId =
   | 'first_name'
   | 'birth_date'
   | 'city'
   | 'gender'
   | 'photo'
-  | 'intent'
   | 'preference_genders'
   | 'bio'
   | 'interests'
@@ -363,25 +361,17 @@ export interface RolesUpdate {
 export interface SearchPreferences {
   ageMax: number;
   ageMin: number;
+  anyGender: boolean;
   genders: Gender[];
-  intents: RelationshipIntent[];
   maxDistanceKm: number;
-  strict: StrictPreferences;
 }
 
 export interface SearchPreferencesInput {
   ageMax: number;
   ageMin: number;
+  anyGender?: boolean;
   genders: string[];
-  intents?: string[];
   maxDistanceKm: number;
-  strict?: StrictPreferences | null;
-}
-
-export interface StrictPreferences {
-  age: boolean;
-  distance: boolean;
-  intent: boolean;
 }
 
 export type TraitId =
@@ -418,4 +408,6 @@ export type ValidationCode =
   | 'out_of_range'
   | 'unsupported_type'
   | 'file_too_large'
-  | 'too_small';
+  | 'too_small'
+  | 'conflict'
+  | 'invalid_crop';

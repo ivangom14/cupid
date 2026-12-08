@@ -5,6 +5,7 @@ import type {
   InterestId,
   LifestyleCategoryId,
   LifestyleId,
+  PhotoCrop,
   PhotoMimeType,
   PhotoModerationStatus,
   PhotoProcessingStatus,
@@ -14,12 +15,9 @@ import type {
   PromptId,
   RequirementId,
   SearchPreferences,
-  StrictPreferences,
   TraitId,
   ValidationCode,
 } from '@/contracts/api.generated';
-
-import type { RelationshipIntent } from '../types';
 
 // Alias de los tipos generados (fuente: apps/api). Nunca se redefinen a mano.
 export type {
@@ -29,6 +27,7 @@ export type {
   InterestId,
   LifestyleCategoryId,
   LifestyleId,
+  PhotoCrop,
   PhotoMimeType,
   PhotoModerationStatus,
   PhotoProcessingStatus,
@@ -38,7 +37,6 @@ export type {
   PromptId,
   RequirementId,
   SearchPreferences,
-  StrictPreferences,
   TraitId,
   ValidationCode,
 };
@@ -68,6 +66,11 @@ export interface MyPhoto {
   processingStatus: PhotoProcessingStatus;
   moderationStatus: PhotoModerationStatus;
   focus?: { x: number; y: number };
+  /**
+   * Encuadre 4:5 guardado como metadato (rectángulo normalizado sobre la imagen ORIGINAL, que no
+   * se recorta). Sin él, el encuadre por defecto sale de `focus` o del centro (`defaultCrop`).
+   */
+  crop?: PhotoCrop;
 }
 
 export interface MyBasics {
@@ -96,7 +99,6 @@ export interface MyPrompt {
 export interface MyProfile {
   basics: MyBasics;
   about: MyAbout;
-  intent: RelationshipIntent | null;
   prompts: MyPrompt[];
   photos: MyPhoto[];
   /** PRIVADAS. */
@@ -107,8 +109,7 @@ export interface MyProfile {
 /** Entrada de `saveProfile`: las preferencias se guardan con `updatePreferences`. */
 export type MyProfileInput = Omit<MyProfile, 'updatedAt' | 'preferences'>;
 
-export type WizardStepId =
-  'basics' | 'photos' | 'about' | 'intent' | 'preferences' | 'prompts' | 'preview';
+export type WizardStepId = 'basics' | 'photos' | 'about' | 'preferences' | 'prompts' | 'preview';
 
 /** Borrador editable del asistente (textos tal como se escriben). */
 export interface ProfileFormValues {
@@ -122,7 +123,6 @@ export interface ProfileFormValues {
   interests: InterestId[];
   lifestyle: LifestyleId[];
   traits: TraitId[];
-  intent: RelationshipIntent | null;
   prompts: MyPrompt[];
   preferences: SearchPreferences | null;
 }
@@ -165,7 +165,8 @@ export interface RawPreferences {
   ageMin: number;
   ageMax: number;
   maxDistanceKm: number;
-  intents?: readonly string[];
+  /** Sin indicar equivale a `false`. Exclusivo con `genders` no vacío (`conflict`). */
+  anyGender?: boolean;
 }
 
 export interface RawPhoto {
@@ -173,4 +174,5 @@ export interface RawPhoto {
   byteSize: number;
   width: number;
   height: number;
+  crop?: PhotoCrop | null;
 }

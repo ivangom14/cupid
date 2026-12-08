@@ -72,6 +72,8 @@ export function useSwipeCard({ width, onSwipe, testID = 'swipe-pan' }: Options) 
     testID,
     activeOffsetX: [-12, 12],
     failOffsetY: [-12, 12],
+    // Un segundo dedo antes de activar hace fallar el gesto: no se vota con un gesto multitáctil.
+    maxPointers: 1,
     onActivate: () => {
       'worklet';
       scheduleOnRN(markDrag);
@@ -83,6 +85,11 @@ export function useSwipeCard({ width, onSwipe, testID = 'swipe-pan' }: Options) 
     onDeactivate: (e) => {
       'worklet';
       if (locked.get()) return;
+      // Un gesto cancelado (sistema, otro dedo, pérdida de foco) nunca decide: la tarjeta vuelve.
+      if (e.canceled) {
+        x.set(withSpring(0, motion.spring));
+        return;
+      }
       const decision = resolveSwipe(e.translationX, e.velocityX, width);
       if (decision) scheduleOnRN(emit, decision);
       else x.set(withSpring(0, motion.spring));

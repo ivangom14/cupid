@@ -19,25 +19,27 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-08, Fase 2 — revisión técnica final** (entorno cloud; `make check` con salida 0). Detalle en [phases/02](phases/02-profiles-and-preferences.md).
+Última ejecución: **2026-12-08, Fase 2E — refinamiento de la experiencia** (entorno cloud; `make check` con salida 0; base `eac792f`). Detalle en [phases/02E](phases/02E-ux-refinement.md).
 
 | Comprobación | Resultado |
 |---|---|
-| `make check-api` | ✅ Ruff, mypy estricto, pytest **189/189** (PostgreSQL 16 real; incluye 32 pruebas de activación del sandbox) |
+| `make check-api` | ✅ Ruff, mypy estricto, pytest **243/243** (PostgreSQL 16 real; incluye 32 pruebas de activación del sandbox) |
 | `make contracts-check` | ✅ OpenAPI, catálogo y tipos TS al día; el generador tiene 7 pruebas (incluido `--check` con archivo desfasado) |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **397/397** (36 suites) |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **601/601** (46 suites; incluye `touchIdentifiers` y `multitouch`, que dependen del parche de RNW) |
 | `expo-doctor` · export web | ✅ 20/20 · ✅ |
-| Playwright (Chromium emulado) | ✅ 69/69 en 320×568, 375×667, 390×844 y 430×932 (repetido tras la revisión final) |
-| CI de GitHub (`6dc5f31`) | ✅ API · Mobile · Docker |
-| Dispositivo físico (iPhone) | ⏳ pendiente: batería P1–P20 del README |
+| Casos de validación compartidos | ✅ 132 en `contracts/validation-cases.json` (antes 94), ejecutados por pytest y Jest |
+| **Emulado** · Playwright Chromium (UA de iPhone, toque emulado) | ✅ 85/85 en 320×568, 375×667, 390×844 y 430×932; 0 errores de consola (salvo `blob:` tras recargar) |
+| **WebKit / Safari real** | ❌ no probado (WebKit no disponible en el contenedor): los arreglos de Safari no se dan por resueltos |
+| CI de GitHub | ⏳ se ejecutará con el push de la 2E (última CI verde: `6dc5f31`) |
+| **Dispositivo físico** (Safari iPhone, Expo Go, selector y cámara nativos, pellizco real, VoiceOver) | ⏳ pendiente: batería 2E del README |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 
 - Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil frente a scroll (todas las fases).
 - `docker build apps/api` con el `Dockerfile` original fuera del entorno cloud (lo cubre la CI).
-- Batería manual de la fase activa (README).
+- Batería manual de la fase activa (README, «Batería manual Fase 2E»).
 
 ## 4. `npm audit` (apps/mobile) — clasificación
 

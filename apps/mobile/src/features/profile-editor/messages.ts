@@ -1,4 +1,10 @@
-import { PROFILE_LIMITS as L, type ValidationCode } from '@/domain/profile';
+import {
+  MONTH_NAMES_ES,
+  PROFILE_LIMITS as L,
+  daysInMonth,
+  type BirthDateParts,
+  type ValidationCode,
+} from '@/domain/profile';
 
 /** Texto de error en español natural para un código de validación del dominio. */
 export function errorMessage(code: ValidationCode, field = ''): string {
@@ -10,8 +16,7 @@ export function errorMessage(code: ValidationCode, field = ''): string {
       if (is('basics.city')) return 'Indica tu ciudad para buscar pareja';
       if (is('basics.gender')) return 'Elige una opción para buscar pareja';
       if (is('photos')) return 'Añade al menos una foto para buscar pareja';
-      if (is('intent')) return 'Elige qué buscas para continuar';
-      if (is('preferences.genders')) return 'Elige al menos un género a conocer';
+      if (is('preferences.genders')) return 'Elige al menos una opción';
       if (field.startsWith('prompts[')) return 'Escribe una respuesta o quita la pregunta';
       if (is('roles')) return 'Elige al menos un modo';
       return 'Este campo es obligatorio';
@@ -70,9 +75,34 @@ export function errorMessage(code: ValidationCode, field = ''): string {
       return `La foto pesa demasiado (máximo ${Math.round(L.photoMaxBytes / 1024 / 1024)} MB)`;
     case 'too_small':
       return `La foto es demasiado pequeña (mínimo ${L.photoMinDimension} px de lado)`;
+    case 'conflict':
+      return 'Elige géneros concretos o “Cualquier género”, no ambos';
+    case 'invalid_crop':
+      return 'El encuadre de la foto no es válido';
     default: {
       const unreachable: never = code;
       return unreachable;
     }
   }
+}
+
+const digits = (text: string) => (/^[0-9]+$/.test(text) ? Number(text) : null);
+
+/**
+ * Mensaje de la fecha de nacimiento. Si el día no existe en el mes y año elegidos (31 de febrero)
+ * lo dice con esos datos: «Ese día no existe en febrero de 2025». No corrige nunca la selección.
+ */
+export function birthDateMessage(code: ValidationCode, parts: BirthDateParts): string {
+  if (code === 'invalid_date') {
+    const day = digits(parts.day);
+    const month = digits(parts.month);
+    const year = digits(parts.year);
+    if (day !== null && month !== null && year !== null && month >= 1 && month <= 12) {
+      if (day > daysInMonth(year, month)) {
+        const name = (MONTH_NAMES_ES[month - 1] ?? '').toLowerCase();
+        return `Ese día no existe en ${name} de ${year}`;
+      }
+    }
+  }
+  return errorMessage(code, 'basics.birthDate');
 }

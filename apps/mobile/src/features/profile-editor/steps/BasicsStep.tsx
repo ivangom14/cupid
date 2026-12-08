@@ -2,9 +2,10 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   AppText,
-  ChoiceChips,
   DateOfBirthField,
+  FieldErrorText,
   FormSection,
+  OptionRows,
   TextField,
   ToggleRow,
 } from '@/components';
@@ -17,6 +18,7 @@ import {
 } from '@/domain/profile';
 
 import { fieldMessage } from '../formModel';
+import { birthDateMessage } from '../messages';
 import type { StepProps } from './types';
 
 interface Props extends StepProps {
@@ -33,10 +35,12 @@ export function BasicsStep({
   onChange,
   errors,
   today,
+  onTouch,
   roles,
   onRoleChange,
   rolesError,
 }: Props) {
+  const birthError = errors.find((e) => e.field === 'basics.birthDate');
   return (
     <View style={styles.wrap} testID="step-basics">
       <TextField
@@ -45,6 +49,7 @@ export function BasicsStep({
         onChangeText={(firstName) => onChange({ firstName })}
         maxLength={L.firstNameMax}
         error={fieldMessage(errors, 'basics.firstName')}
+        onBlur={() => onTouch?.('firstName')}
         helper="Sin apellidos."
         autoComplete="given-name"
         testID="field-firstName"
@@ -52,7 +57,7 @@ export function BasicsStep({
       <DateOfBirthField
         value={values.birthDate}
         onChange={(birthDate) => onChange({ birthDate })}
-        error={fieldMessage(errors, 'basics.birthDate')}
+        error={birthError ? birthDateMessage(birthError.code, values.birthDate) : null}
         today={today}
         testID="field-birthDate"
       />
@@ -63,26 +68,20 @@ export function BasicsStep({
         maxLength={L.cityMax}
         optional={!roles?.seeking}
         error={fieldMessage(errors, 'basics.city')}
+        onBlur={() => onTouch?.('city')}
         helper="Solo la ciudad, nunca tu ubicación exacta."
         testID="field-city"
       />
-      <FormSection title="Género">
-        <ChoiceChips
-          mode="single"
+      <FormSection title="Tu género" description="Privado: no se muestra en tu perfil.">
+        <OptionRows
+          mode="radio"
           options={GENDER_OPTIONS}
           selected={values.gender ? [values.gender] : []}
-          onChange={([gender]) => onChange({ gender: (gender as Gender | undefined) ?? null })}
-          accessibilityLabel="Género"
+          onPress={(gender) => onChange({ gender: gender as Gender })}
+          accessibilityLabel="Tu género"
           testIDPrefix="gender"
         />
-        <AppText variant="caption" tone="muted">
-          Privado: no se muestra en tu perfil
-        </AppText>
-        {fieldMessage(errors, 'basics.gender') ? (
-          <AppText variant="caption" tone="onAccentSoft" accessibilityRole="alert">
-            {fieldMessage(errors, 'basics.gender')}
-          </AppText>
-        ) : null}
+        <FieldErrorText message={fieldMessage(errors, 'basics.gender')} testID="gender-error" />
       </FormSection>
       {roles && onRoleChange ? (
         <FormSection title="¿Cómo quieres usar cupii?">

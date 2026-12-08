@@ -256,28 +256,6 @@
         "title": "GenderOption",
         "type": "object"
       },
-      "IntentOption": {
-        "properties": {
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "id": {
-            "$ref": "#/components/schemas/RelationshipIntent"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "description"
-        ],
-        "title": "IntentOption",
-        "type": "object"
-      },
       "InterestCategory": {
         "properties": {
           "id": {
@@ -545,16 +523,6 @@
             "title": "Id",
             "type": "string"
           },
-          "intent": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RelationshipIntent"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "photos": {
             "items": {
               "$ref": "#/components/schemas/PhotoMeta"
@@ -597,7 +565,6 @@
           "roles",
           "basics",
           "about",
-          "intent",
           "prompts",
           "photos",
           "preferences",
@@ -610,11 +577,62 @@
         "title": "MyProfile",
         "type": "object"
       },
+      "PhotoCrop": {
+        "description": "Normalised rectangle (fractions 0-1 of the original image); aspect 4:5 in pixels.",
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "number"
+          },
+          "width": {
+            "title": "Width",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "PhotoCrop",
+        "type": "object"
+      },
+      "PhotoCropUpdate": {
+        "properties": {
+          "crop": {
+            "$ref": "#/components/schemas/PhotoCrop"
+          }
+        },
+        "required": [
+          "crop"
+        ],
+        "title": "PhotoCropUpdate",
+        "type": "object"
+      },
       "PhotoMeta": {
         "properties": {
           "byteSize": {
             "title": "Bytesize",
             "type": "integer"
+          },
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCrop"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "height": {
             "title": "Height",
@@ -663,7 +681,8 @@
           "byteSize",
           "processingStatus",
           "moderationStatus",
-          "url"
+          "url",
+          "crop"
         ],
         "title": "PhotoMeta",
         "type": "object"
@@ -720,6 +739,16 @@
           "byteSize": {
             "title": "Bytesize",
             "type": "integer"
+          },
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCrop"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "height": {
             "title": "Height",
@@ -813,13 +842,6 @@
             "title": "Genders",
             "type": "array"
           },
-          "intents": {
-            "items": {
-              "$ref": "#/components/schemas/IntentOption"
-            },
-            "title": "Intents",
-            "type": "array"
-          },
           "interestCategories": {
             "items": {
               "$ref": "#/components/schemas/InterestCategory"
@@ -856,7 +878,6 @@
           "interestCategories",
           "lifestyleCategories",
           "traits",
-          "intents",
           "genders",
           "prompts",
           "limits"
@@ -925,12 +946,13 @@
             "title": "Distanceminkm",
             "type": "integer"
           },
-          "distanceOptionsKm": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Distanceoptionskm",
-            "type": "array"
+          "distanceSliderMinKm": {
+            "title": "Distancesliderminkm",
+            "type": "integer"
+          },
+          "distanceStepKm": {
+            "title": "Distancestepkm",
+            "type": "integer"
           },
           "firstNameMax": {
             "title": "Firstnamemax",
@@ -963,6 +985,10 @@
           "occupationMax": {
             "title": "Occupationmax",
             "type": "integer"
+          },
+          "photoAspect": {
+            "title": "Photoaspect",
+            "type": "number"
           },
           "photoMaxBytes": {
             "title": "Photomaxbytes",
@@ -1021,7 +1047,9 @@
           "photoMinDimension",
           "distanceMinKm",
           "distanceMaxKm",
-          "distanceOptionsKm",
+          "distanceStepKm",
+          "distanceSliderMinKm",
+          "photoAspect",
           "photoMimeTypes"
         ],
         "title": "ProfileLimits",
@@ -1048,18 +1076,6 @@
                 "type": "null"
               }
             ]
-          },
-          "intent": {
-            "anyOf": [
-              {
-                "maxLength": 64,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Intent"
           },
           "prompts": {
             "anyOf": [
@@ -1148,6 +1164,16 @@
       },
       "PublicPhoto": {
         "properties": {
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCrop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "height": {
             "title": "Height",
             "type": "integer"
@@ -1182,7 +1208,8 @@
           "position",
           "width",
           "height",
-          "url"
+          "url",
+          "crop"
         ],
         "title": "PublicPhoto",
         "type": "object"
@@ -1216,16 +1243,6 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
-          },
-          "intent": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RelationshipIntent"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "interests": {
             "items": {
@@ -1284,7 +1301,6 @@
           "interests",
           "lifestyle",
           "traits",
-          "intent",
           "prompts",
           "photos"
         ],
@@ -1329,18 +1345,6 @@
         "title": "ReadinessResponse",
         "type": "object"
       },
-      "RelationshipIntent": {
-        "enum": [
-          "long_term",
-          "long_term_open",
-          "short_term_open",
-          "open_to_options",
-          "friends_first",
-          "figuring_out"
-        ],
-        "title": "RelationshipIntent",
-        "type": "string"
-      },
       "RequirementId": {
         "enum": [
           "first_name",
@@ -1348,7 +1352,6 @@
           "city",
           "gender",
           "photo",
-          "intent",
           "preference_genders",
           "bio",
           "interests",
@@ -1405,6 +1408,10 @@
             "title": "Agemin",
             "type": "integer"
           },
+          "anyGender": {
+            "title": "Anygender",
+            "type": "boolean"
+          },
           "genders": {
             "items": {
               "$ref": "#/components/schemas/Gender"
@@ -1412,19 +1419,9 @@
             "title": "Genders",
             "type": "array"
           },
-          "intents": {
-            "items": {
-              "$ref": "#/components/schemas/RelationshipIntent"
-            },
-            "title": "Intents",
-            "type": "array"
-          },
           "maxDistanceKm": {
             "title": "Maxdistancekm",
             "type": "integer"
-          },
-          "strict": {
-            "$ref": "#/components/schemas/StrictPreferences"
           }
         },
         "required": [
@@ -1432,8 +1429,7 @@
           "ageMin",
           "ageMax",
           "maxDistanceKm",
-          "intents",
-          "strict"
+          "anyGender"
         ],
         "title": "SearchPreferences",
         "type": "object"
@@ -1448,6 +1444,11 @@
             "title": "Agemin",
             "type": "integer"
           },
+          "anyGender": {
+            "default": false,
+            "title": "Anygender",
+            "type": "boolean"
+          },
           "genders": {
             "items": {
               "maxLength": 64,
@@ -1457,28 +1458,9 @@
             "title": "Genders",
             "type": "array"
           },
-          "intents": {
-            "items": {
-              "maxLength": 64,
-              "type": "string"
-            },
-            "maxItems": 50,
-            "title": "Intents",
-            "type": "array"
-          },
           "maxDistanceKm": {
             "title": "Maxdistancekm",
             "type": "integer"
-          },
-          "strict": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StrictPreferences"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -1488,29 +1470,6 @@
           "maxDistanceKm"
         ],
         "title": "SearchPreferencesInput",
-        "type": "object"
-      },
-      "StrictPreferences": {
-        "properties": {
-          "age": {
-            "title": "Age",
-            "type": "boolean"
-          },
-          "distance": {
-            "title": "Distance",
-            "type": "boolean"
-          },
-          "intent": {
-            "title": "Intent",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "age",
-          "distance",
-          "intent"
-        ],
-        "title": "StrictPreferences",
         "type": "object"
       },
       "TraitId": {
@@ -1564,7 +1523,9 @@
           "out_of_range",
           "unsupported_type",
           "file_too_large",
-          "too_small"
+          "too_small",
+          "conflict",
+          "invalid_crop"
         ],
         "title": "ValidationCode",
         "type": "string"
@@ -1875,6 +1836,93 @@
           }
         },
         "summary": "Delete a photo",
+        "tags": [
+          "me (dev sandbox)"
+        ]
+      },
+      "patch": {
+        "operationId": "update_photo_crop_api_v1_me_photos__photo_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Dev-User-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Dev-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoCropUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoMeta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing or invalid X-Dev-User-Id."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Profile not found."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation failed."
+          }
+        },
+        "summary": "Set the framing (crop) of a photo",
         "tags": [
           "me (dev sandbox)"
         ]

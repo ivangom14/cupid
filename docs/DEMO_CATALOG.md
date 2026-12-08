@@ -13,35 +13,35 @@ Catálogo de **27 identidades completamente ficticias** que alimentan los reposi
 
 ## Identidades
 
-| id      | Nombre  | Edad | Ciudad                     | Profesión                         | Intención                  | Fotos |
-| ------- | ------- | ---- | -------------------------- | --------------------------------- | -------------------------- | ----- |
-| diego   | Diego   | 33   | Madrid (Lavapiés)          | Cocinero                          | Estable, sin prisa         | 3     |
-| nuria   | Nuria   | 29   | Madrid (Malasaña)          | Fisioterapeuta                    | Relación estable           | 3     |
-| javier  | Javier  | 42   | Madrid (Chamberí)          | Archivero                         | Relación estable           | 2     |
-| marina  | Marina  | 34   | Madrid (Carabanchel)       | Ingeniera de caminos              | Algo casual, abierto a más | -     |
-| adrian  | Adrián  | 41   | Madrid (Arganzuela)        | Arquitecto técnico                | Estable, sin prisa         | -     |
-| lorena  | Lorena  | 27   | Madrid (Lavapiés)          | Ilustradora freelance             | Primero amistad            | -     |
-| noa     | Noa     | 31   | Madrid (Usera)             | Fotografía de producto freelance  | Primero amistad            | -     |
-| ismael  | Ismael  | 38   | Getafe                     | Profesor de secundaria            | Estable, sin prisa         | -     |
-| irene   | Irene   | 28   | Madrid (Retiro)            | Logopeda                          | Estable, sin prisa         | 2     |
-| marcos  | Marcos  | 33   | Madrid (Prosperidad)       | Analista de datos                 | Aún lo estoy descubriendo  | 2     |
-| sara    | Sara    | 35   | Madrid (La Latina)         | Ceramista y profesora de taller   | Relación estable           | 2     |
-| julia   | Júlia   | 28   | Barcelona (Gràcia)         | Periodista cultural               | Estable, sin prisa         | -     |
-| pau     | Pau     | 30   | Barcelona (Poblenou)       | Técnico de iluminación en teatros | Estable, sin prisa         | -     |
-| samir   | Samir   | 22   | Badalona                   | Estudiante de Informática         | Algo casual, abierto a más | -     |
-| lucia   | Lucía   | 29   | Valencia (Ruzafa)          | Diseñadora de producto            | Estable, sin prisa         | 3     |
-| hugo    | Hugo    | 31   | Valencia (Benimaclet)      | Cocinero                          | Estable, sin prisa         | 3     |
-| vera    | Vera    | 40   | Valencia (El Cabanyal)     | Veterinaria                       | Aún lo estoy descubriendo  | -     |
-| rocio   | Rocío   | 25   | Sevilla (Triana)           | Bailaora y profesora de baile     | Relación estable           | 3     |
-| alvaro  | Álvaro  | 27   | Sevilla (Nervión)          | Fisioterapeuta deportivo          | Relación estable           | 3     |
-| mateo   | Mateo   | 32   | Bilbao (Deusto)            | Ingeniero de sonido               | Relación estable           | -     |
-| unai    | Unai    | 34   | Bilbao (Indautxu)          | Barista y tostador de café        | Relación estable           | -     |
-| candela | Candela | 33   | Málaga (Teatinos)          | Instructora de buceo              | Algo casual, abierto a más | -     |
-| rafa    | Rafa    | 37   | Málaga (El Palo)           | Camarero y guía de rutas en kayak | Algo casual, abierto a más | -     |
-| marta   | Marta   | 54   | Zaragoza (Delicias)        | Profesora de instituto            | Relación estable           | -     |
-| jorge   | Jorge   | 58   | Zaragoza (Casco Histórico) | Carpintero y restaurador          | Relación estable           | -     |
-| toni    | Toni    | 46   | Palma (Santa Catalina)     | Patrón de embarcaciones           | Estable, sin prisa         | -     |
-| aina    | Aina    | 43   | Palma (Son Espanyolet)     | Restauradora de muebles           | Estable, sin prisa         | -     |
+| id      | Nombre  | Edad | Ciudad                     | Profesión                         | Fotos |
+| ------- | ------- | ---- | -------------------------- | --------------------------------- | ----- |
+| diego   | Diego   | 33   | Madrid (Lavapiés)          | Cocinero                          | 3     |
+| nuria   | Nuria   | 29   | Madrid (Malasaña)          | Fisioterapeuta                    | 3     |
+| javier  | Javier  | 42   | Madrid (Chamberí)          | Archivero                         | 2     |
+| marina  | Marina  | 34   | Madrid (Carabanchel)       | Ingeniera de caminos              | -     |
+| adrian  | Adrián  | 41   | Madrid (Arganzuela)        | Arquitecto técnico                | -     |
+| lorena  | Lorena  | 27   | Madrid (Lavapiés)          | Ilustradora freelance             | -     |
+| noa     | Noa     | 31   | Madrid (Usera)             | Fotografía de producto freelance  | -     |
+| ismael  | Ismael  | 38   | Getafe                     | Profesor de secundaria            | -     |
+| irene   | Irene   | 28   | Madrid (Retiro)            | Logopeda                          | 2     |
+| marcos  | Marcos  | 33   | Madrid (Prosperidad)       | Analista de datos                 | 2     |
+| sara    | Sara    | 35   | Madrid (La Latina)         | Ceramista y profesora de taller   | 2     |
+| julia   | Júlia   | 28   | Barcelona (Gràcia)         | Periodista cultural               | -     |
+| pau     | Pau     | 30   | Barcelona (Poblenou)       | Técnico de iluminación en teatros | -     |
+| samir   | Samir   | 22   | Badalona                   | Estudiante de Informática         | -     |
+| lucia   | Lucía   | 29   | Valencia (Ruzafa)          | Diseñadora de producto            | 3     |
+| hugo    | Hugo    | 31   | Valencia (Benimaclet)      | Cocinero                          | 3     |
+| vera    | Vera    | 40   | Valencia (El Cabanyal)     | Veterinaria                       | -     |
+| rocio   | Rocío   | 25   | Sevilla (Triana)           | Bailaora y profesora de baile     | 3     |
+| alvaro  | Álvaro  | 27   | Sevilla (Nervión)          | Fisioterapeuta deportivo          | 3     |
+| mateo   | Mateo   | 32   | Bilbao (Deusto)            | Ingeniero de sonido               | -     |
+| unai    | Unai    | 34   | Bilbao (Indautxu)          | Barista y tostador de café        | -     |
+| candela | Candela | 33   | Málaga (Teatinos)          | Instructora de buceo              | -     |
+| rafa    | Rafa    | 37   | Málaga (El Palo)           | Camarero y guía de rutas en kayak | -     |
+| marta   | Marta   | 54   | Zaragoza (Delicias)        | Profesora de instituto            | -     |
+| jorge   | Jorge   | 58   | Zaragoza (Casco Histórico) | Carpintero y restaurador          | -     |
+| toni    | Toni    | 46   | Palma (Santa Catalina)     | Patrón de embarcaciones           | -     |
+| aina    | Aina    | 43   | Palma (Son Espanyolet)     | Restauradora de muebles           | -     |
 
 Las pruebas (`photos.test.ts`) comprueban el recuento exacto de fotos por identidad.
 
@@ -71,7 +71,7 @@ Cada par es mutuamente elegible (género, edad y distancia dentro de las prefere
 | pair-16 | Marta · Jorge   | 4   | 4                 | - · - | many_affinities                              |
 | pair-17 | Toni · Aina     | 3   | 1                 | - · - | complementary                                |
 
-Etiquetas internas (`pairScenarios`): `many_affinities` (≥3 intereses comunes), `complementary` (≤2 comunes, misma intención), `different_goals`, `few_affinities` (≤1 común), `nearby_city` (ciudades distintas cercanas), `same_gender`, `casual_both` (ambas «Algo casual») y `moderate`. Las pruebas comprueban que cada etiqueta coincide con los datos.
+Etiquetas internas (`pairScenarios`): `many_affinities` (≥3 intereses comunes), `complementary` (≤2 comunes), `different_goals` (sin objetivos comunes), `few_affinities` (≤1 común), `nearby_city` (ciudades distintas cercanas), `same_gender` y `moderate`. Las pruebas comprueban que cada etiqueta coincide con los datos.
 
 ## Fotos
 

@@ -11,13 +11,10 @@ import type {
   PromptId,
   TraitId,
 } from './types';
-import type { RelationshipIntent } from '../types';
 
 /** Catálogo del perfil (generado desde la API). Etiquetas en español; los ids son la clave. */
 export const PROFILE_CATALOG: DeepReadonly<ProfileCatalog> = GENERATED_CATALOG;
 export const PROFILE_LIMITS = PROFILE_CATALOG.limits;
-
-export type CatalogIntent = (typeof PROFILE_CATALOG.intents)[number];
 
 const INTERESTS = PROFILE_CATALOG.interestCategories.flatMap((c) => c.interests);
 const LIFESTYLE = PROFILE_CATALOG.lifestyleCategories.flatMap((c) => c.options);
@@ -39,14 +36,6 @@ export const lifestyleLabel: (id: LifestyleId) => string = labelOf(LIFESTYLE);
 export const traitLabel: (id: TraitId) => string = labelOf(PROFILE_CATALOG.traits);
 export const genderLabel: (id: Gender) => string = labelOf(PROFILE_CATALOG.genders);
 export const promptLabel: (id: PromptId) => string = labelOf(PROFILE_CATALOG.prompts);
-export const catalogIntentLabel: (id: RelationshipIntent) => string = labelOf(
-  PROFILE_CATALOG.intents,
-);
-
-export function intentDescription(id: RelationshipIntent): string {
-  return PROFILE_CATALOG.intents.find((i) => i.id === id)?.description ?? '';
-}
-
 /** Intereses del catálogo agrupados por categoría (orden del catálogo). */
 export function interestsByCategory(): DeepReadonly<ProfileCatalog>['interestCategories'] {
   return PROFILE_CATALOG.interestCategories;
@@ -85,7 +74,6 @@ export const INTEREST_IDS: ReadonlySet<string> = new Set(INTERESTS.map((i) => i.
 export const LIFESTYLE_IDS: ReadonlySet<string> = new Set(LIFESTYLE.map((i) => i.id));
 export const TRAIT_IDS: ReadonlySet<string> = new Set(PROFILE_CATALOG.traits.map((i) => i.id));
 export const PROMPT_IDS: ReadonlySet<string> = new Set(PROFILE_CATALOG.prompts.map((i) => i.id));
-export const INTENT_IDS: ReadonlySet<string> = new Set(PROFILE_CATALOG.intents.map((i) => i.id));
 export const GENDER_IDS: ReadonlySet<string> = new Set(PROFILE_CATALOG.genders.map((i) => i.id));
 export const MIME_TYPES: ReadonlySet<string> = new Set(PROFILE_CATALOG.limits.photoMimeTypes);
 

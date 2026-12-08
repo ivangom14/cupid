@@ -10,11 +10,10 @@ export function defaultPreferences(declaredAge: number | null): SearchPreference
   const base = declaredAge ?? 30;
   return {
     genders: [],
+    anyGender: false,
     ageMin: Math.max(LIMITS.minAge, base - AGE_MARGIN),
     ageMax: Math.min(LIMITS.maxAge, base + AGE_MARGIN),
     maxDistanceKm: DEFAULT_DISTANCE_KM,
-    intents: [],
-    strict: { age: true, distance: false, intent: false },
   };
 }
 
@@ -30,7 +29,6 @@ export function emptyFormValues(): ProfileFormValues {
     interests: [],
     lifestyle: [],
     traits: [],
-    intent: null,
     prompts: [],
     preferences: null,
   };
@@ -49,7 +47,6 @@ export function profileToFormValues(profile: MyProfile): ProfileFormValues {
     interests: [...profile.about.interests],
     lifestyle: [...profile.about.lifestyle],
     traits: [...profile.about.traits],
-    intent: profile.intent,
     prompts: profile.prompts.map((p) => ({ ...p })),
     preferences: profile.preferences
       ? { ...profile.preferences, genders: [...profile.preferences.genders] }

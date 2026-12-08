@@ -6,7 +6,7 @@ import {
   toPublicProfile,
   validateAbout,
   validateBasics,
-  validateIntent,
+  validateBirthDateParts,
   validatePreferences,
   validatePrompts,
   type FieldError,
@@ -18,14 +18,13 @@ import {
 } from '@/domain/profile';
 import type { PublicProfile } from '@/domain';
 
-import { errorMessage } from './messages';
+import { birthDateMessage, errorMessage } from './messages';
 
 /** Orden de los pasos del asistente. Solo Cupido ⇒ únicamente «basics». */
 export const ALL_STEPS: readonly WizardStepId[] = [
   'basics',
   'photos',
   'about',
-  'intent',
   'preferences',
   'prompts',
   'preview',
@@ -38,26 +37,18 @@ export const STEP_TITLES: Record<WizardStepId, string> = {
   basics: 'Lo básico',
   photos: 'Tus fotos',
   about: 'Sobre ti',
-  intent: 'Qué buscas',
   preferences: 'Tus preferencias',
   prompts: 'Tus preguntas',
   preview: 'Vista previa',
 };
 
 export interface ValidationContext {
-  /** Rol «Busco pareja» activo: exige ciudad, género, foto, intención y preferencias. */
+  /** Rol «Busco pareja» activo: exige ciudad, género, foto y preferencias. */
   seeking: boolean;
   today: Date;
 }
 
 const err = (field: string, code: FieldError['code']): FieldError => ({ field, code });
-
-/** Fecha ISO del formulario: '' si está vacía, o una cadena no válida si está mal escrita. */
-export function birthDateValue(values: ProfileFormValues): string {
-  const { day, month, year } = values.birthDate;
-  if (!day.trim() && !month.trim() && !year.trim()) return '';
-  return parseBirthDate(values.birthDate) ?? 'invalid';
-}
 
 export function ageOf(values: ProfileFormValues, today: Date): number | null {
   const iso = parseBirthDate(values.birthDate);
@@ -80,12 +71,15 @@ export function validateStep(
       const errors = validateBasics(
         {
           firstName: values.firstName,
-          birthDate: birthDateValue(values),
+          birthDate: parseBirthDate(values.birthDate) ?? '',
           city: values.city,
           gender: values.gender,
         },
         ctx.today,
-      );
+      ).filter((e) => e.field !== 'basics.birthDate');
+      // La fecha se valida desde los tres selectores (incompleta, 31 de febrero, menor de 18…).
+      const birthError = validateBirthDateParts(values.birthDate, ctx.today);
+      if (birthError) errors.push(err('basics.birthDate', birthError));
       if (ctx.seeking) {
         if (!values.city.trim() && !errors.some((e) => e.field === 'basics.city')) {
           errors.push(err('basics.city', 'required'));
@@ -110,15 +104,13 @@ export function validateStep(
         lifestyle: values.lifestyle,
         traits: values.traits,
       });
-    case 'intent': {
-      const errors = validateIntent(values.intent);
-      if (ctx.seeking && !values.intent) errors.push(err('intent', 'required'));
-      return errors;
-    }
     case 'preferences': {
       const prefs = ensurePreferences(values, ctx.today).preferences as SearchPreferences;
       const errors = validatePreferences(prefs);
-      if (prefs.genders.length === 0) errors.push(err('preferences.genders', 'required'));
+      // Sin géneros y sin «Cualquier género» no hay elección: nunca se interpreta como «cualquiera».
+      if (prefs.genders.length === 0 && !prefs.anyGender) {
+        errors.push(err('preferences.genders', 'required'));
+      }
       return errors;
     }
     case 'prompts':
@@ -133,7 +125,6 @@ export function stepOfField(field: string): WizardStepId {
   if (field.startsWith('basics.')) return 'basics';
   if (field.startsWith('photo')) return 'photos';
   if (field.startsWith('about.')) return 'about';
-  if (field.startsWith('intent')) return 'intent';
   if (field.startsWith('preferences.')) return 'preferences';
   if (field.startsWith('prompts')) return 'prompts';
   return 'basics';
@@ -160,7 +151,6 @@ export function toProfileInput(values: ProfileFormValues): MyProfileInput {
       lifestyle: values.lifestyle,
       traits: values.traits,
     },
-    intent: values.intent,
     prompts: values.prompts.map((p) => ({ questionId: p.questionId, answer: p.answer.trim() })),
     photos: values.photos,
   };
@@ -181,3 +171,65 @@ export function valuesToPublicProfile(
 export const DEMO_PROFILE_NOTE = 'Perfil de prueba · solo en este dispositivo';
 
 export const SAVE_ERROR_MESSAGE = 'No hemos podido guardar tu perfil. Inténtalo de nuevo.';
+
+/** Campo del formulario al que pertenece un error (para saber si la persona lo ha tocado). */
+export function formKeyOfField(field: string): keyof ProfileFormValues {
+  if (field.startsWith('basics.')) {
+    const name = field.slice('basics.'.length);
+    if (name === 'firstName' || name === 'birthDate' || name === 'city' || name === 'gender') {
+      return name;
+    }
+    return 'firstName';
+  }
+  if (field.startsWith('photo')) return 'photos';
+  if (field.startsWith('about.')) {
+    const name = field.slice('about.'.length).replace(/\[.*$/, '');
+    if (
+      name === 'occupation' ||
+      name === 'interests' ||
+      name === 'lifestyle' ||
+      name === 'traits'
+    ) {
+      return name;
+    }
+    return 'bio';
+  }
+  if (field.startsWith('prompts')) return 'prompts';
+  return 'preferences';
+}
+
+/**
+ * Errores que se muestran bajo cada campo: los de campos tocados o todos si se intentó avanzar.
+ * La fecha incompleta solo se muestra al intentar avanzar (mientras se eligen día, mes y año no
+ * se avisa de que «falta»); una fecha completa pero imposible, futura o de menor se avisa al momento.
+ */
+export function visibleErrors(
+  errors: readonly FieldError[],
+  touched: ReadonlySet<keyof ProfileFormValues>,
+  attempted: boolean,
+): FieldError[] {
+  if (attempted) return [...errors];
+  return errors.filter((e) => {
+    // Fecha completa pero imposible/futura/menor: se avisa siempre (también al recuperar un borrador).
+    if (e.field === 'basics.birthDate') return e.code !== 'required';
+    return touched.has(formKeyOfField(e.field));
+  });
+}
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+const HELP_MAX = 2;
+
+/** Línea de ayuda bajo «Siguiente» cuando está desactivado: qué falta, en pocas palabras. */
+export function nextHelpText(errors: readonly FieldError[], values: ProfileFormValues): string {
+  const messages: string[] = [];
+  for (const e of errors) {
+    const message =
+      e.field === 'basics.birthDate'
+        ? birthDateMessage(e.code, values.birthDate)
+        : errorMessage(e.code, e.field);
+    const text = lowerFirst(message);
+    if (!messages.includes(text)) messages.push(text);
+  }
+  const shown = messages.slice(0, HELP_MAX).join('; ');
+  return `Para continuar: ${shown}${messages.length > HELP_MAX ? '…' : '.'}`;
+}

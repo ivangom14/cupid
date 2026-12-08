@@ -22,21 +22,18 @@ jest.mock('expo-router', () => ({
 const input: MyProfileInput = {
   basics: { firstName: 'Lucía', birthDate: '1995-06-15', city: 'Sevilla', gender: 'woman' },
   about: { bio: '', occupation: null, interests: [], lifestyle: [], traits: [] },
-  intent: null,
   prompts: [],
   photos: [],
 };
 const prefs: SearchPreferences = {
   genders: ['man'],
+  anyGender: false,
   ageMin: 28,
   ageMax: 42,
   maxDistanceKm: 50,
-  intents: [],
-  strict: { age: true, distance: false, intent: false },
 };
 const complete: MyProfileInput = {
   ...input,
-  intent: 'long_term',
   photos: [
     {
       id: 'device-1',
@@ -110,13 +107,17 @@ describe('ProfileScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/profile/preview');
     await fireEvent.press(within(header).getByRole('button', { name: 'Editar' }));
     expect(mockPush).toHaveBeenCalledWith('/profile/edit/basics');
-    for (const section of ['basics', 'photos', 'about', 'intent', 'preferences', 'prompts']) {
+    for (const section of ['basics', 'photos', 'about', 'preferences', 'prompts']) {
       expect(screen.getByTestId(`profile-row-${section}`)).toBeTruthy();
     }
     expect(within(screen.getByTestId('profile-row-photos')).getByText('1 de 6')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Editar Preferencias' }));
     expect(mockPush).toHaveBeenCalledWith('/profile/edit/preferences');
     expect(screen.getByTestId('completeness-ready')).toBeTruthy();
+    expect(screen.queryByTestId('profile-row-intent')).toBeNull();
+    expect(
+      screen.queryByText(/Qué buscas|Relación estable|Relación seria|Sin compromiso/i),
+    ).toBeNull();
     expect(screen.getByText(/fecha de nacimiento exacta, tu género/)).toBeTruthy();
   });
 
@@ -130,7 +131,7 @@ describe('ProfileScreen', () => {
     expect(within(section).getByTestId('completeness-percent')).toBeTruthy();
     expect(within(section).queryByTestId('completeness-ready')).toBeNull();
     expect(within(section).getByText('Al menos una foto')).toBeTruthy();
-    expect(within(section).getByText('Qué buscas')).toBeTruthy();
+    expect(within(section).queryByText(/Qué buscas/)).toBeNull();
     expect(within(section).getByText('A quién te gustaría conocer (privado)')).toBeTruthy();
     expect(within(section).queryByText('Tu nombre')).toBeNull();
     await fireEvent.press(within(section).getByTestId('completeness-item-photo'));

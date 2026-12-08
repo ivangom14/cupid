@@ -33,7 +33,7 @@ async def _complete(client: httpx.AsyncClient, user: str = USER_A) -> None:
     await client.patch(
         "/api/v1/me/profile",
         headers=h(user),
-        json={"basics": BASICS, "about": ABOUT, "intent": "long_term"},
+        json={"basics": BASICS, "about": ABOUT},
     )
     await client.post("/api/v1/me/photos", headers=h(user), json=PHOTO)
     await client.put("/api/v1/me/preferences", headers=h(user), json=PREFS)
@@ -138,9 +138,7 @@ async def test_cupid_only_and_seeking_roles_are_independent(client: httpx.AsyncC
     r = await client.put("/api/v1/me/roles", headers=h(), json={"cupid": True, "seeking": True})
     comp = r.json()["completeness"]
     assert comp["seekingReady"] is False
-    assert {"city", "gender", "photo", "intent", "preference_genders"} <= set(
-        comp["missingRequired"]
-    )
+    assert {"city", "gender", "photo", "preference_genders"} <= set(comp["missingRequired"])
     r = await client.put("/api/v1/me/roles", headers=h(), json={"cupid": False, "seeking": True})
     assert r.status_code == 200  # solo «Busco pareja» es válido
     r = await client.put("/api/v1/me/roles", headers=h(), json={"cupid": False, "seeking": False})
@@ -189,3 +187,65 @@ async def test_huge_list_error_response_is_bounded(client: httpx.AsyncClient) ->
     )
     assert r.status_code == 422
     assert len(r.content) < 100_000
+
+
+def _numbers(value: object) -> list[float]:
+    """All numeric leaves of a JSON value (booleans excluded)."""
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, int | float):
+        return [value]
+    if isinstance(value, dict):
+        return [n for v in value.values() for n in _numbers(v)]
+    if isinstance(value, list):
+        return [n for v in value for n in _numbers(v)]
+    return []
+
+
+async def test_preview_exposes_only_the_public_photo_crop(client: httpx.AsyncClient) -> None:
+    await client.patch("/api/v1/me/profile", headers=h(), json={"basics": BASICS, "about": ABOUT})
+    crop = {"x": 0.1, "y": 0.0, "width": 0.8, "height": 1.0}
+    square = {**PHOTO, "width": 1000, "height": 1000, "crop": crop}
+    await client.post("/api/v1/me/photos", headers=h(), json=square)
+    await client.put(
+        "/api/v1/me/preferences",
+        headers=h(),
+        json={"genders": [], "anyGender": True, "ageMin": 31, "ageMax": 47, "maxDistanceKm": 77},
+    )
+    preview = (await client.get("/api/v1/me/profile/preview", headers=h())).json()
+    assert preview["photos"][0]["crop"] == crop
+    assert not (_keys(preview) & (PRIVATE_KEYS | {"anyGender", "intent", "intents", "strict"}))
+    for secret in ("anyGender", "ageMin", "ageMax", "maxDistanceKm", "preferences"):
+        assert secret not in json.dumps(preview)
+    # Valores numéricos sueltos (no subcadenas: un UUID aleatorio puede contener «77»).
+    assert 77 not in _numbers(preview)
+    assert set(preview["photos"][0]) == {"id", "position", "width", "height", "url", "crop"}
+
+
+async def test_other_user_cannot_see_or_change_my_crop_or_preferences(
+    client: httpx.AsyncClient,
+) -> None:
+    await _complete(client)
+    photo = (await client.get("/api/v1/me/profile", headers=h())).json()["photos"][0]
+    other = await client.get("/api/v1/me/profile", headers=h(USER_B))
+    assert other.status_code == 404
+    assert "anyGender" not in other.text
+    r = await client.patch(
+        f"/api/v1/me/photos/{photo['id']}",
+        headers=h(USER_B),
+        json={"crop": {"x": 0, "y": 0, "width": 1, "height": 1}},
+    )
+    assert r.status_code == 404
+    mine = (await client.get("/api/v1/me/profile", headers=h())).json()
+    assert mine["photos"][0]["crop"] is None
+
+
+async def test_public_openapi_schemas_hide_preferences_and_expose_crop(
+    client: httpx.AsyncClient,
+) -> None:
+    spec = (await client.get("/api/v1/openapi.json")).json()
+    schemas = spec["components"]["schemas"]
+    assert "crop" in schemas["PublicPhoto"]["properties"]
+    assert "intent" not in schemas["PublicProfileView"]["properties"]
+    for removed in ("StrictPreferences", "IntentOption", "RelationshipIntent"):
+        assert removed not in schemas

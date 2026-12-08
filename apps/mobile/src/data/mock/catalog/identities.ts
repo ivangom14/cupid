@@ -31,8 +31,6 @@ function build(seed: IdentitySeed, index: number): Identity {
     interests: seed.interests,
     lifestyle: seed.lifestyle,
     goals: seed.goals,
-    relationshipIntent: seed.intent,
-    lookingFor: seed.lookingFor,
     idealPlan: seed.idealPlan,
     prompts: seed.prompts.map(([question, answer], i) => ({
       id: `${seed.id}-q${i + 1}`,
@@ -62,8 +60,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Cocina de mercado', 'Senderismo', 'Música en directo', 'Libros', 'Ciclismo'],
     lifestyle: ['Madrugar', 'Sin coche', 'Cocina en casa'],
     goals: ['Abrir mi propio local', 'Viajar un año entero'],
-    intent: 'long_term_open',
-    lookingFor: 'Alguien con quien compartir mesa, monte y conversación sin prisa.',
     idealPlan: 'Ruta por la sierra y comida improvisada en un bar de pueblo.',
     prompts: [
       [Q.sunday, 'Ruta por La Pedriza, cocinar con lo que traigamos y vinilos por la tarde.'],
@@ -92,8 +88,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Yoga', 'Senderismo', 'Libros', 'Café de especialidad', 'Paseos por la ciudad'],
     lifestyle: ['Madrugar', 'Deporte habitual', 'Sin coche'],
     goals: ['Correr un maratón', 'Mudarme al campo'],
-    intent: 'long_term',
-    lookingFor: 'Una relación estable con alguien que cuide sus rutinas y le guste el monte.',
     idealPlan: 'Subir a un pico cercano, comer un bocadillo y volver para el café de la tarde.',
     prompts: [
       [
@@ -136,9 +130,7 @@ const seeds: IdentitySeed[] = [
       'Paseos por la playa',
     ],
     lifestyle: ['Sin coche', 'Vida tranquila'],
-    goals: ['Formar una familia', 'Viajar un año entero'],
-    intent: 'long_term',
-    lookingFor: 'Una pareja estable, con humor y ganas de planes tranquilos.',
+    goals: ['Escribir un libro', 'Viajar un año entero'],
     idealPlan: 'Exposición por la mañana, vermut, y partida de mesa en casa de unos amigos.',
     prompts: [
       [
@@ -173,8 +165,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Montaña', 'Senderismo', 'Ciclismo', 'Vino', 'Cocina de mercado'],
     lifestyle: ['Deporte habitual', 'Planes de última hora'],
     goals: ['Aprender un idioma nuevo'],
-    intent: 'short_term_open',
-    lookingFor: 'Compañía para planes al aire libre y sin etiquetas de entrada.',
     idealPlan: 'Salir en bici temprano, comer en un pueblo y acabar con una copa de vino.',
     prompts: [
       [Q.sunday, 'Bici por la Casa de Campo, tortilla en una fuente y siesta al sol.'],
@@ -208,8 +198,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Libros', 'Senderismo', 'Cocina de mercado', 'Jardinería', 'Cine independiente'],
     lifestyle: ['Madrugar', 'Plantas en casa', 'Vida tranquila'],
     goals: ['Comprar una casa con huerto'],
-    intent: 'long_term_open',
-    lookingFor: 'Una persona serena con la que construir algo sin prisa.',
     idealPlan: 'Paseo por la Casa de Campo, comida casera con tomates de mi huerto y cine.',
     prompts: [
       [Q.sunday, 'Regar las plantas, guisar algo lento y leer con la ventana abierta.'],
@@ -246,8 +234,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Ilustración', 'Cerámica', 'Libros', 'Cine independiente', 'Música en directo'],
     lifestyle: ['Trasnochar', 'Con gato', 'Teletrabajo'],
     goals: ['Proyecto propio'],
-    intent: 'friends_first',
-    lookingFor: 'Alguien paciente con quien empezar por la amistad.',
     idealPlan: 'Taller de cerámica, tapas en el barrio y concierto pequeño por la noche.',
     prompts: [
       [Q.sunday, 'Manta, gato en las rodillas, tinta y una serie de fondo.'],
@@ -282,8 +268,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Fotografía', 'Ilustración', 'Cerámica', 'Música en directo', 'Juegos de mesa'],
     lifestyle: ['Trasnochar', 'Plantas en casa'],
     goals: ['Proyecto propio', 'Aprender un idioma nuevo'],
-    intent: 'friends_first',
-    lookingFor: 'Gente curiosa con la que conversar, compartir planes creativos y ver qué surge.',
     idealPlan: 'Pasear con la cámara, merendar en un bar de barrio y acabar en un concierto.',
     prompts: [
       [Q.sunday, 'Rastro, cámara al hombro y revelar fotos con un café delante.'],
@@ -320,8 +304,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Libros', 'Juegos de mesa', 'Ciclismo', 'Podcasts', 'Jardinería'],
     lifestyle: ['Vida tranquila', 'Deporte habitual', 'Con perro'],
     goals: ['Comprar una casa con huerto', 'Viajar un año entero'],
-    intent: 'long_term_open',
-    lookingFor: 'Una pareja con la que reír y planear viajes largos.',
     idealPlan: 'Vuelta en bici por el Manzanares, comida en casa y una partida.',
     prompts: [
       [
@@ -354,8 +336,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Fotografía', 'Viajar', 'Cine independiente', 'Café de especialidad', 'Teatro'],
     lifestyle: ['Sin coche', 'Planes de última hora'],
     goals: ['Viajar un año entero', 'Aprender un idioma nuevo'],
-    intent: 'long_term_open',
-    lookingFor: 'Alguien con curiosidad, para viajes cortos y conversaciones largas.',
     idealPlan: 'Café, función de teatro y paseo nocturno por Gràcia.',
     prompts: [
       [Q.sunday, 'Café largo en Gràcia, una exposición y cenar tarde en un bar pequeño.'],
@@ -402,8 +382,6 @@ const seeds: IdentitySeed[] = [
     ],
     lifestyle: ['Planes de última hora', 'Deporte habitual'],
     goals: ['Viajar un año entero'],
-    intent: 'long_term_open',
-    lookingFor: 'Alguien con quien viajar ligero y no tomarse demasiado en serio.',
     idealPlan: 'Amanecer en la playa, café, cine y cena tardía en el barrio.',
     prompts: [
       [Q.sunday, 'Surf al amanecer si hay olas, brunch eterno y siesta con el ventilador.'],
@@ -437,8 +415,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Videojuegos', 'Fútbol', 'Música en directo', 'Running', 'Podcasts'],
     lifestyle: ['Trasnochar', 'Deporte habitual'],
     goals: ['Aprender un idioma nuevo'],
-    intent: 'short_term_open',
-    lookingFor: 'Conocer gente sin presión y ver qué surge.',
     idealPlan: 'Fútbol sala con amigos, cena de bocatas y un concierto en directo.',
     prompts: [
       [Q.sunday, 'Correr por el paseo, partido con los colegas y pizza sin remordimientos.'],
@@ -481,8 +457,6 @@ const seeds: IdentitySeed[] = [
     ],
     lifestyle: ['Madrugar', 'Sin coche', 'Cocina vegetariana'],
     goals: ['Vivir cerca del mar', 'Proyecto propio'],
-    intent: 'long_term_open',
-    lookingFor: 'Alguien curioso con quien compartir planes tranquilos y buena mesa.',
     idealPlan: 'Mercado por la mañana, arroz al horno en casa y una película en versión original.',
     prompts: [
       [Q.sunday, 'Mercado, vermut sin prisa y dibujar en la terraza hasta que se va la luz.'],
@@ -514,8 +488,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Cocina de mercado', 'Senderismo', 'Cine independiente', 'Pádel', 'Playa'],
     lifestyle: ['Madrugar', 'Con perro', 'Deporte habitual'],
     goals: ['Vivir cerca del mar', 'Abrir mi propio local'],
-    intent: 'long_term_open',
-    lookingFor: 'Una persona con la que cocinar, perderse por el campo y reírse mucho.',
     idealPlan: 'Ruta por la Calderona y comida improvisada con lo que llevemos en la mochila.',
     prompts: [
       [
@@ -551,8 +523,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Libros', 'Teatro', 'Vino', 'Jardinería', 'Museos'],
     lifestyle: ['Con perro', 'Plantas en casa', 'Vida tranquila'],
     goals: ['Mudarme al campo'],
-    intent: 'figuring_out',
-    lookingFor: 'Compañía tranquila y sincera, sin plazos ni etiquetas.',
     idealPlan: 'Función de teatro, cena ligera y paseo con mi perro hasta la playa.',
     prompts: [
       [Q.sunday, 'Paseo largo con mi perra, vermut y obra de teatro por la tarde.'],
@@ -586,9 +556,7 @@ const seeds: IdentitySeed[] = [
     persona: 'Alegre, intensa y muy expresiva. Mucha energía, pero también necesita rutina.',
     interests: ['Baile', 'Flamenco', 'Ciclismo', 'Playa', 'Cerámica'],
     lifestyle: ['Con gato', 'Vida tranquila'],
-    goals: ['Formar una familia', 'Proyecto propio'],
-    intent: 'long_term',
-    lookingFor: 'Una relación estable con alguien cariñoso y constante.',
+    goals: ['Escribir un libro', 'Proyecto propio'],
     idealPlan: 'Clase de baile, tapeo en Triana y paseo junto al río.',
     prompts: [
       [
@@ -622,9 +590,7 @@ const seeds: IdentitySeed[] = [
     persona: 'Noble, constante y cariñoso. Se toma la vida con orden y humor.',
     interests: ['Ciclismo', 'Guitarra', 'Música en directo', 'Fútbol', 'Podcasts'],
     lifestyle: ['Madrugar', 'Con gato', 'Deporte habitual'],
-    goals: ['Formar una familia'],
-    intent: 'long_term',
-    lookingFor: 'Alguien estable y cariñoso con quien formar un hogar.',
+    goals: ['Escribir un libro'],
     idealPlan:
       'Rodar en bici por el Guadalquivir, desayuno con tostada de aceite y paseo con calma.',
     prompts: [
@@ -658,8 +624,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Música en directo', 'Ciclismo', 'Montaña', 'Café de especialidad', 'Libros'],
     lifestyle: ['Trasnochar', 'Deporte habitual', 'Sin coche'],
     goals: ['Viajar un año entero', 'Proyecto propio'],
-    intent: 'long_term',
-    lookingFor: 'Una relación estable con alguien al que le guste la música y los domingos largos.',
     idealPlan: 'Pintxos, un concierto en una sala pequeña y paseo por la ría.',
     prompts: [
       [Q.sunday, 'Café largo, ruta en bici por la ría y vinilos hasta la hora de cenar.'],
@@ -692,8 +656,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Música en directo', 'Ciclismo', 'Montaña', 'Café de especialidad', 'Senderismo'],
     lifestyle: ['Madrugar', 'Cocina en casa', 'Deporte habitual'],
     goals: ['Viajar un año entero', 'Mudarme al campo'],
-    intent: 'long_term',
-    lookingFor: 'Una pareja estable con la que viajar y vivir con calma.',
     idealPlan: 'Subir a un monte cercano, comer algo sencillo y volver a casa a por un buen café.',
     prompts: [
       [Q.sunday, 'Monte por la mañana, vermut en un pueblo y concierto pequeño por la noche.'],
@@ -724,8 +686,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Natación', 'Playa', 'Viajar', 'Baile', 'Música en directo'],
     lifestyle: ['Planes de última hora', 'Deporte habitual', 'Madrugar'],
     goals: ['Vivir cerca del mar', 'Viajar un año entero'],
-    intent: 'short_term_open',
-    lookingFor: 'Compañía ligera y sin etiquetas, con humor y espontaneidad.',
     idealPlan: 'Inmersión de mañana, pescaíto en un chiringuito y baile hasta tarde.',
     prompts: [
       [Q.sunday, 'Mar, chiringuito y atardecer con los pies en la arena.'],
@@ -754,8 +714,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Playa', 'Natación', 'Música en directo', 'Viajar', 'Fútbol'],
     lifestyle: ['Planes de última hora', 'Madrugar'],
     goals: ['Vivir cerca del mar'],
-    intent: 'short_term_open',
-    lookingFor: 'Buen rollo, ligereza y playa, sin presión.',
     idealPlan: 'Kayak al amanecer, almuerzo en el chiringuito y música en vivo por la noche.',
     prompts: [
       [Q.sunday, 'Kayak por la costa, espetos en la arena y siesta bajo la sombrilla.'],
@@ -785,8 +743,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Libros', 'Jardinería', 'Senderismo', 'Teatro', 'Vino'],
     lifestyle: ['Vida tranquila', 'Plantas en casa', 'Con perro'],
     goals: ['Mudarme al campo', 'Viajar un año entero'],
-    intent: 'long_term',
-    lookingFor: 'Una pareja estable, con la que compartir pueblo, mesa y viajes.',
     idealPlan: 'Paseo por el Ebro, tapas en el Tubo y una función de teatro.',
     prompts: [
       [Q.sunday, 'Huerto, comida con familia y un libro bajo el árbol hasta que refresca.'],
@@ -818,8 +774,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Jardinería', 'Senderismo', 'Libros', 'Vino', 'Museos'],
     lifestyle: ['Vida tranquila', 'Madrugar', 'Con perro'],
     goals: ['Mudarme al campo'],
-    intent: 'long_term',
-    lookingFor: 'Compañía estable, serena y con ganas de pasear y cocinar.',
     idealPlan: 'Paseo por la ribera, comida en casa y siesta con un buen libro.',
     prompts: [
       [Q.sunday, 'Paseo con mi perro, guiso lento y una pieza en el taller con la radio puesta.'],
@@ -848,9 +802,7 @@ const seeds: IdentitySeed[] = [
     persona: 'Tranquilo, bromista y muy de rutinas. Se emociona hablando de su hijo.',
     interests: ['Natación', 'Playa', 'Cocina de mercado', 'Fútbol', 'Podcasts'],
     lifestyle: ['Madrugar', 'Vida tranquila', 'Cocina en casa'],
-    goals: ['Vivir cerca del mar', 'Formar una familia'],
-    intent: 'long_term_open',
-    lookingFor: 'Una relación tranquila, con alguien al que le guste el mar y la cocina sencilla.',
+    goals: ['Vivir cerca del mar', 'Escribir un libro'],
     idealPlan: 'Salida en barco al amanecer, paella a bordo y puesta de sol en la cala.',
     prompts: [
       [Q.sunday, 'Salir en barco, fondear en una cala y cocinar lo que se pesque.'],
@@ -879,8 +831,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Cerámica', 'Jardinería', 'Libros', 'Playa', 'Museos'],
     lifestyle: ['Plantas en casa', 'Vida tranquila', 'Con gato'],
     goals: ['Vivir cerca del mar', 'Proyecto propio'],
-    intent: 'long_term_open',
-    lookingFor: 'Una relación tranquila, con alguien creativo y de buen humor.',
     idealPlan: 'Mercado de pueblo, comida en una cala y museo de sobremesa.',
     prompts: [
       [Q.sunday, 'Mercadillo, restaurar algo que no necesita ser restaurado y baño tardío.'],
@@ -913,8 +863,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Patinaje', 'Senderismo', 'Música en directo', 'Cocina de mercado', 'Fotografía'],
     lifestyle: ['Madrugar', 'Deporte habitual', 'Sin coche'],
     goals: ['Viajar un año entero', 'Aprender un idioma nuevo'],
-    intent: 'long_term_open',
-    lookingFor: 'Alguien activo y con curiosidad, con quien improvisar planes al aire libre.',
     idealPlan:
       'Patinar por el parque, comprar algo en el mercado y acabar en un concierto pequeño.',
     prompts: [
@@ -956,8 +904,6 @@ const seeds: IdentitySeed[] = [
     ],
     lifestyle: ['Cocina en casa', 'Teletrabajo', 'Trasnochar'],
     goals: ['Comprar una casa con huerto'],
-    intent: 'figuring_out',
-    lookingFor: 'Compañía sin prisa, alguien con quien cocinar y reírse sin guion.',
     idealPlan: 'Pizza casera, una partida de mesa y una película con subtítulos.',
     prompts: [
       [Q.sunday, 'Masa madre en reposo, partida de mesa y película por la tarde.'],
@@ -986,8 +932,6 @@ const seeds: IdentitySeed[] = [
     interests: ['Cerámica', 'Café de especialidad', 'Libros', 'Cine independiente', 'Jardinería'],
     lifestyle: ['Plantas en casa', 'Cocina en casa', 'Vida tranquila'],
     goals: ['Proyecto propio', 'Mudarme al campo'],
-    intent: 'long_term',
-    lookingFor: 'Una relación estable con alguien paciente, curioso y de planes tranquilos.',
     idealPlan: 'Mercadillo, taller de cerámica y cena en casa con música baja.',
     prompts: [
       [Q.sunday, 'Café en el balcón, un rato en el torno y una película por la noche.'],

@@ -144,15 +144,6 @@ class PromptId(StrEnum):
     KNOW = "know"
 
 
-class RelationshipIntent(StrEnum):
-    LONG_TERM = "long_term"
-    LONG_TERM_OPEN = "long_term_open"
-    SHORT_TERM_OPEN = "short_term_open"
-    OPEN_TO_OPTIONS = "open_to_options"
-    FRIENDS_FIRST = "friends_first"
-    FIGURING_OUT = "figuring_out"
-
-
 class Gender(StrEnum):
     """Private and sensitive: never part of the public profile."""
 
@@ -180,6 +171,8 @@ class ValidationCode(StrEnum):
     UNSUPPORTED_TYPE = "unsupported_type"
     FILE_TOO_LARGE = "file_too_large"
     TOO_SMALL = "too_small"
+    CONFLICT = "conflict"
+    INVALID_CROP = "invalid_crop"
 
 
 class RequirementId(StrEnum):
@@ -189,7 +182,6 @@ class RequirementId(StrEnum):
     CITY = "city"
     GENDER = "gender"
     PHOTO = "photo"
-    INTENT = "intent"
     PREFERENCE_GENDERS = "preference_genders"
     # recommended
     BIO = "bio"
@@ -225,7 +217,6 @@ REQUIRED_REQUIREMENTS: tuple[RequirementId, ...] = (
     RequirementId.CITY,
     RequirementId.GENDER,
     RequirementId.PHOTO,
-    RequirementId.INTENT,
     RequirementId.PREFERENCE_GENDERS,
 )
 RECOMMENDED_REQUIREMENTS: tuple[RequirementId, ...] = (
@@ -263,7 +254,9 @@ class ProfileLimits:
     photo_min_dimension: int = 320
     distance_min_km: int = 1
     distance_max_km: int = 300
-    distance_options_km: tuple[int, ...] = (5, 10, 25, 50, 100, 200, 300)
+    distance_step_km: int = 5
+    distance_slider_min_km: int = 5
+    photo_aspect: float = 0.8
     photo_mime_types: tuple[PhotoMimeType, ...] = (
         PhotoMimeType.JPEG,
         PhotoMimeType.PNG,
@@ -468,33 +461,6 @@ TRAIT_LABELS: dict[TraitId, str] = {
     TraitId.CREATIVITY: "Creatividad",
     TraitId.SOCIABILITY: "Sociabilidad",
     TraitId.INTROSPECTION: "Introspección",
-}
-
-INTENT_LABELS: dict[RelationshipIntent, tuple[str, str]] = {
-    RelationshipIntent.LONG_TERM: (
-        "Relación estable",
-        "Busco algo serio y con proyección.",
-    ),
-    RelationshipIntent.LONG_TERM_OPEN: (
-        "Estable, sin prisa",
-        "Me gustaría algo estable, a mi ritmo.",
-    ),
-    RelationshipIntent.SHORT_TERM_OPEN: (
-        "Algo casual, abierto a más",
-        "Sin etiquetas por ahora, pero abierto a que evolucione.",
-    ),
-    RelationshipIntent.OPEN_TO_OPTIONS: (
-        "Ver qué surge",
-        "Estoy abierto a distintas posibilidades.",
-    ),
-    RelationshipIntent.FRIENDS_FIRST: (
-        "Primero amistad",
-        "Prefiero conocer a la persona antes de pensar en más.",
-    ),
-    RelationshipIntent.FIGURING_OUT: (
-        "Aún lo estoy descubriendo",
-        "Todavía no tengo claro lo que busco.",
-    ),
 }
 
 GENDER_LABELS: dict[Gender, str] = {

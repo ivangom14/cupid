@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'reac
 
 import { colors, MIN_TOUCH, radii, spacing } from '@/design';
 import { haptic } from '@/lib/haptics';
+import { useFocusVisible } from '@/platform';
 
 import { AppText } from '../AppText';
 import { FieldErrorText } from './FieldErrorText';
@@ -33,18 +34,20 @@ function StepButton({
   onPress: () => void;
   testID?: string;
 }) {
+  const { focusVisible, focusProps } = useFocusVisible();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
       testID={testID}
+      {...focusProps}
       style={(state: PressState) => [
         styles.button,
         disabled && styles.disabled,
-        pressFeedback(state, 0.92),
+        pressFeedback(state, 0.92, focusVisible),
       ]}
     >
       <AppText variant="title" tone="primary">

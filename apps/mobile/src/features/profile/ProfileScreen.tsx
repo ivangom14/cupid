@@ -20,7 +20,6 @@ import { colors, MIN_TOUCH, radii, spacing } from '@/design';
 import {
   computeCompleteness,
   declaredAge,
-  intentLabel,
   PROFILE_LIMITS,
   roleFlags,
   toggleRole,
@@ -406,7 +405,6 @@ function summaries(profile: MyProfile): Record<EditSection, string> {
       : about.bio
         ? 'Descripción añadida'
         : 'Sin completar',
-    intent: profile.intent ? intentLabel(profile.intent) : 'Sin completar',
     preferences: preferences
       ? `${preferences.ageMin}–${preferences.ageMax} años · hasta ${preferences.maxDistanceKm} km`
       : 'Sin completar',
@@ -418,7 +416,6 @@ const SECTION_TITLES: Record<EditSection, string> = {
   basics: 'Información básica',
   photos: 'Fotos',
   about: 'Sobre ti',
-  intent: 'Qué buscas',
   preferences: 'Preferencias',
   prompts: 'Preguntas',
 };
@@ -434,7 +431,7 @@ function MyProfileSection({
 }) {
   const sums = summaries(profile);
   const sections: EditSection[] = seeking
-    ? ['basics', 'photos', 'about', 'intent', 'preferences', 'prompts']
+    ? ['basics', 'photos', 'about', 'preferences', 'prompts']
     : ['basics'];
   return (
     <View style={styles.section} testID="my-profile-section">

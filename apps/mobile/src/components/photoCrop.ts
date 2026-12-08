@@ -1,4 +1,6 @@
-/** Recorte por punto de interés: funciones puras, sin dependencias de React Native. */
+/** Recorte por punto de interés o por encuadre guardado: funciones puras, sin React Native. */
+
+import type { PhotoCrop } from '@/domain';
 
 export interface CropInput {
   /** Dimensiones originales de la foto (px). */
@@ -11,6 +13,12 @@ export interface CropInput {
   focus?: { x: number; y: number };
   /** Ancho de la cara / ancho de la foto (0–1). */
   faceSize?: number;
+  /**
+   * Encuadre guardado (rectángulo normalizado 4:5 de la imagen original). Si está, manda sobre `focus`:
+   * en un contenedor 4:5 se muestra exactamente ese rectángulo; en otras proporciones se usa su centro
+   * como foco y su tamaño como zoom (sin huecos ni deformación). La imagen original no se modifica.
+   */
+  crop?: PhotoCrop | null;
   /** `head`: miniaturas y avatares, amplía hasta que la cara ocupe `HEAD_FACE_RATIO` del ancho. */
   mode?: 'cover' | 'head';
 }
@@ -41,6 +49,22 @@ const unit = (v: number) => clamp(Number.isFinite(v) ? v : 0.5, 0, 1);
 export function computeCrop(input: CropInput): CropRect | null {
   const { imageWidth: iw, imageHeight: ih, containerWidth: cw, containerHeight: ch } = input;
   if (![iw, ih, cw, ch].every((n) => Number.isFinite(n) && n > 0)) return null;
+
+  const saved = input.crop;
+  if (saved && [saved.x, saved.y, saved.width, saved.height].every(Number.isFinite)) {
+    if (saved.width > 0 && saved.height > 0) {
+      // Escala uniforme que cubre el contenedor con el rectángulo guardado; centrado en él.
+      const s = Math.max(cw / (saved.width * iw), ch / (saved.height * ih));
+      const w = iw * s;
+      const h = ih * s;
+      return {
+        width: w,
+        height: h,
+        left: clamp(cw / 2 - (saved.x + saved.width / 2) * w, Math.min(0, cw - w), 0),
+        top: clamp(ch / 2 - (saved.y + saved.height / 2) * h, Math.min(0, ch - h), 0),
+      };
+    }
+  }
 
   const cover = Math.max(cw / iw, ch / ih);
   let scale = cover;

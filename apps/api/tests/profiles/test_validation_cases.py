@@ -16,7 +16,6 @@ from cupid_api.modules.profiles.domain.catalog import (
     PhotoModerationStatus,
     PhotoProcessingStatus,
     PromptId,
-    RelationshipIntent,
     TraitId,
 )
 from cupid_api.modules.profiles.domain.models import (
@@ -31,6 +30,7 @@ from cupid_api.modules.profiles.domain.models import (
 from cupid_api.modules.profiles.domain.rules import (
     RawAbout,
     RawBasics,
+    RawCrop,
     RawPhoto,
     RawPreferences,
     RawPrompt,
@@ -38,7 +38,6 @@ from cupid_api.modules.profiles.domain.rules import (
     parse_birth_date,
     validate_about,
     validate_basics,
-    validate_intent,
     validate_photo,
     validate_preferences,
     validate_prompts,
@@ -69,8 +68,6 @@ def _errors(case: dict[str, Any]) -> list[dict[str, str]]:
                 data["traits"],
             )
         )
-    elif section == "intent":
-        found = validate_intent(data["intent"])
     elif section == "prompts":
         found = validate_prompts([RawPrompt(p["questionId"], p["answer"]) for p in data["prompts"]])
     elif section == "preferences":
@@ -80,12 +77,19 @@ def _errors(case: dict[str, Any]) -> list[dict[str, str]]:
                 data["ageMin"],
                 data["ageMax"],
                 data["maxDistanceKm"],
-                data["intents"],
+                data.get("anyGender", False),
             )
         )
     elif section == "photo":
+        crop = data.get("crop")
         found = validate_photo(
-            RawPhoto(data["mimeType"], data["byteSize"], data["width"], data["height"])
+            RawPhoto(
+                data["mimeType"],
+                data["byteSize"],
+                data["width"],
+                data["height"],
+                RawCrop(crop["x"], crop["y"], crop["width"], crop["height"]) if crop else None,
+            )
         )
     else:
         msg = f"unexpected section {section}"
@@ -115,7 +119,6 @@ def _profile(case: dict[str, Any]) -> Profile:
             [LifestyleId(i) for i in a["lifestyle"]],
             [TraitId(i) for i in a["traits"]],
         ),
-        intent=RelationshipIntent(data["intent"]) if data["intent"] else None,
         prompts=[PromptAnswer(PromptId(p["questionId"]), p["answer"]) for p in data["prompts"]],
         photos=[
             Photo(
@@ -131,7 +134,11 @@ def _profile(case: dict[str, Any]) -> Profile:
             for i, p in enumerate(data["photos"])
         ],
         preferences=(
-            SearchPreferences([Gender(g) for g in prefs["genders"]], 18, 99, 50) if prefs else None
+            SearchPreferences(
+                [Gender(g) for g in prefs["genders"]], 18, 99, 50, prefs.get("anyGender", False)
+            )
+            if prefs
+            else None
         ),
     )
 

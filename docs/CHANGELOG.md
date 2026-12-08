@@ -2,6 +2,18 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-08 · Fase 2E — Refinamiento de la experiencia (pendiente de validación; base `eac792f`)
+
+Detalle: [phases/02E](phases/02E-ux-refinement.md). Decisiones: ADR 0011 y 0012 (nuevos), notas en 0008 y 0009.
+
+- **Safari/táctil:** parche de `react-native-web` 0.21.4 contra la colisión de identificadores de toque (error «Cannot find single active touch»); un arrastre cancelado ya no vota; viewport sin zoom accidental pero sin bloquear el zoom de accesibilidad; campos a 16 px; sin desplazamiento lateral; pie visible al cerrar el teclado; foco visible solo con teclado; estados `aria-*`.
+- **Asistente de 6 pasos** (Lo básico, Fotografías, Sobre ti, Preferencias, Preguntas personales, Vista previa). Fecha de nacimiento con selectores Día/Mes/Año (nunca corrige en silencio), «Siguiente» desactivado con línea de ayuda.
+- **Sin intenciones sentimentales** en ningún punto (API, contratos, UI, chispas, recomendaciones, completitud). Preferencias: `{ genders, anyGender, ageMin, ageMax, maxDistanceKm }`, deslizadores de edad (18–99) y distancia (5–300 km), todo límite estricto. Migración de claves v1 → v2 sin ampliar límites.
+- **Fotos:** selector nativo directo, menú «⋯», editor de encuadre 4:5; original + metadatos `crop`; `PATCH /api/v1/me/photos/{photoId}` (solo sandbox).
+- **Contratos:** 94 → 132 casos de validación compartidos.
+- **Dependencia nueva:** `patch-package` 8.0.1 (versión exacta, `devDependency`) con `"postinstall": "patch-package"` en `apps/mobile/package.json`; aplica `patches/react-native-web+0.21.4.patch` (corrige la colisión `identifier % 20` de RNW en Safari iOS; ADR 0012). Ninguna otra dependencia nueva.
+- **Pruebas (reales):** API 189 → 243; app 397 → 601 (46 suites); `make check` salida 0; expo-doctor 20/20; export web OK; Playwright Chromium emulado 85/85 en 4 tamaños. **No probado:** WebKit/Safari real, Expo Go, selector y cámara nativos, VoiceOver.
+
 ## 2026-12-08 · Fase 2 — Revisión técnica final (commit y push autorizados)
 
 Detalle: [phases/02 § Revisión técnica final](phases/02-profiles-and-preferences.md#revisión-técnica-final). Decisiones: ADR 0010 (nuevo), anexo de ADR 0008.

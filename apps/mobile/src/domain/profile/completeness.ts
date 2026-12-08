@@ -1,7 +1,7 @@
 import { declaredAge, isAfter, toIsoDate, type DateInput } from './age';
 import { PROFILE_LIMITS as LIMITS } from './catalog';
 import type { Gender, MyPhoto, ProfileCompleteness, RequirementId, RoleFlags } from './types';
-import type { RelationshipIntent, Role } from '../types';
+import type { Role } from '../types';
 
 const REQUIRED: readonly RequirementId[] = [
   'first_name',
@@ -9,7 +9,6 @@ const REQUIRED: readonly RequirementId[] = [
   'city',
   'gender',
   'photo',
-  'intent',
   'preference_genders',
 ];
 const RECOMMENDED: readonly RequirementId[] = [
@@ -30,10 +29,9 @@ export interface CompletenessSubject {
     gender?: Gender | null;
   };
   about: { bio: string; interests: readonly unknown[]; lifestyle: readonly unknown[] };
-  intent: RelationshipIntent | null;
   prompts: readonly unknown[];
   photos: readonly Pick<MyPhoto, 'processingStatus' | 'moderationStatus'>[];
-  preferences: { genders: readonly Gender[] } | null;
+  preferences: { genders: readonly Gender[]; anyGender?: boolean } | null;
 }
 
 export function roleFlags(roles: readonly Role[]): RoleFlags {
@@ -55,8 +53,9 @@ function fulfilled(profile: CompletenessSubject, today: DateInput): Set<Requirem
     (p) => p.processingStatus !== 'failed' && p.moderationStatus !== 'rejected',
   ).length;
   if (photos >= LIMITS.photosMinForSeeking) done.add('photo');
-  if (profile.intent) done.add('intent');
-  if (profile.preferences && profile.preferences.genders.length > 0) done.add('preference_genders');
+  const prefs = profile.preferences;
+  if (prefs && (prefs.genders.length > 0 || prefs.anyGender === true))
+    done.add('preference_genders');
   if (profile.about.bio.trim()) done.add('bio');
   if (profile.about.interests.length >= LIMITS.interestsRecommended) done.add('interests');
   if (profile.prompts.length > 0) done.add('prompts');

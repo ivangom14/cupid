@@ -11,7 +11,7 @@ import { computeCompleteness, isCandidateEligible, roleFlags } from './completen
 import { defaultPreferences, emptyFormValues, profileToFormValues } from './defaults';
 import { toPublicProfile } from './publicView';
 import type { MyProfile } from './types';
-import { ProfileValidationError, validateProfileInput } from './validation';
+import { ProfileValidationError, validatePreferences, validateProfileInput } from './validation';
 
 const TODAY = '2026-12-08';
 
@@ -24,7 +24,6 @@ const profile: MyProfile = {
     lifestyle: ['early_bird', 'has_dog'],
     traits: ['calm'],
   },
-  intent: 'open_to_options',
   prompts: [{ questionId: 'sunday', answer: 'Café y paseo.' }],
   photos: [
     {
@@ -44,8 +43,7 @@ const profile: MyProfile = {
     ageMin: 28,
     ageMax: 42,
     maxDistanceKm: 50,
-    intents: [],
-    strict: { age: true, distance: false, intent: false },
+    anyGender: false,
   },
   updatedAt: '2026-12-08T10:00:00.000Z',
 };
@@ -90,9 +88,15 @@ describe('catalog helpers', () => {
     expect(interestsByCategory().length).toBe(12);
   });
 
-  it('exposes a mutable copy and the new intent', () => {
+  it('exposes a mutable copy without sentimental intents', () => {
     const copy = cloneCatalog();
-    expect(copy.intents.map((i) => i.id)).toContain('open_to_options');
+    expect(copy).not.toHaveProperty('intents');
+    expect(copy.limits).not.toHaveProperty('distanceOptionsKm');
+    expect(copy.limits).toMatchObject({
+      distanceStepKm: 5,
+      distanceSliderMinKm: 5,
+      photoAspect: 0.8,
+    });
     copy.genders.pop();
     expect(cloneCatalog().genders).toHaveLength(4);
   });
@@ -124,7 +128,8 @@ describe('public view', () => {
     expect(view.displayName).toBe('Ana');
     expect(view.interests).toEqual(['Running', 'Libros', 'Vino']);
     expect(view.lifestyle).toEqual(['Madrugar', 'Con perro']);
-    expect(view.relationshipIntent).toBe('open_to_options');
+    expect(view).not.toHaveProperty('relationshipIntent');
+    expect(view).not.toHaveProperty('lookingFor');
     expect(view.prompts[0]?.question).toBe('Mi domingo perfecto es…');
     expect(view.photos).toHaveLength(1);
     expect(view.portraits.length).toBeGreaterThanOrEqual(1);
@@ -133,12 +138,11 @@ describe('public view', () => {
 
   it('works without optional data', () => {
     const view = toPublicProfile(
-      { ...profile, photos: [], intent: null, about: { ...profile.about, occupation: null } },
+      { ...profile, photos: [], about: { ...profile.about, occupation: null } },
       TODAY,
     );
     expect(view.photos).toEqual([]);
     expect(view.portraits).toHaveLength(1);
-    expect(view.relationshipIntent).toBeUndefined();
     expect(view.occupation).toBeUndefined();
   });
 });
@@ -164,5 +168,54 @@ describe('defaults and validation helpers', () => {
     expect(error).toBeInstanceOf(ProfileValidationError);
     expect(error).toBeInstanceOf(Error);
     expect(error.errors).toBe(errors);
+  });
+});
+
+describe('anyGender', () => {
+  const base = { ageMin: 25, ageMax: 40, maxDistanceKm: 50 };
+  it('is exclusive with chosen genders', () => {
+    expect(validatePreferences({ ...base, genders: [], anyGender: true })).toEqual([]);
+    expect(validatePreferences({ ...base, genders: ['woman'], anyGender: true })).toEqual([
+      { field: 'preferences.genders', code: 'conflict' },
+    ]);
+    expect(validatePreferences({ ...base, genders: [] })).toEqual([]);
+  });
+
+  it('satisfies preference_genders; empty with anyGender=false does not', () => {
+    const roles = roleFlags(['cupid', 'candidate']);
+    const any = {
+      ...profile,
+      preferences: { ...profile.preferences!, genders: [], anyGender: true },
+    };
+    expect(computeCompleteness(any, roles, TODAY).seekingReady).toBe(true);
+    const none = { ...profile, preferences: { ...profile.preferences!, genders: [] } };
+    const result = computeCompleteness(none, roles, TODAY);
+    expect(result.seekingReady).toBe(false);
+    expect(result.missingRequired).toEqual(['preference_genders']);
+  });
+
+  it('defaults to a choice still to be made', () => {
+    expect(defaultPreferences(30)).toMatchObject({ genders: [], anyGender: false });
+  });
+});
+
+describe('photo crop', () => {
+  const crop = { x: 0, y: 0, width: 1, height: 1 };
+  it('is propagated to the public photos only when present', () => {
+    const withCrop = toPublicProfile(
+      { ...profile, photos: [{ ...profile.photos[0]!, crop }] },
+      TODAY,
+    );
+    expect(withCrop.photos[0]?.crop).toEqual(crop);
+    expect(toPublicProfile(profile, TODAY).photos[0]).not.toHaveProperty('crop');
+  });
+
+  it('is validated inside a whole profile (800x1000 needs a 4:5 rectangle)', () => {
+    const bad = { ...profile, photos: [{ ...profile.photos[0]!, crop: { ...crop, height: 0.5 } }] };
+    expect(validateProfileInput(bad, TODAY)).toEqual([
+      { field: 'photos[0].crop', code: 'invalid_crop' },
+    ]);
+    const ok = { ...profile, photos: [{ ...profile.photos[0]!, crop }] };
+    expect(validateProfileInput(ok, TODAY)).toEqual([]);
   });
 });

@@ -3,18 +3,22 @@ import { useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, Card, Icon, IconButton, PhotoGallery, ProfilePhoto } from '@/components';
+import { AppText, Button, IconButton, Icon, PhotoGallery, ProfilePhoto } from '@/components';
 import { colors, CONTENT_MAX_WIDTH, MIN_TOUCH, PHOTO_ASPECT, radii, spacing } from '@/design';
 import { useRepositories } from '@/data/DataSourceProvider';
-import type { MyPhoto } from '@/domain';
+import { defaultCrop } from '@/domain/profile';
+import type { MyPhoto, PhotoCrop } from '@/domain';
 
+import { PhotoCropEditor } from './PhotoCropEditor';
 import { addPhoto, canAdd, move, moveToPrimary, removeAt, replaceAt } from './photoOps';
 import { photosAsProfile } from './photoProfile';
 import {
   candidateToPhoto,
+  isDemoPhotoSourceEnabled,
   photoErrorMessage,
   pickDevicePhoto,
   validateCandidate,
+  type DevicePickSource,
 } from './photoSources';
 
 export interface PhotoManagerProps {
@@ -27,21 +31,34 @@ export interface PhotoManagerProps {
   testID?: string;
 }
 
-type Panel =
-  | { kind: 'none' }
-  | { kind: 'add'; replaceIndex: number | null; view: 'menu' | 'samples' }
-  | { kind: 'actions'; index: number; confirming: boolean };
+/** Hoja/menú modal único (evita apilar modales, que en iOS no se presentan bien). */
+type Overlay =
+  | { view: 'menu'; index: number; confirming: boolean }
+  | { view: 'source'; replaceIndex: number | null; denied: boolean }
+  | { view: 'samples'; replaceIndex: number | null };
+
+/** Foto recién elegida pendiente de encuadrar (nueva o que sustituye a `replaceIndex`) o ajuste de una existente. */
+type Editing =
+  { kind: 'new'; photo: MyPhoto; replaceIndex: number | null } | { kind: 'adjust'; index: number };
 
 type Notice = { text: string; error: boolean } | null;
 
+/** En iOS el selector nativo no se presenta mientras otro modal se está cerrando. */
+const NATIVE_PICKER_DELAY_MS = Platform.OS === 'ios' ? 350 : 0;
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /**
- * Gestor de fotos del perfil (controlado). Todo se hace con botones (sin arrastrar), así que funciona
- * con lector de pantalla. Nada se sube ni se envía por red: las fotos se quedan en el dispositivo.
+ * Gestor de fotos del perfil (controlado): rejilla de tarjetas 4:5. La tarjeta vacía abre directamente
+ * el selector (web: el del navegador; nativo: hoja «Fototeca» / «Hacer foto»). Todo se puede hacer con
+ * botones (sin arrastrar), así que funciona con lector de pantalla. Nada se sube: las fotos se quedan
+ * en el dispositivo y el encuadre se guarda como metadato (la imagen original no se modifica).
  */
 export function PhotoManager({ photos, max, displayName, onChange, testID }: PhotoManagerProps) {
   const t = testID ?? 'photo-manager';
   const { me } = useRepositories();
-  const [panel, setPanel] = useState<Panel>({ kind: 'none' });
+  const demo = isDemoPhotoSourceEnabled();
+  const [overlay, setOverlay] = useState<Overlay | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [viewing, setViewing] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
@@ -50,7 +67,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     queryKey: ['me', 'sample-photos'],
     queryFn: () => me.listSamplePhotos(),
     staleTime: Infinity,
-    enabled: panel.kind === 'add' && panel.view === 'samples',
+    enabled: demo && overlay?.view === 'samples',
   });
 
   const gallery = useMemo(() => photosAsProfile(photos, displayName), [photos, displayName]);
@@ -62,15 +79,14 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     say(message);
   };
 
-  const apply = (photo: MyPhoto) => {
-    const replaceIndex = panel.kind === 'add' ? panel.replaceIndex : null;
+  /** Añade o sustituye (según `replaceIndex`) la foto ya encuadrada. */
+  const apply = (photo: MyPhoto, replaceIndex: number | null) => {
     if (replaceIndex !== null) {
       const next = replaceAt(photos, replaceIndex, photo);
       if (next === photos) {
         say('Esa foto ya está en tu perfil.', true);
         return;
       }
-      setPanel({ kind: 'none' });
       commit(next, `Foto ${replaceIndex + 1} sustituida.`);
       return;
     }
@@ -84,22 +100,36 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
       return;
     }
     const next = addPhoto(photos, photo, max);
-    setPanel({ kind: 'none' });
     commit(next, `Foto añadida. Ahora tienes ${next.length} de ${max}.`);
   };
 
-  const pickFromDevice = async () => {
+  /** Valida lo elegido y abre el editor de encuadre: la foto solo se añade al guardar. */
+  const pick = async (source: DevicePickSource, replaceIndex: number | null) => {
     if (picking) return;
     setPicking(true);
     try {
-      const result = await pickDevicePhoto();
+      // Sin `await` antes: en web el selector debe abrirse dentro del gesto del usuario.
+      const result = await pickDevicePhoto(source);
       if (result.status === 'cancelled') return;
+      if (result.status === 'denied') {
+        setOverlay({ view: 'source', replaceIndex, denied: true });
+        return;
+      }
       const errors = validateCandidate(result.candidate);
       if (errors.length > 0) {
         say(photoErrorMessage(errors), true);
         return;
       }
-      apply(candidateToPhoto(result.candidate));
+      const photo = candidateToPhoto(result.candidate);
+      const duplicate =
+        replaceIndex !== null
+          ? replaceAt(photos, replaceIndex, photo) === photos
+          : !canAdd(photos, photo, max);
+      if (duplicate) {
+        apply(photo, replaceIndex); // informa del motivo (duplicada o límite)
+        return;
+      }
+      setEditing({ kind: 'new', photo, replaceIndex });
     } catch {
       say('No se pudo abrir tus fotos. Inténtalo de nuevo.', true);
     } finally {
@@ -107,32 +137,65 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     }
   };
 
-  const openAdd = (replaceIndex: number | null) => {
+  /** Pulsación en una tarjeta vacía o «Sustituir»: abre el selector directamente. */
+  const openPicker = (replaceIndex: number | null) => {
     setNotice(null);
-    setPanel({ kind: 'add', replaceIndex, view: 'menu' });
+    setOverlay(null);
+    if (Platform.OS === 'web') {
+      void pick('library', replaceIndex);
+      return;
+    }
+    setOverlay({ view: 'source', replaceIndex, denied: false });
   };
 
-  const act = (index: number) => {
-    setNotice(null);
-    setPanel({ kind: 'actions', index, confirming: false });
+  const pickNative = async (source: DevicePickSource, replaceIndex: number | null) => {
+    setOverlay(null);
+    if (NATIVE_PICKER_DELAY_MS > 0) await wait(NATIVE_PICKER_DELAY_MS);
+    await pick(source, replaceIndex);
   };
+
+  const saveCrop = (crop: PhotoCrop) => {
+    const current = editing;
+    setEditing(null);
+    if (!current) return;
+    if (current.kind === 'new') {
+      apply({ ...current.photo, crop }, current.replaceIndex);
+      return;
+    }
+    if (!photos[current.index]) return;
+    commit(
+      photos.map((p, i) => (i === current.index ? { ...p, crop } : p)),
+      'Encuadre actualizado.',
+    );
+  };
+
+  const addSample = (sample: MyPhoto, replaceIndex: number | null) => {
+    setOverlay(null);
+    apply(
+      { ...sample, crop: sample.crop ?? defaultCrop(sample.width, sample.height, sample.focus) },
+      replaceIndex,
+    );
+  };
+
+  const editorPhoto =
+    editing?.kind === 'new' ? editing.photo : editing ? photos[editing.index] : undefined;
 
   const renderThumb = (photo: MyPhoto, index: number) => (
-    <Pressable
-      key={photo.id}
-      accessibilityRole="button"
-      accessibilityLabel={`Foto ${index + 1} de ${photos.length}${index === 0 ? ', principal' : ''}`}
-      accessibilityHint="Abre las acciones de esta foto"
-      onPress={() => act(index)}
-      style={styles.cell}
-      testID={`${t}-slot-${index}`}
-    >
-      <ProfilePhoto
-        profile={photosAsProfile([photo], displayName)}
-        crop="head"
-        radius={radii.md}
+    <View key={photo.id} style={styles.cell}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Foto ${index + 1} de ${photos.length}${index === 0 ? ', principal' : ''}. Ver fotografía`}
+        onPress={() => setViewing(index)}
         style={StyleSheet.absoluteFill}
-      />
+        testID={`${t}-slot-${index}`}
+      >
+        <ProfilePhoto
+          profile={photosAsProfile([photo], displayName)}
+          crop="full"
+          radius={radii.md}
+          style={StyleSheet.absoluteFill}
+        />
+      </Pressable>
       {index === 0 ? (
         <View style={styles.badge} pointerEvents="none">
           <AppText variant="overline" tone="onPrimary">
@@ -140,7 +203,19 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
           </AppText>
         </View>
       ) : null}
-    </Pressable>
+      <View style={styles.more}>
+        <IconButton
+          icon="ellipsis-horizontal"
+          label={`Opciones de la foto ${index + 1}`}
+          size="xs"
+          onPress={() => {
+            setNotice(null);
+            setOverlay({ view: 'menu', index, confirming: false });
+          }}
+          testID={`${t}-more-${index}`}
+        />
+      </View>
+    </View>
   );
 
   const renderEmpty = (index: number) => (
@@ -148,16 +223,16 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
       key={`empty-${index}`}
       accessibilityRole="button"
       accessibilityLabel={`Hueco libre ${index + 1}: añadir foto`}
-      onPress={() => openAdd(null)}
+      onPress={() => openPicker(null)}
       style={[styles.cell, styles.empty]}
       testID={`${t}-slot-${index}`}
     >
-      <Icon name="camera-outline" size={24} color={colors.inkMuted} />
-      {index === 0 ? (
-        <AppText variant="overline" tone="muted">
-          Principal
-        </AppText>
-      ) : null}
+      <AppText variant="title" tone="muted" accessibilityElementsHidden>
+        +
+      </AppText>
+      <AppText variant="caption" tone="muted">
+        Añadir
+      </AppText>
     </Pressable>
   );
 
@@ -166,14 +241,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     return photo ? renderThumb(photo, i) : renderEmpty(i);
   });
 
-  const closeBtn = (
-    <Button
-      label="Cerrar"
-      variant="ghost"
-      onPress={() => setPanel({ kind: 'none' })}
-      testID={`${t}-panel-close`}
-    />
-  );
+  const closeOverlay = () => setOverlay(null);
 
   return (
     <View style={styles.root} testID={t}>
@@ -187,6 +255,21 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
       </View>
       <View style={styles.grid}>{slots}</View>
 
+      {demo && !full ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Usar fotos de prueba (demo)"
+          onPress={() => setOverlay({ view: 'samples', replaceIndex: null })}
+          hitSlop={8}
+          style={styles.demoLink}
+          testID={`${t}-demo-samples`}
+        >
+          <AppText variant="caption" tone="muted" style={styles.underline}>
+            Usar fotos de prueba (demo)
+          </AppText>
+        </Pressable>
+      ) : null}
+
       {notice ? (
         <AppText
           variant="caption"
@@ -199,205 +282,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         </AppText>
       ) : null}
 
-      {panel.kind === 'add' ? (
-        <Card style={styles.panel} testID={`${t}-add-sheet`}>
-          {panel.view === 'menu' ? (
-            <>
-              <AppText variant="title" accessibilityRole="header">
-                {panel.replaceIndex !== null ? 'Sustituir foto' : 'Añadir foto'}
-              </AppText>
-              <Button
-                label="Fotos de prueba (ficticias)"
-                icon="images-outline"
-                variant="soft"
-                onPress={() => setPanel({ ...panel, view: 'samples' })}
-                testID={`${t}-source-samples`}
-              />
-              <Button
-                label="Desde tu dispositivo"
-                icon="camera-outline"
-                variant="soft"
-                loading={picking}
-                onPress={() => void pickFromDevice()}
-                testID={`${t}-source-device`}
-              />
-              {closeBtn}
-            </>
-          ) : (
-            <>
-              <AppText variant="title" accessibilityRole="header">
-                Fotos de prueba (ficticias)
-              </AppText>
-              <AppText variant="caption" tone="muted">
-                Son imágenes de demostración, no de personas reales.
-              </AppText>
-              {samples.isPending ? (
-                <AppText variant="caption" tone="muted" accessibilityRole="progressbar">
-                  Cargando fotos…
-                </AppText>
-              ) : samples.isError ? (
-                <AppText variant="caption" tone="accent" accessibilityRole="alert">
-                  No se pudieron cargar las fotos de prueba.
-                </AppText>
-              ) : (
-                <View style={styles.grid} testID={`${t}-samples`}>
-                  {samples.data.map((sample, i) => {
-                    const added = photos.some(
-                      (p) =>
-                        p.id === sample.id ||
-                        (p.ref.kind === 'sample' &&
-                          sample.ref.kind === 'sample' &&
-                          p.ref.key === sample.ref.key),
-                    );
-                    return (
-                      <Pressable
-                        key={sample.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Foto de prueba ${i + 1}, ficticia${added ? ', ya añadida' : ''}`}
-                        accessibilityState={{ disabled: added }}
-                        disabled={added}
-                        onPress={() => apply(sample)}
-                        style={styles.cell}
-                        testID={`${t}-sample-${i}`}
-                      >
-                        <ProfilePhoto
-                          profile={photosAsProfile([sample])}
-                          crop="head"
-                          radius={radii.md}
-                          style={StyleSheet.absoluteFill}
-                        />
-                        {added ? (
-                          <View style={styles.dim} pointerEvents="none">
-                            <Icon name="checkmark-circle" size={28} color={colors.onPrimary} />
-                          </View>
-                        ) : null}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
-              <Button
-                label="Volver"
-                variant="ghost"
-                onPress={() => setPanel({ ...panel, view: 'menu' })}
-                testID={`${t}-samples-back`}
-              />
-            </>
-          )}
-        </Card>
-      ) : null}
-
-      {panel.kind === 'actions' && photos[panel.index] ? (
-        <Card style={styles.panel} testID={`${t}-actions`}>
-          <AppText variant="title" accessibilityRole="header">
-            Foto {panel.index + 1} de {photos.length}
-            {panel.index === 0 ? ' (principal)' : ''}
-          </AppText>
-          {panel.confirming ? (
-            <>
-              <AppText variant="body" accessibilityRole="alert">
-                ¿Eliminar esta foto de tu perfil?
-              </AppText>
-              <View style={styles.row}>
-                <Button
-                  label="Cancelar"
-                  variant="secondary"
-                  style={styles.flex}
-                  onPress={() => setPanel({ ...panel, confirming: false })}
-                  testID={`${t}-delete-cancel`}
-                />
-                <Button
-                  label="Sí, eliminar"
-                  style={styles.flex}
-                  onPress={() => {
-                    const next = removeAt(photos, panel.index);
-                    setPanel({ kind: 'none' });
-                    commit(next, `Foto eliminada. Ahora tienes ${next.length} de ${max}.`);
-                  }}
-                  testID={`${t}-delete-confirm`}
-                />
-              </View>
-            </>
-          ) : (
-            <>
-              <Button
-                label="Ver"
-                icon="eye-outline"
-                variant="soft"
-                onPress={() => setViewing(panel.index)}
-                testID={`${t}-action-view`}
-              />
-              {panel.index > 0 ? (
-                <Button
-                  label="Hacer principal"
-                  variant="soft"
-                  onPress={() => {
-                    commit(moveToPrimary(photos, panel.index), 'Ahora es tu foto principal.');
-                    setPanel({ kind: 'actions', index: 0, confirming: false });
-                  }}
-                  testID={`${t}-action-primary`}
-                />
-              ) : null}
-              {panel.index > 0 ? (
-                <Button
-                  label="Mover antes"
-                  icon="arrow-back"
-                  variant="soft"
-                  onPress={() => {
-                    const index = panel.index - 1;
-                    commit(
-                      move(photos, panel.index, -1),
-                      `Foto movida a la posición ${index + 1}.`,
-                    );
-                    setPanel({ kind: 'actions', index, confirming: false });
-                  }}
-                  testID={`${t}-action-before`}
-                />
-              ) : null}
-              {panel.index < photos.length - 1 ? (
-                <Button
-                  label="Mover después"
-                  icon="arrow-forward"
-                  variant="soft"
-                  onPress={() => {
-                    const index = panel.index + 1;
-                    commit(move(photos, panel.index, 1), `Foto movida a la posición ${index + 1}.`);
-                    setPanel({ kind: 'actions', index, confirming: false });
-                  }}
-                  testID={`${t}-action-after`}
-                />
-              ) : null}
-              <Button
-                label="Sustituir"
-                icon="swap-horizontal"
-                variant="soft"
-                onPress={() => openAdd(panel.index)}
-                testID={`${t}-action-replace`}
-              />
-              <Button
-                label="Eliminar"
-                icon="trash-outline"
-                variant="secondary"
-                onPress={() => setPanel({ ...panel, confirming: true })}
-                testID={`${t}-action-delete`}
-              />
-              {closeBtn}
-            </>
-          )}
-        </Card>
-      ) : null}
-
-      {panel.kind === 'none' ? (
-        <Button
-          label="Añadir foto"
-          icon="camera-outline"
-          variant="soft"
-          disabled={full}
-          onPress={() => openAdd(null)}
-          testID={`${t}-add`}
-        />
-      ) : null}
-      {full && panel.kind === 'none' ? (
+      {full ? (
         <AppText variant="caption" tone="muted">
           Has llegado al máximo de {max} fotos.
         </AppText>
@@ -414,6 +299,184 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         </AppText>
       ) : null}
 
+      <Modal
+        visible={overlay !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={closeOverlay}
+        statusBarTranslucent
+        accessibilityViewIsModal
+      >
+        {overlay ? (
+          <View style={styles.backdrop}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={closeOverlay}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar"
+              testID={`${t}-overlay-backdrop`}
+            />
+            <View style={styles.sheet} testID={`${t}-overlay`}>
+              {overlay.view === 'menu' && photos[overlay.index] ? (
+                <MenuContent
+                  t={t}
+                  index={overlay.index}
+                  total={photos.length}
+                  confirming={overlay.confirming}
+                  onView={() => {
+                    setOverlay(null);
+                    setViewing(overlay.index);
+                  }}
+                  onAdjust={() => {
+                    setOverlay(null);
+                    setEditing({ kind: 'adjust', index: overlay.index });
+                  }}
+                  onPrimary={() => {
+                    setOverlay(null);
+                    commit(moveToPrimary(photos, overlay.index), 'Ahora es tu foto principal.');
+                  }}
+                  onMove={(delta) => {
+                    setOverlay(null);
+                    commit(
+                      move(photos, overlay.index, delta),
+                      `Foto movida a la posición ${overlay.index + delta + 1}.`,
+                    );
+                  }}
+                  onReplace={() => openPicker(overlay.index)}
+                  onAskDelete={() => setOverlay({ ...overlay, confirming: true })}
+                  onCancelDelete={() => setOverlay({ ...overlay, confirming: false })}
+                  onDelete={() => {
+                    const next = removeAt(photos, overlay.index);
+                    setOverlay(null);
+                    commit(next, `Foto eliminada. Ahora tienes ${next.length} de ${max}.`);
+                  }}
+                  onClose={closeOverlay}
+                />
+              ) : null}
+              {overlay.view === 'source' ? (
+                <>
+                  <AppText variant="title" accessibilityRole="header">
+                    {overlay.replaceIndex !== null ? 'Sustituir foto' : 'Añadir foto'}
+                  </AppText>
+                  {overlay.denied ? (
+                    <AppText variant="caption" tone="accent" accessibilityRole="alert">
+                      No tenemos permiso para usar la cámara. Puedes activarlo en los ajustes del
+                      dispositivo o elegir una foto de la fototeca.
+                    </AppText>
+                  ) : null}
+                  <Button
+                    label="Fototeca"
+                    icon="images-outline"
+                    variant="soft"
+                    onPress={() => void pickNative('library', overlay.replaceIndex)}
+                    testID={`${t}-source-library`}
+                  />
+                  <Button
+                    label="Hacer foto"
+                    icon="camera-outline"
+                    variant="soft"
+                    onPress={() => void pickNative('camera', overlay.replaceIndex)}
+                    testID={`${t}-source-camera`}
+                  />
+                  {demo ? (
+                    <Button
+                      label="Fotos de prueba (demo)"
+                      variant="ghost"
+                      onPress={() =>
+                        setOverlay({ view: 'samples', replaceIndex: overlay.replaceIndex })
+                      }
+                      testID={`${t}-source-samples`}
+                    />
+                  ) : null}
+                  <Button
+                    label="Cancelar"
+                    variant="ghost"
+                    onPress={closeOverlay}
+                    testID={`${t}-overlay-close`}
+                  />
+                </>
+              ) : null}
+              {overlay.view === 'samples' && demo ? (
+                <>
+                  <AppText variant="title" accessibilityRole="header">
+                    Fotos de prueba (ficticias)
+                  </AppText>
+                  <AppText variant="caption" tone="muted">
+                    Son imágenes de demostración, no de personas reales.
+                  </AppText>
+                  {samples.isPending ? (
+                    <AppText variant="caption" tone="muted" accessibilityRole="progressbar">
+                      Cargando fotos…
+                    </AppText>
+                  ) : samples.isError ? (
+                    <AppText variant="caption" tone="accent" accessibilityRole="alert">
+                      No se pudieron cargar las fotos de prueba.
+                    </AppText>
+                  ) : (
+                    <View style={styles.grid} testID={`${t}-samples`}>
+                      {samples.data.map((sample, i) => {
+                        const added = photos.some(
+                          (p) =>
+                            p.id === sample.id ||
+                            (p.ref.kind === 'sample' &&
+                              sample.ref.kind === 'sample' &&
+                              p.ref.key === sample.ref.key),
+                        );
+                        return (
+                          <Pressable
+                            key={sample.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Foto de prueba ${i + 1}, ficticia${added ? ', ya añadida' : ''}`}
+                            aria-disabled={added}
+                            disabled={added || (full && overlay.replaceIndex === null)}
+                            onPress={() => addSample(sample, overlay.replaceIndex)}
+                            style={styles.cell}
+                            testID={`${t}-sample-${i}`}
+                          >
+                            <ProfilePhoto
+                              profile={photosAsProfile([sample])}
+                              crop="head"
+                              radius={radii.md}
+                              style={StyleSheet.absoluteFill}
+                            />
+                            {added ? (
+                              <View style={styles.dim} pointerEvents="none">
+                                <Icon name="checkmark-circle" size={28} color={colors.onPrimary} />
+                              </View>
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                  <Button
+                    label="Cerrar"
+                    variant="ghost"
+                    onPress={closeOverlay}
+                    testID={`${t}-samples-close`}
+                  />
+                </>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+      </Modal>
+
+      {editorPhoto ? (
+        <PhotoCropEditor
+          visible={editing !== null}
+          image={{
+            source: editorPhoto.source,
+            width: editorPhoto.width,
+            height: editorPhoto.height,
+          }}
+          initialCrop={editing?.kind === 'adjust' ? editorPhoto.crop : undefined}
+          focus={editorPhoto.focus}
+          onCancel={() => setEditing(null)}
+          onSave={saveCrop}
+        />
+      ) : null}
+
       <PhotoViewer
         visible={viewing !== null && !!photos[viewing]}
         profile={gallery}
@@ -422,6 +485,111 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         testID={`${t}-viewer`}
       />
     </View>
+  );
+}
+
+interface MenuProps {
+  t: string;
+  index: number;
+  total: number;
+  confirming: boolean;
+  onView: () => void;
+  onAdjust: () => void;
+  onPrimary: () => void;
+  onMove: (delta: -1 | 1) => void;
+  onReplace: () => void;
+  onAskDelete: () => void;
+  onCancelDelete: () => void;
+  onDelete: () => void;
+  onClose: () => void;
+}
+
+function MenuContent(p: MenuProps) {
+  const { t, index, total } = p;
+  return (
+    <View testID={`${t}-actions`} style={styles.menu}>
+      <AppText variant="title" accessibilityRole="header">
+        Foto {index + 1} de {total}
+        {index === 0 ? ' (principal)' : ''}
+      </AppText>
+      {p.confirming ? (
+        <>
+          <AppText variant="body" accessibilityRole="alert">
+            ¿Eliminar esta foto de tu perfil?
+          </AppText>
+          <View style={styles.row}>
+            <Button
+              label="Cancelar"
+              variant="secondary"
+              style={styles.flex}
+              onPress={p.onCancelDelete}
+              testID={`${t}-delete-cancel`}
+            />
+            <Button
+              label="Sí, eliminar"
+              style={styles.flex}
+              onPress={p.onDelete}
+              testID={`${t}-delete-confirm`}
+            />
+          </View>
+        </>
+      ) : (
+        <>
+          <MenuRow label="Ver fotografía" onPress={p.onView} testID={`${t}-action-view`} />
+          <MenuRow label="Ajustar encuadre" onPress={p.onAdjust} testID={`${t}-action-adjust`} />
+          {index > 0 ? (
+            <MenuRow
+              label="Establecer como principal"
+              onPress={p.onPrimary}
+              testID={`${t}-action-primary`}
+            />
+          ) : null}
+          {index > 0 ? (
+            <MenuRow
+              label="Mover antes"
+              onPress={() => p.onMove(-1)}
+              testID={`${t}-action-before`}
+            />
+          ) : null}
+          {index < total - 1 ? (
+            <MenuRow
+              label="Mover después"
+              onPress={() => p.onMove(1)}
+              testID={`${t}-action-after`}
+            />
+          ) : null}
+          <MenuRow label="Sustituir" onPress={p.onReplace} testID={`${t}-action-replace`} />
+          <MenuRow label="Eliminar" danger onPress={p.onAskDelete} testID={`${t}-action-delete`} />
+          <Button label="Cerrar" variant="ghost" onPress={p.onClose} testID={`${t}-panel-close`} />
+        </>
+      )}
+    </View>
+  );
+}
+
+function MenuRow({
+  label,
+  onPress,
+  danger,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
+      testID={testID}
+    >
+      <AppText variant="body" tone={danger ? 'accent' : 'default'}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -493,7 +661,6 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.primaryLine,
@@ -507,13 +674,34 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxs,
     borderRadius: radii.pill,
   },
+  more: { position: 'absolute', top: spacing.xxs, right: spacing.xxs },
+  demoLink: { alignSelf: 'flex-start', minHeight: spacing.xl },
+  underline: { textDecorationLine: 'underline' },
   dim: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  panel: { gap: spacing.sm },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  sheet: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  menu: { gap: spacing.xs },
+  menuRow: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+  },
+  menuRowPressed: { backgroundColor: colors.primarySoft },
   viewer: { flex: 1, backgroundColor: colors.night },
   viewerBar: { paddingHorizontal: spacing.lg, alignItems: 'flex-end' },
   viewerBody: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },

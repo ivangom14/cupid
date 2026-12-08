@@ -9,7 +9,7 @@ import { FieldInput } from './FieldInput';
 
 interface Props extends Pick<
   TextInputProps,
-  'placeholder' | 'keyboardType' | 'autoCapitalize' | 'autoComplete'
+  'placeholder' | 'keyboardType' | 'autoCapitalize' | 'autoComplete' | 'onBlur'
 > {
   label: string;
   value: string;

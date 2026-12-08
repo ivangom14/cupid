@@ -1,9 +1,17 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  type PressableProps,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, CONTENT_MAX_WIDTH, fonts, radii, spacing, TAB_BAR_HEIGHT } from '@/design';
 import { haptic } from '@/lib/haptics';
+import { useFocusVisible } from '@/platform';
 
 import { AppText } from './AppText';
 import { pressFeedback, type PressState } from './interaction';
@@ -49,15 +57,15 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
             }
           };
           return (
-            <Pressable
+            <TabButton
               key={route.key}
               accessibilityRole="tab"
               accessibilityLabel={label}
-              accessibilityState={{ selected: focused }}
+              aria-selected={focused}
               testID={options.tabBarButtonTestID ?? `tab-${route.name}`}
               onPress={onPress}
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-              style={(s: PressState) => [styles.item, pressFeedback(s, 0.94)]}
+              style={styles.item}
             >
               <View style={[styles.pill, focused && styles.pillActive]}>
                 {options.tabBarIcon?.({ focused, color, size: 22 })}
@@ -69,7 +77,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               >
                 {label}
               </AppText>
-            </Pressable>
+            </TabButton>
           );
         })}
       </View>
@@ -104,3 +112,15 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
   labelActive: { fontFamily: fonts.bodyExtraBold },
 });
+
+/** Pestaña con anillo de foco solo para teclado (nunca al tocar). */
+function TabButton({ style, ...props }: PressableProps & { style: StyleProp<ViewStyle> }) {
+  const { focusVisible, focusProps } = useFocusVisible();
+  return (
+    <Pressable
+      {...props}
+      {...focusProps}
+      style={(s: PressState) => [style, pressFeedback(s, 0.94, focusVisible)]}
+    />
+  );
+}

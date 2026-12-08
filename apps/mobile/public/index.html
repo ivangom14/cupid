@@ -7,7 +7,16 @@
       viewport-fit=cover habilita env(safe-area-inset-*) en iPhone (lo usa useSafeAreaInsets),
       evitando que la barra inferior quede recortada por la barra de Safari.
     -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!--
+      Prohibido user-scalable=no y maximum-scale: el pellizco de accesibilidad se mantiene.
+      interactive-widget=resizes-content: Chrome/Android redimensiona el viewport al abrir el teclado
+      (el pie fijo queda sobre el teclado). Safari de iOS lo ignora; allí lo cubre
+      src/platform/viewportGuard.web.ts (restaura el scroll de la ventana al cerrar el teclado).
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <!-- Color = tokens.colors.background (src/design/tokens.ts). Mantener sincronizado. -->
     <meta name="theme-color" content="#FFF7EC" />
     <title>%WEB_TITLE%</title>
@@ -19,11 +28,20 @@
         margin: 0;
         background-color: #fff7ec;
         overscroll-behavior: none;
+        /* Sin zoom por doble toque; el pellizco sigue disponible. */
+        touch-action: manipulation;
+        overflow-x: hidden;
       }
       body {
         overflow: hidden;
         -webkit-text-size-adjust: 100%;
         -webkit-tap-highlight-color: transparent;
+      }
+      /* iOS hace zoom automático al enfocar campos con menos de 16 px. */
+      input,
+      select,
+      textarea {
+        font-size: max(16px, 1em);
       }
       #root {
         display: flex;

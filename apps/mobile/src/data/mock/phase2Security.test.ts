@@ -24,15 +24,13 @@ const prefs: SearchPreferences = {
   ageMin: 28,
   ageMax: 42,
   maxDistanceKm: 50,
-  intents: ['long_term'],
-  strict: { age: true, distance: false, intent: false },
+  anyGender: false,
 };
 
 function ownProfile(): MyProfile {
   return {
     basics: { firstName: 'Zoe', birthDate: '1994-03-21', city: 'Ciudadzeta', gender: 'nonbinary' },
     about: { bio: 'Bio propia', occupation: null, interests: ['books'], lifestyle: [], traits: [] },
-    intent: 'long_term',
     prompts: [],
     photos: [
       {
@@ -120,7 +118,6 @@ describe('own profile never mixes with the synthetic catalog', () => {
         interests: [],
         lifestyle: [],
         traits: [],
-        intent: null,
         prompts: [],
         preferences: null,
       },
@@ -174,12 +171,11 @@ describe('independent roles', () => {
   const minimal = {
     ...base,
     basics: { firstName: 'Zoe', birthDate: '1994-03-21', city: null, gender: null },
-    intent: null,
     photos: [],
     preferences: null,
   };
 
-  it('Cupid-only needs only name and birth date: no photos, city, gender, intent or preferences', () => {
+  it('Cupid-only needs only name and birth date: no photos, city, gender or preferences', () => {
     const c = computeCompleteness(minimal, roleFlags(['cupid']), NOW);
     expect(c.cupidReady).toBe(true);
     expect(c.missingRequired).toEqual([]);
@@ -189,13 +185,7 @@ describe('independent roles', () => {
     for (const roles of [['candidate'], ['cupid', 'candidate']] as const) {
       const c = computeCompleteness(minimal, roleFlags(roles), NOW);
       expect(c.seekingReady).toBe(false);
-      expect(c.missingRequired).toEqual([
-        'city',
-        'gender',
-        'photo',
-        'intent',
-        'preference_genders',
-      ]);
+      expect(c.missingRequired).toEqual(['city', 'gender', 'photo', 'preference_genders']);
     }
   });
 

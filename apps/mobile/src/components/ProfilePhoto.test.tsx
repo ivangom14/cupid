@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Image, StyleSheet } from 'react-native';
 
 import type { PublicProfile } from '@/domain';
+import { defaultCrop } from '@/domain/profile';
 
 import { mediaCount, prefetchPhoto, ProfilePhoto } from './ProfilePhoto';
 
@@ -75,6 +76,48 @@ describe('ProfilePhoto', () => {
     expect(style.width).toBeCloseTo(400, 3);
     expect(style.height).toBeCloseTo(400 * (1280 / 960), 3);
     expect(style.top).toBeLessThan(0);
+  });
+
+  describe.each([
+    ['vertical', 800, 1600],
+    ['horizontal', 2000, 1000],
+    ['cuadrada', 1000, 1000],
+  ])('with a saved crop (%s photo)', (_name, w, h) => {
+    const max = defaultCrop(w, h, { x: 0.3, y: 0.4 });
+    const half = {
+      x: max.x + max.width / 4,
+      y: max.y + max.height / 4,
+      width: max.width / 2,
+      height: max.height / 2,
+    };
+    const profile: PublicProfile = {
+      ...base,
+      photos: [{ id: 'c', source: 1, alt: 'c', width: w, height: h, crop: half }],
+    };
+    const measure = async (width: number, height: number, mode?: 'head') => {
+      await render(<ProfilePhoto profile={profile} crop={mode} testID="pp" />);
+      await fireEvent(screen.getByTestId('pp'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width, height } },
+      });
+      return StyleSheet.flatten(screen.getByLabelText('Foto 1 de Nora: c').props.style);
+    };
+
+    it('shows exactly the saved rectangle in a 4:5 box', async () => {
+      const s = await measure(200, 250);
+      expect(-s.left / s.width).toBeCloseTo(half.x, 5);
+      expect(-s.top / s.height).toBeCloseTo(half.y, 5);
+      expect(200 / s.width).toBeCloseTo(half.width, 5);
+      expect(s.width / s.height).toBeCloseTo(w / h, 5);
+    });
+
+    it('covers a square thumbnail without gaps or distortion', async () => {
+      const q = await measure(60, 60, 'head');
+      expect(q.left).toBeLessThanOrEqual(1e-9);
+      expect(q.top).toBeLessThanOrEqual(1e-9);
+      expect(q.left + q.width).toBeGreaterThanOrEqual(60 - 1e-9);
+      expect(q.top + q.height).toBeGreaterThanOrEqual(60 - 1e-9);
+      expect(q.width / q.height).toBeCloseTo(w / h, 5);
+    });
   });
 
   it('does not prefetch local modules outside the web', () => {

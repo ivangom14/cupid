@@ -15,7 +15,6 @@ export function photosAsProfile(photos: readonly MyPhoto[], displayName?: string
       gender: null,
     },
     about: { bio: '', occupation: null, interests: [], lifestyle: [], traits: [] },
-    intent: null,
     prompts: [],
     photos: [...photos],
     preferences: null,

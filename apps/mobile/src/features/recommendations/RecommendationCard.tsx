@@ -60,7 +60,7 @@ export function RecommendationCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Qué significa el apoyo de la comunidad"
-            accessibilityState={{ expanded: infoOpen }}
+            aria-expanded={infoOpen}
             onPress={() => setInfoOpen((v) => !v)}
             hitSlop={8}
             style={styles.infoBtn}

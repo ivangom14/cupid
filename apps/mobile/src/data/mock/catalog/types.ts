@@ -1,4 +1,4 @@
-import type { PortraitSpec, PublicProfile, RelationshipIntent } from '@/domain';
+import type { PortraitSpec, PublicProfile } from '@/domain';
 
 export type Gender = 'woman' | 'man' | 'nonbinary';
 
@@ -57,8 +57,6 @@ export interface IdentitySeed {
   interests: string[];
   lifestyle: string[];
   goals: string[];
-  intent: RelationshipIntent;
-  lookingFor: string;
   idealPlan: string;
   prompts: [[string, string], [string, string], [string, string]];
   look: Look;

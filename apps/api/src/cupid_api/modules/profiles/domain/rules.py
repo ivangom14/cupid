@@ -4,6 +4,7 @@ Mirrored by `apps/mobile/src/domain/profile/*`; both are exercised with the same
 `contracts/validation-cases.json`.
 """
 
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -22,7 +23,6 @@ from cupid_api.modules.profiles.domain.catalog import (
     PhotoModerationStatus,
     PhotoProcessingStatus,
     PromptId,
-    RelationshipIntent,
     RequirementId,
     TraitId,
     ValidationCode,
@@ -32,12 +32,12 @@ from cupid_api.modules.profiles.domain.models import (
     About,
     Basics,
     Completeness,
+    PhotoCrop,
     Profile,
     PromptAnswer,
     PublicPhotoView,
     PublicProfile,
     SearchPreferences,
-    StrictPreferences,
 )
 
 C = ValidationCode
@@ -76,8 +76,15 @@ class RawPreferences:
     age_min: int
     age_max: int
     max_distance_km: int
-    intents: list[str] = field(default_factory=list)
-    strict: StrictPreferences | None = None
+    any_gender: bool = False
+
+
+@dataclass
+class RawCrop:
+    x: float
+    y: float
+    width: float
+    height: float
 
 
 @dataclass
@@ -86,6 +93,7 @@ class RawPhoto:
     byte_size: int
     width: int
     height: int
+    crop: RawCrop | None = None
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -209,12 +217,6 @@ def validate_about(raw: RawAbout) -> list[FieldError]:
     return errors
 
 
-def validate_intent(raw: str | None) -> list[FieldError]:
-    if raw is not None and _parse_enum(RelationshipIntent, raw) is None:
-        return [FieldError("intent", C.UNKNOWN_OPTION)]
-    return []
-
-
 def validate_prompts(raw: list[RawPrompt]) -> list[FieldError]:
     errors: list[FieldError] = []
     if len(raw) > _LIMITS.prompts_max:
@@ -238,9 +240,8 @@ def validate_prompts(raw: list[RawPrompt]) -> list[FieldError]:
 def validate_preferences(raw: RawPreferences) -> list[FieldError]:
     errors: list[FieldError] = []
     _check_ids(raw.genders, Gender, "preferences.genders", len(Gender), errors)
-    _check_ids(
-        raw.intents, RelationshipIntent, "preferences.intents", len(RelationshipIntent), errors
-    )
+    if raw.any_gender and raw.genders:
+        errors.append(FieldError("preferences.genders", C.CONFLICT))
     min_ok = _LIMITS.min_age <= raw.age_min <= _LIMITS.max_age
     max_ok = _LIMITS.min_age <= raw.age_max <= _LIMITS.max_age
     if not min_ok:
@@ -252,6 +253,30 @@ def validate_preferences(raw: RawPreferences) -> list[FieldError]:
     if not _LIMITS.distance_min_km <= raw.max_distance_km <= _LIMITS.distance_max_km:
         errors.append(FieldError("preferences.maxDistanceKm", C.OUT_OF_RANGE))
     return errors
+
+
+_CROP_EPSILON = 1e-6
+_CROP_ASPECT_TOLERANCE = 0.01
+
+
+def validate_crop(crop: RawCrop, width: int, height: int) -> list[FieldError]:
+    """Normalised rectangle inside the image whose pixel aspect ratio is 4:5 (+-1 %)."""
+    values = (crop.x, crop.y, crop.width, crop.height)
+    inside = (
+        all(math.isfinite(v) for v in values)
+        and crop.x >= -_CROP_EPSILON
+        and crop.y >= -_CROP_EPSILON
+        and crop.width > 0
+        and crop.height > 0
+        and crop.x + crop.width <= 1 + _CROP_EPSILON
+        and crop.y + crop.height <= 1 + _CROP_EPSILON
+    )
+    if not inside:
+        return [FieldError("photo.crop", C.INVALID_CROP)]
+    ratio = (crop.width * width) / (crop.height * height)
+    if abs(ratio - _LIMITS.photo_aspect) > _LIMITS.photo_aspect * _CROP_ASPECT_TOLERANCE:
+        return [FieldError("photo.crop", C.INVALID_CROP)]
+    return []
 
 
 def validate_photo(raw: RawPhoto) -> list[FieldError]:
@@ -266,6 +291,8 @@ def validate_photo(raw: RawPhoto) -> list[FieldError]:
         errors.append(FieldError("photo.width", C.TOO_SMALL))
     if raw.height < _LIMITS.photo_min_dimension:
         errors.append(FieldError("photo.height", C.TOO_SMALL))
+    if raw.crop is not None and raw.width > 0 and raw.height > 0:
+        errors += validate_crop(raw.crop, raw.width, raw.height)
     return errors
 
 
@@ -299,14 +326,17 @@ def build_prompts(raw: list[RawPrompt]) -> list[PromptAnswer]:
     return [PromptAnswer(PromptId(p.question_id), p.answer.strip()) for p in raw]
 
 
+def build_crop(raw: RawCrop) -> PhotoCrop:
+    return PhotoCrop(x=raw.x, y=raw.y, width=raw.width, height=raw.height)
+
+
 def build_preferences(raw: RawPreferences) -> SearchPreferences:
     return SearchPreferences(
         genders=_members(Gender, raw.genders),
         age_min=raw.age_min,
         age_max=raw.age_max,
         max_distance_km=raw.max_distance_km,
-        intents=_members(RelationshipIntent, raw.intents),
-        strict=raw.strict or StrictPreferences(),
+        any_gender=raw.any_gender,
     )
 
 
@@ -336,9 +366,8 @@ def _fulfilled(profile: Profile, today: date) -> set[RequirementId]:
     photos = _valid_photo_count(profile)
     if photos >= _LIMITS.photos_min_for_seeking:
         done.add(RequirementId.PHOTO)
-    if profile.intent is not None:
-        done.add(RequirementId.INTENT)
-    if profile.preferences is not None and profile.preferences.genders:
+    prefs = profile.preferences
+    if prefs is not None and (prefs.genders or prefs.any_gender):
         done.add(RequirementId.PREFERENCE_GENDERS)
     if profile.about.bio:
         done.add(RequirementId.BIO)
@@ -390,10 +419,9 @@ def to_public_view(profile: Profile, today: date) -> PublicProfile:
         interests=list(profile.about.interests),
         lifestyle=list(profile.about.lifestyle),
         traits=list(profile.about.traits),
-        intent=profile.intent,
         prompts=[PromptAnswer(p.question_id, p.answer) for p in profile.prompts],
         photos=[
-            PublicPhotoView(p.id, p.position, p.width, p.height, p.url)
+            PublicPhotoView(p.id, p.position, p.width, p.height, p.url, p.crop)
             for p in sorted(profile.photos, key=lambda ph: ph.position)
         ],
     )

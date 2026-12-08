@@ -9,9 +9,9 @@
 cupii
 ├── Identidad y acceso ............ 🔜 [3]  hoy: sandbox dev `X-Dev-User-Id` (no es autenticación) [2]; aviso 18+ en bienvenida [1B]
 ├── Perfiles ....................... 🟡 [2]  asistente, edición, vista previa (local); API /me en sandbox; PostgreSQL [4]
-├── Preferencias ................... 🟡 [2]  géneros, edad, distancia, intenciones, imprescindibles (privadas, local)
+├── Preferencias ................... 🟡 [2]  géneros / «cualquier género», edad 18–99, distancia 5–300 km, todo límite estricto; sin intenciones [2E] (privadas, local)
 ├── Roles de usuario ............... 🟡 [1→2] Cupido / Busco pareja independientes (sesión local); PUT /me/roles en sandbox
-├── Fotografías .................... 🟡 [1C→2] galería y recorte [1C]; gestor (muestras ficticias / dispositivo, sin subir) [2]; almacenamiento S3 [4]
+├── Fotografías .................... 🟡 [1C→2] galería y recorte [1C]; gestor con selector directo, menú «⋯» y editor de encuadre 4:5 (original + metadatos `crop`, sin subir) [2→2E]; almacenamiento S3 [4]
 ├── Generación de parejas .......... 🔜 [5]  (parejas actuales: catálogo sintético [1C])
 ├── Evaluaciones de Cupidos ........ 🟡 [1C] binaria y definitiva, solo en el dispositivo; real [6]
 ├── Recomendaciones («Para ti») .... 🟡 [1C] demo con apoyo comunitario simulado; real [7]
@@ -43,11 +43,12 @@ cupid/
 │   │       ├── domain/         catalog.py (enums e ids), models.py, rules.py (edad, validación, completitud, elegibilidad, vista pública), errors.py
 │   │       ├── application/    service.py: ProfileService sobre el puerto ProfileStore
 │   │       ├── infrastructure/ memory_store.py (sandbox; PostgreSQL en la Fase 4)
-│   │       └── presentation/   schemas.py (contratos), mapping.py, routers.py
+│   │       └── presentation/   schemas.py (contratos), mapping.py, routers.py (incl. `PATCH /me/photos/{id}` [2E])
 │   ├── migrations/             [1] Alembic (solo 0001_baseline; tablas de perfil en la Fase 4)
 │   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2]
 ├── apps/mobile/                                            Expo + React Native
 │   ├── app.config.ts           configuración Expo (permiso de fotos [2])
+│   ├── patches/                [2E] react-native-web+0.21.4.patch (patch-package; `postinstall`)
 │   ├── scripts/                sync-demo-photos.mjs [1C] · generate-contracts.mjs [2]
 │   ├── assets/demo-photos/     [1C] 26 fotos sintéticas + manifest.json
 │   └── src/
@@ -62,10 +63,11 @@ cupid/
 │       │   ├── cupid/          [1B–1C] baraja de parejas, ¡Flechazo!
 │       │   ├── recommendations/[1B–1C] Para ti, Revisadas
 │       │   ├── profile/        [1B→2] pestaña Perfil: cabecera, completitud, mi perfil, actividad, conexiones, modos, configuración
-│       │   ├── profile-editor/ [2] asistente (7 pasos), edición por secciones, vista previa, hooks, mensajes de error
-│       │   └── profile-photos/ [2] PhotoManager, operaciones puras, selector del dispositivo
-│       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet…) + form/ [2]
-│       ├── domain/             reglas puras: roles, afinidad, etiquetas [1–1C]; profile/ [2] (tipos, catálogo, edad, validación, completitud, vista pública)
+│       │   ├── profile-editor/ [2] asistente (6 pasos [2E]), edición por secciones, vista previa, hooks, mensajes de error
+│       │   └── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo
+│       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath]
+│       ├── platform/           [2E] viewportGuard (teclado/scroll) y focusVisible (foco solo con teclado), con variantes `.web`
+│       ├── domain/             reglas puras: roles, afinidad, etiquetas [1–1C]; profile/ [2] (tipos, catálogo, edad, fechas y `crop` [2E], validación, completitud, vista pública)
 │       ├── contracts/          [2] *.generated.ts (tipos y catálogo desde contracts/)
 │       ├── data/               repositorios (interfaces) + DataSourceProvider; mock/ (catálogo sintético [1C], myProfileRepository [2])
 │       ├── session/            [1B] SessionProvider: roles, actividad, tutorial (AsyncStorage)
@@ -76,7 +78,7 @@ cupid/
 ├── .github/workflows/ci.yml    [1] API, contratos [2], app, Docker
 └── docs/                       PRODUCT · ARCHITECTURE · PROJECT_TREE · ROADMAP · DESIGN_SYSTEM · CHANGELOG · QUALITY · DEMO_CATALOG
     ├── phases/                 INDEX + un documento por fase + contracts/ (contratos de trabajo)
-    └── decisions/              ADR 0001–0009
+    └── decisions/              ADR 0001–0012
 ```
 
 ## 3. Relación entre capas
@@ -101,7 +103,9 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | `ProfileDetailSheet` | 1B–1C | Perfil completo; reutilizado en la vista previa del perfil propio [2] |
 | `FlechazoMark` | 1C | Símbolo de ¡Flechazo! |
 | `form/`: `TextField`, `DateOfBirthField`, `ChoiceChips`, `NumberStepper`, `StepProgress`, `FormSection`, `FieldErrorText` | 2 | Formularios del perfil |
+| `form/`: `SelectField`, `OptionRows`, `Slider`, `RangeSlider` · `IconButton` talla `xs` | 2E | Fecha (Día/Mes/Año), género buscado, edad y distancia; botón «⋯» compacto |
 | `PhotoManager` | 2 | Gestión de fotos (añadir, principal, mover, sustituir, eliminar, ver) |
+| `PhotoCropEditor` | 2E | Encuadre 4:5 con arrastre y pellizco; guarda `crop` sobre el original |
 
 ## 5. Pruebas, migraciones y contratos
 

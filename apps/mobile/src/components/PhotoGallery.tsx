@@ -108,7 +108,7 @@ export function PhotoGallery({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Foto anterior"
-            accessibilityState={{ disabled: current === 0 }}
+            aria-disabled={current === 0}
             disabled={current === 0}
             onPress={() => go(current - 1)}
             style={styles.zoneSide}
@@ -118,7 +118,7 @@ export function PhotoGallery({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Foto siguiente"
-            accessibilityState={{ disabled: current === count - 1 }}
+            aria-disabled={current === count - 1}
             disabled={current === count - 1}
             onPress={() => go(current + 1)}
             style={styles.zoneSide}

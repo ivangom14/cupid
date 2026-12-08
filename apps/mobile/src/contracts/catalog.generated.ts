@@ -22,38 +22,6 @@ export const PROFILE_CATALOG = {
       label: 'Otra identidad',
     },
   ],
-  intents: [
-    {
-      description: 'Busco algo serio y con proyección.',
-      id: 'long_term',
-      label: 'Relación estable',
-    },
-    {
-      description: 'Me gustaría algo estable, a mi ritmo.',
-      id: 'long_term_open',
-      label: 'Estable, sin prisa',
-    },
-    {
-      description: 'Sin etiquetas por ahora, pero abierto a que evolucione.',
-      id: 'short_term_open',
-      label: 'Algo casual, abierto a más',
-    },
-    {
-      description: 'Estoy abierto a distintas posibilidades.',
-      id: 'open_to_options',
-      label: 'Ver qué surge',
-    },
-    {
-      description: 'Prefiero conocer a la persona antes de pensar en más.',
-      id: 'friends_first',
-      label: 'Primero amistad',
-    },
-    {
-      description: 'Todavía no tengo claro lo que busco.',
-      id: 'figuring_out',
-      label: 'Aún lo estoy descubriendo',
-    },
-  ],
   interestCategories: [
     {
       id: 'sport',
@@ -491,7 +459,8 @@ export const PROFILE_CATALOG = {
     cityMin: 2,
     distanceMaxKm: 300,
     distanceMinKm: 1,
-    distanceOptionsKm: [5, 10, 25, 50, 100, 200, 300],
+    distanceSliderMinKm: 5,
+    distanceStepKm: 5,
     firstNameMax: 30,
     firstNameMin: 1,
     interestsMax: 10,
@@ -500,6 +469,7 @@ export const PROFILE_CATALOG = {
     maxAge: 99,
     minAge: 18,
     occupationMax: 50,
+    photoAspect: 0.8,
     photoMaxBytes: 10485760,
     photoMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
     photoMinDimension: 320,

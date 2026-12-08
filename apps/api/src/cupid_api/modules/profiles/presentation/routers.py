@@ -8,10 +8,10 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request,
 from cupid_api.core.errors import problem_response
 from cupid_api.modules.profiles.application.service import ProfileService, ProfileUpdateInput
 from cupid_api.modules.profiles.domain.errors import DomainValidationError, ProfileNotFoundError
-from cupid_api.modules.profiles.domain.models import StrictPreferences as DomainStrict
 from cupid_api.modules.profiles.domain.rules import (
     RawAbout,
     RawBasics,
+    RawCrop,
     RawPhoto,
     RawPreferences,
     RawPrompt,
@@ -99,8 +99,6 @@ async def update_my_profile(
             if body.about
             else None
         ),
-        set_intent="intent" in body.model_fields_set,
-        intent=body.intent,
         prompts=(
             [RawPrompt(p.question_id, p.answer) for p in body.prompts]
             if body.prompts is not None
@@ -124,14 +122,7 @@ async def put_preferences(
         age_min=body.age_min,
         age_max=body.age_max,
         max_distance_km=body.max_distance_km,
-        intents=body.intents,
-        strict=(
-            None
-            if body.strict is None
-            else DomainStrict(
-                age=body.strict.age, distance=body.strict.distance, intent=body.strict.intent
-            )
-        ),
+        any_gender=body.any_gender,
     )
     return to_my_profile(await service.set_preferences(user_id, raw))
 
@@ -151,8 +142,27 @@ async def register_photo(
     body: s.PhotoRegistration, user_id: UserId, service: Service
 ) -> s.PhotoMeta:
     photo = await service.register_photo(
-        user_id, RawPhoto(body.mime_type, body.byte_size, body.width, body.height)
+        user_id,
+        RawPhoto(
+            body.mime_type,
+            body.byte_size,
+            body.width,
+            body.height,
+            _raw_crop(body.crop) if body.crop is not None else None,
+        ),
     )
+    return to_photo_meta(photo)
+
+
+def _raw_crop(crop: s.PhotoCrop) -> RawCrop:
+    return RawCrop(x=crop.x, y=crop.y, width=crop.width, height=crop.height)
+
+
+@me_router.patch("/photos/{photo_id}", summary="Set the framing (crop) of a photo")
+async def update_photo_crop(
+    photo_id: UUID, body: s.PhotoCropUpdate, user_id: UserId, service: Service
+) -> s.PhotoMeta:
+    photo = await service.set_photo_crop(user_id, photo_id, _raw_crop(body.crop))
     return to_photo_meta(photo)
 
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, ChoiceChips, FieldErrorText, FormSection, TextField } from '@/components';
-import { spacing } from '@/design';
+import { colors, spacing } from '@/design';
 import {
   PROFILE_CATALOG,
   PROFILE_LIMITS as L,
@@ -74,26 +74,27 @@ export function AboutStep({ values, onChange, errors }: StepProps) {
             category.interests.some((i) => i.id === id),
           ).length;
           return (
-            <FormSection
-              key={category.id}
-              title={category.label}
-              collapsible
-              defaultOpen={chosen > 0}
-              badge={chosen > 0 ? `${chosen}` : undefined}
-              testID={`interests-${category.id}`}
-            >
-              <ChoiceChips
-                options={category.interests.map((i) => ({ id: i.id, label: i.label }))}
-                selected={values.interests}
-                max={L.interestsMax}
-                onLimitReached={() => setInterestLimit(true)}
-                onChange={(next) => {
-                  setInterestLimit(false);
-                  onChange({ interests: next as InterestId[] });
-                }}
-                testIDPrefix="interest"
-              />
-            </FormSection>
+            <View key={category.id} style={styles.category}>
+              <FormSection
+                title={category.label}
+                collapsible
+                defaultOpen={chosen > 0}
+                badge={chosen > 0 ? `${chosen}` : undefined}
+                testID={`interests-${category.id}`}
+              >
+                <ChoiceChips
+                  options={category.interests.map((i) => ({ id: i.id, label: i.label }))}
+                  selected={values.interests}
+                  max={L.interestsMax}
+                  onLimitReached={() => setInterestLimit(true)}
+                  onChange={(next) => {
+                    setInterestLimit(false);
+                    onChange({ interests: next as InterestId[] });
+                  }}
+                  testIDPrefix="interest"
+                />
+              </FormSection>
+            </View>
           );
         })}
       </FormSection>
@@ -111,7 +112,7 @@ export function AboutStep({ values, onChange, errors }: StepProps) {
         <FieldErrorText message={fieldMessage(errors, 'about.lifestyle')} />
         {lifestyleByCategory().map((category) => {
           return (
-            <View key={category.id} style={styles.group}>
+            <View key={category.id} style={[styles.group, styles.lifestyleGroup]}>
               <AppText variant="label">{category.label}</AppText>
               <ChoiceChips
                 options={category.options.map((o) => ({
@@ -170,4 +171,12 @@ export function AboutStep({ values, onChange, errors }: StepProps) {
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xl },
   group: { gap: spacing.sm },
+  lifestyleGroup: { paddingBottom: spacing.xs },
+  // Una línea fina y aire entre categorías de intereses (antes se apilaban pegadas).
+  category: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+  },
 });

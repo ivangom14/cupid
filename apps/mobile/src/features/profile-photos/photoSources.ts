@@ -18,7 +18,17 @@ export interface DeviceCandidate {
 }
 
 export type DevicePickResult =
-  { status: 'cancelled' } | { status: 'picked'; candidate: DeviceCandidate };
+  { status: 'cancelled' } | { status: 'denied' } | { status: 'picked'; candidate: DeviceCandidate };
+
+export type DevicePickSource = 'library' | 'camera';
+
+/**
+ * Las fotos de prueba (ficticias) solo existen en la demo: se desactivan con `EXPO_PUBLIC_DATA_SOURCE=api`
+ * (misma regla que el resto de datos simulados; en producción la fuente de datos nunca es `mock`).
+ */
+export function isDemoPhotoSourceEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_DATA_SOURCE !== 'api';
+}
 
 const EXTENSION_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -41,17 +51,14 @@ export function resolveMimeType(
   return (ext && EXTENSION_MIME[ext]) || '';
 }
 
-/**
- * Abre la fototeca del dispositivo. No sube nada y no lee EXIF. Cancelar no es un error;
- * si el selector falla, la promesa se rechaza (lo muestra la interfaz).
- */
-export async function pickDevicePhoto(): Promise<DevicePickResult> {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsMultipleSelection: false,
-    exif: false,
-    quality: 0.8,
-  });
+const PICKER_OPTIONS = {
+  mediaTypes: ['images'],
+  allowsMultipleSelection: false,
+  exif: false,
+  quality: 0.8,
+} satisfies ImagePicker.ImagePickerOptions;
+
+function toResult(result: ImagePicker.ImagePickerResult): DevicePickResult {
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset) return { status: 'cancelled' };
   return {
@@ -64,6 +71,23 @@ export async function pickDevicePhoto(): Promise<DevicePickResult> {
       byteSize: typeof asset.fileSize === 'number' ? asset.fileSize : null,
     },
   };
+}
+
+/**
+ * Abre la fototeca (o la cámara) del dispositivo. No sube nada y no lee EXIF. Cancelar no es un error;
+ * un permiso de cámara denegado devuelve `denied`; si el selector falla, la promesa se rechaza.
+ * IMPORTANTE: con `library` el selector se invoca de forma síncrona (sin `await` antes), para que en
+ * web el `<input type=file>` conserve la activación del usuario del clic.
+ */
+export async function pickDevicePhoto(
+  source: DevicePickSource = 'library',
+): Promise<DevicePickResult> {
+  if (source === 'library') {
+    return toResult(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
+  }
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) return { status: 'denied' };
+  return toResult(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
 }
 
 /**

@@ -1,10 +1,7 @@
-import type { RelationshipIntent as GeneratedRelationshipIntent } from '@/contracts/api.generated';
+import type { PhotoCrop } from '@/contracts/api.generated';
 
 export type Role = 'cupid' | 'candidate';
 export type ModeChoice = 'cupid' | 'candidate' | 'both';
-
-/** Intención de relación declarada. Vocabulario generado desde la API (contracts/openapi.json). */
-export type RelationshipIntent = GeneratedRelationshipIntent;
 
 /** Parámetros de un retrato ilustrado original (no es una foto real). */
 export interface PortraitSpec {
@@ -44,6 +41,8 @@ export interface ProfilePhoto {
   height?: number;
   /** Punto de interés normalizado (0–1), normalmente el centro de la cara. Sin él, recorte centrado. */
   focus?: { x: number; y: number };
+  /** Encuadre 4:5 guardado (rectángulo normalizado sobre la imagen original). Prevalece sobre `focus`. */
+  crop?: PhotoCrop;
   /** Ancho relativo de la cara respecto al ancho de la foto (0–1): encuadre de miniaturas. */
   faceSize?: number;
 }
@@ -67,9 +66,6 @@ export interface PublicProfile {
   interests: string[];
   lifestyle: string[];
   goals: string[];
-  relationshipIntent?: RelationshipIntent;
-  /** «Qué busca», texto breve. */
-  lookingFor?: string;
   idealPlan?: string;
   prompts: ProfilePrompt[];
   /** Fotos (0-4), la primera es la principal. Vacío ⇒ se usan los retratos ilustrados. */
@@ -82,7 +78,7 @@ export interface PublicProfile {
   isSynthetic: boolean;
 }
 
-export type SparkKind = 'interest' | 'lifestyle' | 'goal' | 'intent' | 'plan' | 'nearby';
+export type SparkKind = 'interest' | 'lifestyle' | 'goal' | 'plan' | 'nearby';
 
 /** Punto de afinidad entre dos personas («Chispas en común»), derivado de sus datos. */
 export interface AffinitySpark {
@@ -133,7 +129,6 @@ export interface UserSummary {
   bio: string;
   interests: string[];
   portrait: PortraitSpec;
-  relationshipIntent?: RelationshipIntent;
   /** Estadísticas de ejemplo (sintéticas), distintas de la actividad local real de la demo. */
   stats: { evaluations: number; recommendationsReceived: number; proposalsAccepted: number };
   isSynthetic: true;

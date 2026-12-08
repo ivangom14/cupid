@@ -1,3 +1,5 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+
 import { emptyFormValues, type MyPhoto, type ProfileFormValues } from '@/domain/profile';
 
 export const SAMPLE_PHOTO: MyPhoto = {
@@ -24,7 +26,19 @@ export function validValues(overrides: Partial<ProfileFormValues> = {}): Profile
     city: 'Madrid',
     gender: 'woman',
     photos: [SAMPLE_PHOTO],
-    intent: 'long_term',
     ...overrides,
   };
+}
+
+/** Elige una opción de un `SelectField` nativo (abre la hoja y pulsa la opción). */
+export async function pickOption(testID: string, value: string) {
+  await fireEvent.press(await screen.findByTestId(testID));
+  await fireEvent.press(await screen.findByTestId(`${testID}-option-${value}`));
+}
+
+/** Rellena los tres selectores de la fecha de nacimiento. */
+export async function pickBirthDate(day: string, month: string, year: string) {
+  await pickOption('field-birthDate-day', day);
+  await pickOption('field-birthDate-month', month);
+  await pickOption('field-birthDate-year', year);
 }

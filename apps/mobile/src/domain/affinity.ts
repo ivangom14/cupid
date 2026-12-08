@@ -1,4 +1,3 @@
-import { intentLabel } from './labels';
 import type { AffinitySpark, CandidatePair, PublicProfile } from './types';
 
 export const MAX_SPARKS = 4;
@@ -9,17 +8,13 @@ const common = (a: readonly string[], b: readonly string[]): string[] =>
 
 /**
  * «Chispas en común»: hasta 4 puntos de afinidad, derivados solo de los datos de ambas personas.
- * Orden por relevancia: intención sentimental compartida → aficiones compartidas (máx. 2) →
- * hábito de vida → objetivo → cercanía. Sin etiquetas repetidas y sin kilómetros (en Cupido no se
+ * Orden por relevancia: aficiones compartidas (máx. 2) → hábito de vida → objetivo → cercanía. Sin etiquetas repetidas y sin kilómetros (en Cupido no se
  * muestran distancias: la cercanía es un «Viven cerca» genérico).
  */
 export function sparksForPair(pair: CandidatePair): AffinitySpark[] {
   const { first, second } = pair;
   const candidates: AffinitySpark[] = [];
 
-  if (first.relationshipIntent && first.relationshipIntent === second.relationshipIntent) {
-    candidates.push({ kind: 'intent', label: intentLabel(first.relationshipIntent) });
-  }
   const shared = pair.sharedInterests.filter(
     (x) => first.interests.includes(x) && second.interests.includes(x),
   );
@@ -53,7 +48,7 @@ export function highlightsFor(person: PublicProfile, other: PublicProfile): stri
 
 export const MAX_REASONS = 3;
 
-type Comparable = Pick<PublicProfile, 'interests' | 'relationshipIntent'> & {
+type Comparable = Pick<PublicProfile, 'interests'> & {
   lifestyle?: readonly string[];
 };
 
@@ -71,9 +66,6 @@ export function reasonsForRecommendation(me: Comparable, other: Comparable): str
   const reasons: string[] = [];
   const interests = common(me.interests, other.interests);
   if (interests.length > 0) reasons.push(`Os gusta ${listEs(interests.slice(0, 2))}`);
-  if (me.relationshipIntent && me.relationshipIntent === other.relationshipIntent) {
-    reasons.push(`Buscáis lo mismo: ${intentLabel(me.relationshipIntent).toLowerCase()}`);
-  }
   const lifestyle = common(me.lifestyle ?? [], other.lifestyle ?? []);
   if (lifestyle.length > 0)
     reasons.push(`Estilo de vida parecido: ${listEs(lifestyle.slice(0, 2))}`);

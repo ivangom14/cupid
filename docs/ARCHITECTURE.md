@@ -37,7 +37,7 @@
   - `useSwipeCard` solo anima. Gesto, botones y teclado entran por un único `commit`.
 - **Dominio:**
   - `domain/affinity.ts` calcula «chispas» a partir de datos reales del par (en la 1C, `applicableReasons` se sustituye por `highlightsFor` y `reasonsForRecommendation`);
-  - `domain/labels.ts` contiene los textos de veredictos, motivos e intención.
+  - `domain/labels.ts` contiene los textos de veredictos y motivos (la «intención» se eliminó en la 2E).
 - **Repositorios:** `CupidRepository.submitEvaluation` es idempotente por par. `demo?.reset()` existe solo en `mock` (`retractEvaluation` se eliminó en el cierre de la 1C).
 - **Sesión** (`session/SessionProvider.tsx`, AsyncStorage):
 
@@ -81,8 +81,18 @@
 
   | Clave AsyncStorage (nueva) | Contenido |
   |---|---|
-  | `cupii.demo.my-profile.v1` | Perfil de prueba (`{ v: 1, … }`; fotos por referencia, nunca la imagen) |
-  | `cupii.demo.profile-draft.v1` | Borrador del asistente y paso actual |
+  | `cupii.demo.my-profile.v2` | Perfil de prueba (`{ v: 2, … }`; fotos por referencia, nunca la imagen). Desde la 2E; migra desde `…v1` |
+  | `cupii.demo.profile-draft.v2` | Borrador del asistente y paso actual (migra desde `…v1`; la clave v1 solo se borra si la migración funciona) |
+
+### Fase 2E — Refinamiento de la experiencia 🧪
+
+Detalle: [phases/02E](phases/02E-ux-refinement.md) · [ADR 0011](decisions/0011-sin-intenciones-y-preferencias-como-limites.md) · [ADR 0012](decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md).
+
+- **Modelo:** sin intenciones. `SearchPreferences { genders, anyGender, ageMin, ageMax, maxDistanceKm }`, todo límite estricto; lista vacía ≠ «cualquiera». La API ignora `intent`/`intents`/`strict` heredados. Asistente de 6 pasos.
+- **Fotos:** original + `crop {x, y, width, height}` normalizado (4:5). `PATCH /api/v1/me/photos/{photoId}` (solo sandbox) actualiza el encuadre. Dominio en `src/domain/profile/crop.ts`; editor en `features/profile-photos`.
+- **Plataforma web** (`src/platform/`): `installViewportGuard` (restaura el desplazamiento tras cerrar el teclado) y `useFocusVisible` (anillo solo con teclado). Viewport en `public/index.html` sin bloquear el zoom.
+- **Táctil:** `react-native-web` parcheado con `patch-package` (identificadores de toque de Safari); `useSwipeCard` ignora gestos cancelados y usa `maxPointers: 1`.
+- **Formularios:** `SelectField` (`<select>` en web, lista modal en nativo), `OptionRows`, `Slider`/`RangeSlider` (`sliderMath` puro). Estados accesibles con `aria-*`.
 
 ### Backend — `apps/api`
 - FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.
@@ -158,8 +168,8 @@ Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; *
 
 | Clase | Datos | Quién los ve | Notas |
 |---|---|---|---|
-| **Público** | Nombre de pila, edad, ciudad, profesión, bio, intereses, estilo de vida, rasgos, intención, preguntas, fotos | Propietario, Cupidos que evalúan, quien recibe la recomendación, match futuro | Sin apellidos. A Cupidos nunca se muestra distancia |
-| **Privado** | Fecha de nacimiento exacta, preferencias de búsqueda, completitud, roles | Solo el propietario (y el servidor para elegibilidad) | La edad se deriva; nunca se presenta como verificada (Fase 3) |
+| **Público** | Nombre de pila, edad, ciudad, profesión, bio, intereses, estilo de vida, rasgos, preguntas, fotos (original + encuadre `crop`) | Propietario, Cupidos que evalúan, quien recibe la recomendación, match futuro | Sin apellidos. A Cupidos nunca se muestra distancia |
+| **Privado** | Fecha de nacimiento exacta, preferencias de búsqueda (géneros, edad, distancia: límites estrictos), completitud, roles | Solo el propietario (y el servidor para elegibilidad) | La edad se deriva; nunca se presenta como verificada (Fase 3) |
 | **Sensible** (art. 9 RGPD) | Género y géneros buscados (revelan orientación) | Solo el propietario y el servidor | Requiere consentimiento explícito y revisión jurídica antes de usuarios reales |
 | **Interno** | Ubicación precisa (futura, PostGIS), estados de moderación/procesamiento, métricas, señales antiabuso | Solo el servidor | A otras personas solo distancia aproximada en «Para ti» |
 
@@ -169,10 +179,10 @@ Reglas: la vista pública se construye con una función dedicada (`to_public_vie
 
 Tablas del módulo `profiles` (y `users`/`identity` de la Fase 3), pensadas para que la generación de candidatos (Fase 5) sea una consulta acotada e indexada, nunca todos contra todos:
 
-- `profiles(user_id PK/FK, first_name, birth_date, city, gender, bio, occupation, intent, is_cupid, is_seeking, seeking_ready, updated_at, version)` — `CHECK (is_cupid OR is_seeking)`, `CHECK (birth_date <= current_date - interval '18 years')`.
+- `profiles(user_id PK/FK, first_name, birth_date, city, gender, bio, occupation, is_cupid, is_seeking, seeking_ready, updated_at, version)` (sin `intent`: eliminada en la 2E, ADR 0011) — `CHECK (is_cupid OR is_seeking)`, `CHECK (birth_date <= current_date - interval '18 years')`.
 - `profile_locations(user_id, point geography(Point) aproximado, city_id)` — índice GiST; nunca se expone.
-- `search_preferences(user_id PK, genders gender[], age_min, age_max, max_distance_km, intents intent[], strict_age, strict_distance, strict_intent)` — `CHECK (18 <= age_min AND age_min <= age_max AND age_max <= 99)`.
+- `search_preferences(user_id PK, genders gender[], any_gender bool, age_min, age_max, max_distance_km)` — límites estrictos (sin `intents` ni `strict_*`; ADR 0011) — `CHECK (18 <= age_min AND age_min <= age_max AND age_max <= 99)`.
 - `profile_interests(user_id, interest_id, PK(user_id, interest_id))`, `profile_lifestyle(...)`, `profile_traits(...)` — ids del catálogo (texto estable o enum de PostgreSQL); índice por `interest_id` para afinidades.
 - `profile_prompts(user_id, question_id, answer, PK(user_id, question_id))`.
-- `profile_photos(id uuid PK, user_id, position, storage_key, width, height, mime_type, byte_size, processing_status, moderation_status, created_at)` — `UNIQUE(user_id, position) DEFERRABLE` para reordenar en una transacción; `CHECK (position BETWEEN 0 AND 5)`.
-- **Elegibilidad:** índice parcial `ON profiles (gender, birth_date) WHERE is_seeking AND seeking_ready` + GiST de ubicación; las restricciones obligatorias filtran en SQL y las flexibles se aplican después (puntuación en su fase).
+- `profile_photos(id uuid PK, user_id, position, storage_key, width, height, mime_type, byte_size, processing_status, moderation_status, created_at, crop_x, crop_y, crop_width, crop_height)` (encuadre normalizado al original, 4:5; el original no se recorta, ADR 0012) — `UNIQUE(user_id, position) DEFERRABLE` para reordenar en una transacción; `CHECK (position BETWEEN 0 AND 5)`.
+- **Elegibilidad:** índice parcial `ON profiles (gender, birth_date) WHERE is_seeking AND seeking_ready` + GiST de ubicación; las restricciones obligatorias y los límites de preferencias (géneros, edad, distancia) filtran en SQL; no hay preferencias blandas.

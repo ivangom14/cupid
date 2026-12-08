@@ -2,14 +2,13 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   AppText,
-  ChoiceChips,
   FieldErrorText,
   FormSection,
-  NumberStepper,
-  ToggleRow,
+  OptionRows,
+  RangeSlider,
+  Slider,
 } from '@/components';
 import { spacing } from '@/design';
-import type { RelationshipIntent } from '@/domain';
 import {
   PROFILE_CATALOG,
   PROFILE_LIMITS as L,
@@ -20,35 +19,76 @@ import {
 import { ensurePreferences, fieldMessage } from '../formModel';
 import type { StepProps } from './types';
 
-const GENDER_OPTIONS = PROFILE_CATALOG.genders.map((g) => ({ id: g.id, label: g.label }));
-const INTENT_OPTIONS = PROFILE_CATALOG.intents.map((i) => ({ id: i.id, label: i.label }));
-const DISTANCE_OPTIONS = L.distanceOptionsKm.map((km) => ({ id: String(km), label: `${km} km` }));
+/** Opciones en plural para «¿A quién te gustaría conocer?» (el catálogo las tiene en singular). */
+const PLURAL_LABELS: Record<string, string> = {
+  man: 'Hombres',
+  woman: 'Mujeres',
+  nonbinary: 'Personas no binarias',
+  another: 'Otras identidades',
+};
+const KNOWN = PROFILE_CATALOG.genders.map((g) => ({
+  id: g.id,
+  label: PLURAL_LABELS[g.id] ?? g.label,
+}));
+const GENDER_OPTIONS = ['man', 'woman', 'nonbinary', 'another']
+  .map((id) => KNOWN.find((g) => g.id === id))
+  .filter((g): g is { id: Gender; label: string } => g !== undefined);
+const ANY_OPTION = [{ id: 'any', label: 'Cualquier género' }];
 
-export function PreferencesStep({ values, onChange, errors, today }: StepProps) {
+const UNIT_AGE = 'años';
+const UNIT_DISTANCE = 'km';
+
+export function PreferencesStep({ values, onChange, errors, today, onTouch }: StepProps) {
   const prefs = ensurePreferences(values, today).preferences as SearchPreferences;
   const update = (patch: Partial<SearchPreferences>) =>
     onChange({ preferences: { ...prefs, ...patch } });
-  const strict = (key: keyof SearchPreferences['strict'], value: boolean) =>
-    update({ strict: { ...prefs.strict, [key]: value } });
+
+  /** «Cualquier género» y los géneros concretos son excluyentes. */
+  const toggleGender = (id: string) => {
+    onTouch?.('preferences');
+    if (id === 'any') {
+      update({ anyGender: !prefs.anyGender, genders: [] });
+      return;
+    }
+    const gender = id as Gender;
+    const genders = prefs.genders.includes(gender)
+      ? prefs.genders.filter((g) => g !== gender)
+      : [...prefs.genders, gender];
+    update({ genders, anyGender: false });
+  };
+
   const ageError =
     fieldMessage(errors, 'preferences.ageMin') ?? fieldMessage(errors, 'preferences.ageMax');
+  const sliderMin = L.distanceSliderMinKm;
 
   return (
     <View style={styles.wrap} testID="step-preferences">
       <View style={styles.notice} accessibilityRole="summary">
         <AppText variant="bodyStrong">Solo tú ves tus preferencias</AppText>
         <AppText variant="caption" tone="muted">
-          No aparecen en tu perfil. Siempre se respetan la mayoría de edad y que el interés sea
-          mutuo.
+          No aparecen en tu perfil. La edad y la distancia son límites: no se te propondrá a nadie
+          fuera de ellos. Siempre se respetan la mayoría de edad y que el interés sea mutuo.
         </AppText>
       </View>
 
-      <FormSection title="Géneros que quieres conocer">
-        <ChoiceChips
+      <FormSection
+        title="¿A quién te gustaría conocer?"
+        description="Puedes elegir varias opciones."
+      >
+        <OptionRows
+          mode="checkbox"
           options={GENDER_OPTIONS}
           selected={prefs.genders}
-          onChange={(genders) => update({ genders: genders as Gender[] })}
-          accessibilityLabel="Géneros que quieres conocer"
+          onPress={toggleGender}
+          accessibilityLabel="¿A quién te gustaría conocer?"
+          testIDPrefix="pref-gender"
+        />
+        <OptionRows
+          mode="checkbox"
+          options={ANY_OPTION}
+          selected={prefs.anyGender ? ['any'] : []}
+          onPress={toggleGender}
+          accessibilityLabel="Cualquier género"
           testIDPrefix="pref-gender"
         />
         <FieldErrorText
@@ -58,65 +98,32 @@ export function PreferencesStep({ values, onChange, errors, today }: StepProps) 
       </FormSection>
 
       <FormSection title="Edad">
-        <NumberStepper
-          label="Edad mínima"
-          value={prefs.ageMin}
+        <RangeSlider
+          label="Edad"
+          value={[prefs.ageMin, prefs.ageMax]}
           min={L.minAge}
           max={L.maxAge}
-          onChange={(ageMin) => update({ ageMin })}
-          testID="pref-age-min"
-        />
-        <NumberStepper
-          label="Edad máxima"
-          value={prefs.ageMax}
-          min={L.minAge}
-          max={L.maxAge}
-          onChange={(ageMax) => update({ ageMax })}
-          testID="pref-age-max"
-        />
-        <FieldErrorText message={ageError} testID="pref-age-error" />
-        <ToggleRow
-          title="Edad imprescindible"
-          description="Si lo activas, nunca se te propondrán personas fuera de este rango."
-          value={prefs.strict.age}
-          onValueChange={(v) => strict('age', v)}
-          testID="strict-age"
+          unit={UNIT_AGE}
+          thumbLabels={['Edad mínima', 'Edad máxima']}
+          shortLabels={['Mínima', 'Máxima']}
+          thumbTestIDs={['pref-age-min', 'pref-age-max']}
+          onChange={([ageMin, ageMax]) => update({ ageMin, ageMax })}
+          error={ageError}
+          testID="pref-age-range"
         />
       </FormSection>
 
       <FormSection title="Distancia máxima">
-        <ChoiceChips
-          mode="single"
-          options={DISTANCE_OPTIONS}
-          selected={[String(prefs.maxDistanceKm)]}
-          onChange={([km]) => update({ maxDistanceKm: Number(km) })}
-          accessibilityLabel="Distancia máxima"
-          testIDPrefix="pref-distance"
-        />
-        <FieldErrorText message={fieldMessage(errors, 'preferences.maxDistanceKm')} />
-        <ToggleRow
-          title="Distancia imprescindible"
-          description="Si lo activas, se descartan personas más lejos de esta distancia."
-          value={prefs.strict.distance}
-          onValueChange={(v) => strict('distance', v)}
-          testID="strict-distance"
-        />
-      </FormSection>
-
-      <FormSection title="Qué buscan" description="Si no eliges ninguna, te vale cualquiera.">
-        <ChoiceChips
-          options={INTENT_OPTIONS}
-          selected={prefs.intents ?? []}
-          onChange={(intents) => update({ intents: intents as RelationshipIntent[] })}
-          accessibilityLabel="Intenciones compatibles"
-          testIDPrefix="pref-intent"
-        />
-        <ToggleRow
-          title="Intención imprescindible"
-          description="Si lo activas, solo se te propondrán personas con estas intenciones."
-          value={prefs.strict.intent}
-          onValueChange={(v) => strict('intent', v)}
-          testID="strict-intent"
+        <Slider
+          label="Distancia máxima"
+          value={prefs.maxDistanceKm}
+          min={sliderMin}
+          max={L.distanceMaxKm}
+          step={L.distanceStepKm}
+          unit={UNIT_DISTANCE}
+          onChange={(maxDistanceKm) => update({ maxDistanceKm })}
+          error={fieldMessage(errors, 'preferences.maxDistanceKm')}
+          testID="pref-distance"
         />
       </FormSection>
     </View>

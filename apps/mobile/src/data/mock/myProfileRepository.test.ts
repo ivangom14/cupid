@@ -10,6 +10,8 @@ import {
 
 import { createMockRepositories } from './mockRepositories';
 import {
+  LEGACY_MY_PROFILE_STORAGE_KEY,
+  LEGACY_PROFILE_DRAFT_STORAGE_KEY,
   MY_PROFILE_STORAGE_KEY,
   PROFILE_DRAFT_STORAGE_KEY,
   createMockMyProfileRepository,
@@ -29,7 +31,6 @@ const input: MyProfileInput = {
     lifestyle: ['early_bird'],
     traits: ['calm'],
   },
-  intent: 'long_term',
   prompts: [{ questionId: 'sunday', answer: 'Paseo' }],
   photos: [
     {
@@ -51,8 +52,7 @@ const prefs: SearchPreferences = {
   ageMin: 28,
   ageMax: 42,
   maxDistanceKm: 50,
-  intents: [],
-  strict: { age: true, distance: false, intent: false },
+  anyGender: false,
 };
 
 const draft: ProfileDraft = {
@@ -71,7 +71,8 @@ describe('MyProfileRepository (mock)', () => {
     expect(await repo.getMyProfile()).toBeNull();
     const catalog = await repo.getCatalog();
     expect(catalog.limits.photosMax).toBe(6);
-    expect(catalog.intents.map((i) => i.id)).toContain('open_to_options');
+    expect(catalog).not.toHaveProperty('intents');
+    expect(catalog.limits.distanceStepKm).toBe(5);
   });
 
   it('saves, trims and reads back, also from a fresh instance', async () => {
@@ -88,9 +89,10 @@ describe('MyProfileRepository (mock)', () => {
     await repo.saveProfile(input);
     const withPrefs = await repo.updatePreferences(prefs);
     expect(withPrefs.preferences).toEqual(prefs);
-    const again = await repo.saveProfile({ ...input, intent: 'friends_first' });
+    const again = await repo.saveProfile({ ...input, about: { ...input.about, bio: 'Nueva' } });
     expect(again.preferences).toEqual(prefs);
-    expect(again.intent).toBe('friends_first');
+    expect(again.about.bio).toBe('Nueva');
+    expect(again).not.toHaveProperty('intent');
   });
 
   it('rejects invalid preferences and preferences before the profile exists', async () => {
@@ -245,5 +247,206 @@ describe('demo.reset() also clears the own profile and draft', () => {
     expect(await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)).toBeNull();
     expect(await repositories.me.getMyProfile()).toBeNull();
     expect(await repositories.me.getDraft()).toBeNull();
+  });
+});
+
+describe('photo crop', () => {
+  const crop = { x: 0, y: 0, width: 1, height: 1 }; // 4:5 sobre 800x1000
+  const photo = (): MyProfileInput['photos'][number] => ({ ...input.photos[0]!, crop });
+
+  it('saves and reads back the crop, also from a fresh instance, as metadata only', async () => {
+    const saved = await make().saveProfile({ ...input, photos: [photo()] });
+    expect(saved.photos[0]?.crop).toEqual(crop);
+    expect((await make().getMyProfile())?.photos[0]?.crop).toEqual(crop);
+    const raw = (await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '';
+    expect(JSON.parse(raw).profile.photos[0].crop).toEqual(crop);
+    expect(JSON.parse(raw).profile.photos[0]).toMatchObject({ width: 800, height: 1000 });
+  });
+
+  it('keeps the crop in the draft and omits it when absent', async () => {
+    await make().saveDraft({ ...draft, values: { ...draft.values, photos: [photo()] } });
+    expect((await make().getDraft())?.values.photos[0]?.crop).toEqual(crop);
+    await make().saveProfile(input);
+    expect((await make().getMyProfile())?.photos[0]).not.toHaveProperty('crop');
+  });
+
+  it('rejects an invalid crop on save', async () => {
+    const bad = { ...photo(), crop: { x: 0, y: 0, width: 1, height: 0.5 } };
+    await expect(make().saveProfile({ ...input, photos: [bad] })).rejects.toMatchObject({
+      errors: [{ field: 'photos[0].crop', code: 'invalid_crop' }],
+    });
+  });
+
+  it('drops a stored crop that is no longer valid (back to the default framing)', async () => {
+    await make().saveProfile({ ...input, photos: [photo()] });
+    const stored = JSON.parse((await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '{}');
+    stored.profile.photos[0].crop = { x: 0.5, y: 0, width: 1, height: 1 };
+    await AsyncStorage.setItem(MY_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+    const reread = await make().getMyProfile();
+    expect(reread?.photos).toHaveLength(1);
+    expect(reread?.photos[0]).not.toHaveProperty('crop');
+  });
+});
+
+describe('migration v1 -> v2', () => {
+  // Un perfil v1 real: con intención, `intents` y `strict`, sin `anyGender` ni encuadre.
+  const v1Profile = () => ({
+    v: 1,
+    profile: {
+      basics: { firstName: 'Ana', birthDate: '1995-06-15', city: 'Madrid', gender: 'woman' },
+      about: {
+        bio: 'Hola',
+        occupation: 'Diseñadora',
+        interests: ['running', 'books', 'wine'],
+        lifestyle: ['early_bird'],
+        traits: ['calm'],
+      },
+      intent: 'long_term',
+      prompts: [{ questionId: 'sunday', answer: 'Paseo' }],
+      photos: [
+        {
+          id: 'device-1',
+          ref: { kind: 'device', uri: 'file:///photo.jpg' },
+          width: 800,
+          height: 1000,
+          mimeType: 'image/jpeg',
+          byteSize: 12345,
+          processingStatus: 'ready',
+          moderationStatus: 'not_reviewed',
+          focus: { x: 0.4, y: 0.3 },
+        },
+      ],
+      preferences: {
+        genders: ['man', 'nonbinary'],
+        ageMin: 28,
+        ageMax: 42,
+        maxDistanceKm: 25,
+        intents: ['long_term', 'friends_first'],
+        strict: { age: true, distance: true, intent: true },
+      },
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    },
+  });
+  const v1Draft = (step: string) => ({
+    v: 1,
+    draft: {
+      step,
+      values: {
+        firstName: 'Ana',
+        birthDate: { day: '15', month: '6', year: '1995' },
+        city: 'Madrid',
+        gender: 'woman',
+        photos: [],
+        bio: 'Borrador',
+        occupation: '',
+        interests: ['books'],
+        lifestyle: [],
+        traits: [],
+        intent: 'long_term_open',
+        prompts: [],
+        preferences: {
+          genders: [],
+          ageMin: 20,
+          ageMax: 30,
+          maxDistanceKm: 10,
+          intents: ['long_term'],
+          strict: { age: false, distance: false, intent: true },
+        },
+      },
+      updatedAt: '2026-12-01T09:00:00.000Z',
+    },
+  });
+  const putV1 = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value));
+
+  it('migrates a real v1 profile: drops intent/intents/strict, anyGender=false, keeps the rest', async () => {
+    await putV1(LEGACY_MY_PROFILE_STORAGE_KEY, v1Profile());
+    const migrated = await make().getMyProfile();
+    expect(migrated).not.toBeNull();
+    expect(migrated).not.toHaveProperty('intent');
+    expect(migrated?.preferences).toEqual({
+      genders: ['man', 'nonbinary'], // nunca se amplían
+      anyGender: false,
+      ageMin: 28,
+      ageMax: 42,
+      maxDistanceKm: 25, // sin cambios
+    });
+    expect(migrated?.basics).toEqual({
+      firstName: 'Ana',
+      birthDate: '1995-06-15',
+      city: 'Madrid',
+      gender: 'woman',
+    });
+    expect(migrated?.about.occupation).toBe('Diseñadora');
+    expect(migrated?.prompts).toEqual([{ questionId: 'sunday', answer: 'Paseo' }]);
+    expect(migrated?.updatedAt).toBe('2026-12-01T10:00:00.000Z');
+    expect(migrated?.photos).toHaveLength(1);
+    expect(migrated?.photos[0]).toMatchObject({
+      id: 'device-1',
+      source: { uri: 'file:///photo.jpg' },
+      focus: { x: 0.4, y: 0.3 },
+    });
+    expect(migrated?.photos[0]).not.toHaveProperty('crop');
+  });
+
+  it('writes v2, deletes v1 and never leaves intent or strict in storage', async () => {
+    await putV1(LEGACY_MY_PROFILE_STORAGE_KEY, v1Profile());
+    await make().getMyProfile();
+    expect(await AsyncStorage.getItem(LEGACY_MY_PROFILE_STORAGE_KEY)).toBeNull();
+    const raw = (await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '';
+    expect(JSON.parse(raw).v).toBe(2);
+    expect(raw).not.toMatch(/intent|strict|long_term|friends_first/);
+    // Un segundo arranque lee ya la v2 y obtiene lo mismo.
+    expect(await make().getMyProfile()).toEqual(await make().getMyProfile());
+  });
+
+  it('prefers v2 over v1 and leaves v1 alone in that case', async () => {
+    await make().saveProfile({ ...input, basics: { ...input.basics, firstName: 'Nueva' } });
+    await putV1(LEGACY_MY_PROFILE_STORAGE_KEY, v1Profile());
+    expect((await make().getMyProfile())?.basics.firstName).toBe('Nueva');
+  });
+
+  it('migrates the draft: step intent -> preferences, intent and strict dropped', async () => {
+    await putV1(LEGACY_PROFILE_DRAFT_STORAGE_KEY, v1Draft('intent'));
+    const migrated = await make().getDraft();
+    expect(migrated?.step).toBe('preferences');
+    expect(migrated?.values).not.toHaveProperty('intent');
+    expect(migrated?.values.firstName).toBe('Ana');
+    expect(migrated?.values.birthDate).toEqual({ day: '15', month: '6', year: '1995' });
+    expect(migrated?.values.interests).toEqual(['books']);
+    expect(migrated?.values.preferences).toEqual({
+      genders: [], // sigue sin elegir: nunca «cualquiera»
+      anyGender: false,
+      ageMin: 20,
+      ageMax: 30,
+      maxDistanceKm: 10,
+    });
+    expect(await AsyncStorage.getItem(LEGACY_PROFILE_DRAFT_STORAGE_KEY)).toBeNull();
+    const raw = (await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)) ?? '';
+    expect(JSON.parse(raw).v).toBe(2);
+    expect(raw).not.toMatch(/intent|strict|long_term/);
+  });
+
+  it('keeps other v1 draft steps as they are', async () => {
+    await putV1(LEGACY_PROFILE_DRAFT_STORAGE_KEY, v1Draft('prompts'));
+    expect((await make().getDraft())?.step).toBe('prompts');
+  });
+
+  it('does not migrate (and does not destroy) an unreadable v1', async () => {
+    await AsyncStorage.setItem(LEGACY_MY_PROFILE_STORAGE_KEY, '{not json');
+    await AsyncStorage.setItem(LEGACY_PROFILE_DRAFT_STORAGE_KEY, '{not json');
+    const repo = make();
+    expect(await repo.getMyProfile()).toBeNull();
+    expect(await repo.getDraft()).toBeNull();
+    expect(await AsyncStorage.getItem(LEGACY_MY_PROFILE_STORAGE_KEY)).toBe('{not json');
+    expect(await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('does not read v1 when persistence is off, and reset() also clears v1', async () => {
+    await putV1(LEGACY_MY_PROFILE_STORAGE_KEY, v1Profile());
+    expect(await make(false).getMyProfile()).toBeNull();
+    const repo = make();
+    await repo.reset();
+    expect(await AsyncStorage.getItem(LEGACY_MY_PROFILE_STORAGE_KEY)).toBeNull();
+    expect(await make().getMyProfile()).toBeNull();
   });
 });

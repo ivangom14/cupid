@@ -75,6 +75,7 @@ export function ProfilePhoto({ profile, index = 0, style, radius = 0, crop, test
             containerWidth: size.w,
             containerHeight: size.h,
             focus: photo.focus,
+            crop: photo.crop,
             faceSize: photo.faceSize,
             mode: crop === 'head' ? 'head' : 'cover',
           })

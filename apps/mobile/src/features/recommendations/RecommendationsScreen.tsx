@@ -195,7 +195,7 @@ export function RecommendationsScreen() {
         key={value}
         accessibilityRole="tab"
         accessibilityLabel={`${label}, ${count}`}
-        accessibilityState={{ selected }}
+        aria-selected={selected}
         onPress={() => setFilter(value)}
         style={[styles.segment, selected && styles.segmentSelected]}
       >

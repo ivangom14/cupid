@@ -42,8 +42,6 @@ const profile: PublicProfile = {
   interests: ['Cine'],
   lifestyle: ['Madrugadora'],
   goals: [],
-  relationshipIntent: 'long_term_open',
-  lookingFor: 'Alguien curioso',
   prompts: [{ id: 'q1', question: 'Mi domingo perfecto', answer: 'Mar y libro' }],
   photos: [],
   portraits: [spec, { ...spec, seed: 2 }],
@@ -58,9 +56,8 @@ describe('ProfileDetailSheet', () => {
     expect(screen.getByText('Valencia · Ruzafa')).toBeTruthy();
     expect(screen.getByText('Arquitecta')).toBeTruthy();
     expect(screen.getByText('Me gusta caminar.')).toBeTruthy();
-    expect(screen.getByText('Qué busca')).toBeTruthy();
-    expect(screen.getByText('Estable, sin prisa')).toBeTruthy();
-    expect(screen.getByText('Alguien curioso')).toBeTruthy();
+    expect(screen.queryByText(/Qué busca/i)).toBeNull();
+    expect(screen.queryByText(/Estable, sin prisa|Relación estable/i)).toBeNull();
     expect(screen.getByText('Mi domingo perfecto')).toBeTruthy();
     expect(screen.getByText('Mar y libro')).toBeTruthy();
     expect(screen.getByText('Intereses')).toBeTruthy();

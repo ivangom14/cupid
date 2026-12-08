@@ -21,7 +21,7 @@ Dos roles independientes, combinables en una cuenta y activables/desactivables p
 - Modo combinado: participar con calidad como Cupido puede dar oportunidades adicionales de ser emparejado.
 - **Exposición mínima garantizada** para candidatos que no participan como Cupidos.
 - Desactivar un rol retira inmediatamente sus permisos y su visibilidad (p. ej. desactivar Candidato ⇒ deja de aparecer en parejas nuevas y pendientes).
-- **Perfil (Fase 2):** para ser Cupido basta con nombre de pila y fecha de nacimiento (edad declarada ≥ 18; la verificación es de la Fase 3). Para buscar pareja hacen falta además ciudad, género, ≥ 1 foto, intención y géneros que quiere conocer; hasta completarlo no se aparece como candidato. La fecha exacta, el género y las preferencias son privados; la ubicación nunca es exacta. Detalle: ADR 0009 y ARCHITECTURE §7.
+- **Perfil (Fase 2):** para ser Cupido basta con nombre de pila y fecha de nacimiento (edad declarada ≥ 18; la verificación es de la Fase 3). Para buscar pareja hacen falta además ciudad, género, ≥ 1 foto y preferencias de búsqueda (géneros —o «cualquier género»—, rango de edad 18–99 y distancia máxima, siempre límites estrictos; sin «intenciones» sentimentales desde la 2E); hasta completarlo no se aparece como candidato. La fecha exacta, el género y las preferencias son privados; la ubicación nunca es exacta. Detalle: ADR 0009, ADR 0011 y ARCHITECTURE §7.
 
 ## 3. Mecánicas de emparejamiento
 

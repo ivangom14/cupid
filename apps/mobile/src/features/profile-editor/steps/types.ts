@@ -6,4 +6,6 @@ export interface StepProps {
   onChange: (patch: Partial<ProfileFormValues>) => void;
   errors: readonly FieldError[];
   today: Date;
+  /** Marca un campo como tocado (p. ej. al salir de él) para mostrar sus errores. */
+  onTouch?: (key: keyof ProfileFormValues) => void;
 }

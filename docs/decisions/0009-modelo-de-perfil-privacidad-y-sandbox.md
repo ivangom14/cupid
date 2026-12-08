@@ -2,6 +2,8 @@
 
 > **Nota de estado (2026-12-08):** la activación del sandbox descrita abajo («por defecto en development/test») queda **sustituida** por [ADR 0010](0010-sandbox-con-doble-activacion-explicita.md): desactivado por defecto y doble activación explícita.
 
+> **Nota (2026-12-08, Fase 2E):** las intenciones sentimentales (`intent`, `preferences.intents`) y las preferencias «imprescindibles» (`strict.*`) descritas abajo fueron **eliminadas**; edad y distancia son ahora límites estrictos. Ver [ADR 0011](0011-sin-intenciones-y-preferencias-como-limites.md). Las claves de AsyncStorage pasan a v2 (con migración desde v1); el encuadre de fotos se describe en [ADR 0012](0012-recorte-como-metadatos-y-parche-de-react-native-web.md).
+
 **Contexto.** La Fase 2 crea perfiles, roles y preferencias antes de la autenticación (Fase 3) y de la persistencia en PostgreSQL (Fase 4). El perfil contiene datos personales y algunos sensibles (género + géneros buscados revelan orientación: art. 9 RGPD). Debe probarse en el iPhone y quedar listo para el futuro emparejamiento.
 
 **Decisión.**

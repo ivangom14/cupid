@@ -4,8 +4,6 @@ import { identities, me, pairs, recommendations } from './fixtures';
 import { meEligibility, pairIdentities, pairScenarios, type Scenario } from './catalog/scenarios';
 import { ALLOWED_PROMPT_QUESTIONS, type Eligibility } from './catalog/types';
 
-const INTENTS = ['long_term', 'long_term_open', 'short_term_open', 'friends_first', 'figuring_out'];
-
 const eligible = (viewer: Eligibility, otherGender: string, otherAge: number, km: number) =>
   viewer.interestedIn.includes(otherGender as never) &&
   otherAge >= viewer.ageRange[0] &&
@@ -40,8 +38,8 @@ describe('demo catalog integrity', () => {
       expect(p.lifestyle.length).toBeLessThanOrEqual(3);
       expect(p.goals.length).toBeGreaterThanOrEqual(1);
       expect(p.goals.length).toBeLessThanOrEqual(2);
-      expect(INTENTS).toContain(p.relationshipIntent);
-      expect(p.lookingFor).toBeTruthy();
+      expect(p).not.toHaveProperty('relationshipIntent');
+      expect(p).not.toHaveProperty('lookingFor');
       expect(p.idealPlan).toBeTruthy();
       expect(p.prompts).toHaveLength(3);
       expect(new Set(p.prompts.map((q) => q.question)).size).toBe(3);
@@ -64,11 +62,10 @@ describe('demo catalog integrity', () => {
     }
   });
 
-  it('is diverse in age, orientation, intent and city', () => {
+  it('is diverse in age, orientation and city', () => {
     const ages = identities.map((i) => i.age);
     expect(Math.min(...ages)).toBeLessThanOrEqual(24);
     expect(Math.max(...ages)).toBeGreaterThanOrEqual(55);
-    expect(new Set(identities.map((i) => i.relationshipIntent)).size).toBe(5);
     expect(new Set(identities.map((i) => i.city.split(' (')[0])).size).toBeGreaterThanOrEqual(8);
     const genders = new Set(identities.map((i) => i.eligibility.gender));
     expect(genders).toEqual(new Set(['woman', 'man', 'nonbinary']));
@@ -164,10 +161,6 @@ describe('pair scenarios', () => {
   it('covers every required scenario and the labels match the data', () => {
     const labelled = (s: Scenario) => pairs.filter((p) => pairScenarios[p.id]?.includes(s));
     const shared = (p: (typeof pairs)[number]) => p.sharedInterests.length;
-    const intent = (p: (typeof pairs)[number]) => [
-      p.first.relationshipIntent,
-      p.second.relationshipIntent,
-    ];
     expect(Object.keys(pairScenarios).sort()).toEqual(pairs.map((p) => p.id).sort());
 
     const many = labelled('many_affinities');
@@ -178,12 +171,13 @@ describe('pair scenarios', () => {
     expect(complementary.length).toBeGreaterThanOrEqual(2);
     for (const p of complementary) {
       expect(shared(p)).toBeLessThanOrEqual(2);
-      expect(intent(p)[0]).toBe(intent(p)[1]);
     }
 
     const different = labelled('different_goals');
     expect(different.length).toBeGreaterThanOrEqual(2);
-    for (const p of different) expect(intent(p)[0]).not.toBe(intent(p)[1]);
+    for (const p of different) {
+      expect(p.first.goals.filter((g) => p.second.goals.includes(g))).toEqual([]);
+    }
 
     const few = labelled('few_affinities');
     expect(few.length).toBeGreaterThanOrEqual(2);
@@ -201,10 +195,14 @@ describe('pair scenarios', () => {
       const [a, b] = pairIdentities(p);
       expect(a.eligibility.gender).toBe(b.eligibility.gender);
     }
+  });
 
-    const casual = labelled('casual_both');
-    expect(casual.length).toBeGreaterThanOrEqual(1);
-    for (const p of casual) expect(intent(p)).toEqual(['short_term_open', 'short_term_open']);
+  it('has no relationship-type goals or intent texts anywhere in the catalog', () => {
+    for (const p of identities) {
+      for (const goal of p.goals) expect(goal).not.toMatch(/famili|pareja|hij|boda|casar/i);
+    }
+    const text = JSON.stringify([identities, me, pairs, recommendations]);
+    expect(text).not.toMatch(/relationshipIntent|lookingFor|Buscáis lo mismo|Buscan lo mismo/);
   });
 
   it('is not all compatible: some pairs share at most one interest', () => {
@@ -214,11 +212,11 @@ describe('pair scenarios', () => {
 });
 
 describe('demo user and recommendations', () => {
-  it('describes Ana (30, Madrid, long_term_open)', () => {
+  it('describes Ana (30, Madrid)', () => {
     expect(me.displayName).toBe('Ana');
     expect(me.age).toBe(30);
     expect(me.city).toBe('Madrid');
-    expect(me.relationshipIntent).toBe('long_term_open');
+    expect(me).not.toHaveProperty('relationshipIntent');
     expect(me.isSynthetic).toBe(true);
     expect(meEligibility.interestedIn).toEqual(expect.arrayContaining(['man', 'woman']));
   });

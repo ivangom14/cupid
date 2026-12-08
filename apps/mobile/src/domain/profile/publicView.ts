@@ -1,6 +1,6 @@
 import type { PortraitSpec, ProfilePhoto, PublicProfile } from '../types';
 import { declaredAge, type DateInput } from './age';
-import { interestLabel, intentDescription, lifestyleLabel, promptLabel } from './catalog';
+import { interestLabel, lifestyleLabel, promptLabel } from './catalog';
 import type { MyProfile } from './types';
 
 const TAGLINE_MAX = 70;
@@ -37,6 +37,7 @@ export function toPublicProfile(profile: MyProfile, today: DateInput): PublicPro
     width: p.width,
     height: p.height,
     ...(p.focus ? { focus: p.focus } : {}),
+    ...(p.crop ? { crop: p.crop } : {}),
   }));
   return {
     // Distinto de cualquier id del catálogo sintético y del resumen de demo `me`.
@@ -50,9 +51,6 @@ export function toPublicProfile(profile: MyProfile, today: DateInput): PublicPro
     interests: profile.about.interests.map(interestLabel),
     lifestyle: profile.about.lifestyle.map(lifestyleLabel),
     goals: [],
-    ...(profile.intent
-      ? { relationshipIntent: profile.intent, lookingFor: intentDescription(profile.intent) }
-      : {}),
     prompts: profile.prompts.map((p, i) => ({
       id: `me-q${i + 1}`,
       question: promptLabel(p.questionId),

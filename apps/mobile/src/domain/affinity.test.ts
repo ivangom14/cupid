@@ -1,7 +1,7 @@
 import { pairs } from '@/data/mock/fixtures';
 
 import { highlightsFor, reasonsForRecommendation, sparksForPair } from './affinity';
-import { intentLabel, VERDICT_LABELS } from './labels';
+import { VERDICT_LABELS } from './labels';
 import type { CandidatePair, PublicProfile } from './types';
 
 const base: PublicProfile = {
@@ -46,27 +46,25 @@ describe('sparksForPair', () => {
     expect(sparksForPair(mk({ interests: ['A'] }, { interests: ['B'] }))).toEqual([]);
   });
 
-  it('prioritises intent, then up to two shared interests, lifestyle, goals, nearby; max 4', () => {
+  it('prioritises up to two shared interests, then lifestyle, goals, nearby; max 4', () => {
     const pair = mk(
       {
         interests: ['A', 'B', 'C'],
         lifestyle: ['L'],
         goals: ['G'],
-        relationshipIntent: 'long_term',
       },
       {
         interests: ['A', 'B', 'C'],
         lifestyle: ['L'],
         goals: ['G'],
-        relationshipIntent: 'long_term',
       },
       { distanceBetweenKm: 6 },
     );
     expect(sparksForPair(pair)).toEqual([
-      { kind: 'intent', label: 'Relación estable' },
       { kind: 'interest', label: 'A' },
       { kind: 'interest', label: 'B' },
       { kind: 'lifestyle', label: 'L' },
+      { kind: 'goal', label: 'G' },
     ]);
   });
 
@@ -85,10 +83,10 @@ describe('sparksForPair', () => {
     expect(sparksForPair(mk({}, {}, { distanceBetweenKm: 11 }))).toEqual([]);
   });
 
-  it('does not claim intent when intents differ or are missing', () => {
-    const pair = mk({ relationshipIntent: 'long_term' }, { relationshipIntent: 'friends_first' });
-    expect(sparksForPair(pair).some((s) => s.kind === 'intent')).toBe(false);
-    expect(sparksForPair(mk({ relationshipIntent: 'long_term' }, {})).length).toBe(0);
+  it('has no intent sparks: the sentimental intent no longer exists', () => {
+    for (const pair of pairs) {
+      expect(sparksForPair(pair).map((s) => s.kind)).not.toContain('intent');
+    }
   });
 
   it('is true to data for every fixture pair', () => {
@@ -105,8 +103,6 @@ describe('sparksForPair', () => {
           expect(pair.first.goals).toContain(s.label);
           expect(pair.second.goals).toContain(s.label);
         }
-        if (s.kind === 'intent')
-          expect(pair.first.relationshipIntent).toBe(pair.second.relationshipIntent);
         if (s.kind === 'nearby') expect(pair.distanceBetweenKm).toBeLessThanOrEqual(10);
       }
     }
@@ -134,9 +130,7 @@ describe('highlightsFor', () => {
 });
 
 describe('labels', () => {
-  it('has Spanish labels for intents and the two verdicts', () => {
-    expect(intentLabel('long_term_open')).toBe('Estable, sin prisa');
-    expect(intentLabel('figuring_out')).toBe('Aún lo estoy descubriendo');
+  it('has Spanish labels for the two verdicts', () => {
     expect(VERDICT_LABELS).toEqual({
       fit: '¡Flechazo!',
       no_fit: 'No encajan',
@@ -146,13 +140,11 @@ describe('labels', () => {
 
 describe('reasonsForRecommendation', () => {
   it('only states what both profiles share, without percentages', () => {
-    const me = { interests: ['Libros', 'Yoga', 'Cine'], relationshipIntent: 'long_term' as const };
-    const other = {
-      interests: ['Yoga', 'Libros', 'Surf'],
-      relationshipIntent: 'long_term' as const,
-    };
+    const me = { interests: ['Libros', 'Yoga', 'Cine'] };
+    const other = { interests: ['Yoga', 'Libros', 'Surf'] };
     const reasons = reasonsForRecommendation(me, other);
-    expect(reasons).toEqual(['Os gusta libros y yoga', 'Buscáis lo mismo: relación estable']);
+    expect(reasons).toEqual(['Os gusta libros y yoga']);
+    expect(reasons.join(' ')).not.toMatch(/Buscáis lo mismo/);
     for (const r of reasons) expect(r).not.toMatch(/%/);
   });
 

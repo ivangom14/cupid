@@ -13,23 +13,28 @@ from cupid_api.modules.profiles.domain.catalog import (
     PhotoMimeType,
     PhotoModerationStatus,
     PhotoProcessingStatus,
-    RelationshipIntent,
     RequirementId,
+    ValidationCode,
 )
 from cupid_api.modules.profiles.domain.models import (
     About,
     Basics,
     Photo,
+    PhotoCrop,
     Profile,
     Roles,
     SearchPreferences,
 )
 from cupid_api.modules.profiles.domain.rules import (
+    RawBasics,
+    RawCrop,
     compute_completeness,
     declared_age,
     is_candidate_eligible,
     parse_birth_date,
     to_public_view,
+    validate_basics,
+    validate_crop,
 )
 
 TODAY = date(2026, 12, 8)
@@ -54,7 +59,6 @@ def _seeking_profile() -> Profile:
         roles=Roles(cupid=True, seeking=True),
         basics=Basics("Ana", date(1995, 6, 15), "Madrid", Gender.WOMAN),
         about=About(bio="Hola", interests=[InterestId.RUNNING, InterestId.BOOKS, InterestId.WINE]),
-        intent=RelationshipIntent.LONG_TERM,
         prompts=[],
         photos=[_photo()],
         preferences=SearchPreferences([Gender.MAN], 25, 40, 50),
@@ -83,7 +87,10 @@ def test_parse_birth_date_is_strict() -> None:
 
 def test_limits_are_the_contract_values() -> None:
     assert PROFILE_LIMITS.photo_max_bytes == 10 * 1024 * 1024
-    assert PROFILE_LIMITS.distance_options_km == (5, 10, 25, 50, 100, 200, 300)
+    assert PROFILE_LIMITS.distance_step_km == 5
+    assert PROFILE_LIMITS.distance_slider_min_km == 5
+    assert PROFILE_LIMITS.photo_aspect == 0.8
+    assert not hasattr(PROFILE_LIMITS, "distance_options_km")
     assert len(PROFILE_LIMITS.photo_mime_types) == 4
 
 
@@ -111,7 +118,7 @@ def test_not_eligible_without_seeking_role_or_with_incomplete_profile() -> None:
     profile.roles = Roles(cupid=True, seeking=False)
     assert not is_candidate_eligible(profile, TODAY)
     profile.roles = Roles(cupid=True, seeking=True)
-    profile.intent = None
+    profile.preferences = None
     assert not is_candidate_eligible(profile, TODAY)
 
 
@@ -135,3 +142,60 @@ def test_public_view_has_no_private_data() -> None:
     assert not hasattr(view, "birth_date")
     assert not hasattr(view, "gender")
     assert not hasattr(view, "preferences")
+
+
+def test_any_gender_satisfies_the_preference_requirement() -> None:
+    profile = _seeking_profile()
+    profile.preferences = SearchPreferences([], 25, 40, 50, any_gender=True)
+    assert compute_completeness(profile, TODAY).seeking_ready
+    profile.preferences = SearchPreferences([], 25, 40, 50)
+    result = compute_completeness(profile, TODAY)
+    assert not result.seeking_ready
+    assert result.missing_required == [RequirementId.PREFERENCE_GENDERS]
+
+
+def test_public_view_only_exposes_the_photo_crop() -> None:
+    profile = _seeking_profile()
+    crop = PhotoCrop(0.0, 0.0, 1.0, 1.0)
+    profile.photos[0].crop = crop
+    view = to_public_view(profile, TODAY)
+    assert view.photos[0].crop == crop
+    assert not hasattr(view, "preferences")
+    assert not hasattr(view, "intent")
+
+
+def test_requirements_have_no_intent() -> None:
+    assert "intent" not in {r.value for r in RequirementId}
+
+
+def test_crop_validation() -> None:
+    ok = validate_crop(RawCrop(0.1, 0, 0.8, 1), 1000, 1000)
+    assert ok == []
+    assert validate_crop(RawCrop(0, 0, 1, 1), 1000, 1000)[0].code == ValidationCode.INVALID_CROP
+    assert validate_crop(RawCrop(0.3, 0, 0.8, 1), 1000, 1000)
+    assert validate_crop(RawCrop(float("nan"), 0, 0.8, 1), 1000, 1000)
+    # 1e-6 tolerance on the edges
+    assert validate_crop(RawCrop(0.2 + 5e-7, 0, 0.8, 1), 1000, 1000) == []
+
+
+def test_birth_date_calendar_edges() -> None:
+    assert parse_birth_date("1995-02-31") is None
+    assert parse_birth_date("2000-02-29") == date(2000, 2, 29)
+    assert parse_birth_date("2001-02-29") is None
+    assert parse_birth_date("1995-06-58") is None
+    assert parse_birth_date("1995-25-10") is None
+    assert parse_birth_date("2222-06-15") == date(2222, 6, 15)
+
+
+def _basics_errors(birth: str) -> list[str]:
+    raw = RawBasics("Ana", birth, "Madrid", "woman")
+    return [e.code.value for e in validate_basics(raw, TODAY)]
+
+
+def test_birth_date_rules_against_today() -> None:
+    assert _basics_errors("2222-06-15") == ["future_date"]
+    assert _basics_errors("2026-12-09") == ["future_date"]
+    assert _basics_errors("2008-12-08") == []  # exactly 18 today
+    assert _basics_errors("2008-12-09") == ["underage"]  # 17 the day before the birthday
+    assert _basics_errors("1927-12-08") == []  # 99
+    assert _basics_errors("1926-12-08") == ["too_old"]  # 100

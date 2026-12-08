@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
 import { colors, MIN_TOUCH, radii, spacing, typography } from '@/design';
+
+/** Tamaño mínimo (px CSS) de los campos de texto en web. */
+const WEB_FIELD_FONT_SIZE = 16;
 
 interface Props extends Pick<
   TextInputProps,
@@ -16,6 +19,7 @@ interface Props extends Pick<
   | 'autoCorrect'
   | 'testID'
   | 'textAlign'
+  | 'onBlur'
 > {
   accessibilityLabel: string;
   invalid?: boolean;
@@ -28,6 +32,7 @@ export function FieldInput({
   accessibilityLabel,
   describedBy,
   multiline,
+  onBlur,
   ...rest
 }: Props) {
   const [focused, setFocused] = useState(false);
@@ -37,10 +42,13 @@ export function FieldInput({
       multiline={multiline}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={describedBy}
-      accessibilityState={{ disabled: false }}
+      aria-disabled={false}
       placeholderTextColor={colors.inkSubtle}
       onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
       style={[
         styles.input,
         multiline && styles.multiline,
@@ -62,6 +70,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    // iOS Safari hace zoom al enfocar campos de menos de 16 px.
+    ...Platform.select({ web: { fontSize: WEB_FIELD_FONT_SIZE, outlineWidth: 0 } }),
   },
   multiline: { minHeight: 112, textAlignVertical: 'top', paddingTop: spacing.md },
   focused: { borderColor: colors.primary },

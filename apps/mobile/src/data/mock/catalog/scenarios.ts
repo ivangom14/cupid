@@ -6,7 +6,7 @@ import type {
   Recommendation,
   UserSummary,
 } from '@/domain';
-import { intentLabel, reasonsForRecommendation } from '@/domain';
+import { reasonsForRecommendation } from '@/domain';
 
 import { identities } from './identities';
 import type { Eligibility, Identity } from './types';
@@ -19,7 +19,6 @@ export type Scenario =
   | 'few_affinities'
   | 'nearby_city'
   | 'same_gender'
-  | 'casual_both'
   | 'moderate';
 
 const byId = new Map(identities.map((i) => [i.id, i]));
@@ -49,9 +48,6 @@ const joinEs = (items: readonly string[]): string => {
 function hintsFor(a: PublicProfile, b: PublicProfile, shared: string[]): string[] {
   const hints: string[] = [];
   if (shared.length > 0) hints.push(`Les gusta ${joinEs(shared.slice(0, 3))}`);
-  if (a.relationshipIntent && a.relationshipIntent === b.relationshipIntent) {
-    hints.push(`Buscan lo mismo: ${intentLabel(a.relationshipIntent).toLowerCase()}`);
-  }
   const goal = intersect(a.goals, b.goals)[0];
   if (goal) hints.push(`Los dos quieren: ${goal.toLowerCase()}`);
   const lifestyle = intersect(a.lifestyle, b.lifestyle)[0];
@@ -119,7 +115,7 @@ const PAIR_SPECS: PairSpec[] = [
     firstId: 'candela',
     secondId: 'rafa',
     distanceBetweenKm: 5,
-    scenarios: ['casual_both', 'many_affinities'],
+    scenarios: ['many_affinities'],
   },
   {
     firstId: 'vera',
@@ -186,7 +182,6 @@ export const me: UserSummary = {
   bio: 'Me gustan los planes sencillos, los libros y caminar por la sierra. Perfil de ejemplo para la demo.',
   interests: ['Cocina de mercado', 'Senderismo', 'Cine independiente', 'Libros', 'Yoga', 'Viajar'],
   portrait: anaPortrait,
-  relationshipIntent: 'long_term_open',
   stats: { evaluations: 18, recommendationsReceived: 8, proposalsAccepted: 2 },
   isSynthetic: true,
 };

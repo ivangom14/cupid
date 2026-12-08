@@ -13,19 +13,22 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors, fonts } from '@/design';
 import { DataSourceProvider } from '@/data/DataSourceProvider';
+import { installViewportGuard } from '@/platform';
 import { SessionProvider } from '@/session/SessionProvider';
 
 export default function RootLayout() {
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }),
   );
+  // Web: restaura el scroll de la ventana al cerrar el teclado de iOS (no-op en nativo).
+  useEffect(() => installViewportGuard(), []);
   // No se bloquea el render: hasta que cargan las fuentes se usa la del sistema (sin salto de layout grave).
   useFonts({
     [fonts.display]: BricolageGrotesque_800ExtraBold,

@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Chip, ProfileDetailSheet } from '@/components';
 import { spacing } from '@/design';
-import { intentLabel } from '@/domain';
 
 import { valuesToPublicProfile } from '../formModel';
 import type { StepProps } from './types';
@@ -38,9 +37,6 @@ export function PreviewStep({ values, today }: StepProps) {
         ) : null}
         {profile.occupation ? <AppText variant="body">{profile.occupation}</AppText> : null}
         {profile.bio ? <AppText variant="body">{profile.bio}</AppText> : null}
-        {profile.relationshipIntent ? (
-          <AppText variant="bodyStrong">{intentLabel(profile.relationshipIntent)}</AppText>
-        ) : null}
         {profile.interests.length > 0 ? (
           <View style={styles.chips}>
             {profile.interests.map((label) => (

@@ -2,6 +2,8 @@
 
 **Estado:** ✅ Implementada · 🧪 Probada automáticamente (Jest, pytest, Playwright en Chromium emulado) · ☁️ subida a `claude/cupii-fase-1-dev-n21oq8` (commit `6dc5f31`, autorizado tras la revisión técnica final; CI ✅ API, Mobile y Docker) · 👤 pendiente de validación del propietario en iPhone. Iniciada y cerrada el 2026-12-08. Contrato: [contracts/02-contract.md](contracts/02-contract.md).
 
+> **Continuación (2026-12-08):** la [Fase 2E](02E-ux-refinement.md) refina esta fase tras la validación en Safari. **Las intenciones sentimentales y las preferencias «imprescindibles» (`strict`) descritas en este documento se eliminaron en la 2E** ([ADR 0011](../decisions/0011-sin-intenciones-y-preferencias-como-limites.md)); el asistente pasó de 7 a 6 pasos y los recuentos de pruebas de aquí son históricos. Este documento se conserva como histórico y no se reescribe.
+
 | Bloque | Estado |
 |---|---|
 | 2A — Modelo de dominio y contratos | ✅ 🧪 (2026-12-08) |

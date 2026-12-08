@@ -2,7 +2,6 @@ import type { RoleFlags, WizardStepId } from '@/domain/profile';
 
 import { AboutStep } from './AboutStep';
 import { BasicsStep } from './BasicsStep';
-import { IntentStep } from './IntentStep';
 import { PhotosStep } from './PhotosStep';
 import { PreferencesStep } from './PreferencesStep';
 import { PreviewStep } from './PreviewStep';
@@ -29,8 +28,6 @@ export function StepContent({ step, flags, onRoleChange, rolesError, seeking, ..
       return <PhotosStep {...common} seeking={seeking ?? flags?.seeking ?? false} />;
     case 'about':
       return <AboutStep {...common} />;
-    case 'intent':
-      return <IntentStep {...common} />;
     case 'preferences':
       return <PreferencesStep {...common} />;
     case 'prompts':

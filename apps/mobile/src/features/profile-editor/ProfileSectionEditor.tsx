@@ -40,7 +40,6 @@ export const EDITABLE_SECTIONS = [
   'basics',
   'photos',
   'about',
-  'intent',
   'preferences',
   'prompts',
 ] as const satisfies readonly WizardStepId[];

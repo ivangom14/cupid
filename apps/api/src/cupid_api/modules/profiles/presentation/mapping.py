@@ -18,6 +18,12 @@ def to_completeness(c: dm.Completeness) -> s.ProfileCompleteness:
     )
 
 
+def to_crop(c: dm.PhotoCrop | None) -> s.PhotoCrop | None:
+    if c is None:
+        return None
+    return s.PhotoCrop(x=c.x, y=c.y, width=c.width, height=c.height)
+
+
 def to_photo_meta(p: dm.Photo) -> s.PhotoMeta:
     return s.PhotoMeta(
         id=p.id,
@@ -29,6 +35,7 @@ def to_photo_meta(p: dm.Photo) -> s.PhotoMeta:
         processing_status=p.processing_status,
         moderation_status=p.moderation_status,
         url=p.url,
+        crop=to_crop(p.crop),
     )
 
 
@@ -54,7 +61,6 @@ def to_my_profile(snapshot: ProfileSnapshot) -> s.MyProfile:
             lifestyle=list(p.about.lifestyle),
             traits=list(p.about.traits),
         ),
-        intent=p.intent,
         prompts=[s.PromptAnswer(question_id=x.question_id, answer=x.answer) for x in p.prompts],
         photos=[to_photo_meta(x) for x in sorted(p.photos, key=lambda ph: ph.position)],
         preferences=(
@@ -63,12 +69,7 @@ def to_my_profile(snapshot: ProfileSnapshot) -> s.MyProfile:
                 age_min=prefs.age_min,
                 age_max=prefs.age_max,
                 max_distance_km=prefs.max_distance_km,
-                intents=list(prefs.intents),
-                strict=s.StrictPreferences(
-                    age=prefs.strict.age,
-                    distance=prefs.strict.distance,
-                    intent=prefs.strict.intent,
-                ),
+                any_gender=prefs.any_gender,
             )
             if prefs is not None
             else None
@@ -92,10 +93,16 @@ def to_public_view(v: dm.PublicProfile) -> s.PublicProfileView:
         interests=list(v.interests),
         lifestyle=list(v.lifestyle),
         traits=list(v.traits),
-        intent=v.intent,
         prompts=[s.PromptAnswer(question_id=x.question_id, answer=x.answer) for x in v.prompts],
         photos=[
-            s.PublicPhoto(id=x.id, position=x.position, width=x.width, height=x.height, url=x.url)
+            s.PublicPhoto(
+                id=x.id,
+                position=x.position,
+                width=x.width,
+                height=x.height,
+                url=x.url,
+                crop=to_crop(x.crop),
+            )
             for x in v.photos
         ],
     )
@@ -123,10 +130,6 @@ def build_catalog() -> s.ProfileCatalog:
             for c in cat.LIFESTYLE_CATEGORIES
         ],
         traits=[s.TraitOption(id=t, label=label) for t, label in cat.TRAIT_LABELS.items()],
-        intents=[
-            s.IntentOption(id=i, label=label, description=description)
-            for i, (label, description) in cat.INTENT_LABELS.items()
-        ],
         genders=[s.GenderOption(id=g, label=label) for g, label in cat.GENDER_LABELS.items()],
         prompts=[s.PromptOption(id=p, label=label) for p, label in cat.PROMPT_LABELS.items()],
         limits=s.ProfileLimits.model_validate(asdict(cat.PROFILE_LIMITS)),

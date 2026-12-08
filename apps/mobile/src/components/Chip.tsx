@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, MIN_TOUCH, radii, spacing } from '@/design';
+import { useFocusVisible } from '@/platform';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -35,6 +36,7 @@ export function Chip({
   testID,
 }: Props) {
   const base = tones[tone];
+  const { focusVisible, focusProps } = useFocusVisible();
   const t: { bg: string; fg: string; border?: string } = selected
     ? tones.primary
     : onPress && tone === 'neutral'
@@ -65,10 +67,12 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: !!selected }}
+      aria-selected={!!selected}
       onPress={onPress}
+      hitSlop={{ top: spacing.xxs, bottom: spacing.xxs }}
       testID={testID}
-      style={(state: PressState) => [box, styles.touch, pressFeedback(state, 0.95)]}
+      {...focusProps}
+      style={(state: PressState) => [box, styles.touch, pressFeedback(state, 0.95, focusVisible)]}
     >
       {body}
     </Pressable>
@@ -85,6 +89,7 @@ const styles = StyleSheet.create({
   },
   sm: { paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.xs },
   md: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 3 },
-  touch: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  // 40 px visibles + 2 px de zona extra por arriba y abajo = 44 px de objetivo táctil.
+  touch: { minHeight: MIN_TOUCH - spacing.xs, justifyContent: 'center' },
   text: { fontSize: 13, lineHeight: 18 },
 });

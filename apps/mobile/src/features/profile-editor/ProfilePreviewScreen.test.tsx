@@ -18,11 +18,10 @@ describe('ProfilePreviewScreen', () => {
     await repositories.me.saveProfile(toProfileInput(validValues({ bio: 'Hola' })));
     await repositories.me.updatePreferences({
       genders: ['man'],
+      anyGender: false,
       ageMin: 25,
       ageMax: 40,
       maxDistanceKm: 50,
-      intents: [],
-      strict: { age: true, distance: false, intent: false },
     });
     await renderWithProviders(<ProfilePreviewScreen />, { repositories, roles: ['candidate'] });
     expect(await screen.findByTestId('profile-detail-sheet')).toBeTruthy();
@@ -31,6 +30,11 @@ describe('ProfilePreviewScreen', () => {
     expect(screen.queryByText(new RegExp(String(birthYearFor(30))))).toBeNull();
     expect(screen.queryByText('Mujer')).toBeNull();
     expect(screen.queryByText(/preferencias/i)).toBeNull();
+    // Privacidad: ni rangos de edad, ni distancia, ni géneros buscados, ni intención.
+    expect(screen.queryByText(/25 – 40|25–40|50 km|Hombres|Cualquier género/)).toBeNull();
+    expect(
+      screen.queryByText(/Qué busca|Relación estable|Relación seria|Sin compromiso/i),
+    ).toBeNull();
   });
 
   it('shows an empty state with a call to action when there is no profile', async () => {

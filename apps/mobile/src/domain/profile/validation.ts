@@ -1,7 +1,6 @@
 import { declaredAge, isAfter, parseIsoDate, toIsoDate, type DateInput } from './age';
 import {
   GENDER_IDS,
-  INTENT_IDS,
   INTEREST_IDS,
   LIFESTYLE_IDS,
   MIME_TYPES,
@@ -10,6 +9,7 @@ import {
   TRAIT_IDS,
   lifestyleCategoryOf,
 } from './catalog';
+import { validateCrop } from './crop';
 import type {
   FieldError,
   MyProfileInput,
@@ -120,10 +120,6 @@ export function validateAbout(raw: RawAbout): FieldError[] {
   return errors;
 }
 
-export function validateIntent(raw: string | null | undefined): FieldError[] {
-  return raw != null && !INTENT_IDS.has(raw) ? [err('intent', 'unknown_option')] : [];
-}
-
 export function validatePrompts(raw: readonly RawPrompt[]): FieldError[] {
   const errors: FieldError[] = [];
   if (raw.length > LIMITS.promptsMax) errors.push(err('prompts', 'too_many'));
@@ -146,7 +142,7 @@ export function validatePrompts(raw: readonly RawPrompt[]): FieldError[] {
 export function validatePreferences(raw: RawPreferences): FieldError[] {
   const errors: FieldError[] = [];
   checkIds(raw.genders, GENDER_IDS, 'preferences.genders', GENDER_IDS.size, errors);
-  checkIds(raw.intents ?? [], INTENT_IDS, 'preferences.intents', INTENT_IDS.size, errors);
+  if (raw.anyGender && raw.genders.length > 0) errors.push(err('preferences.genders', 'conflict'));
   const inRange = (n: number) => n >= LIMITS.minAge && n <= LIMITS.maxAge;
   if (!inRange(raw.ageMin)) errors.push(err('preferences.ageMin', 'out_of_range'));
   if (!inRange(raw.ageMax)) errors.push(err('preferences.ageMax', 'out_of_range'));
@@ -168,6 +164,9 @@ export function validatePhoto(raw: RawPhoto, prefix = 'photo'): FieldError[] {
     errors.push(err(`${prefix}.byteSize`, 'file_too_large'));
   if (raw.width < LIMITS.photoMinDimension) errors.push(err(`${prefix}.width`, 'too_small'));
   if (raw.height < LIMITS.photoMinDimension) errors.push(err(`${prefix}.height`, 'too_small'));
+  if (raw.crop && raw.width > 0 && raw.height > 0) {
+    errors.push(...validateCrop(raw.crop, raw.width, raw.height, prefix));
+  }
   return errors;
 }
 
@@ -176,7 +175,6 @@ export function validateProfileInput(input: MyProfileInput, today: DateInput): F
   const errors = [
     ...validateBasics(input.basics, today),
     ...validateAbout(input.about),
-    ...validateIntent(input.intent),
     ...validatePrompts(input.prompts),
   ];
   if (input.photos.length > LIMITS.photosMax) errors.push(err('photos', 'too_many'));

@@ -17,7 +17,7 @@ const config: ExpoConfig = {
       'expo-image-picker',
       {
         photosPermission: 'cupii usa tus fotos solo para tu perfil de prueba en este dispositivo.',
-        cameraPermission: false,
+        cameraPermission: 'cupii usa la cámara solo cuando decides hacer una foto para tu perfil.',
         microphonePermission: false,
       },
     ],

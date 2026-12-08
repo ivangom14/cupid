@@ -12,7 +12,6 @@ from cupid_api.modules.profiles.domain.catalog import (
     PhotoModerationStatus,
     PhotoProcessingStatus,
     PromptId,
-    RelationshipIntent,
     RequirementId,
     TraitId,
 )
@@ -48,20 +47,22 @@ class PromptAnswer:
 
 
 @dataclass
-class StrictPreferences:
-    age: bool = True
-    distance: bool = False
-    intent: bool = False
-
-
-@dataclass
 class SearchPreferences:  # PRIVATE
     genders: list[Gender]
     age_min: int
     age_max: int
     max_distance_km: int
-    intents: list[RelationshipIntent] = field(default_factory=list)
-    strict: StrictPreferences = field(default_factory=StrictPreferences)
+    any_gender: bool = False
+
+
+@dataclass(frozen=True)
+class PhotoCrop:
+    """Normalised rectangle (fractions 0-1 of the original image). Metadata only."""
+
+    x: float
+    y: float
+    width: float
+    height: float
 
 
 @dataclass
@@ -75,6 +76,7 @@ class Photo:
     processing_status: PhotoProcessingStatus = PhotoProcessingStatus.PENDING_UPLOAD
     moderation_status: PhotoModerationStatus = PhotoModerationStatus.NOT_REVIEWED
     url: str | None = None
+    crop: PhotoCrop | None = None
 
 
 @dataclass
@@ -83,7 +85,6 @@ class Profile:
     roles: Roles = field(default_factory=Roles)
     basics: Basics = field(default_factory=Basics)
     about: About = field(default_factory=About)
-    intent: RelationshipIntent | None = None
     prompts: list[PromptAnswer] = field(default_factory=list)
     photos: list[Photo] = field(default_factory=list)
     preferences: SearchPreferences | None = None
@@ -107,6 +108,7 @@ class PublicPhotoView:
     width: int
     height: int
     url: str | None
+    crop: PhotoCrop | None
 
 
 @dataclass(frozen=True)
@@ -120,6 +122,5 @@ class PublicProfile:
     interests: list[InterestId]
     lifestyle: list[LifestyleId]
     traits: list[TraitId]
-    intent: RelationshipIntent | None
     prompts: list[PromptAnswer]
     photos: list[PublicPhotoView]

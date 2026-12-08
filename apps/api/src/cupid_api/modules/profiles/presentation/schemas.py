@@ -17,7 +17,6 @@ from cupid_api.modules.profiles.domain.catalog import (
     PhotoModerationStatus,
     PhotoProcessingStatus,
     PromptId,
-    RelationshipIntent,
     RequirementId,
     TraitId,
     ValidationCode,
@@ -77,7 +76,6 @@ class PromptAnswerInput(ApiModel):
 class ProfileUpdate(ApiModel):
     basics: BasicsInput | None = None
     about: AboutInput | None = None
-    intent: InputId | None = None
     prompts: Annotated[list[PromptAnswerInput], Field(max_length=MAX_INPUT_ITEMS)] | None = None
 
 
@@ -86,19 +84,21 @@ class RolesUpdate(ApiModel):
     seeking: bool
 
 
-class StrictPreferences(ApiModel):
-    age: bool
-    distance: bool
-    intent: bool
-
-
 class SearchPreferencesInput(ApiModel):
     genders: InputIds
     age_min: int
     age_max: int
     max_distance_km: int
-    intents: InputIds = Field(default_factory=list)
-    strict: StrictPreferences | None = None
+    any_gender: bool = False
+
+
+class PhotoCrop(ApiModel):
+    """Normalised rectangle (fractions 0-1 of the original image); aspect 4:5 in pixels."""
+
+    x: float
+    y: float
+    width: float
+    height: float
 
 
 class PhotoRegistration(ApiModel):
@@ -106,6 +106,11 @@ class PhotoRegistration(ApiModel):
     byte_size: int
     width: int
     height: int
+    crop: PhotoCrop | None = None
+
+
+class PhotoCropUpdate(ApiModel):
+    crop: PhotoCrop
 
 
 class PhotoOrder(ApiModel):
@@ -143,8 +148,7 @@ class SearchPreferences(ApiModel):
     age_min: int
     age_max: int
     max_distance_km: int
-    intents: list[RelationshipIntent]
-    strict: StrictPreferences
+    any_gender: bool
 
 
 class PhotoMeta(ApiModel):
@@ -157,6 +161,7 @@ class PhotoMeta(ApiModel):
     processing_status: PhotoProcessingStatus
     moderation_status: PhotoModerationStatus
     url: str | None
+    crop: PhotoCrop | None
 
 
 class ProfileCompleteness(ApiModel):
@@ -172,7 +177,6 @@ class MyProfile(ApiModel):
     roles: Roles
     basics: Basics
     about: About
-    intent: RelationshipIntent | None
     prompts: list[PromptAnswer]
     photos: list[PhotoMeta]
     preferences: SearchPreferences | None
@@ -189,6 +193,7 @@ class PublicPhoto(ApiModel):
     width: int
     height: int
     url: str | None
+    crop: PhotoCrop | None
 
 
 class PublicProfileView(ApiModel):
@@ -201,7 +206,6 @@ class PublicProfileView(ApiModel):
     interests: list[InterestId]
     lifestyle: list[LifestyleId]
     traits: list[TraitId]
-    intent: RelationshipIntent | None
     prompts: list[PromptAnswer]
     photos: list[PublicPhoto]
 
@@ -235,12 +239,6 @@ class TraitOption(ApiModel):
     label: str
 
 
-class IntentOption(ApiModel):
-    id: RelationshipIntent
-    label: str
-    description: str
-
-
 class GenderOption(ApiModel):
     id: Gender
     label: str
@@ -272,7 +270,9 @@ class ProfileLimits(ApiModel):
     photo_min_dimension: int
     distance_min_km: int
     distance_max_km: int
-    distance_options_km: list[int]
+    distance_step_km: int
+    distance_slider_min_km: int
+    photo_aspect: float
     photo_mime_types: list[PhotoMimeType]
 
 
@@ -280,7 +280,6 @@ class ProfileCatalog(ApiModel):
     interest_categories: list[InterestCategory]
     lifestyle_categories: list[LifestyleCategory]
     traits: list[TraitOption]
-    intents: list[IntentOption]
     genders: list[GenderOption]
     prompts: list[PromptOption]
     limits: ProfileLimits

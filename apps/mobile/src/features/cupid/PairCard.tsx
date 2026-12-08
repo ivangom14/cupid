@@ -25,12 +25,6 @@ import {
 
 /** Cada tipo de chispa: icono + color (nunca solo color) y nombre para lectores de pantalla. */
 const SPARK_STYLES: Record<SparkKind, { icon: IconName; bg: string; fg: string; kind: string }> = {
-  intent: {
-    icon: 'heart-circle-outline',
-    bg: colors.accentSoft,
-    fg: colors.onAccentSoft,
-    kind: 'Intención',
-  },
   interest: { icon: 'sparkles-outline', bg: colors.lime, fg: colors.onLime, kind: 'Afición' },
   lifestyle: { icon: 'leaf-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Hábito' },
   goal: { icon: 'flag-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Objetivo' },

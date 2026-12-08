@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, MIN_TOUCH, spacing } from '@/design';
+import { useFocusVisible } from '@/platform';
 
 import { AppText } from '../AppText';
 import { Icon } from '../Icon';
@@ -30,6 +31,7 @@ export function FormSection({
   testID,
 }: Props) {
   const [open, setOpen] = useState(defaultOpen);
+  const { focusVisible, focusProps } = useFocusVisible();
   const expanded = !collapsible || open;
   return (
     <View style={styles.wrap} testID={testID}>
@@ -37,9 +39,10 @@ export function FormSection({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={title}
-          accessibilityState={{ expanded }}
+          aria-expanded={expanded}
           onPress={() => setOpen((v) => !v)}
-          style={(state: PressState) => [styles.header, pressFeedback(state, 0.99)]}
+          {...focusProps}
+          style={(state: PressState) => [styles.header, pressFeedback(state, 0.99, focusVisible)]}
         >
           <AppText variant="overline" tone="subtle" style={styles.flex}>
             {title}
