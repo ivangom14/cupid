@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Fase actual** | **2 — Perfiles, roles y preferencias** · ✅ implementada · 🧪 probada automáticamente · ☁️ subida a `claude/cupii-fase-1-dev-n21oq8` · 👤 **pendiente de validación del propietario en su iPhone** |
-| **Último punto de control** | 2026-12-08 · Fase 2 + revisión técnica final (D-3 corregido, aviso de fotos en web, revisión del generador de contratos) en el commit «Fase 2» de `claude/cupii-fase-1-dev-n21oq8` (anterior: `83200a5`, Fase 1C). Pruebas: app **397/397**, API **189/189**, contratos al día, expo-doctor 20/20, Playwright 69/69 en 4 tamaños (Chromium emulado). Detalle: [phases/02](docs/phases/02-profiles-and-preferences.md). |
+| **Último punto de control** | 2026-12-08 · Fase 2 + revisión técnica final (D-3 corregido, aviso de fotos en web, revisión del generador de contratos) en el commit `6dc5f31` de `claude/cupii-fase-1-dev-n21oq8` (CI ✅) (anterior: `83200a5`, Fase 1C). Pruebas: app **397/397**, API **189/189**, contratos al día, expo-doctor 20/20, Playwright 69/69 en 4 tamaños (Chromium emulado). Detalle: [phases/02](docs/phases/02-profiles-and-preferences.md). |
 | **Próxima tarea concreta** | 1) El propietario prueba en el iPhone la batería **P1–P20** (abajo) y valida la Fase 2. 2) Solo tras su aprobación expresa: Fase 3 — autenticación y seguridad de usuarios ([ROADMAP](docs/ROADMAP.md)). **No empezar la Fase 3 antes.** |
 | **Bloqueos** | Ninguno. Pendiente heredado: licencia del modelo de IA de las 26 fotos de demo. |
 

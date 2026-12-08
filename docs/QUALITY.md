@@ -28,6 +28,7 @@
 | `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **397/397** (36 suites) |
 | `expo-doctor` · export web | ✅ 20/20 · ✅ |
 | Playwright (Chromium emulado) | ✅ 69/69 en 320×568, 375×667, 390×844 y 430×932 (repetido tras la revisión final) |
+| CI de GitHub (`6dc5f31`) | ✅ API · Mobile · Docker |
 | Dispositivo físico (iPhone) | ⏳ pendiente: batería P1–P20 del README |
 
 Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189.

@@ -22,7 +22,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 1 | [Fundamentos técnicos y primera interfaz](01-foundation.md) | ✅ 🧪 👤 ☁️ | `8d0d2c2` |
 | 1B | [Rediseño UX/UI e interacciones locales](01B-design-and-ux.md) | ✅ 🧪 👤 ☁️ | `150c9a5` |
 | 1C | [Refinamiento visual, perfiles sintéticos y fotos](01C-realistic-demo.md) | ✅ 🧪 ☁️ · aceptada como base (👤 batería C1–C18 sin resultado registrado) | `be0f1a0`, `83200a5` |
-| 2 | [Perfiles, roles y preferencias](02-profiles-and-preferences.md) | ✅ 🧪 ☁️ · 👤 pendiente (batería P1–P20) | `__HASH__` |
+| 2 | [Perfiles, roles y preferencias](02-profiles-and-preferences.md) | ✅ 🧪 ☁️ · 👤 pendiente (batería P1–P20) | `6dc5f31` (+ registro del hash) |
 | 3–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

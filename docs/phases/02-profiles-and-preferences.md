@@ -1,6 +1,6 @@
 # Fase 2 — Perfiles, roles y preferencias
 
-**Estado:** ✅ Implementada · 🧪 Probada automáticamente (Jest, pytest, Playwright en Chromium emulado) · ☁️ subida a `claude/cupii-fase-1-dev-n21oq8` (commit «Fase 2», autorizado tras la revisión técnica final) · 👤 pendiente de validación del propietario en iPhone. Iniciada y cerrada el 2026-12-08. Contrato: [contracts/02-contract.md](contracts/02-contract.md).
+**Estado:** ✅ Implementada · 🧪 Probada automáticamente (Jest, pytest, Playwright en Chromium emulado) · ☁️ subida a `claude/cupii-fase-1-dev-n21oq8` (commit `6dc5f31`, autorizado tras la revisión técnica final; CI ✅ API, Mobile y Docker) · 👤 pendiente de validación del propietario en iPhone. Iniciada y cerrada el 2026-12-08. Contrato: [contracts/02-contract.md](contracts/02-contract.md).
 
 | Bloque | Estado |
 |---|---|
@@ -87,6 +87,7 @@ Solicitada por el propietario antes de su validación en el iPhone (2026-12-08).
 | Export web | ✅ |
 | Playwright, Chromium emulado, 320×568 · 375×667 · 390×844 · 430×932 (export web servido en local) | ✅ **69/69** en cada tamaño, 0 errores de consola, 0 peticiones externas |
 | Aviso de fotos en web | ✅ visible en el paso 2 a 320×568 con el pie visible |
+| CI de GitHub sobre `6dc5f31` | ✅ API (ruff, mypy, pytest) · ✅ Mobile (lint, typecheck, jest, web export) · ✅ Docker |
 
 **No probado** (requiere el iPhone del propietario): lo mismo que en la tabla anterior.
 
