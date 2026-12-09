@@ -6,6 +6,7 @@ describe('parseEnv', () => {
       dataSource: 'mock',
       apiUrl: 'http://localhost:8000',
       appEnv: 'development',
+      appleSignIn: false,
     });
   });
 
@@ -16,10 +17,26 @@ describe('parseEnv', () => {
     ).toThrow();
   });
 
-  it('allows production + api', () => {
-    expect(
-      parseEnv({ EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_DATA_SOURCE: 'api' }).appEnv,
-    ).toBe('production');
+  const prod = {
+    EXPO_PUBLIC_APP_ENV: 'production',
+    EXPO_PUBLIC_DATA_SOURCE: 'api',
+    EXPO_PUBLIC_API_URL: 'https://api.example.test',
+  };
+
+  it('allows production + api over https', () => {
+    expect(parseEnv(prod).appEnv).toBe('production');
+  });
+
+  it('requires https for the API in production', () => {
+    expect(() => parseEnv({ ...prod, EXPO_PUBLIC_API_URL: 'http://api.example.test' })).toThrow(
+      /https/,
+    );
+    expect(() => parseEnv({ ...prod, EXPO_PUBLIC_API_URL: undefined })).toThrow(/https/);
+  });
+
+  it('enables Apple sign-in only with the explicit flag', () => {
+    expect(parseEnv({ EXPO_PUBLIC_APPLE_SIGN_IN: 'true' }).appleSignIn).toBe(true);
+    expect(parseEnv({ EXPO_PUBLIC_APPLE_SIGN_IN: '1' }).appleSignIn).toBe(false);
   });
 
   it('rejects invalid values', () => {

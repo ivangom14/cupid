@@ -12,6 +12,9 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0.36",
     "psycopg[binary]>=3.2",
     "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "pyjwt[crypto]>=2.10",
+    "email-validator>=2.2",
 ]
 
 [dependency-groups]
@@ -51,7 +54,10 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM", "S", "ASYNC", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106", "S608", "E501", "RUF001"]
+# Error codes and the OAuth token type (`Bearer`) are not secrets.
+"src/cupid_api/modules/identity/domain/vocabulary.py" = ["S105"]
+"src/cupid_api/modules/identity/presentation/schemas.py" = ["S105"]
 
 [tool.mypy]
 strict = true

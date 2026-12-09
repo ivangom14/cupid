@@ -90,6 +90,17 @@ Experiencia, niveles, rankings (semanal/mensual/histórico, local, amigos), insi
 - Ubicación exacta nunca expuesta: solo distancia aproximada o ciudad.
 - Información pública del perfil separada de preferencias privadas y datos internos.
 
+### 6.1 Cuenta y acceso (Fase 3)
+
+- Registro con correo y contraseña; verificación del correo con un código de 6 dígitos; recuperación con código. Inicio de sesión persistente; cierre de sesión que invalida la sesión en el servidor; sesiones activas revocables.
+- «Continuar con Apple» y «Continuar con Google» solo se muestran cuando están configurados (en esta fase no lo están). Nunca se unen cuentas automáticamente porque compartan correo: la vinculación es explícita desde «Cuenta y seguridad».
+- Requisitos para usar cupii: correo verificado, condiciones de uso aceptadas, aviso de privacidad leído y **edad declarada** (18+). La edad declarada **no** es una edad verificada; el estado `verified` queda reservado para un procedimiento real futuro.
+- Consentimientos separados: obligatorios para prestar el servicio (condiciones, aviso de privacidad, declaración de mayoría de edad) y opcionales revocables (datos sensibles del perfil, novedades por correo). Textos **provisionales**, marcados como borrador.
+- Eliminación de cuenta real: cierra todas las sesiones y borra los datos de identidad; se conserva un registro sin datos personales (política en [phases/03](phases/03-identity-and-authentication.md)).
+- Modo demostración sin cuenta, separado de las cuentas reales y nunca disponible en producción.
+
+**Pendiente antes de usuarios reales (además de lo de abajo):** textos legales definitivos y su versión, base legal y consentimiento explícito para género/preferencias (art. 9), mecanismo de verificación de edad adecuado (los requisitos de tiendas y de la normativa aplicable, p. ej. guías de verificación de edad), proveedor de correo con dominio propio (SPF/DKIM/DMARC), credenciales de Apple/Google, política de conservación aprobada, CAPTCHA o atestación de app frente a registros automatizados.
+
 **Requiere asesoramiento jurídico profesional** (no resuelto por el equipo técnico): base legal y consentimiento para datos de categoría especial (art. 9 RGPD: orientación sexual), verificación de edad, términos y política de privacidad, evaluación de impacto (EIPD/DPIA), transferencias internacionales según proveedor cloud, conservación de datos, obligaciones de moderación (DSA), normativa de consumo si se monetiza, y requisitos específicos de App Store / Google Play para apps de citas y contenido generado por usuarios.
 
 ## 7. Fuera de alcance actual

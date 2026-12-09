@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { demoKey } from '@/data/storageScope';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { act } from 'react';
@@ -269,7 +270,7 @@ describe('CupidScreen', () => {
     await press('No encajan');
     await screen.findByText(heading(p3));
     first.unmount();
-    const stored = await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY);
+    const stored = await AsyncStorage.getItem(demoKey(ACTIVITY_STORAGE_KEY));
     expect(JSON.parse(stored ?? '{}').verdicts).toEqual({ [p1.id]: 'fit', [p2.id]: 'no_fit' });
     await renderWithProviders(<CupidScreen />, {
       repositories,

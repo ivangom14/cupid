@@ -2,6 +2,8 @@ import type { ExpoConfig } from 'expo/config';
 
 import brand from './src/config/brand.json';
 
+const appleSignIn = process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true';
+
 const config: ExpoConfig = {
   name: brand.name,
   slug: brand.slug,
@@ -13,6 +15,7 @@ const config: ExpoConfig = {
   backgroundColor: brand.colors.background,
   plugins: [
     'expo-router',
+    'expo-secure-store',
     [
       'expo-image-picker',
       {
@@ -22,7 +25,11 @@ const config: ExpoConfig = {
       },
     ],
   ],
-  ios: { supportsTablet: true, bundleIdentifier: brand.bundleId },
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: brand.bundleId,
+    ...(appleSignIn ? { usesAppleSignIn: true } : {}),
+  },
   android: {
     package: brand.bundleId,
     adaptiveIcon: {

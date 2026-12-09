@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -26,6 +26,7 @@ import {
   type MyProfile,
   type Role,
 } from '@/domain';
+import { AuthContext } from '@/session/authContext';
 import { useSession } from '@/session/SessionProvider';
 
 import { useRecommendations } from '@/features/recommendations/hooks';
@@ -41,6 +42,9 @@ export function ProfileScreen() {
   const mine = useMyProfileQuery();
   const draft = useProfileDraftQuery();
   const { roles, setRoles, activity, resetDemo } = useSession();
+  // Opcional a propósito: sin proveedor de autenticación (pruebas aisladas) se comporta como demo.
+  const auth = useContext(AuthContext);
+  const isDemo = !auth || auth.status === 'demo';
   const recs = useRecommendations();
   const [confirming, setConfirming] = useState(false);
   const accepted = recs.data?.filter((r) => r.status === 'accepted').length ?? 0;
@@ -76,7 +80,7 @@ export function ProfileScreen() {
       return;
     }
     Alert.alert(
-      '¿Reiniciar la demo?',
+      isDemo ? '¿Reiniciar la demo?' : '¿Borrar los datos de prueba?',
       'Se borrarán tu actividad, tus modos, tu perfil de prueba, su borrador y tus fotos de esta demo.',
       [
         { text: 'Cancelar', style: 'cancel' },
@@ -277,10 +281,27 @@ export function ProfileScreen() {
           Privado: tu fecha de nacimiento exacta, tu género y tus preferencias de búsqueda nunca se
           muestran a otras personas; solo se ven tu edad declarada y tu ciudad.
         </AppText>
+        {auth && auth.status === 'signedIn' ? (
+          <>
+            <Button
+              label="Cuenta y seguridad"
+              variant="secondary"
+              icon="shield-checkmark-outline"
+              onPress={() => router.push('/account')}
+              testID="open-account"
+            />
+            <Button
+              label="Cerrar sesión"
+              variant="soft"
+              onPress={() => void auth.signOut().then(() => router.replace('/'))}
+              testID="profile-sign-out"
+            />
+          </>
+        ) : null}
         {confirming ? (
           <Card style={styles.confirm} testID="reset-confirm">
             <AppText variant="title" accessibilityRole="alert">
-              ¿Reiniciar la demo?
+              {isDemo ? '¿Reiniciar la demo?' : '¿Borrar los datos de prueba?'}
             </AppText>
             <AppText variant="body" tone="muted">
               Se borrarán tu actividad, tus modos, tu perfil de prueba, su borrador y tus fotos de
@@ -302,7 +323,13 @@ export function ProfileScreen() {
             </View>
           </Card>
         ) : (
-          <Button label="Reiniciar demo" variant="secondary" icon="refresh" onPress={askReset} />
+          <Button
+            label={isDemo ? 'Reiniciar demo' : 'Borrar datos de prueba de este dispositivo'}
+            variant="secondary"
+            icon="refresh"
+            onPress={askReset}
+            testID="reset-data"
+          />
         )}
       </View>
     </Screen>

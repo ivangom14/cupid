@@ -7,27 +7,24 @@
 
 | | |
 |---|---|
-| **Fase actual** | **2E — Refinamiento de la experiencia y cierre de la Fase 2** · ✅ implementada · 🧪 probada automáticamente y en Chromium emulado · 👤 **pendiente de validación del propietario** (Safari del iPhone y Expo Go) · commit en `claude/cupii-fase-1-dev-n21oq8` (base `eac792f`) autorizado para pruebas, **sin merge** |
-| **Último punto de control** | 2026-12-08 · Fase 2E commiteada y subida sobre `eac792f` para que el propietario la pruebe. Pruebas reales: app **601/601** (46 suites), API **243/243**, `make check` salida 0, contratos al día (132 casos de validación compartidos), expo-doctor 20/20, exportación web OK, Playwright Chromium emulado (UA de iPhone, toque) **85/85** en 320×568, 375×667, 390×844 y 430×932. **WebKit/Safari real no probado.** Detalle: [phases/02E](docs/phases/02E-ux-refinement.md). |
-| **Próxima tarea concreta** | 1) El propietario ejecuta la **batería manual Fase 2E** (abajo) en Safari del iPhone y en Expo Go, y valida o reporta fallos. 2) Solo tras su aprobación expresa: autorizar el commit y, después, la Fase 3 — autenticación y seguridad de usuarios ([ROADMAP](docs/ROADMAP.md)). **No empezar la Fase 3 antes.** Se puede hacer `/clear`: todo el contexto está en este README y en la fase 2E. |
-| **Bloqueos** | Ninguno. Pendiente heredado: licencia del modelo de IA de las 26 fotos de demo. |
+| **Fase actual** | **3 — Identidad, autenticación y seguridad de acceso** · ✅ implementada · 🧪 probada automáticamente, en Chromium emulado y con Docker/Mailpit reales · 🔒 revisión de seguridad final cerrada · 👤 **pendiente de validación del propietario** (Safari del iPhone por HTTPS/Tailscale y Expo Go) · en Git (rama `claude/cupii-fase-1-dev-n21oq8`) |
+| **Último punto de control** | 2026-12-09 · Pruebas reales: `make check` salida 0 → API **792 passed, 0 skipped**, app **768/768** (66 suites), contratos al día; expo-doctor 20/20; export web OK; Playwright Chromium emulado contra la API y PostgreSQL reales (registro, verificación, requisitos, onboarding, cuenta, sesiones, cierre de sesión, recuperación, eliminación, aislamiento entre cuentas) ✅; Docker real: PostgreSQL + Mailpit + migraciones + API, correos de registro y recuperación leídos en Mailpit ✅. Revisiones de seguridad D (5 hallazgos) y E (7 hallazgos) corregidas. **WebKit/Safari real, Expo Go, Tailscale real y Apple/Google reales no probados.** Detalle: [phases/03](docs/phases/03-identity-and-authentication.md). |
+| **Próxima tarea concreta** | 1) El propietario prepara el servidor («Probar la Fase 3 en tu servidor Ubuntu», abajo) y ejecuta la **batería manual Fase 3** en Safari del iPhone y Expo Go. 2) Solo tras su aprobación expresa: Fase 4 — persistencia de perfiles ([ROADMAP](docs/ROADMAP.md)). **No empezar la Fase 4 antes.** Se puede hacer `/clear`: el contexto está en este README y en [phases/03](docs/phases/03-identity-and-authentication.md) (pendientes clasificados por momento). |
+| **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica de textos y consentimientos, credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
 - Monorepo y CI (API, contratos, app, Docker).
-- API FastAPI: health/readiness, OpenAPI, errores RFC 9457, SQLAlchemy + Alembic, PostgreSQL/PostGIS en Docker; **módulo `profiles`** con catálogo (`GET /api/v1/catalog/profile`) y sandbox `/api/v1/me/*` **desactivado por defecto** (doble activación explícita, solo desarrollo/pruebas).
-- **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos cliente/servidor.
-- App Expo (iOS/Android/web) con identidad propia ([DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md)):
-  - Bienvenida → **asistente de perfil** (6 pasos: Lo básico, Fotografías, Sobre ti, Preferencias, Preguntas personales, Vista previa; solo Cupido = 1 paso) con borrador → tutorial;
-  - **Cupido binario** («¡Flechazo!» / «No encajan»), sin deshacer;
-  - **Para ti** con galería, swipe, deshacer y recuperar;
-  - **Perfil**: mi perfil, completitud, «Ver como me ven», edición por secciones, fotos, preferencias privadas (géneros, edad y distancia como límites estrictos; sin intenciones sentimentales), roles independientes, actividad y configuración.
+- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline`, `0002_identity`), errores RFC 9457, logs con `request_id`.
+- **Identidad real en PostgreSQL** (Fase 3, [ADR 0013](docs/decisions/0013-identidad-integrada-en-el-backend.md)): registro con correo, verificación por código, inicio y cierre de sesión, sesiones persistentes con refresh rotatorio, recuperación de contraseña, edad declarada (18+), consentimientos versionados, cuenta y seguridad (sesiones, contraseña, eliminación), límites de frecuencia, verificación de ID tokens de Apple/Google en el servidor.
+- **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos.
+- App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
 
 **Simulado / local (etiquetado «Demo» o «Perfil de prueba»):**
-- catálogo de 27 identidades ficticias (10 con fotos sintéticas), 17 parejas y 8 propuestas;
-- tu perfil de prueba, borrador y roles: solo en este dispositivo (AsyncStorage);
-- evaluaciones, «Me interesa» y apoyo comunitario: no se envían a ningún servidor.
+- catálogo de 27 identidades ficticias, parejas, propuestas, evaluaciones y «Para ti»;
+- perfil de prueba, borrador, roles y actividad: en el dispositivo, **aislados por cuenta** (`cupii.scope.<cuenta|demo>.*`);
+- sandbox de contratos `/api/v1/me/*` (desactivado por defecto).
 
-**No existe todavía:** autenticación, cuentas, persistencia en servidor, subida de fotos, matchmaking, matches, chat, rankings, notificaciones.
+**No existe todavía:** perfiles/preferencias/fotos en servidor (Fase 4), subida de fotos, matchmaking, matches, chat, rankings, notificaciones, verificación real de edad, Google en la app (requiere *development build*).
 
 ## Stack
 
@@ -42,8 +39,8 @@ Arquitectura: monolito modular + app móvil con repositorios intercambiables →
 Árbol detallado, responsabilidades y fase de cada módulo: **[docs/PROJECT_TREE.md](docs/PROJECT_TREE.md)**.
 
 ```
-apps/mobile/    App Expo: src/app (rutas) · features · components (+form) · design · domain (+profile) · data · contracts (generados) · session
-apps/api/       FastAPI: src/cupid_api (core, api/v1, health, modules/profiles, contracts.py) · migrations · tests
+apps/mobile/    App Expo: src/app (rutas, auth/, account/) · features (auth, account, …) · components (+form) · design · domain (+profile, auth) · data (mock, http, auth) · contracts (generados) · session (Auth + Session)
+apps/api/       FastAPI: src/cupid_api (core, api/v1, health, modules/identity, modules/profiles, contracts.py) · migrations · tests
 contracts/      OpenAPI + catálogo generados desde Python; casos de validación compartidos
 infra/ · .github/ · Makefile (`make help`)
 docs/           PRODUCT · ARCHITECTURE · PROJECT_TREE · ROADMAP · DESIGN_SYSTEM · CHANGELOG · QUALITY · DEMO_CATALOG · phases/ · decisions/
@@ -57,16 +54,22 @@ Node 22 + npm · Python 3.13 + [uv](https://docs.astral.sh/uv/) · Docker con Co
 
 ```bash
 make setup          # uv sync --frozen + npm ci (versiones exactas de los lockfiles)
+make env            # crea .env y apps/api/.env (secreto aleatorio; con TS_HOST=… añade el origen HTTPS de la tailnet)
+make services       # PostgreSQL/PostGIS + Mailpit en Docker (solo 127.0.0.1; datos conservados)
+make migrate        # migraciones Alembic
+make api            # migraciones + API con identidad real → http://127.0.0.1:8000 (correo en Mailpit)
+make app            # Expo (web y Expo Go); con TS_HOST, por HTTPS de Tailscale; sin él, http://localhost:8081
+make mobile-web     # app en el navegador de este equipo → http://localhost:8081 («Probar la demo sin cuenta» no necesita API)
+make api-sandbox    # API con el sandbox /api/v1/me/* (APP_ENV=development DEV_SANDBOX_ENABLED=true; NO es autenticación)
+make status         # contenedores, API, Mailpit, Metro y `tailscale serve`
+make stop           # detiene los contenedores (nunca borra volúmenes ni datos)
+make up             # alternativa: BD + Mailpit + API en contenedores (migra al arrancar)
 make contracts      # regenera contratos y tipos TS (solo si cambias la API)
-make db-up          # PostgreSQL/PostGIS en Docker (127.0.0.1:5432), crea cupid y cupid_test
-make api-dev        # migraciones + API con recarga → http://localhost:8000 (sin sandbox /me)
-make api-sandbox    # igual, con el sandbox /api/v1/me/* activado (APP_ENV=development DEV_SANDBOX_ENABLED=true)
-make mobile-web     # app en el navegador → http://localhost:8081 (no necesita la API)
-make mobile-dev     # servidor Expo + QR para Expo Go (iOS/Android)
-make up / make down # alternativa: BD + API en contenedores (sin dejar de conservar datos)
+make identity-purge # limpieza de retos/tokens caducados y cuentas sin verificar (>7 días)
+make identity-disable ID=<uuid> / identity-enable ID=<uuid>   # deshabilitar/rehabilitar una cuenta
 ```
 
-Variables de entorno: no son necesarias para desarrollo (hay valores por defecto). Para personalizarlas copia `.env.example` → `.env` (raíz, Compose), `apps/api/.env.example` → `apps/api/.env`, `apps/mobile/.env.example` → `apps/mobile/.env`. Los `.env` nunca se suben a Git.
+Variables de entorno: `make env` crea `.env` (Compose y `TS_HOST`) y `apps/api/.env` (API: `AUTH_TOKEN_SECRET` aleatorio, cookie `Secure`, CORS) a partir de los `.env.example`, con permisos 600 y **sin sobrescribir** nunca un fichero existente. `apps/mobile/.env` es opcional (`make app` fija la URL de la API). Los `.env` nunca se suben a Git.
 
 **API:** liveness `GET /api/v1/health` · readiness `GET /api/v1/health/ready` · OpenAPI `/api/v1/openapi.json` · Swagger `/docs` (desactivado en producción).
 
@@ -76,16 +79,16 @@ Clona dentro del sistema de archivos de Linux (`~/…`, no `/mnt/c/…`: es much
 
 ### Probar en el móvil (iPhone / Android)
 
-1. Instala **Expo Go** (App Store / Google Play). Debe soportar el SDK 58 (la versión actual de la tienda).
-2. Ordenador y móvil en la **misma red Wi-Fi**; ejecuta `make mobile-dev` en tu ordenador y escanea el QR (iPhone: cámara; Android: desde Expo Go).
-3. Si la red lo impide (Wi-Fi corporativa, aislamiento de clientes o **WSL 2**, cuya red NAT no es visible desde el móvil): `cd apps/mobile && npx expo start --tunnel` (usa el túnel gratuito de Expo; requiere instalar `@expo/ngrok` cuando lo pida).
+1. Instala **Expo Go** (App Store / Google Play; debe soportar el SDK 58) y **Tailscale** en el móvil.
+2. Sigue «Probar la Fase 3 en tu servidor Ubuntu» (abajo): `make app` publica el *bundle* por HTTPS dentro de tu tailnet y Metro no escucha en la red local.
+3. Sin Tailscale (solo demo sin cuenta): `cd apps/mobile && npx expo start` (misma Wi-Fi) o `--tunnel`; en ese caso Metro escucha en todas las interfaces de tu ordenador.
 
-Limitaciones: Expo Go no sirve para módulos nativos personalizados (más adelante se usarán *development builds* con EAS); la app aún no llama a la API (modo demo), así que no hace falta exponer el backend al móvil. No se puede probar en dispositivo desde el contenedor cloud: hazlo desde tu ordenador.
+Limitaciones: Expo Go no sirve para módulos nativos personalizados (Google Sign-In necesitará una *development build* con EAS). Desde la Fase 3 la app **llama a la API para autenticarse**: para probar cuentas en el móvil usa la configuración HTTPS por Tailscale de abajo (nunca expongas la API, PostgreSQL ni Mailpit a Internet). Sin API puedes usar «Probar la demo sin cuenta».
 
 ## Pruebas
 
 ```bash
-make check          # todo lo que ejecuta la CI (requiere make db-up)
+make check          # todo lo que ejecuta la CI (requiere make services)
 make check-api      # ruff + mypy + pytest (PostgreSQL real, nunca SQLite)
 make contracts-check
 make check-mobile   # eslint + prettier + tsc + jest
@@ -94,62 +97,81 @@ make mobile-export-web
 
 Estrategia, estado actual y clasificación de `npm audit`: [docs/QUALITY.md](docs/QUALITY.md).
 
-### Probar en tu servidor Ubuntu (Tailscale)
+### Probar la Fase 3 en tu servidor Ubuntu (Docker + Tailscale + HTTPS)
 
-`<IP_TAILSCALE>` es la IP Tailscale del servidor (`tailscale ip -4`). La Fase 2E está subida a la rama `claude/cupii-fase-1-dev-n21oq8`: haz `git fetch`/`checkout`/`pull` de esa rama y después:
+Las credenciales nunca viajan en claro y nada queda abierto a Internet: PostgreSQL, Mailpit, la API y Metro escuchan **solo en `127.0.0.1`** del servidor, y `tailscale serve` los publica por **HTTPS dentro de tu tailnet** (nunca `tailscale funnel`). La cookie de sesión web es `Secure; HttpOnly; SameSite=Strict` y la API comprueba `Origin` y `X-Cupii-Client` (CSRF); por eso Safari necesita HTTPS y el origen `https://<TS_HOST>` en `CORS_ORIGINS` (lo escribe `make env`). No se relaja ninguna protección.
+
+**Consola de administración de Tailscale (una vez):** *DNS* → activa **MagicDNS** y, en la misma página, **Enable HTTPS** (certificados gratuitos de Let's Encrypt para `*.ts.net`). Si la primera ejecución de `tailscale serve` responde «Serve is not enabled on your tailnet», abre el enlace que imprime y apruébalo. Si usas una política de acceso (ACL) propia, permite al iPhone llegar al servidor en `tcp:443`, `tcp:8443` y `tcp:8025`; con la política por defecto no hace falta nada. **No** actives Funnel. En el servidor, `tailscale status` muestra el nombre MagicDNS completo (`<TS_HOST>`, p. ej. `ubuntu.tail1234.ts.net`); en el iPhone, Tailscale conectado a la misma tailnet.
 
 ```bash
+# Actualizar el código (una vez por cambio de versión)
 cd ~/cupid && git fetch origin claude/cupii-fase-1-dev-n21oq8 && git checkout claude/cupii-fase-1-dev-n21oq8 && git pull --ff-only
-cd apps/mobile && npm ci   # ejecuta también patch-package (postinstall) y aplica el parche de react-native-web
-REACT_NATIVE_PACKAGER_HOSTNAME=<IP_TAILSCALE> npx expo start --clear
+make setup                         # dependencias exactas (aplica el parche de react-native-web)
+make env TS_HOST=<TS_HOST>         # solo la primera vez: .env + apps/api/.env (secreto aleatorio, CORS, cookie Secure)
+make tailnet                       # solo la primera vez (persiste): https://<TS_HOST> → app, :8443 → API, :8025 → Mailpit
+
+# Cada sesión de pruebas
+make services                      # PostgreSQL + Mailpit (Docker, 127.0.0.1, datos conservados)
+make api                           # terminal 1: migraciones + API (127.0.0.1:8000)
+make app                           # terminal 2: Expo; la app llama a https://<TS_HOST>:8443
+make status                        # comprobar todo · al terminar: Ctrl+C en ambas terminales y `make stop`
 ```
 
-- **Safari del iPhone:** `http://<IP_TAILSCALE>:8081` (con Tailscale activo en el iPhone).
-- **Expo Go:** escanea el QR (Expo Go permite probar el selector de fotos real del iPhone).
-- **Volver a empezar:** Perfil → «Reiniciar demo» (borra también tu perfil de prueba y el borrador), o una pestaña privada. Los datos viven en las claves v2 (`cupii.demo.*.v2`); los datos v1 se migran solos.
-- **API opcional (sandbox de contratos):** `make db-up && make api-sandbox`, luego `http://localhost:8000/docs`; las rutas `/api/v1/me/*` exigen la cabecera `X-Dev-User-Id: <uuid>` (no es autenticación). Con `make api-dev` esas rutas no existen (404). Para verla desde otro equipo: `cd apps/api && APP_ENV=development DEV_SANDBOX_ENABLED=true uv run uvicorn cupid_api.main:app --host <IP_TAILSCALE> --port 8000` (solo en tu red Tailscale, nunca en una IP pública).
+- **iPhone:** Safari → `https://<TS_HOST>` · Expo Go → escanea el QR de la terminal 2 o abre `exps://<TS_HOST>` (el *bundle* llega por HTTPS a través de `tailscale serve`).
+- **Correos (verificación, recuperación, avisos):** nunca salen de la máquina; se leen en Mailpit: `https://<TS_HOST>:8025` desde el iPhone o `http://127.0.0.1:8025` en el servidor (API: `curl -s http://127.0.0.1:8025/api/v1/messages`). Mailpit acepta cualquier destinatario: usa correos inventados con dominio real (p. ej. `ana@example.com`; los dominios reservados como `.test` se rechazan como no válidos).
+- **Ya tenías `apps/api/.env` de antes:** `make env` no lo sobrescribe. Añade a mano `https://<TS_HOST>` a `CORS_ORIGINS`, pon `AUTH_COOKIE_SECURE=true` y un `AUTH_TOKEN_SECRET` aleatorio (`python3 -c "import secrets;print(secrets.token_urlsafe(48))"`).
+- **Si ya usas el puerto 5432** (otro PostgreSQL en el servidor): pon `POSTGRES_PORT=55432` en `.env` y el mismo puerto en `DATABASE_URL`/`TEST_DATABASE_URL` de `apps/api/.env`.
+- **Alternativa en contenedores:** `make up` levanta BD + Mailpit + API (lee `apps/api/.env`; migra al arrancar); en ese caso no ejecutes `make api` (ambos usan 127.0.0.1:8000).
+- **Límites por IP:** detrás de `tailscale serve` todas las peticiones llegan desde `127.0.0.1`, así que los límites por IP son compartidos por todos tus dispositivos (aceptable en desarrollo; los límites por correo siguen siendo individuales).
+- **Comprobaciones:** `curl https://<TS_HOST>:8443/api/v1/health` desde un equipo de la tailnet · `make identity-disable ID=<uuid>` para probar «cuenta deshabilitada». Consultas seguras de cuentas en PostgreSQL: [docs/phases/03-identity-and-authentication.md](docs/phases/03-identity-and-authentication.md) («Consultas de soporte»).
+- **Apple / Google:** «Continuar con Apple» está oculto (sin credenciales); Google necesita *development build* y credenciales (no contratadas). Ninguno se ha probado con proveedores reales.
 
-### Batería manual Fase 2E (Safari iPhone y Expo Go)
+### Batería manual Fase 3 (Safari iPhone por HTTPS y Expo Go)
 
-Conviene empezar con «Reiniciar demo». S = Safari del iPhone, E = Expo Go (si no se indica, vale en ambos). `npm ci` ya aplicó el parche de react-native-web (`postinstall`).
+S = Safari (`https://<TS_HOST>`), E = Expo Go; si no se indica, ambos. Usa correos inventados de tu dominio de pruebas o `+alias` de tu correo (los correos se quedan en Mailpit).
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| M1 | S: tocar cualquier campo de texto | La página **no se amplía** al enfocar; al cerrar el teclado el pie (Atrás/Siguiente) vuelve a verse entero |
-| M2 | S: doble toque rápido en un botón o fondo | No hay zoom |
-| M3 | S: pellizco con dos dedos sobre una pantalla de texto | El zoom de accesibilidad **sigue funcionando** |
-| M4 | S: recorrer todas las pantallas arrastrando de lado | Nunca hay desplazamiento horizontal |
-| M5 | Abrir y cerrar el teclado en cada paso del asistente | El pie con la acción principal siempre visible |
-| M6 | S: en Cupido, dos dedos a la vez y toques rápidos sobre la tarjeta y los botones | **No aparece «Cannot find single active touch»**; un solo voto por pareja |
-| M7 | Cupido: empezar a arrastrar la tarjeta y cancelar (volver al centro o interrumpir el gesto) | No se emite ningún voto; la tarjeta vuelve al centro |
-| M8 | Fecha de nacimiento: elegir 31 y luego febrero | Aviso visible; **nunca** cambia el día por su cuenta; no se puede continuar |
-| M9 | Fecha: 29 de febrero en año bisiesto (p. ej. 2000) y en uno no bisiesto | Bisiesto: válido. No bisiesto: no existe |
-| M10 | Fecha de alguien de 17 años | Error «Debes tener al menos 18 años…»; «Siguiente» desactivado (se ve atenuado) y una línea «Para continuar: …» dice qué falta. Con 30 años: «30 años (edad declarada)» |
-| M11 | Recorrer el asistente; cerrar la pestaña a mitad y volver | 6 pasos: Lo básico, Fotografías, Sobre ti, Preferencias, Preguntas personales, Vista previa. Se recupera lo escrito y el paso |
-| M12 | Revisar asistente, edición, perfil, vista previa, Cupido y «Para ti» | **No aparece ninguna intención** («Qué buscas», «Buscáis lo mismo», «Intención imprescindible») |
-| M13 | Preferencias → «¿A quién te gustaría conocer?» | Casillas por género; «Cualquier género» es exclusiva (al elegirla se vacía la lista; al elegir un género se desmarca). Sin ninguna opción, «Siguiente» queda desactivado |
-| M14 | Preferencias → edad | Deslizador de dos pulgares 18–99 con etiqueta «25 - 38 años»; no admite rango invertido; −/+ funcionan |
-| M15 | Preferencias → distancia | Deslizador 5–300 km de 5 en 5 con etiqueta «50 km». No hay interruptores «imprescindible» |
-| M16 | Fotografías → «+ Añadir» | S: se abre **directamente** el selector nativo de Safari (Fototeca / Hacer foto / Archivo). E: hoja compacta con Fototeca y Hacer foto |
-| M17 | Elegir una foto → editor de encuadre | Marco vertical 4:5; arrastrar y pellizcar mueven **solo la foto** (no la página); ampliar/reducir, Restablecer y Cancelar funcionan |
-| M18 | Guardar en el editor | La foto aparece ya encuadrada en la rejilla, en el perfil, en Cupido y en «Para ti» (mismo encuadre) |
-| M19 | Botón «⋯» de una foto | Ver fotografía, Ajustar encuadre, Establecer como principal (solo si no lo es), Mover antes/después, Sustituir, Eliminar (con confirmación). Máximo 6 fotos |
-| M20 | Tocar botones, chips y filas; en un teclado externo, Tab | Al tocar **no hay contorno violeta**; con Tab sí se ve el foco |
-| M21 | S: recargar la página con una foto del dispositivo | La foto pasa a retrato ilustrado y la consola registra un `blob:` perdido (limitación conocida; se resuelve en la Fase 4) |
+| A1 | Abrir cupii sin sesión | Pantalla de acceso: logo, eslogan, aviso 18+, enlace a documentos, «Probar la demo sin cuenta» (Demo), «Continuar con correo», «Ya tengo cuenta». **Sin** botones de Apple/Google |
+| A2 | Documentos (enlace) | Condiciones, privacidad, mayoría de edad y opcionales con la marca «Borrador — pendiente de revisión jurídica» |
+| A3 | Continuar con correo → correo inválido / contraseña de 9 caracteres / sin aceptar casillas | Errores claros en español; «Crear cuenta» no envía |
+| A4 | Contraseña «contraseña123» o que contenga tu correo | Rechazada con un mensaje comprensible |
+| A5 | Registro válido (casillas de condiciones y privacidad marcadas; «novedades» opcional desmarcada) | Pantalla «Verifica tu correo»; llega un correo a Mailpit con un código de 6 dígitos; S: el gestor de contraseñas ofrece guardar/generar |
+| A6 | Código incorrecto 1 vez; luego el correcto | Error genérico; con el correcto → «Un último paso» |
+| A7 | Reenviar código | Desactivado 60 s; luego envía otro (el anterior deja de valer) |
+| A8 | Requisitos: fecha de alguien con 17 años; 29/02 en año no bisiesto; sin la casilla 18+ | No continúa; mensajes claros |
+| A9 | Fecha válida + casilla 18+ | Texto «edad declarada» (no verificada) → «Elige cómo usar cupii» |
+| A10 | Elegir modo → asistente | La fecha de nacimiento aparece **precargada**; el resto del onboarding es el de la 2E |
+| A11 | Cerrar y volver a abrir (S: recargar; E: cerrar Expo Go) | Sigue la sesión, en la misma pantalla lógica |
+| A12 | Perfil → Cuenta y seguridad | Correo «Verificado», métodos «Correo y contraseña», sesiones, privacidad, cerrar sesión, eliminar cuenta |
+| A13 | Sesiones activas con S y E abiertas a la vez | Aparecen ambas; «Cerrar esta sesión» en la otra → esa app vuelve a «Sesión caducada»/acceso en su siguiente acción |
+| A14 | Privacidad: activar y retirar «Datos sensibles del perfil» | Se guarda; los obligatorios no se pueden retirar |
+| A15 | Cambiar contraseña (la actual mal; luego bien) | Error genérico; con la buena → hecho; las otras sesiones se cierran |
+| A16 | Cerrar sesión | Vuelve al acceso; al recargar sigue fuera |
+| A17 | «Ya tengo cuenta» con contraseña mal 3 veces; luego bien | «El correo o la contraseña no son correctos» (igual exista o no el correo); luego entra |
+| A18 | Registrarse con un correo **ya registrado** | Misma pantalla «Verifica tu correo» (no revela nada); en Mailpit llega un aviso «ya tienes cuenta», no un código válido |
+| A19 | Registrarse, **no** verificar, cerrar; luego «Ya tengo cuenta» | Lleva a verificar con «Tu correo aún no está verificado. Te hemos enviado un código nuevo.» |
+| A20 | ¿Olvidaste tu contraseña? → código de Mailpit + nueva contraseña | Hecho; la contraseña antigua ya no sirve; todas las sesiones se cierran |
+| A21 | Cuenta B en el mismo dispositivo tras cerrar sesión con A | B empieza limpia (sin borrador, roles ni actividad de A); al volver a A, sus datos siguen |
+| A22 | Probar la demo sin cuenta | Etiquetada Demo; funciona sin API; «Reiniciar demo» solo aquí |
+| A23 | `make identity-disable ID=<uuid>` con la sesión abierta | En la siguiente acción: pantalla «Cuenta deshabilitada»; no puede iniciar sesión |
+| A24 | Detener la API (Ctrl+C) e intentar iniciar sesión | «No podemos conectar con cupii…» (sin textos técnicos); al arrancarla, funciona |
+| A25 | Muchos intentos seguidos (≥ 10) de login con un correo | Mensaje de espera con tiempo; luego vuelve a permitirlo |
+| A26 | Eliminar cuenta (contraseña) | Texto de qué se borra y qué se conserva; botón rojo; vuelve al acceso; ese correo/contraseña ya no entra; el correo puede registrarse de nuevo como cuenta nueva |
+| A27 | S: tocar campos, doble toque y pellizco en las pantallas de acceso | Sin zoom al enfocar (≥ 16 px), sin desplazamiento lateral, el pie con la acción principal visible con teclado; el zoom de accesibilidad sigue funcionando |
 
-Si algo falla, anota número, dispositivo (modelo de iPhone, iOS) y navegador. Detalle de la fase, incluido qué se probó y qué no: [phases/02E](docs/phases/02E-ux-refinement.md).
-
-Regresión completa de Cupido y Para ti: batería C1–C18 en [phases/01C](docs/phases/01C-realistic-demo.md). La batería P1–P20 de la Fase 2 queda sustituida por esta (histórico en [phases/02](docs/phases/02-profiles-and-preferences.md)).
+Regresión: repetir M1–M21 de la 2E ([phases/02E, anexo](docs/phases/02E-ux-refinement.md)) y C1–C18 de la 1C ([phases/01C](docs/phases/01C-realistic-demo.md)) en una cuenta real o en la demo. Anota número, dispositivo (modelo, iOS) y navegador si algo falla.
 
 ## Riesgos y pendientes
 
-- **Solo emulación:** Safari/WebKit real (WebKit no está instalado en el contenedor), Expo Go, selector y cámara nativos, pellizco real, VoiceOver y texto grande no se han probado en dispositivo (M1–M21). Los arreglos de Safari de la 2E no se dan por resueltos hasta esa batería.
-- **Parche de dependencia:** `react-native-web` 0.21.4 está parcheado con `patch-package` (`apps/mobile/patches/`, `postinstall`) por el error de toques de Safari; se retira al actualizar RNW si lo corrige ([ADR 0012](docs/decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md)).
-- **Fotos del dispositivo en web:** no sobreviven a recargar la página (`blob:`); la app lo avisa en el gestor de fotos y muestra el retrato ilustrado. En nativo dependen de la caché del sistema. Decisión: limitación documentada hasta la subida real de la Fase 4 (sin almacenamiento provisional; ver [phases/02](docs/phases/02-profiles-and-preferences.md#revisión-técnica-final) y [phases/02E §6](docs/phases/02E-ux-refinement.md)). Las fotos guardan el original más metadatos de encuadre.
-- **Sandbox `/api/v1/me/*`:** desactivado por defecto; solo se monta con `APP_ENV` explícito `development`/`test` **y** `DEV_SANDBOX_ENABLED=true`; imposible en staging/producción ([ADR 0010](docs/decisions/0010-sandbox-con-doble-activacion-explicita.md)). En memoria; `X-Dev-User-Id` no es autenticación.
-- **Antes de usuarios reales:** autenticación y verificación de edad (Fase 3), consentimiento para género/preferencias, revisión jurídica ([PRODUCT §6](docs/PRODUCT.md)), exclusión en compilación de los datos de demo (ADR 0007), licencia de las fotos de IA.
-- Imagen Docker original no construible en el entorno cloud (proxy TLS); se valida en CI. `npm audit`: 22 avisos moderados en herramientas de desarrollo.
+- **Solo emulación:** Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore real, Tailscale real y Apple/Google reales no se han probado (no disponibles en el contenedor cloud): batería A1–A27. Docker, PostgreSQL de Compose y Mailpit sí se probaron.
+- **Pendientes clasificados** (antes de cerrar la Fase 3, en la Fase 4, antes de la beta, antes del lanzamiento, con escalado horizontal): [phases/03 §Pendientes clasificados](docs/phases/03-identity-and-authentication.md).
+- **Antes de usuarios reales:** revisión jurídica (condiciones, privacidad, consentimiento art. 9, conservación, EIPD), verificación real de edad, proveedor de correo con dominio propio, CAPTCHA o atestación de app, límites de frecuencia compartidos si hay varias réplicas, exclusión del catálogo de demo del paquete de producción, licencia de las fotos de IA ([phases/03 §Limitaciones y deuda](docs/phases/03-identity-and-authentication.md)).
+- **Datos de perfil aún locales** (por cuenta) hasta la Fase 4; fotos del dispositivo en web no sobreviven a recargar (`blob:`).
+- **Parche de dependencia:** `react-native-web` 0.21.4 parcheado con `patch-package` ([ADR 0012](docs/decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md)).
+- **Sandbox `/api/v1/me/*`:** desactivado por defecto, doble activación, nunca en staging/producción, no autentica rutas reales ([ADR 0010](docs/decisions/0010-sandbox-con-doble-activacion-explicita.md)).
+- `npm audit`: 22 avisos moderados en herramientas de desarrollo (clasificados en [QUALITY](docs/QUALITY.md)). Imagen Docker de la API: en el contenedor cloud solo se construye con la CA del proxy (entorno); la valida la CI.
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema futuro) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema futuro) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

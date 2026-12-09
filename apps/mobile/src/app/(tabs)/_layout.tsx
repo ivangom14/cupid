@@ -3,12 +3,13 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { Icon, InTabsContext, TabBar, TAB_META } from '@/components';
 import { colors } from '@/design';
+import { AppGate } from '@/features/auth';
 import { allowedTabs, type TabName } from '@/domain';
 import { useSession } from '@/session/SessionProvider';
 
 const TAB_ORDER: readonly TabName[] = ['cupid', 'recommendations', 'profile'];
 
-export default function TabsLayout() {
+function TabsNavigator() {
   const { ready, roles } = useSession();
   if (ready && roles.length === 0) return <Redirect href="/welcome" />;
   const allowed = allowedTabs(roles);
@@ -41,5 +42,13 @@ export default function TabsLayout() {
         })}
       </Tabs>
     </InTabsContext.Provider>
+  );
+}
+
+export default function TabsLayout() {
+  return (
+    <AppGate>
+      <TabsNavigator />
+    </AppGate>
   );
 }

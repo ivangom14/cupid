@@ -47,7 +47,14 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
 - Nunca secretos en Git (`.env` ignorado; solo `.env.example`). Nunca datos personales reales ni en logs.
 - Autorización siempre en el servidor. Validar toda entrada. No criptografía propia.
 - Datos públicos del perfil separados de preferencias privadas e internos; ubicación exacta nunca expuesta. Clasificación de datos y quién ve qué: [ARCHITECTURE §7](docs/ARCHITECTURE.md).
-- Rutas `/api/v1/me/*`: solo sandbox de desarrollo (`X-Dev-User-Id`, memoria; **no es autenticación**) hasta la Fase 3. Desactivado por defecto: exige `APP_ENV` explícito `development`/`test` **y** `DEV_SANDBOX_ENABLED=true` (`make api-sandbox`); nunca en staging/producción ni con valores ambiguos ([ADR 0010](docs/decisions/0010-sandbox-con-doble-activacion-explicita.md)). No relajar estas guardas.
+- Rutas `/api/v1/me/*`: solo sandbox de desarrollo (`X-Dev-User-Id`, memoria; **no es autenticación**) hasta que la Fase 4 las sustituya por rutas reales con `require_ready_account`. Desactivado por defecto: exige `APP_ENV` explícito `development`/`test` **y** `DEV_SANDBOX_ENABLED=true` (`make api-sandbox`); nunca en staging/producción ni con valores ambiguos ([ADR 0010](docs/decisions/0010-sandbox-con-doble-activacion-explicita.md)). No relajar estas guardas.
+- **Identidad (Fase 3, [ADR 0013](docs/decisions/0013-identidad-integrada-en-el-backend.md)):** la identidad de una petición sale **solo** del token de acceso (`current_account` / `require_ready_account` del módulo `identity`), nunca de ids enviados por el cliente ni de `X-Dev-User-Id`. Nada de criptografía propia: Argon2id (`argon2-cffi`), PyJWT, `secrets`, HMAC/SHA-256 estándar.
+  - Tokens y códigos: nunca en logs, URLs, AsyncStorage ni `localStorage`. Nativo: refresh en `expo-secure-store`; web: cookie `HttpOnly; Secure; SameSite=Strict`; acceso solo en memoria.
+  - Sin enumeración de cuentas (registro, reenvío y recuperación responden igual). Nunca vincular cuentas por coincidencia de correo.
+  - Edad **declarada** ≠ verificada. No reintroducir `ageStatus = verified` sin un procedimiento real aprobado.
+  - Guardas de configuración (secreto de tokens, cookie `Secure`, backend de correo) no se relajan para demos: en local se usa HTTPS con `tailscale serve` (`make env TS_HOST=…`, `make tailnet`); todos los servicios escuchan solo en `127.0.0.1` y nunca se usa `tailscale funnel`.
+  - Datos locales de la app siempre por ámbito (`cupii.scope.<accountId|demo>.*`, `data/storageScope.ts`); al cambiar de cuenta se vacía la caché de TanStack Query.
+  - Textos legales provisionales: marcados como borrador; no redactar textos definitivos sin revisión jurídica.
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
 - Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
 - Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).

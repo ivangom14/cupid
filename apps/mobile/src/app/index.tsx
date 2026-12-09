@@ -1,16 +1,30 @@
-import { Redirect } from 'expo-router';
+import { Redirect, type Href } from 'expo-router';
 import { useMemo } from 'react';
 
 import { LoadingState } from '@/components';
 import { firstAllowedTab } from '@/domain';
+import { resolveAuthRoute, type AuthRoute } from '@/domain/auth';
 import { computeCompleteness, roleFlags } from '@/domain/profile';
 import { useMyProfile } from '@/features/profile-editor';
+import { useAuth } from '@/session/authContext';
 import { useSession } from '@/session/SessionProvider';
 
+const AUTH_HREF: Record<Exclude<AuthRoute, 'loading' | 'app'>, Href> = {
+  landing: '/auth',
+  sessionExpired: '/auth/expired',
+  accountDisabled: '/auth/disabled',
+  verifyEmail: '/auth/verify',
+  requirements: '/auth/requirements',
+};
+
 export default function Index() {
+  const { status, account } = useAuth();
   const { ready, roles, onboardingSeen } = useSession();
   const profile = useMyProfile();
   const today = useMemo(() => new Date(), []);
+  const route = resolveAuthRoute(status, account);
+  if (route === 'loading') return <LoadingState />;
+  if (route !== 'app') return <Redirect href={AUTH_HREF[route]} />;
   if (!ready) return <LoadingState />;
   if (roles.length === 0) return <Redirect href="/welcome" />;
   if (profile.isPending) return <LoadingState />;

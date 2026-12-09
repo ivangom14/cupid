@@ -5,6 +5,8 @@ export interface Env {
   dataSource: DataSource;
   apiUrl: string;
   appEnv: AppEnv;
+  /** Inicio de sesión con Apple habilitado en este build (iOS; requiere capability y servidor). */
+  appleSignIn: boolean;
 }
 
 const DATA_SOURCES: readonly DataSource[] = ['mock', 'api'];
@@ -35,10 +37,13 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   } catch {
     throw new Error(`Invalid EXPO_PUBLIC_API_URL="${apiUrl}"`);
   }
+  if (appEnv === 'production' && new URL(apiUrl).protocol !== 'https:') {
+    throw new Error('EXPO_PUBLIC_API_URL must use https when EXPO_PUBLIC_APP_ENV=production.');
+  }
   if (appEnv === 'production' && dataSource === 'mock') {
     throw new Error('Mock data source is not allowed when EXPO_PUBLIC_APP_ENV=production.');
   }
-  return { dataSource, apiUrl, appEnv };
+  return { dataSource, apiUrl, appEnv, appleSignIn: source.EXPO_PUBLIC_APPLE_SIGN_IN === 'true' };
 }
 
 let cached: Env | undefined;
@@ -49,6 +54,7 @@ export function getEnv(): Env {
     EXPO_PUBLIC_DATA_SOURCE: process.env.EXPO_PUBLIC_DATA_SOURCE,
     EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
     EXPO_PUBLIC_APP_ENV: process.env.EXPO_PUBLIC_APP_ENV,
+    EXPO_PUBLIC_APPLE_SIGN_IN: process.env.EXPO_PUBLIC_APPLE_SIGN_IN,
   });
   return cached;
 }

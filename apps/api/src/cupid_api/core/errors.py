@@ -70,7 +70,7 @@ async def _validation_handler(request: Request, exc: Exception) -> JSONResponse:
         422,
         "Request validation failed.",
         instance=request.url.path,
-        extra={"errors": errors},
+        extra={"errors": errors, "code": "invalid_request"},
     )
 
 

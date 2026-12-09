@@ -1,0 +1,82 @@
+"""Closed vocabularies shared by the identity layers (re-exported by `presentation.schemas`)."""
+
+from enum import StrEnum
+
+
+class AccountStatus(StrEnum):
+    ACTIVE = "active"
+    DISABLED = "disabled"
+    DELETED = "deleted"
+
+
+class AgeStatus(StrEnum):
+    UNDECLARED = "undeclared"
+    DECLARED = "declared"
+    VERIFIED = "verified"
+
+
+class AccountRequirement(StrEnum):
+    VERIFY_EMAIL = "verify_email"
+    ACCEPT_DOCUMENTS = "accept_documents"
+    DECLARE_AGE = "declare_age"
+
+
+class AuthProvider(StrEnum):
+    APPLE = "apple"
+    GOOGLE = "google"
+
+
+class ClientType(StrEnum):
+    NATIVE = "native"
+    WEB = "web"
+
+
+class ConsentKind(StrEnum):
+    TERMS_OF_USE = "terms_of_use"
+    PRIVACY_NOTICE = "privacy_notice"
+    ADULT_DECLARATION = "adult_declaration"
+    SENSITIVE_PROFILE_DATA = "sensitive_profile_data"
+    MARKETING_EMAILS = "marketing_emails"
+
+
+class ConsentStatus(StrEnum):
+    ACCEPTED = "accepted"
+    WITHDRAWN = "withdrawn"
+
+
+class AuthErrorCode(StrEnum):
+    INVALID_REQUEST = "invalid_request"
+    EMAIL_INVALID = "email_invalid"
+    PASSWORD_TOO_SHORT = "password_too_short"
+    PASSWORD_TOO_LONG = "password_too_long"
+    PASSWORD_TOO_COMMON = "password_too_common"
+    PASSWORD_CONTAINS_EMAIL = "password_contains_email"
+    DOCUMENTS_REQUIRED = "documents_required"
+    DOCUMENT_VERSION_OUTDATED = "document_version_outdated"
+    INVALID_CREDENTIALS = "invalid_credentials"
+    INVALID_OR_EXPIRED_CODE = "invalid_or_expired_code"
+    ACCOUNT_DISABLED = "account_disabled"
+    EMAIL_NOT_VERIFIED = "email_not_verified"
+    ACCOUNT_REQUIREMENTS_PENDING = "account_requirements_pending"
+    NOT_AUTHENTICATED = "not_authenticated"
+    TOKEN_EXPIRED = "token_expired"
+    SESSION_EXPIRED = "session_expired"
+    SESSION_REVOKED = "session_revoked"
+    INVALID_REFRESH_TOKEN = "invalid_refresh_token"
+    REFRESH_CONFLICT = "refresh_conflict"
+    CSRF_CHECK_FAILED = "csrf_check_failed"
+    RATE_LIMITED = "rate_limited"
+    PROVIDER_DISABLED = "provider_disabled"
+    INVALID_PROVIDER_TOKEN = "invalid_provider_token"
+    LINK_REQUIRED = "link_required"
+    IDENTITY_IN_USE = "identity_in_use"
+    LAST_SIGN_IN_METHOD = "last_sign_in_method"
+    NO_PASSWORD_CREDENTIAL = "no_password_credential"
+    REAUTHENTICATION_REQUIRED = "reauthentication_required"
+    BIRTH_DATE_INVALID = "birth_date_invalid"
+    BIRTH_DATE_IN_FUTURE = "birth_date_in_future"
+    UNDERAGE = "underage"
+    ADULT_CONFIRMATION_REQUIRED = "adult_confirmation_required"
+    BIRTH_DATE_LOCKED = "birth_date_locked"
+    CONSENT_REQUIRED_FOR_SERVICE = "consent_required_for_service"
+    NOT_FOUND = "not_found"

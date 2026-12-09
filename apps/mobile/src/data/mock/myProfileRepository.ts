@@ -33,14 +33,17 @@ import {
   type WizardStepId,
 } from '@/domain';
 
+import type { StorageScope } from '@/domain/auth/types';
+
 import type { MyProfileRepository } from '../repositories';
+import { DEMO_SCOPE, scopedKey } from '../storageScope';
 import { DEMO_PHOTOS } from './photos.generated';
 
-export const MY_PROFILE_STORAGE_KEY = 'cupii.demo.my-profile.v2';
-export const PROFILE_DRAFT_STORAGE_KEY = 'cupii.demo.profile-draft.v2';
+export const MY_PROFILE_STORAGE_KEY = 'demo.my-profile.v2';
+export const PROFILE_DRAFT_STORAGE_KEY = 'demo.profile-draft.v2';
 /** Claves de la versión anterior (con intención y «estricto»): solo se leen para migrar y se borran. */
-export const LEGACY_MY_PROFILE_STORAGE_KEY = 'cupii.demo.my-profile.v1';
-export const LEGACY_PROFILE_DRAFT_STORAGE_KEY = 'cupii.demo.profile-draft.v1';
+export const LEGACY_MY_PROFILE_STORAGE_KEY = 'demo.my-profile.v1';
+export const LEGACY_PROFILE_DRAFT_STORAGE_KEY = 'demo.profile-draft.v1';
 
 const STORAGE_VERSION = 2;
 const LEGACY_STORAGE_VERSION = 1;
@@ -58,6 +61,8 @@ const PROCESSING: readonly string[] = ['pending_upload', 'processing', 'ready', 
 const MODERATION: readonly string[] = ['not_reviewed', 'approved', 'rejected'];
 
 export interface MockMyProfileOptions {
+  /** Ámbito de almacenamiento (por defecto demo). */
+  scope?: StorageScope;
   /** Latencia simulada (la misma que el resto de repositorios mock). */
   delay: () => Promise<void>;
   /** Persistir en AsyncStorage (por defecto true). */
@@ -309,6 +314,7 @@ export function createMockMyProfileRepository(
   options: MockMyProfileOptions,
 ): MockMyProfileRepository {
   const { delay, persist } = options;
+  const scope = options.scope ?? DEMO_SCOPE;
   const now = options.now ?? (() => new Date());
 
   // `undefined` = aún sin leer de AsyncStorage.
@@ -318,7 +324,7 @@ export function createMockMyProfileRepository(
   const read = async (key: string): Promise<string | null> => {
     if (!persist) return null;
     try {
-      return await AsyncStorage.getItem(key);
+      return await AsyncStorage.getItem(scopedKey(scope, key));
     } catch {
       return null;
     }
@@ -326,8 +332,8 @@ export function createMockMyProfileRepository(
   const write = async (key: string, value: string | null): Promise<void> => {
     if (!persist) return;
     try {
-      if (value === null) await AsyncStorage.removeItem(key);
-      else await AsyncStorage.setItem(key, value);
+      if (value === null) await AsyncStorage.removeItem(scopedKey(scope, key));
+      else await AsyncStorage.setItem(scopedKey(scope, key), value);
     } catch {
       // La persistencia de la demo es best-effort.
     }

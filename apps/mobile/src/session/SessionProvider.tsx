@@ -11,6 +11,8 @@ import {
 } from 'react';
 
 import { useRepositories } from '@/data/DataSourceProvider';
+import { clearScope, scopeId, scopedKey } from '@/data/storageScope';
+import type { StorageScope } from '@/domain/auth/types';
 import {
   choiceFromRoles,
   isRole,
@@ -20,9 +22,9 @@ import {
   type Role,
 } from '@/domain';
 
-export const ROLES_STORAGE_KEY = 'cupii.roles.v1';
-export const ACTIVITY_STORAGE_KEY = 'cupii.activity.v1';
-export const ONBOARDING_STORAGE_KEY = 'cupii.onboarding.v1';
+export const ROLES_STORAGE_KEY = 'roles.v1';
+export const ACTIVITY_STORAGE_KEY = 'activity.v1';
+export const ONBOARDING_STORAGE_KEY = 'onboarding.v1';
 
 /** Actividad local derivada del registro por par (nunca se puede duplicar). */
 export interface Activity {
@@ -65,9 +67,9 @@ const SessionContext = createContext<SessionValue | null>(null);
 
 const isVerdict = (v: unknown): v is EvaluationVerdict => v === 'fit' || v === 'no_fit';
 
-async function loadRoles(): Promise<Role[]> {
+async function loadRoles(scope: StorageScope): Promise<Role[]> {
   try {
-    const raw = await AsyncStorage.getItem(ROLES_STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(scopedKey(scope, ROLES_STORAGE_KEY));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -78,9 +80,9 @@ async function loadRoles(): Promise<Role[]> {
   }
 }
 
-async function loadLedger(): Promise<Ledger> {
+async function loadLedger(scope: StorageScope): Promise<Ledger> {
   try {
-    const raw = await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(scopedKey(scope, ACTIVITY_STORAGE_KEY));
     if (!raw) return EMPTY_LEDGER;
     const parsed = JSON.parse(raw) as { verdicts?: unknown } | null;
     const verdicts: Record<string, EvaluationVerdict> = {};
@@ -94,9 +96,9 @@ async function loadLedger(): Promise<Ledger> {
   }
 }
 
-async function loadOnboarding(): Promise<boolean> {
+async function loadOnboarding(scope: StorageScope): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(ONBOARDING_STORAGE_KEY)) === 'true';
+    return (await AsyncStorage.getItem(scopedKey(scope, ONBOARDING_STORAGE_KEY))) === 'true';
   } catch {
     return false;
   }
@@ -111,46 +113,85 @@ function deriveActivity(ledger: Ledger): Activity {
   };
 }
 
-const persist = (key: string, value: string) => {
-  AsyncStorage.setItem(key, value).catch(() => undefined);
-};
-
-export function SessionProvider({ children }: { children: ReactNode }) {
+export function SessionProvider({
+  children,
+  scope,
+}: {
+  children: ReactNode;
+  /** Ámbito local (cuenta o demo). `null`: sin sesión; no se carga ni se muestra nada. */
+  scope: StorageScope | null;
+}) {
   const repositories = useRepositories();
-  const [ready, setReady] = useState(false);
-  const [roles, setRolesState] = useState<Role[]>([]);
-  const [ledger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
-  const [onboardingSeen, setOnboardingSeen] = useState(false);
+  // Id del ámbito para el que ya se leyó el almacenamiento (evita mostrar datos del anterior).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [storedRoles, setRolesState] = useState<Role[]>([]);
+  const [storedLedger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
+  const [storedSeen, setOnboardingSeen] = useState(false);
   // Espejo síncrono para que llamadas seguidas no pierdan actualizaciones.
   const ledgerRef = useRef<Ledger>(EMPTY_LEDGER);
+  // El ámbito se identifica por valor (no por referencia de objeto).
+  const currentId = scope ? scopeId(scope) : null;
+  const currentScope = useMemo<StorageScope | null>(
+    () =>
+      currentId === null
+        ? null
+        : currentId === 'demo'
+          ? { kind: 'demo' }
+          : { kind: 'account', accountId: currentId },
+    [currentId],
+  );
+  // Sin ámbito, o mientras se lee el nuevo, no se muestra ni se escribe nada del anterior.
+  const ready = currentId !== null && loadedFor === currentId;
 
   useEffect(() => {
+    // Cambio de ámbito: lo del anterior queda oculto (`ready` es false hasta leer lo nuevo).
+    ledgerRef.current = EMPTY_LEDGER;
+    if (!currentScope) return;
     let active = true;
-    void Promise.all([loadRoles(), loadLedger(), loadOnboarding()]).then(
-      ([storedRoles, storedLedger, seen]) => {
-        if (!active) return;
-        ledgerRef.current = storedLedger;
-        setRolesState(storedRoles);
-        setLedger(storedLedger);
-        setOnboardingSeen(seen);
-        setReady(true);
-      },
-    );
+    void Promise.all([
+      loadRoles(currentScope),
+      loadLedger(currentScope),
+      loadOnboarding(currentScope),
+    ]).then(([loadedRoles, loadedLedger, seen]) => {
+      if (!active) return;
+      ledgerRef.current = loadedLedger;
+      setRolesState(loadedRoles);
+      setLedger(loadedLedger);
+      setOnboardingSeen(seen);
+      setLoadedFor(scopeId(currentScope));
+    });
     return () => {
       active = false;
+      // El ámbito deja de estar cargado (evita escribir sobre datos que se van a releer).
+      setLoadedFor(null);
     };
-  }, []);
+  }, [currentScope]);
 
-  const commitLedger = useCallback((next: Ledger) => {
-    ledgerRef.current = next;
-    setLedger(next);
-    persist(ACTIVITY_STORAGE_KEY, JSON.stringify(next));
-  }, []);
+  const persist = useCallback(
+    async (key: string, value: string): Promise<void> => {
+      if (!currentScope || !ready) return;
+      await AsyncStorage.setItem(scopedKey(currentScope, key), value);
+    },
+    [currentScope, ready],
+  );
 
-  const applyRoles = useCallback(async (next: Role[]) => {
-    setRolesState(next);
-    await AsyncStorage.setItem(ROLES_STORAGE_KEY, JSON.stringify(next));
-  }, []);
+  const commitLedger = useCallback(
+    (next: Ledger) => {
+      ledgerRef.current = next;
+      setLedger(next);
+      persist(ACTIVITY_STORAGE_KEY, JSON.stringify(next)).catch(() => undefined);
+    },
+    [persist],
+  );
+
+  const applyRoles = useCallback(
+    async (next: Role[]) => {
+      if (!currentScope || !ready) return;
+      setRolesState(next);
+      await persist(ROLES_STORAGE_KEY, JSON.stringify(next));
+    },
+    [currentScope, ready, persist],
+  );
 
   const setMode = useCallback(
     (choice: ModeChoice) => applyRoles(rolesFromChoice(choice)),
@@ -169,31 +210,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const recordVerdict = useCallback(
     (pairId: string, verdict: EvaluationVerdict) => {
+      if (!currentScope || !ready) return;
       const current = ledgerRef.current;
       if (current.verdicts[pairId] === verdict) return;
       commitLedger({ ...current, verdicts: { ...current.verdicts, [pairId]: verdict } });
     },
-    [commitLedger],
+    [commitLedger, currentScope, ready],
   );
 
   const markOnboardingSeen = useCallback(async () => {
+    if (!currentScope || !ready) return;
     setOnboardingSeen(true);
-    await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
-  }, []);
+    await persist(ONBOARDING_STORAGE_KEY, 'true');
+  }, [currentScope, ready, persist]);
 
+  /** Borra los datos locales del ámbito actual (en demo: reinicia la demo). */
   const resetDemo = useCallback(async () => {
     setRolesState([]);
     ledgerRef.current = EMPTY_LEDGER;
     setLedger(EMPTY_LEDGER);
     setOnboardingSeen(false);
     await Promise.all([
-      AsyncStorage.removeItem(ROLES_STORAGE_KEY),
-      AsyncStorage.removeItem(ACTIVITY_STORAGE_KEY),
-      AsyncStorage.removeItem(ONBOARDING_STORAGE_KEY),
+      currentScope ? clearScope(currentScope) : undefined,
       repositories.demo?.reset(),
     ]);
-  }, [repositories]);
+  }, [repositories, currentScope]);
 
+  const roles = useMemo(() => (ready ? storedRoles : []), [ready, storedRoles]);
+  const ledger = ready ? storedLedger : EMPTY_LEDGER;
+  const onboardingSeen = ready && storedSeen;
   const activity = useMemo(() => deriveActivity(ledger), [ledger]);
 
   const value = useMemo<SessionValue>(

@@ -1,0 +1,112 @@
+// Llamadas tipadas a las rutas de identidad (contrato §1). Los tipos vienen de los generados.
+import type {
+  Accepted,
+  Account,
+  AccountDeleted,
+  AuthProvider,
+  AuthProviders,
+  AuthResult,
+  ChangePasswordRequest,
+  ConsentDecision,
+  ConsentsUpdate,
+  DeclareAgeRequest,
+  DeleteAccountRequest,
+  EmailRequest,
+  LegalDocuments,
+  LoginRequest,
+  OidcLinkRequest,
+  OidcNonce,
+  OidcSignInRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  SessionList,
+  VerifyEmailRequest,
+} from '@/contracts/api.generated';
+
+import type { HttpClient, RequestSpec } from '../http/client';
+
+/** Ejecuta una petición con Bearer y renovación (ver `SessionManager.authorized`). */
+export type Authorized = <T>(spec: Omit<RequestSpec, 'accessToken'>) => Promise<T>;
+
+export class AuthApi {
+  constructor(
+    private readonly http: HttpClient,
+    private readonly authorized: Authorized,
+  ) {}
+
+  // --- públicas
+  legalDocuments() {
+    return this.http.request<LegalDocuments>({ method: 'GET', path: '/legal/documents' });
+  }
+  providers() {
+    return this.http.request<AuthProviders>({ method: 'GET', path: '/auth/providers' });
+  }
+  register(body: RegisterRequest) {
+    return this.http.request<Accepted>({ method: 'POST', path: '/auth/register', body });
+  }
+  verifyEmail(body: VerifyEmailRequest) {
+    return this.http.request<AuthResult>({ method: 'POST', path: '/auth/email/verify', body });
+  }
+  resendVerification(body: EmailRequest) {
+    return this.http.request<Accepted>({ method: 'POST', path: '/auth/email/resend', body });
+  }
+  login(body: LoginRequest) {
+    return this.http.request<AuthResult>({ method: 'POST', path: '/auth/login', body });
+  }
+  forgotPassword(body: EmailRequest) {
+    return this.http.request<Accepted>({ method: 'POST', path: '/auth/password/forgot', body });
+  }
+  resetPassword(body: ResetPasswordRequest) {
+    return this.http.request<void>({ method: 'POST', path: '/auth/password/reset', body });
+  }
+  oidcNonce() {
+    return this.http.request<OidcNonce>({ method: 'POST', path: '/auth/oidc/nonce' });
+  }
+  oidcSignIn(provider: AuthProvider, body: OidcSignInRequest) {
+    return this.http.request<AuthResult>({ method: 'POST', path: `/auth/oidc/${provider}`, body });
+  }
+
+  // --- cuenta autenticada
+  account() {
+    return this.authorized<Account>({ method: 'GET', path: '/account' });
+  }
+  requestEmailVerification() {
+    return this.authorized<Accepted>({ method: 'POST', path: '/account/email/verification' });
+  }
+  declareAge(body: DeclareAgeRequest) {
+    return this.authorized<Account>({ method: 'PUT', path: '/account/age', body });
+  }
+  updateConsents(decisions: ConsentDecision[]) {
+    const body: ConsentsUpdate = { decisions };
+    return this.authorized<Account>({ method: 'PUT', path: '/account/consents', body });
+  }
+  changePassword(body: ChangePasswordRequest) {
+    return this.authorized<void>({ method: 'PUT', path: '/account/password', body });
+  }
+  sessions() {
+    return this.authorized<SessionList>({ method: 'GET', path: '/account/sessions' });
+  }
+  revokeSession(sessionId: string) {
+    return this.authorized<void>({
+      method: 'DELETE',
+      path: `/account/sessions/${encodeURIComponent(sessionId)}`,
+    });
+  }
+  revokeOtherSessions() {
+    return this.authorized<void>({ method: 'POST', path: '/account/sessions/revoke-others' });
+  }
+  linkIdentity(provider: AuthProvider, body: OidcLinkRequest) {
+    return this.authorized<Account>({
+      method: 'POST',
+      path: `/account/identities/${provider}`,
+      body,
+    });
+  }
+  unlinkIdentity(provider: AuthProvider) {
+    return this.authorized<Account>({ method: 'DELETE', path: `/account/identities/${provider}` });
+  }
+  deleteAccount(password: string | null) {
+    const body: DeleteAccountRequest = { confirm: 'DELETE', password };
+    return this.authorized<AccountDeleted>({ method: 'POST', path: '/account/deletion', body });
+  }
+}

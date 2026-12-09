@@ -1,0 +1,83 @@
+"""Builds the identity container from settings (the only place that picks concrete adapters)."""
+
+from cupid_api.core.config import Settings
+from cupid_api.modules.identity.application.container import IdentityContainer
+from cupid_api.modules.identity.application.crypto import SecretCodec
+from cupid_api.modules.identity.application.ports import (
+    BreachedPasswordChecker,
+    Clock,
+    EmailSender,
+)
+from cupid_api.modules.identity.domain.vocabulary import AuthProvider
+from cupid_api.modules.identity.infrastructure.breached import (
+    HibpRangeChecker,
+    NullBreachedPasswordChecker,
+)
+from cupid_api.modules.identity.infrastructure.clock import SystemClock
+from cupid_api.modules.identity.infrastructure.email_senders import (
+    ConsoleEmailSender,
+    MemoryEmailSender,
+    SmtpEmailSender,
+)
+from cupid_api.modules.identity.infrastructure.hasher import Argon2PasswordHasher
+from cupid_api.modules.identity.infrastructure.oidc import (
+    APPLE_ISSUERS,
+    APPLE_JWKS_URL,
+    GOOGLE_ISSUERS,
+    GOOGLE_JWKS_URL,
+    JwksOidcVerifier,
+)
+from cupid_api.modules.identity.infrastructure.rate_limiter import InMemoryRateLimiter
+from cupid_api.modules.identity.infrastructure.tokens import JwtTokenIssuer
+
+
+def build_email_sender(settings: Settings) -> EmailSender:
+    if settings.email_backend == "memory":
+        return MemoryEmailSender()
+    if settings.email_backend == "console":
+        return ConsoleEmailSender()
+    return SmtpEmailSender(
+        host=settings.smtp_host,
+        port=settings.smtp_port,
+        sender=settings.email_from,
+        username=settings.smtp_username,
+        password=settings.smtp_password.get_secret_value() if settings.smtp_password else None,
+        starttls=settings.smtp_starttls,
+    )
+
+
+def build_identity_container(settings: Settings, clock: Clock | None = None) -> IdentityContainer:
+    clock = clock or SystemClock()
+    secret = settings.auth_token_secret.get_secret_value().encode()
+    breached: BreachedPasswordChecker = (
+        HibpRangeChecker()
+        if settings.breached_password_check_enabled
+        else NullBreachedPasswordChecker()
+    )
+    return IdentityContainer(
+        settings=settings,
+        clock=clock,
+        hasher=Argon2PasswordHasher(
+            time_cost=settings.password_hash_time_cost,
+            memory_cost_kib=settings.password_hash_memory_cost_kib,
+            parallelism=settings.password_hash_parallelism,
+        ),
+        tokens=JwtTokenIssuer(
+            secret=secret,
+            issuer=settings.auth_issuer,
+            audience=settings.auth_audience,
+            ttl_seconds=settings.access_token_ttl_seconds,
+        ),
+        email=build_email_sender(settings),
+        limiter=InMemoryRateLimiter(enabled=settings.rate_limit_enabled),
+        breached=breached,
+        codec=SecretCodec(secret),
+        oidc={
+            AuthProvider.APPLE: JwksOidcVerifier(
+                issuers=APPLE_ISSUERS, jwks_url=APPLE_JWKS_URL, clock=clock
+            ),
+            AuthProvider.GOOGLE: JwksOidcVerifier(
+                issuers=GOOGLE_ISSUERS, jwks_url=GOOGLE_JWKS_URL, clock=clock
+            ),
+        },
+    )

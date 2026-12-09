@@ -1,3 +1,10 @@
+import { AppGate } from '@/features/auth';
 import { WelcomeScreen } from '@/features/onboarding';
 
-export default WelcomeScreen;
+export default function Route() {
+  return (
+    <AppGate>
+      <WelcomeScreen />
+    </AppGate>
+  );
+}

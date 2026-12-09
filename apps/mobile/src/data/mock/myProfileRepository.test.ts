@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { demoKey } from '@/data/storageScope';
 
 import {
   ProfileValidationError,
@@ -118,7 +119,7 @@ describe('MyProfileRepository (mock)', () => {
 
   it('never persists `source`, only `ref`', async () => {
     await make().saveProfile(input);
-    const raw = (await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '';
+    const raw = (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '';
     expect(raw).not.toContain('"source"');
     expect(raw).toContain('"ref"');
     const stored = JSON.parse(raw) as { profile: { photos: { ref: unknown }[] } };
@@ -136,7 +137,7 @@ describe('MyProfileRepository (mock)', () => {
     const [first, second] = reread?.photos ?? [];
     expect(first?.source).toEqual(sample.source); // mismo módulo de DEMO_PHOTOS
     expect(second?.source).toEqual({ uri: 'file:///photo.jpg' });
-    const raw = (await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '';
+    const raw = (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '';
     expect(raw).not.toContain('"source"');
   });
 
@@ -172,7 +173,7 @@ describe('MyProfileRepository (mock)', () => {
     expect(await make().getDraft()).toEqual(draft);
     await repo.discardDraft();
     expect(await repo.getDraft()).toBeNull();
-    expect(await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(PROFILE_DRAFT_STORAGE_KEY))).toBeNull();
   });
 
   it('keeps draft photos by ref and never stores their source', async () => {
@@ -180,7 +181,7 @@ describe('MyProfileRepository (mock)', () => {
     const photo = input.photos[0];
     if (!photo) throw new Error('fixture');
     await repo.saveDraft({ ...draft, values: { ...draft.values, photos: [photo] } });
-    const raw = (await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)) ?? '';
+    const raw = (await AsyncStorage.getItem(demoKey(PROFILE_DRAFT_STORAGE_KEY))) ?? '';
     expect(raw).not.toContain('"source"');
     expect((await make().getDraft())?.values.photos[0]?.source).toEqual({
       uri: 'file:///photo.jpg',
@@ -190,30 +191,34 @@ describe('MyProfileRepository (mock)', () => {
   it('discards corrupt, old or invalid stored data instead of crashing', async () => {
     const repo = make();
     for (const bad of ['{not json', '[]', '"x"', '{"v":0}', '{"v":1,"profile":{}}', 'null']) {
-      await AsyncStorage.setItem(MY_PROFILE_STORAGE_KEY, bad);
-      await AsyncStorage.setItem(PROFILE_DRAFT_STORAGE_KEY, bad);
+      await AsyncStorage.setItem(demoKey(MY_PROFILE_STORAGE_KEY), bad);
+      await AsyncStorage.setItem(demoKey(PROFILE_DRAFT_STORAGE_KEY), bad);
       const fresh = make();
       expect(await fresh.getMyProfile()).toBeNull();
       expect(await fresh.getDraft()).toBeNull();
     }
     // Perfil que ya no cumple las reglas (p. ej. menor de edad tras editar el JSON).
     await make().saveProfile(input);
-    const stored = JSON.parse((await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '{}');
+    const stored = JSON.parse(
+      (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '{}',
+    );
     stored.profile.basics.birthDate = '2020-01-01';
-    await AsyncStorage.setItem(MY_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+    await AsyncStorage.setItem(demoKey(MY_PROFILE_STORAGE_KEY), JSON.stringify(stored));
     expect(await make().getMyProfile()).toBeNull();
     expect(repo).toBeDefined();
   });
 
   it('drops photos whose sample no longer exists but keeps the rest', async () => {
     await make().saveProfile(input);
-    const stored = JSON.parse((await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '{}');
+    const stored = JSON.parse(
+      (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '{}',
+    );
     stored.profile.photos.push({
       ...stored.profile.photos[0],
       id: 'x',
       ref: { kind: 'sample', key: 'nadie/9' },
     });
-    await AsyncStorage.setItem(MY_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+    await AsyncStorage.setItem(demoKey(MY_PROFILE_STORAGE_KEY), JSON.stringify(stored));
     expect((await make().getMyProfile())?.photos.map((p) => p.id)).toEqual(['device-1']);
   });
 
@@ -221,8 +226,8 @@ describe('MyProfileRepository (mock)', () => {
     const repo = make(false);
     await repo.saveProfile(input);
     await repo.saveDraft(draft);
-    expect(await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)).toBeNull();
-    expect(await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(PROFILE_DRAFT_STORAGE_KEY))).toBeNull();
     expect(await repo.getMyProfile()).not.toBeNull();
   });
 
@@ -240,11 +245,11 @@ describe('demo.reset() also clears the own profile and draft', () => {
     const repositories = createMockRepositories({ latencyMs: 0 });
     await repositories.me.saveProfile(input);
     await repositories.me.saveDraft(draft);
-    expect(await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)).not.toBeNull();
-    expect(await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)).not.toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))).not.toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(PROFILE_DRAFT_STORAGE_KEY))).not.toBeNull();
     await repositories.demo?.reset();
-    expect(await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)).toBeNull();
-    expect(await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(PROFILE_DRAFT_STORAGE_KEY))).toBeNull();
     expect(await repositories.me.getMyProfile()).toBeNull();
     expect(await repositories.me.getDraft()).toBeNull();
   });
@@ -258,7 +263,7 @@ describe('photo crop', () => {
     const saved = await make().saveProfile({ ...input, photos: [photo()] });
     expect(saved.photos[0]?.crop).toEqual(crop);
     expect((await make().getMyProfile())?.photos[0]?.crop).toEqual(crop);
-    const raw = (await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '';
+    const raw = (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '';
     expect(JSON.parse(raw).profile.photos[0].crop).toEqual(crop);
     expect(JSON.parse(raw).profile.photos[0]).toMatchObject({ width: 800, height: 1000 });
   });
@@ -279,9 +284,11 @@ describe('photo crop', () => {
 
   it('drops a stored crop that is no longer valid (back to the default framing)', async () => {
     await make().saveProfile({ ...input, photos: [photo()] });
-    const stored = JSON.parse((await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '{}');
+    const stored = JSON.parse(
+      (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '{}',
+    );
     stored.profile.photos[0].crop = { x: 0.5, y: 0, width: 1, height: 1 };
-    await AsyncStorage.setItem(MY_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+    await AsyncStorage.setItem(demoKey(MY_PROFILE_STORAGE_KEY), JSON.stringify(stored));
     const reread = await make().getMyProfile();
     expect(reread?.photos).toHaveLength(1);
     expect(reread?.photos[0]).not.toHaveProperty('crop');
@@ -356,7 +363,8 @@ describe('migration v1 -> v2', () => {
       updatedAt: '2026-12-01T09:00:00.000Z',
     },
   });
-  const putV1 = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value));
+  const putV1 = (key: string, value: unknown) =>
+    AsyncStorage.setItem(demoKey(key), JSON.stringify(value));
 
   it('migrates a real v1 profile: drops intent/intents/strict, anyGender=false, keeps the rest', async () => {
     await putV1(LEGACY_MY_PROFILE_STORAGE_KEY, v1Profile());
@@ -391,8 +399,8 @@ describe('migration v1 -> v2', () => {
   it('writes v2, deletes v1 and never leaves intent or strict in storage', async () => {
     await putV1(LEGACY_MY_PROFILE_STORAGE_KEY, v1Profile());
     await make().getMyProfile();
-    expect(await AsyncStorage.getItem(LEGACY_MY_PROFILE_STORAGE_KEY)).toBeNull();
-    const raw = (await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '';
+    expect(await AsyncStorage.getItem(demoKey(LEGACY_MY_PROFILE_STORAGE_KEY))).toBeNull();
+    const raw = (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '';
     expect(JSON.parse(raw).v).toBe(2);
     expect(raw).not.toMatch(/intent|strict|long_term|friends_first/);
     // Un segundo arranque lee ya la v2 y obtiene lo mismo.
@@ -420,8 +428,8 @@ describe('migration v1 -> v2', () => {
       ageMax: 30,
       maxDistanceKm: 10,
     });
-    expect(await AsyncStorage.getItem(LEGACY_PROFILE_DRAFT_STORAGE_KEY)).toBeNull();
-    const raw = (await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)) ?? '';
+    expect(await AsyncStorage.getItem(demoKey(LEGACY_PROFILE_DRAFT_STORAGE_KEY))).toBeNull();
+    const raw = (await AsyncStorage.getItem(demoKey(PROFILE_DRAFT_STORAGE_KEY))) ?? '';
     expect(JSON.parse(raw).v).toBe(2);
     expect(raw).not.toMatch(/intent|strict|long_term/);
   });
@@ -432,13 +440,13 @@ describe('migration v1 -> v2', () => {
   });
 
   it('does not migrate (and does not destroy) an unreadable v1', async () => {
-    await AsyncStorage.setItem(LEGACY_MY_PROFILE_STORAGE_KEY, '{not json');
-    await AsyncStorage.setItem(LEGACY_PROFILE_DRAFT_STORAGE_KEY, '{not json');
+    await AsyncStorage.setItem(demoKey(LEGACY_MY_PROFILE_STORAGE_KEY), '{not json');
+    await AsyncStorage.setItem(demoKey(LEGACY_PROFILE_DRAFT_STORAGE_KEY), '{not json');
     const repo = make();
     expect(await repo.getMyProfile()).toBeNull();
     expect(await repo.getDraft()).toBeNull();
-    expect(await AsyncStorage.getItem(LEGACY_MY_PROFILE_STORAGE_KEY)).toBe('{not json');
-    expect(await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(LEGACY_MY_PROFILE_STORAGE_KEY))).toBe('{not json');
+    expect(await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))).toBeNull();
   });
 
   it('does not read v1 when persistence is off, and reset() also clears v1', async () => {
@@ -446,7 +454,7 @@ describe('migration v1 -> v2', () => {
     expect(await make(false).getMyProfile()).toBeNull();
     const repo = make();
     await repo.reset();
-    expect(await AsyncStorage.getItem(LEGACY_MY_PROFILE_STORAGE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(LEGACY_MY_PROFILE_STORAGE_KEY))).toBeNull();
     expect(await make().getMyProfile()).toBeNull();
   });
 });

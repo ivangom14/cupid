@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -16,6 +16,7 @@ import { firstAllowedTab } from '@/domain';
 import {
   ProfileValidationError,
   emptyFormValues,
+  partsFromBirthDate,
   profileToFormValues,
   roleFlags,
   type FieldError,
@@ -25,6 +26,7 @@ import {
   type RoleFlags,
   type WizardStepId,
 } from '@/domain/profile';
+import { AuthContext } from '@/session/authContext';
 import { useSession } from '@/session/SessionProvider';
 
 import {
@@ -96,10 +98,17 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
   const saveProfile = useSaveProfile();
   const updatePreferences = useUpdatePreferences();
   const today = useMemo(() => new Date(), []);
+  // Fase 3: la fecha declarada en la cuenta se precarga (editable; no bloquea el asistente).
+  const accountBirthDate = useContext(AuthContext)?.account?.birthDate ?? null;
 
   const [flags, setFlags] = useState<RoleFlags>(() => initialRoles(roles));
   const [values, setValues] = useState<ProfileFormValues>(() => {
-    const base = draft?.values ?? (profile ? profileToFormValues(profile) : emptyFormValues());
+    const initial = draft?.values ?? (profile ? profileToFormValues(profile) : emptyFormValues());
+    const { day, month, year } = initial.birthDate;
+    const base =
+      accountBirthDate && !day && !month && !year
+        ? { ...initial, birthDate: partsFromBirthDate(accountBirthDate) }
+        : initial;
     return draft?.step === 'preferences' ? ensurePreferences(base, today) : base;
   });
   const steps = stepsFor(flags.seeking);

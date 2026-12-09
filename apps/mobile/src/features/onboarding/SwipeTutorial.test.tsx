@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { demoKey } from '@/data/storageScope';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createMockRepositories } from '@/data/mock';
@@ -56,7 +57,7 @@ describe('SwipeTutorial', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'No encajan' }));
     expect(await screen.findByText(/Así dices «no veo la chispa»/)).toBeTruthy();
     expect(submit).not.toHaveBeenCalled();
-    const stored = JSON.parse((await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY)) ?? '{}');
+    const stored = JSON.parse((await AsyncStorage.getItem(demoKey(ACTIVITY_STORAGE_KEY))) ?? '{}');
     expect(Object.keys(stored.verdicts ?? {})).toHaveLength(0);
   });
 });

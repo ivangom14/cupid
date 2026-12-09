@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEMO_SCOPE, demoKey } from '@/data/storageScope';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
@@ -18,8 +19,8 @@ async function setup(
   repositories: Repositories = createMockRepositories({ latencyMs: 0, persist: false }),
 ) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <DataSourceProvider repositories={repositories}>
-      <SessionProvider>{children}</SessionProvider>
+    <DataSourceProvider repositories={repositories} scope={DEMO_SCOPE}>
+      <SessionProvider scope={DEMO_SCOPE}>{children}</SessionProvider>
     </DataSourceProvider>
   );
   return await renderHook(() => useSession(), { wrapper });
@@ -65,12 +66,12 @@ describe('SessionProvider', () => {
     expect(hook.result.current.activity).toEqual({ evaluated: 2, fit: 1, noFit: 1 });
     expect(hook.result.current.verdicts).toEqual({ a: 'no_fit', b: 'fit' });
     expect('retractVerdict' in hook.result.current).toBe(false);
-    expect(await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY)).toContain('"b":"fit"');
+    expect(await AsyncStorage.getItem(demoKey(ACTIVITY_STORAGE_KEY))).toContain('"b":"fit"');
   });
 
   it('ignores legacy «unsure» verdicts and skip counters without turning them into votes', async () => {
     await AsyncStorage.setItem(
-      ACTIVITY_STORAGE_KEY,
+      demoKey(ACTIVITY_STORAGE_KEY),
       JSON.stringify({ verdicts: { a: 'fit', b: 'unsure', c: 'no_fit' }, skipped: 4 }),
     );
     const hook = await setup();
@@ -108,8 +109,8 @@ describe('SessionProvider', () => {
   });
 
   it('tolerates corrupted persisted data', async () => {
-    await AsyncStorage.setItem(ACTIVITY_STORAGE_KEY, '{oops');
-    await AsyncStorage.setItem(ROLES_STORAGE_KEY, 'nope');
+    await AsyncStorage.setItem(demoKey(ACTIVITY_STORAGE_KEY), '{oops');
+    await AsyncStorage.setItem(demoKey(ROLES_STORAGE_KEY), 'nope');
     const hook = await setup();
     await ready(hook);
     expect(hook.result.current.activity.evaluated).toBe(0);
@@ -132,7 +133,7 @@ describe('SessionProvider', () => {
     expect(hook.result.current.activity.evaluated).toBe(0);
     expect(reset).toHaveBeenCalledTimes(1);
     for (const key of [ROLES_STORAGE_KEY, ACTIVITY_STORAGE_KEY, ONBOARDING_STORAGE_KEY]) {
-      expect(await AsyncStorage.getItem(key)).toBeNull();
+      expect(await AsyncStorage.getItem(demoKey(key))).toBeNull();
     }
   });
 });

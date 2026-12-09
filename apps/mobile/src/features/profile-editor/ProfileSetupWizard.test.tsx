@@ -68,6 +68,33 @@ describe('ProfileSetupWizard', () => {
     expect(await repositories.me.getDraft()).toBeNull();
   });
 
+  it('precarga la fecha de nacimiento declarada en la cuenta (editable)', async () => {
+    await renderWithProviders(<ProfileSetupWizard />, {
+      repositories: newRepos(),
+      roles: ['cupid'],
+      auth: {
+        status: 'signedIn',
+        scope: { kind: 'account', accountId: 'acc-1' },
+        account: {
+          id: 'acc-1',
+          email: 'a@b.co',
+          emailVerified: true,
+          ageStatus: 'declared',
+          birthDate: '1990-03-04',
+          status: 'active',
+          createdAt: '2026-01-01T00:00:00Z',
+          requirements: [],
+          methods: { password: true, identities: [] },
+          consents: [],
+        },
+      },
+    });
+    expect(await screen.findByTestId('field-birthDate-year')).toHaveAccessibilityValue({
+      text: '1990',
+    });
+    expect(screen.getByTestId('field-birthDate-day')).toHaveAccessibilityValue({ text: '4' });
+  });
+
   it('walks every step for someone seeking a partner and saves', async () => {
     const repositories = newRepos();
     await renderWizard(repositories, ['candidate']);

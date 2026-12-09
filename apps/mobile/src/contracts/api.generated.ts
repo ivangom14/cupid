@@ -16,6 +16,105 @@ export interface AboutInput {
   traits?: string[];
 }
 
+/** Generic 202 answer (identical whether or not the email exists). */
+export interface Accepted {
+  status?: 'accepted';
+}
+
+/** The authenticated account (private: only returned to its owner). */
+export interface Account {
+  ageStatus: AgeStatus;
+  birthDate: string | null;
+  consents: ConsentState[];
+  createdAt: string;
+  email: string | null;
+  emailVerified: boolean;
+  id: string;
+  methods: SignInMethods;
+  requirements: AccountRequirement[];
+  status: AccountStatus;
+}
+
+export interface AccountDeleted {
+  status?: 'deleted';
+}
+
+export type AccountRequirement = 'verify_email' | 'accept_documents' | 'declare_age';
+
+export type AccountStatus = 'active' | 'disabled' | 'deleted';
+
+export type AgeStatus = 'undeclared' | 'declared' | 'verified';
+
+export type AuthErrorCode =
+  | 'invalid_request'
+  | 'email_invalid'
+  | 'password_too_short'
+  | 'password_too_long'
+  | 'password_too_common'
+  | 'password_contains_email'
+  | 'documents_required'
+  | 'document_version_outdated'
+  | 'invalid_credentials'
+  | 'invalid_or_expired_code'
+  | 'account_disabled'
+  | 'email_not_verified'
+  | 'account_requirements_pending'
+  | 'not_authenticated'
+  | 'token_expired'
+  | 'session_expired'
+  | 'session_revoked'
+  | 'invalid_refresh_token'
+  | 'refresh_conflict'
+  | 'csrf_check_failed'
+  | 'rate_limited'
+  | 'provider_disabled'
+  | 'invalid_provider_token'
+  | 'link_required'
+  | 'identity_in_use'
+  | 'last_sign_in_method'
+  | 'no_password_credential'
+  | 'reauthentication_required'
+  | 'birth_date_invalid'
+  | 'birth_date_in_future'
+  | 'underage'
+  | 'adult_confirmation_required'
+  | 'birth_date_locked'
+  | 'consent_required_for_service'
+  | 'not_found';
+
+/** RFC 9457 problem returned by identity endpoints. */
+export interface AuthProblem {
+  code: AuthErrorCode;
+  detail: string;
+  instance: string;
+  requestId: string | null;
+  retryAfterSeconds?: number | null;
+  status: number;
+  title: string;
+  type: string;
+}
+
+export type AuthProvider = 'apple' | 'google';
+
+export interface AuthProviders {
+  apple: boolean;
+  emailPassword: boolean;
+  google: boolean;
+}
+
+export interface AuthResult {
+  account: Account;
+  tokens: AuthTokens;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string | null;
+  refreshTokenExpiresAt: string;
+  tokenType?: 'Bearer';
+}
+
 export interface Basics {
   birthDate: string | null;
   city: string | null;
@@ -28,6 +127,60 @@ export interface BasicsInput {
   city?: string | null;
   firstName?: string | null;
   gender?: string | null;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export type ClientType = 'native' | 'web';
+
+export interface ConsentDecision {
+  granted: boolean;
+  kind: ConsentKind;
+  version: string;
+}
+
+export type ConsentKind =
+  | 'terms_of_use'
+  | 'privacy_notice'
+  | 'adult_declaration'
+  | 'sensitive_profile_data'
+  | 'marketing_emails';
+
+export interface ConsentState {
+  current: boolean;
+  kind: ConsentKind;
+  recordedAt: string;
+  required: boolean;
+  status: ConsentStatus;
+  version: string;
+}
+
+export type ConsentStatus = 'accepted' | 'withdrawn';
+
+export interface ConsentsUpdate {
+  decisions: ConsentDecision[];
+}
+
+export interface DeclareAgeRequest {
+  birthDate: string;
+  confirmsAdult: boolean;
+}
+
+export interface DeleteAccountRequest {
+  confirm: 'DELETE';
+  password?: string | null;
+}
+
+export interface DocumentAcceptance {
+  kind: ConsentKind;
+  version: string;
+}
+
+export interface EmailRequest {
+  email: string;
 }
 
 export interface FieldError {
@@ -130,6 +283,19 @@ export interface InterestOption {
   label: string;
 }
 
+export interface LegalDocument {
+  kind: ConsentKind;
+  provisional: boolean;
+  required: boolean;
+  summary: string;
+  title: string;
+  version: string;
+}
+
+export interface LegalDocuments {
+  documents: LegalDocument[];
+}
+
 export interface LifestyleCategory {
   exclusive: boolean;
   id: LifestyleCategoryId;
@@ -160,11 +326,26 @@ export interface LifestyleOption {
   label: string;
 }
 
+export interface LinkedIdentity {
+  emailHint: string | null;
+  linkedAt: string;
+  provider: AuthProvider;
+}
+
 export interface LivenessResponse {
   environment: string;
   service: string;
   status: 'ok';
   version: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LogoutRequest {
+  refreshToken?: string | null;
 }
 
 export interface MyProfile {
@@ -180,6 +361,22 @@ export interface MyProfile {
   roles: Roles;
   updatedAt: string;
   version: number;
+}
+
+export interface OidcLinkRequest {
+  idToken: string;
+  nonce: string;
+}
+
+export interface OidcNonce {
+  expiresAt: string;
+  nonce: string;
+}
+
+export interface OidcSignInRequest {
+  acceptedDocuments?: DocumentAcceptance[];
+  idToken: string;
+  nonce: string;
 }
 
 /** Normalised rectangle (fractions 0-1 of the original image); aspect 4:5 in pixels. */
@@ -335,6 +532,16 @@ export interface ReadinessResponse {
   status: 'ok' | 'unavailable';
 }
 
+export interface RefreshRequest {
+  refreshToken?: string | null;
+}
+
+export interface RegisterRequest {
+  acceptedDocuments: DocumentAcceptance[];
+  email: string;
+  password: string;
+}
+
 export type RequirementId =
   | 'first_name'
   | 'birth_date'
@@ -347,6 +554,12 @@ export type RequirementId =
   | 'prompts'
   | 'more_photos'
   | 'lifestyle';
+
+export interface ResetPasswordRequest {
+  code: string;
+  email: string;
+  newPassword: string;
+}
 
 export interface Roles {
   cupid: boolean;
@@ -372,6 +585,24 @@ export interface SearchPreferencesInput {
   anyGender?: boolean;
   genders: string[];
   maxDistanceKm: number;
+}
+
+export interface SessionInfo {
+  clientType: ClientType;
+  createdAt: string;
+  current: boolean;
+  deviceLabel: string | null;
+  id: string;
+  lastSeenAt: string;
+}
+
+export interface SessionList {
+  sessions: SessionInfo[];
+}
+
+export interface SignInMethods {
+  identities: LinkedIdentity[];
+  password: boolean;
 }
 
 export type TraitId =
@@ -411,3 +642,9 @@ export type ValidationCode =
   | 'too_small'
   | 'conflict'
   | 'invalid_crop';
+
+export interface VerifyEmailRequest {
+  code: string;
+  email: string;
+  password: string;
+}

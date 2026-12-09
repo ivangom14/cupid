@@ -1,0 +1,79 @@
+"""Ports (interfaces) the identity use cases depend on. Adapters live in `infrastructure/`."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+from uuid import UUID
+
+
+@dataclass(frozen=True, slots=True)
+class OutboundEmail:
+    to: str
+    subject: str
+    body: str
+
+    def __repr__(self) -> str:  # never leak the address or the body (codes) into logs
+        return f"OutboundEmail(subject={self.subject!r})"
+
+
+class EmailSender(Protocol):
+    async def send(self, message: OutboundEmail) -> None: ...
+
+
+class Clock(Protocol):
+    def now(self) -> datetime:
+        """Timezone-aware UTC."""
+        ...
+
+
+class PasswordHasher(Protocol):
+    dummy_hash: str
+    """A valid hash of a random password, used to equalize timing for unknown accounts."""
+
+    async def hash(self, password: str) -> str: ...
+
+    async def verify(self, password_hash: str, password: str) -> bool: ...
+
+    def needs_rehash(self, password_hash: str) -> bool: ...
+
+
+class BreachedPasswordChecker(Protocol):
+    async def is_breached(self, password: str) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AccessClaims:
+    account_id: UUID
+    session_id: UUID
+    issued_at: datetime
+    expires_at: datetime
+
+
+class TokenIssuer(Protocol):
+    def issue(self, account_id: UUID, session_id: UUID, now: datetime) -> tuple[str, datetime]: ...
+
+    def verify(self, token: str, now: datetime) -> AccessClaims:
+        """Raise `AuthError` 401 `token_expired` / `not_authenticated`."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class OidcClaims:
+    subject: str
+    email: str | None
+    email_verified: bool
+    nonce: str | None
+
+
+class OidcVerificationError(Exception):
+    """The ID token is not acceptable (signature, iss, aud, exp, ...). Carries no token data."""
+
+
+class OidcVerifier(Protocol):
+    async def verify(self, id_token: str, audiences: list[str]) -> OidcClaims: ...
+
+
+class RateLimiter(Protocol):
+    def hit(self, key: str, limit: int, window_seconds: int, now: datetime) -> int | None:
+        """Count one attempt. Return None if allowed, else seconds until it is allowed again."""
+        ...

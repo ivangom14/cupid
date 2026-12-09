@@ -1,12 +1,22 @@
+import os
 from collections.abc import AsyncIterator, Callable
 
 import httpx
 import pytest
+from dotenv import dotenv_values
 from fastapi import FastAPI
 from pydantic import SecretStr
 
-from cupid_api.core.config import Settings
+from cupid_api.core.config import _ENV_FILE, Settings
 from cupid_api.main import create_app
+
+# Hermetic settings: the developer's `apps/api/.env` (written by `make env`: random secret, Secure
+# cookie, tailnet CORS) must not change what the tests assert. Only the test database location is
+# taken from it, so a non-default PostgreSQL port keeps working.
+_test_db_url = dotenv_values(_ENV_FILE).get("TEST_DATABASE_URL") if _ENV_FILE.exists() else None
+if _test_db_url:
+    os.environ.setdefault("TEST_DATABASE_URL", _test_db_url)
+Settings.model_config["env_file"] = None
 
 BAD_DB_URL = "postgresql+psycopg://nobody:nopass@127.0.0.1:1/none"
 

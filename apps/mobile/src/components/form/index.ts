@@ -9,3 +9,4 @@ export { SelectField, type SelectFieldProps, type SelectOption } from './SelectF
 export { Slider } from './Slider';
 export { StepProgress } from './StepProgress';
 export { TextField } from './TextField';
+export { PasswordField } from './PasswordField';

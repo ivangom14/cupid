@@ -2,6 +2,16 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-09 · Fase 3 — Identidad, autenticación y seguridad de acceso (pendiente de validación del propietario)
+
+- **Backend:** módulo `identity` persistido en PostgreSQL (migración `0002_identity`, 9 tablas): registro, verificación por código, login, refresh rotatorio con detección de reutilización, logout, recuperación, edad declarada, consentimientos versionados, sesiones, vinculación explícita Apple/Google (validación OIDC con JWKS), eliminación de cuenta, límites de frecuencia, eventos de seguridad sin PII, Mailpit en Compose, CLI `identity-*`. [ADR 0013](decisions/0013-identidad-integrada-en-el-backend.md).
+- **App:** acceso, registro, verificación, inicio de sesión, recuperación, requisitos, sesión caducada, cuenta deshabilitada, documentos; «Cuenta y seguridad» (sesiones, contraseña, privacidad, eliminación); `PasswordField`; `Button variant="danger"`; sesión segura (SecureStore / cookie HttpOnly) con renovación *single-flight*; almacenamiento local aislado por cuenta; modo demo separado.
+- **Seguridad:** revisión adversarial (175 pruebas) y correcciones F-01 (pre-secuestro), F-03, F-05, F-06, F-09; revisión final independiente E: E-01 (enumeración por el tope de códigos), E-02 (renovación en vuelo tras cerrar sesión), E-03 (fotograma con caché de otra cuenta), E-04 (destinatario en logs SMTP), E-05 (STARTTLS obligatorio), E-06 (recuperación de cuenta sin verificar), E-07 (la demo no llama a la API de identidad).
+- **Entorno del servidor:** `make env` (`infra/scripts/dev-env.sh`: `.env` y `apps/api/.env` con secreto aleatorio y CORS de la tailnet, permisos 600, nunca sobrescribe), `make services/api/app/tailnet/tailnet-off/status/stop` (sin borrar volúmenes); Compose lee `apps/api/.env`; Metro solo en `127.0.0.1` y Expo Go por `https://<TS_HOST>` (`EXPO_PACKAGER_PROXY_URL`); retirados `api-auth`, `api-tailnet`, `mobile-tailnet`, `mail-up/down`, `mobile-dev`, `db-down`, `db-logs`, `down`. Pruebas de la API herméticas frente a `apps/api/.env`.
+- **Dependencias:** `argon2-cffi`, `pyjwt[crypto]`, `email-validator`, `expo-secure-store`, `expo-apple-authentication`; parches de Expo SDK 58 alineados (`expo install --fix`).
+- **Pruebas:** API 792 (0 omitidas), app 768/768, E2E Chromium contra la API real, Docker + Mailpit reales. Safari/Expo Go/Tailscale pendientes del propietario.
+- **Docs:** [phases/03](phases/03-identity-and-authentication.md), contrato e informes A–E, README (Tailscale + HTTPS, batería A1–A27), ARCHITECTURE, PRODUCT §6.1, ROADMAP, PROJECT_TREE, QUALITY, DESIGN_SYSTEM §7.1, CLAUDE.md.
+
 ## 2026-12-08 · Fase 2E — Refinamiento de la experiencia (pendiente de validación; base `eac792f`)
 
 Detalle: [phases/02E](phases/02E-ux-refinement.md). Decisiones: ADR 0011 y 0012 (nuevos), notas en 0008 y 0009.

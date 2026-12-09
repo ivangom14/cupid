@@ -19,9 +19,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors, fonts } from '@/design';
-import { DataSourceProvider } from '@/data/DataSourceProvider';
+import { ScopedProviders } from '@/features/auth';
+import { AuthProvider } from '@/session/AuthProvider';
 import { installViewportGuard } from '@/platform';
-import { SessionProvider } from '@/session/SessionProvider';
 
 export default function RootLayout() {
   const [queryClient] = useState(
@@ -44,8 +44,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <DataSourceProvider>
-            <SessionProvider>
+          <AuthProvider>
+            <ScopedProviders>
               <StatusBar style="dark" />
               <Stack
                 screenOptions={{
@@ -54,8 +54,8 @@ export default function RootLayout() {
                   animation: 'fade',
                 }}
               />
-            </SessionProvider>
-          </DataSourceProvider>
+            </ScopedProviders>
+          </AuthProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

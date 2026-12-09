@@ -99,3 +99,35 @@ Prueba inestable corregida: `test_privacy_security` buscaba la subcadena `"77"` 
 - Validación personal del propietario con la batería manual del [README](../../README.md).
 - Fotos web persistentes tras recargar: Fase 4 (almacenamiento).
 - Reordenar fotos arrastrándolas (de momento se usa Mover antes/después).
+
+## Anexo — Batería manual M1–M21 (trasladada desde el README en la Fase 3)
+
+
+Conviene empezar con «Reiniciar demo». S = Safari del iPhone, E = Expo Go (si no se indica, vale en ambos). `npm ci` ya aplicó el parche de react-native-web (`postinstall`).
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| M1 | S: tocar cualquier campo de texto | La página **no se amplía** al enfocar; al cerrar el teclado el pie (Atrás/Siguiente) vuelve a verse entero |
+| M2 | S: doble toque rápido en un botón o fondo | No hay zoom |
+| M3 | S: pellizco con dos dedos sobre una pantalla de texto | El zoom de accesibilidad **sigue funcionando** |
+| M4 | S: recorrer todas las pantallas arrastrando de lado | Nunca hay desplazamiento horizontal |
+| M5 | Abrir y cerrar el teclado en cada paso del asistente | El pie con la acción principal siempre visible |
+| M6 | S: en Cupido, dos dedos a la vez y toques rápidos sobre la tarjeta y los botones | **No aparece «Cannot find single active touch»**; un solo voto por pareja |
+| M7 | Cupido: empezar a arrastrar la tarjeta y cancelar (volver al centro o interrumpir el gesto) | No se emite ningún voto; la tarjeta vuelve al centro |
+| M8 | Fecha de nacimiento: elegir 31 y luego febrero | Aviso visible; **nunca** cambia el día por su cuenta; no se puede continuar |
+| M9 | Fecha: 29 de febrero en año bisiesto (p. ej. 2000) y en uno no bisiesto | Bisiesto: válido. No bisiesto: no existe |
+| M10 | Fecha de alguien de 17 años | Error «Debes tener al menos 18 años…»; «Siguiente» desactivado (se ve atenuado) y una línea «Para continuar: …» dice qué falta. Con 30 años: «30 años (edad declarada)» |
+| M11 | Recorrer el asistente; cerrar la pestaña a mitad y volver | 6 pasos: Lo básico, Fotografías, Sobre ti, Preferencias, Preguntas personales, Vista previa. Se recupera lo escrito y el paso |
+| M12 | Revisar asistente, edición, perfil, vista previa, Cupido y «Para ti» | **No aparece ninguna intención** («Qué buscas», «Buscáis lo mismo», «Intención imprescindible») |
+| M13 | Preferencias → «¿A quién te gustaría conocer?» | Casillas por género; «Cualquier género» es exclusiva (al elegirla se vacía la lista; al elegir un género se desmarca). Sin ninguna opción, «Siguiente» queda desactivado |
+| M14 | Preferencias → edad | Deslizador de dos pulgares 18–99 con etiqueta «25 - 38 años»; no admite rango invertido; −/+ funcionan |
+| M15 | Preferencias → distancia | Deslizador 5–300 km de 5 en 5 con etiqueta «50 km». No hay interruptores «imprescindible» |
+| M16 | Fotografías → «+ Añadir» | S: se abre **directamente** el selector nativo de Safari (Fototeca / Hacer foto / Archivo). E: hoja compacta con Fototeca y Hacer foto |
+| M17 | Elegir una foto → editor de encuadre | Marco vertical 4:5; arrastrar y pellizcar mueven **solo la foto** (no la página); ampliar/reducir, Restablecer y Cancelar funcionan |
+| M18 | Guardar en el editor | La foto aparece ya encuadrada en la rejilla, en el perfil, en Cupido y en «Para ti» (mismo encuadre) |
+| M19 | Botón «⋯» de una foto | Ver fotografía, Ajustar encuadre, Establecer como principal (solo si no lo es), Mover antes/después, Sustituir, Eliminar (con confirmación). Máximo 6 fotos |
+| M20 | Tocar botones, chips y filas; en un teclado externo, Tab | Al tocar **no hay contorno violeta**; con Tab sí se ve el foco |
+| M21 | S: recargar la página con una foto del dispositivo | La foto pasa a retrato ilustrado y la consola registra un `blob:` perdido (limitación conocida; se resuelve en la Fase 4) |
+
+Si algo falla, anota número, dispositivo (modelo de iPhone, iOS) y navegador. Detalle de la fase, incluido qué se probó y qué no: [phases/02E](docs/phases/02E-ux-refinement.md).
+

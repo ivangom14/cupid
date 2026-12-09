@@ -11,6 +11,7 @@ from sqlalchemy.engine import make_url
 from cupid_api import __version__
 
 AppEnv = Literal["development", "test", "staging", "production"]
+EmailBackend = Literal["smtp", "memory", "console"]
 
 # apps/api/.env, independent of the current working directory.
 _ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
@@ -20,6 +21,10 @@ DEFAULT_TEST_DATABASE_URL = (
     "postgresql+psycopg://cupid:cupid_dev_password@localhost:5432/cupid_test"
 )
 _SANDBOX_ENVS: frozenset[str] = frozenset({"development", "test"})
+_DEPLOYED_ENVS: frozenset[str] = frozenset({"staging", "production"})
+_LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1"})
+# Public development-only secret (never valid in staging/production).
+DEV_AUTH_TOKEN_SECRET = "dev-only-insecure-auth-token-secret-change-me-0123456789"  # noqa: S105
 _WEAK_PASSWORDS = {"", "cupid_dev_password", "cupid", "postgres", "password", "changeme"}
 
 
@@ -55,6 +60,43 @@ class Settings(BaseSettings):
     # Off by default; see `_sandbox_guard` for the double explicit opt-in.
     dev_sandbox_enabled: bool = False
 
+    # ---- identity (Phase 3; ADR 0013) ----
+    # HMAC key for access JWTs (HS256) and for hashing email codes / rate-limit keys.
+    auth_token_secret: SecretStr = SecretStr(DEV_AUTH_TOKEN_SECRET)
+    auth_issuer: str = "cupii"
+    auth_audience: str = "cupii-app"
+    access_token_ttl_seconds: int = Field(default=600, ge=60, le=3600)
+    refresh_idle_days: int = Field(default=30, ge=1)
+    refresh_absolute_days: int = Field(default=90, ge=1)
+    refresh_grace_seconds: int = Field(default=15, ge=0, le=120)
+    verification_code_ttl_minutes: int = Field(default=30, ge=1)
+    reset_code_ttl_minutes: int = Field(default=15, ge=1)
+    code_max_attempts: int = Field(default=5, ge=1)
+    # Refresh cookie `Secure` flag. `false` only with an explicit APP_ENV=development|test.
+    auth_cookie_secure: bool = True
+
+    email_backend: EmailBackend = "smtp"
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = False
+    email_from: str = "cupii <no-reply@cupii.local>"
+
+    # Empty list = provider disabled.
+    apple_client_ids: list[str] = Field(default_factory=list)
+    google_client_ids: list[str] = Field(default_factory=list)
+
+    # Argon2id (RFC 9106 low-memory profile by default); tests use minimal parameters.
+    password_hash_time_cost: int = Field(default=3, ge=1)
+    password_hash_memory_cost_kib: int = Field(default=65536, ge=8)
+    password_hash_parallelism: int = Field(default=4, ge=1)
+    breached_password_check_enabled: bool = False
+
+    rate_limit_enabled: bool = True
+    # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
+
     @property
     def docs_enabled(self) -> bool:
         return self.app_env != "production"
@@ -89,6 +131,52 @@ class Settings(BaseSettings):
         if "app_env" not in self.model_fields_set:
             msg = "dev_sandbox_enabled requires APP_ENV to be set explicitly (development or test)"
             raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _identity_guard(self) -> Self:
+        """Identity secrets and transports that must never be weak/dev-only when deployed."""
+        explicit_dev = self.app_env in _SANDBOX_ENVS and "app_env" in self.model_fields_set
+        if not self.auth_cookie_secure and not explicit_dev:
+            msg = "auth_cookie_secure=false requires APP_ENV set explicitly to development or test"
+            raise ValueError(msg)
+        if self.email_backend == "console" and self.app_env != "development":
+            msg = "email_backend=console is only allowed in development"
+            raise ValueError(msg)
+        if self.email_backend == "memory" and self.app_env in _DEPLOYED_ENVS:
+            msg = "email_backend=memory is not allowed in staging/production"
+            raise ValueError(msg)
+        if "null" in (o.strip().lower() for o in self.cors_origins):
+            msg = "cors_origins must not contain 'null'"
+            raise ValueError(msg)
+        if self.app_env in _DEPLOYED_ENVS:
+            if "*" in self.cors_origins:
+                msg = "staging/production must not allow wildcard CORS origins"
+                raise ValueError(msg)
+            # One-time codes (verification and password reset) travel in these messages: a remote
+            # relay must be reached over TLS (also without credentials). Only a loopback relay
+            # (local sidecar) may be plain.
+            if (
+                self.email_backend == "smtp"
+                and not self.smtp_starttls
+                and (
+                    self.smtp_username
+                    or self.smtp_password
+                    or self.smtp_host.strip().lower() not in _LOOPBACK_HOSTS
+                )
+            ):
+                msg = "staging/production require SMTP_STARTTLS=true for a non-loopback SMTP relay"
+                raise ValueError(msg)
+            secret = self.auth_token_secret.get_secret_value()
+            if "auth_token_secret" not in self.model_fields_set or secret == DEV_AUTH_TOKEN_SECRET:
+                msg = "staging/production require an explicit AUTH_TOKEN_SECRET"
+                raise ValueError(msg)
+            if len(secret.encode()) < 32:
+                msg = "AUTH_TOKEN_SECRET must be at least 32 bytes"
+                raise ValueError(msg)
+            if self.password_hash_memory_cost_kib < 19456 or self.password_hash_time_cost < 2:
+                msg = "staging/production require Argon2id m>=19456 KiB and t>=2"
+                raise ValueError(msg)
         return self
 
     @model_validator(mode="after")

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { demoKey } from '@/data/storageScope';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
@@ -65,7 +66,7 @@ beforeEach(() => {
   mockReplace.mockClear();
 });
 
-const stored = async () => AsyncStorage.getItem(ROLES_STORAGE_KEY);
+const stored = async () => AsyncStorage.getItem(demoKey(ROLES_STORAGE_KEY));
 
 describe('ProfileScreen', () => {
   it('renders the profile header', async () => {
@@ -262,7 +263,7 @@ describe('ProfileScreen', () => {
     await buttons.find((b) => b.style === 'destructive')?.onPress?.();
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/welcome'));
     expect(await stored()).toBeNull();
-    expect(await AsyncStorage.getItem(ACTIVITY_STORAGE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(ACTIVITY_STORAGE_KEY))).toBeNull();
     alert.mockRestore();
   });
 
@@ -283,5 +284,36 @@ describe('ProfileScreen', () => {
     expect(await repositories.me.getMyProfile()).toBeNull();
     expect(await repositories.me.getDraft()).toBeNull();
     alert.mockRestore();
+  });
+
+  describe('autenticación', () => {
+    const signedIn = {
+      status: 'signedIn' as const,
+      scope: { kind: 'account' as const, accountId: 'acc-1' },
+    };
+
+    it('en demo muestra «Reiniciar demo» y no «Cerrar sesión»', async () => {
+      await renderWithProviders(<ProfileScreen />, { roles: ['cupid'] });
+      expect(await screen.findByRole('button', { name: 'Reiniciar demo' })).toBeTruthy();
+      expect(screen.queryByTestId('profile-sign-out')).toBeNull();
+      expect(screen.queryByTestId('open-account')).toBeNull();
+    });
+
+    it('con cuenta real: «Cuenta y seguridad» y «Cerrar sesión», sin «Reiniciar demo»', async () => {
+      const signOut = jest.fn(() => Promise.resolve());
+      await renderWithProviders(<ProfileScreen />, {
+        roles: ['cupid'],
+        auth: { ...signedIn, signOut },
+      });
+      expect(screen.queryByRole('button', { name: 'Reiniciar demo' })).toBeNull();
+      expect(
+        await screen.findByRole('button', { name: 'Borrar datos de prueba de este dispositivo' }),
+      ).toBeTruthy();
+      await fireEvent.press(await screen.findByTestId('open-account'));
+      expect(mockPush).toHaveBeenCalledWith('/account');
+      await fireEvent.press(screen.getByTestId('profile-sign-out'));
+      await waitFor(() => expect(signOut).toHaveBeenCalled());
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
+    });
   });
 });

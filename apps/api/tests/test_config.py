@@ -3,6 +3,7 @@ from pydantic import SecretStr, ValidationError
 
 from cupid_api.core.config import Settings
 
+GOOD_SECRET = SecretStr("prod-secret-for-tests-0123456789-abcdefghijklmnop")
 GOOD_PROD_DB = SecretStr("postgresql+psycopg://cupid:S0me-Strong-Secret@db.internal:5432/cupid")
 
 
@@ -23,16 +24,21 @@ def test_invalid_app_env_rejected() -> None:
 
 def test_production_rejects_default_credentials() -> None:
     with pytest.raises(ValidationError, match="non-default database credentials"):
-        Settings(app_env="production")
+        Settings(app_env="production", auth_token_secret=GOOD_SECRET)
 
 
 def test_production_rejects_wildcard_cors() -> None:
     with pytest.raises(ValidationError, match="wildcard"):
-        Settings(app_env="production", database_url=GOOD_PROD_DB, cors_origins=["*"])
+        Settings(
+            app_env="production",
+            database_url=GOOD_PROD_DB,
+            auth_token_secret=GOOD_SECRET,
+            cors_origins=["*"],
+        )
 
 
 def test_production_ok_and_docs_disabled() -> None:
-    s = Settings(app_env="production", database_url=GOOD_PROD_DB)
+    s = Settings(app_env="production", database_url=GOOD_PROD_DB, auth_token_secret=GOOD_SECRET)
     assert s.docs_enabled is False
 
 

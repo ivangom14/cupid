@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from cupid_api.core.config import get_settings
 from cupid_api.core.db import Base
+from cupid_api.modules.identity.infrastructure import models as _identity_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

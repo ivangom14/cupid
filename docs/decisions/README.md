@@ -16,3 +16,4 @@ Formato breve: contexto, decisión, consecuencias. Un archivo por decisión, num
 | [0010](0010-sandbox-con-doble-activacion-explicita.md) | Sandbox de desarrollo con doble activación explícita (corrige D-3) | Aceptada (Fase 2, revisión final) |
 | [0011](0011-sin-intenciones-y-preferencias-como-limites.md) | Sin intenciones sentimentales y preferencias como límites estrictos | Aceptada (Fase 2E) |
 | [0012](0012-recorte-como-metadatos-y-parche-de-react-native-web.md) | Encuadre de fotos como metadatos y parche de react-native-web | Aceptada (Fase 2E) |
+| [0013](0013-identidad-integrada-en-el-backend.md) | Identidad y autenticación integradas en el backend (Argon2id, JWT corto + refresh rotatorio, OIDC Apple/Google) | Aceptada (Fase 3) |

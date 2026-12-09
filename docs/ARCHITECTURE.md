@@ -94,6 +94,25 @@ Detalle: [phases/02E](phases/02E-ux-refinement.md) · [ADR 0011](decisions/0011-
 - **Táctil:** `react-native-web` parcheado con `patch-package` (identificadores de toque de Safari); `useSwipeCard` ignora gestos cancelados y usa `maxPointers: 1`.
 - **Formularios:** `SelectField` (`<select>` en web, lista modal en nativo), `OptionRows`, `Slider`/`RangeSlider` (`sliderMath` puro). Estados accesibles con `aria-*`.
 
+### Fase 3 — Identidad y acceso 🧪
+
+Detalle: [phases/03](phases/03-identity-and-authentication.md) · [ADR 0013](decisions/0013-identidad-integrada-en-el-backend.md) · contrato [03](phases/contracts/03-contract.md).
+
+- **Backend `modules/identity/`** (primer módulo persistido en PostgreSQL, migración `0002_identity`): cuentas con `id` estable (independiente del correo y de los proveedores), credenciales Argon2id, identidades OIDC `(provider, sub)`, sesiones con refresh rotatorio, retos de correo (HMAC), nonces OIDC, consentimientos versionados (append-only) y eventos de seguridad sin datos personales. Puertos en `application/ports.py` (`EmailSender`, `PasswordHasher`, `TokenIssuer`, `OidcVerifier`, `RateLimiter`, `Clock`), adaptadores en `infrastructure/`.
+- **Rutas:** `/api/v1/auth/*` (públicas, con límite de frecuencia), `/api/v1/account/*` (Bearer), `/api/v1/legal/documents`. Errores problem+json con `code` estable (`AuthErrorCode`).
+- **Autorización reutilizable:** `current_account` (sesión válida, cuenta activa; permite requisitos pendientes) y `require_ready_account` (sin requisitos; 403 `account_requirements_pending`). La identidad sale siempre del token, nunca de identificadores enviados por el cliente. El sandbox `/me/*` sigue aislado y no autentica rutas reales (pruebas).
+- **Correo:** en staging/producción SMTP con STARTTLS obligatorio salvo relé en *loopback*; los fallos de envío solo registran la clase del error.
+- **Sesión:** acceso JWT HS256 10 min + comprobación de sesión en BD; refresh opaco rotatorio (SHA-256 en BD, detección de reutilización, gracia de 15 s → 409). Nativo: refresh en `expo-secure-store`. Web: cookie `cupii_rt` `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` + `X-Cupii-Client: web` + `Origin`.
+- **App:** `data/http` (cliente fetch con timeout y problem+json → `AuthError`), `data/auth` (`AuthApi`, `tokenStore`, `SessionManager` con renovación *single-flight*), `session/AuthProvider` (estados `loading/signedOut/expired/disabled/signedIn/demo`), `domain/auth` (`resolveAuthRoute`, validación, mensajes), `features/auth` (acceso, registro, verificación, recuperación, requisitos) y `features/account` (cuenta y seguridad). Navegación: `index.tsx` resuelve primero la identidad y después el flujo existente (modo → asistente → tutorial → pestañas).
+- **Aislamiento local por cuenta** (hasta la Fase 4): todas las claves de AsyncStorage pasan a `cupii.scope.<accountId|demo>.<clave>`; `DataSourceProvider` y `SessionProvider` reciben el ámbito y la caché de TanStack Query se vacía al cambiarlo (durante el render, antes de que los hijos la lean). Una renovación en vuelo de la sesión anterior se descarta al cerrar sesión (`SessionManager` con generación). Las claves antiguas sin ámbito se borran al arrancar.
+
+  | Clave (por ámbito) | Contenido |
+  |---|---|
+  | `roles.v1`, `activity.v1`, `onboarding.v1` | Sesión local (roles, actividad, tutorial) |
+  | `demo.my-profile.v2`, `demo.profile-draft.v2`, `demo.recommendations.v1` | Perfil de prueba, borrador y respuestas de «Para ti» |
+  | `cupii.auth.demo.v1` (global) | Indicador de modo demo (sin datos personales) |
+  | SecureStore `cupii.auth.refresh.v1` (solo nativo) | Token de renovación |
+
 ### Backend — `apps/api`
 - FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.
 - `create_app()` factory; configuración por entorno (`APP_ENV`: development, test, staging, production) validada al arrancar.
@@ -106,7 +125,8 @@ Detalle: [phases/02E](phases/02E-ux-refinement.md) · [ADR 0011](decisions/0011-
 - Migración base vacía (`0001_baseline`) y convención de nombres de restricciones.
 
 ### Infraestructura
-- `docker-compose.yml`: `db` (imagen PostGIS 16, extensión aún no activada) + `api` (aplica migraciones y arranca uvicorn). Puertos ligados a `127.0.0.1`.
+- `docker-compose.yml`: `db` (imagen PostGIS 16, extensión aún no activada) + `mailpit` (captura de correo de desarrollo) + `api` (aplica migraciones y arranca uvicorn; lee `apps/api/.env`). Todos los puertos ligados a `127.0.0.1`.
+- Servidor de desarrollo (Fase 3): API, Metro, Mailpit y PostgreSQL solo en `127.0.0.1`; `tailscale serve` los publica por HTTPS **dentro de la tailnet** (`https://<TS_HOST>` app, `:8443` API, `:8025` Mailpit), nunca `funnel`. `make env` (`infra/scripts/dev-env.sh`) genera `.env` y `apps/api/.env` con secreto aleatorio y CORS del origen de la tailnet; la cookie `Secure` y las comprobaciones CSRF se mantienen. Detrás de `tailscale serve` todos los clientes comparten IP para los límites por IP.
 - Base de datos `cupid_test` creada por script de inicialización; las pruebas usan PostgreSQL real.
 - CI en GitHub Actions: lint, tipos, pruebas y build web.
 
@@ -161,7 +181,8 @@ Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; *
 - Autorización siempre en el servidor; el frontend nunca es la única validación.
 - Secretos solo en variables de entorno / gestor de secretos; `.env` ignorado por Git.
 - Sin datos personales en logs; errores sin detalles internos.
-- Credenciales en el dispositivo con `expo-secure-store` (Fase 3); autenticación con estándares (OAuth 2.0/OIDC, tokens de corta duración + refresh rotatorio) 🔜.
+- Credenciales en el dispositivo con `expo-secure-store`; autenticación con primitivas estándar (Argon2id, JWT corto + refresh rotatorio, OIDC para Apple/Google) ✅ (Fase 3, ADR 0013).
+- Límites de frecuencia en memoria por instancia ✅; con varias réplicas → PostgreSQL o Redis 💤 (ADR futuro).
 - Separación pública/privada de datos de perfil y ubicación aproximada 🔜.
 
 ## 7. Clasificación de datos del perfil y visibilidad (Fase 2)
@@ -172,6 +193,8 @@ Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; *
 | **Privado** | Fecha de nacimiento exacta, preferencias de búsqueda (géneros, edad, distancia: límites estrictos), completitud, roles | Solo el propietario (y el servidor para elegibilidad) | La edad se deriva; nunca se presenta como verificada (Fase 3) |
 | **Sensible** (art. 9 RGPD) | Género y géneros buscados (revelan orientación) | Solo el propietario y el servidor | Requiere consentimiento explícito y revisión jurídica antes de usuarios reales |
 | **Interno** | Ubicación precisa (futura, PostGIS), estados de moderación/procesamiento, métricas, señales antiabuso | Solo el servidor | A otras personas solo distancia aproximada en «Para ti» |
+| **Cuenta (privado)** [3] | Correo, estado de verificación, fecha de nacimiento declarada, consentimientos, métodos de acceso (correo del proveedor solo enmascarado), sesiones | Solo el propietario (`GET /account`) | Nunca en vistas públicas ni en logs |
+| **Secreto** [3] | Hash de contraseña, hashes de tokens y códigos, secreto de firma | Nadie (solo el servidor los verifica) | Nunca en respuestas, logs ni `repr` |
 
 Reglas: la vista pública se construye con una función dedicada (`to_public_view` / `toPublicProfile`) y las pruebas comprueban que no contiene datos privados; no se registran cuerpos de petición ni la cabecera de identidad; no se infiere nada (orientación, personalidad, preferencias) a partir de fotos. **Pendiente de revisión jurídica y de seguridad antes de datos reales:** base legal y consentimiento de datos sensibles, verificación de edad, conservación, exportación y eliminación (RGPD), EIPD, términos y privacidad, moderación de fotos.
 

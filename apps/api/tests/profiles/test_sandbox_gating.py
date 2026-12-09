@@ -8,6 +8,7 @@ from cupid_api.core.config import Settings
 from cupid_api.main import create_app
 
 PROD_DB = SecretStr("postgresql+psycopg://cupid:S0me-Strong-Secret@db.internal:5432/cupid")
+PROD_SECRET = SecretStr("prod-secret-for-tests-0123456789-abcdefghijklmnop")
 ME_ROUTES = ("/api/v1/me/profile", "/api/v1/me/roles", "/api/v1/me/photos")
 
 
@@ -20,7 +21,9 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.parametrize("env", ["development", "test", "staging", "production"])
 def test_sandbox_is_off_by_default_in_every_environment(env: str) -> None:
-    kwargs: dict[str, object] = {"database_url": PROD_DB} if env == "production" else {}
+    kwargs: dict[str, object] = {}
+    if env in ("staging", "production"):
+        kwargs = {"database_url": PROD_DB, "auth_token_secret": PROD_SECRET}
     assert Settings(app_env=env, **kwargs).dev_sandbox_enabled is False  # type: ignore[arg-type]
 
 
@@ -127,7 +130,7 @@ def test_enabled_sandbox_logs_a_warning() -> None:
 
 @pytest.mark.parametrize("env", ["staging", "production"])
 async def test_me_routes_absent_outside_local_envs(env: str) -> None:
-    app = create_app(Settings(app_env=env, database_url=PROD_DB))
+    app = create_app(Settings(app_env=env, database_url=PROD_DB, auth_token_secret=PROD_SECRET))
     headers = {"X-Dev-User-Id": "0b0c1f0e-6c1d-4f5b-9a63-0f6a4c1f3b11"}
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"

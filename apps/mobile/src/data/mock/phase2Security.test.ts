@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { demoKey } from '@/data/storageScope';
 
 import {
   computeCompleteness,
@@ -94,7 +95,7 @@ describe('own profile never mixes with the synthetic catalog', () => {
     void updatedAt;
     void preferences;
     await repositories.me.saveProfile(input);
-    const raw = (await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)) ?? '';
+    const raw = (await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))) ?? '';
     expect(raw).not.toMatch(/isSynthetic/);
     for (const identity of identities) expect(raw).not.toContain(`"${identity.id}"`);
   });
@@ -126,8 +127,8 @@ describe('own profile never mixes with the synthetic catalog', () => {
     await repositories.demo?.reset();
     expect(await repositories.me.getMyProfile()).toBeNull();
     expect(await repositories.me.getDraft()).toBeNull();
-    expect(await AsyncStorage.getItem(MY_PROFILE_STORAGE_KEY)).toBeNull();
-    expect(await AsyncStorage.getItem(PROFILE_DRAFT_STORAGE_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(MY_PROFILE_STORAGE_KEY))).toBeNull();
+    expect(await AsyncStorage.getItem(demoKey(PROFILE_DRAFT_STORAGE_KEY))).toBeNull();
   });
 
   it('refuses to serve any mock repository (me included) in production', () => {

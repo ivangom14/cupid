@@ -22,13 +22,14 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 1 | [Fundamentos técnicos y primera interfaz](01-foundation.md) | ✅ 🧪 👤 ☁️ | `8d0d2c2` |
 | 1B | [Rediseño UX/UI e interacciones locales](01B-design-and-ux.md) | ✅ 🧪 👤 ☁️ | `150c9a5` |
 | 1C | [Refinamiento visual, perfiles sintéticos y fotos](01C-realistic-demo.md) | ✅ 🧪 ☁️ · aceptada como base (👤 batería C1–C18 sin resultado registrado) | `be0f1a0`, `83200a5` |
-| 2 | [Perfiles, roles y preferencias](02-profiles-and-preferences.md) | ✅ 🧪 ☁️ · 👤 pendiente (batería P1–P20) | `6dc5f31` (+ registro del hash) |
-| 2E | [Refinamiento de la experiencia y cierre de la Fase 2](02E-ux-refinement.md) | ✅ 🧪 (Chromium emulado) · 👤 pendiente (batería 2E del README) · subida para pruebas (base `eac792f`) | — |
-| 3–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
+| 2 | [Perfiles, roles y preferencias](02-profiles-and-preferences.md) | ✅ 🧪 👤 ☁️ (validada al autorizar la Fase 3, 2026-12-09) | `6dc5f31` (+ registro del hash) |
+| 2E | [Refinamiento de la experiencia y cierre de la Fase 2](02E-ux-refinement.md) | ✅ 🧪 👤 ☁️ (validada al autorizar la Fase 3) | `fb49451` |
+| 3 | [Identidad, autenticación y seguridad de acceso](03-identity-and-authentication.md) | ✅ 🧪 (automatizado + Chromium emulado contra la API real + Docker/Mailpit reales) · 👤 pendiente (batería A1–A27 del README) | ver documento de fase |
+| 4–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo
 
-Especificaciones para orquestador y subagentes, conservadas como histórico: [01B](contracts/01B-contract.md) · [01C](contracts/01C-contract.md) · [02](contracts/02-contract.md) · [02E](contracts/02E-contract.md).
+Especificaciones para orquestador y subagentes, conservadas como histórico: [01B](contracts/01B-contract.md) · [01C](contracts/01C-contract.md) · [02](contracts/02-contract.md) · [02E](contracts/02E-contract.md) · [03](contracts/03-contract.md) (+ informes [A](contracts/03-report-A.md), [B](contracts/03-report-B.md), [C](contracts/03-report-C.md), [D](contracts/03-report-D.md), [E](contracts/03-report-E.md)).
 
 ## Plantilla de un documento de fase
 

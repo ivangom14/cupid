@@ -73,6 +73,9 @@ export const colors = {
   onWarningSoft: palette.amber800,
   danger: '#E5484D',
   dangerSoft: '#FCE4E5',
+  /** Fondo de acciones destructivas con texto blanco (contraste AA ≥ 4.5:1). */
+  dangerStrong: '#C2373C',
+  dangerStrongPressed: '#A32E32',
   border: palette.ink200,
   overlay: 'rgba(26, 20, 51, 0.55)',
   scrimTop: 'rgba(26, 20, 51, 0)',

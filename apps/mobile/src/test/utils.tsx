@@ -8,7 +8,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DataSourceProvider } from '@/data/DataSourceProvider';
 import { createMockRepositories } from '@/data/mock';
 import type { Repositories } from '@/data/repositories';
+import { scopedKey } from '@/data/storageScope';
+import type { AuthProviders } from '@/contracts/api.generated';
 import type { EvaluationVerdict, Role } from '@/domain';
+import { AuthContext, type AuthContextValue } from '@/session/authContext';
 import {
   ACTIVITY_STORAGE_KEY,
   ONBOARDING_STORAGE_KEY,
@@ -16,7 +19,46 @@ import {
   SessionProvider,
 } from '@/session/SessionProvider';
 
+const noop = () => Promise.resolve();
+const PROVIDERS: AuthProviders = { apple: false, google: false, emailPassword: true };
+
+/** Valor falso de `useAuth()`: modo demo, ámbito demo. Sobrescribible con `options.auth`. */
+export function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
+  return {
+    status: 'demo',
+    account: null,
+    scope: { kind: 'demo' },
+    providers: PROVIDERS,
+    demoAvailable: true,
+    register: noop,
+    verifyEmail: noop,
+    resendVerification: noop,
+    signIn: noop,
+    signInWithProvider: noop,
+    forgotPassword: noop,
+    resetPassword: noop,
+    getLegalDocuments: () => Promise.resolve([]),
+    refreshAccount: () => Promise.resolve(null),
+    requestVerificationEmail: noop,
+    declareAge: noop,
+    updateConsents: noop,
+    changePassword: noop,
+    listSessions: () => Promise.resolve([]),
+    revokeSession: noop,
+    revokeOtherSessions: noop,
+    linkProvider: noop,
+    unlinkProvider: noop,
+    deleteAccount: noop,
+    signOut: noop,
+    enterDemo: noop,
+    leaveDemo: noop,
+    ...overrides,
+  };
+}
+
 interface Options {
+  /** Valor de `useAuth()` (por defecto demo). El `scope` se propaga a datos y sesión. */
+  auth?: Partial<AuthContextValue>;
   roles?: Role[];
   repositories?: Repositories;
   /** Marca la bienvenida como vista antes de renderizar. */
@@ -26,12 +68,15 @@ interface Options {
 }
 
 export async function renderWithProviders(ui: ReactElement, options: Options = {}) {
+  const auth = fakeAuth(options.auth);
   await AsyncStorage.clear();
-  if (options.roles) await AsyncStorage.setItem(ROLES_STORAGE_KEY, JSON.stringify(options.roles));
-  if (options.onboardingSeen) await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+  const seed = (key: string, value: string) =>
+    auth.scope ? AsyncStorage.setItem(scopedKey(auth.scope, key), value) : Promise.resolve();
+  if (options.roles) await seed(ROLES_STORAGE_KEY, JSON.stringify(options.roles));
+  if (options.onboardingSeen) await seed(ONBOARDING_STORAGE_KEY, 'true');
   if (options.activity) {
     const { verdicts = {}, skipped = 0 } = options.activity;
-    await AsyncStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify({ verdicts, skipped }));
+    await seed(ACTIVITY_STORAGE_KEY, JSON.stringify({ verdicts, skipped }));
   }
   const repositories = options.repositories ?? createMockRepositories({ latencyMs: 0 });
   const queryClient = new QueryClient({
@@ -49,9 +94,11 @@ export async function renderWithProviders(ui: ReactElement, options: Options = {
         }}
       >
         <QueryClientProvider client={queryClient}>
-          <DataSourceProvider repositories={repositories}>
-            <SessionProvider>{ui}</SessionProvider>
-          </DataSourceProvider>
+          <AuthContext.Provider value={auth}>
+            <DataSourceProvider repositories={repositories} scope={auth.scope}>
+              <SessionProvider scope={auth.scope}>{ui}</SessionProvider>
+            </DataSourceProvider>
+          </AuthContext.Provider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>,

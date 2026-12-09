@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { type Env, getEnv } from '@/config/env';
+import type { StorageScope } from '@/domain/auth/types';
 import type { EvaluationInput, Recommendation, RecommendationStatus } from '@/domain';
 
 import type {
@@ -9,10 +10,13 @@ import type {
   RecommendationRepository,
   Repositories,
 } from '../repositories';
+import { DEMO_SCOPE, scopedKey } from '../storageScope';
 import { me, pairs, recommendations } from './fixtures';
 import { createMockMyProfileRepository } from './myProfileRepository';
 
 export interface MockOptions {
+  /** Ámbito de almacenamiento local (por defecto demo). */
+  scope?: StorageScope;
   latencyMs?: number;
   pageSize?: number;
   /** Persistir las decisiones de «Para ti» en AsyncStorage (por defecto true). */
@@ -21,7 +25,7 @@ export interface MockOptions {
   env?: Pick<Env, 'appEnv'>;
 }
 
-export const RECOMMENDATIONS_STORAGE_KEY = 'cupii.demo.recommendations.v1';
+export const RECOMMENDATIONS_STORAGE_KEY = 'demo.recommendations.v1';
 
 const DEFAULT_LATENCY_MS = 300;
 const DEFAULT_PAGE_SIZE = 3;
@@ -31,9 +35,9 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const isDecision = (v: unknown): v is RecommendationStatus =>
   v === 'accepted' || v === 'dismissed' || v === 'pending';
 
-async function loadDecisions(): Promise<Record<string, RecommendationStatus>> {
+async function loadDecisions(scope: StorageScope): Promise<Record<string, RecommendationStatus>> {
   try {
-    const raw = await AsyncStorage.getItem(RECOMMENDATIONS_STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(scopedKey(scope, RECOMMENDATIONS_STORAGE_KEY));
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
@@ -55,6 +59,7 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
   const latency = options.latencyMs ?? DEFAULT_LATENCY_MS;
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
   const persist = options.persist ?? true;
+  const scope = options.scope ?? DEMO_SCOPE;
   const delay = () =>
     latency > 0 ? new Promise<void>((resolve) => setTimeout(resolve, latency)) : Promise.resolve();
 
@@ -64,7 +69,7 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
   let loaded: Promise<void> | null = null;
   const ensureLoaded = (): Promise<void> => {
     loaded ??= persist
-      ? loadDecisions().then((decisions) => {
+      ? loadDecisions(scope).then((decisions) => {
           for (const rec of recs) rec.status = decisions[rec.id] ?? rec.status;
         })
       : Promise.resolve();
@@ -76,7 +81,10 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
     const decisions: Record<string, RecommendationStatus> = {};
     for (const rec of recs) if (rec.status !== 'pending') decisions[rec.id] = rec.status;
     try {
-      await AsyncStorage.setItem(RECOMMENDATIONS_STORAGE_KEY, JSON.stringify(decisions));
+      await AsyncStorage.setItem(
+        scopedKey(scope, RECOMMENDATIONS_STORAGE_KEY),
+        JSON.stringify(decisions),
+      );
     } catch {
       // La persistencia de la demo es best-effort.
     }
@@ -128,7 +136,7 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
     },
   };
 
-  const myProfile = createMockMyProfileRepository({ delay, persist });
+  const myProfile = createMockMyProfileRepository({ delay, persist, scope });
 
   return {
     cupid,
@@ -143,7 +151,7 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
         loaded = Promise.resolve();
         if (persist) {
           try {
-            await AsyncStorage.removeItem(RECOMMENDATIONS_STORAGE_KEY);
+            await AsyncStorage.removeItem(scopedKey(scope, RECOMMENDATIONS_STORAGE_KEY));
           } catch {
             // best-effort
           }

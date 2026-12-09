@@ -14,7 +14,7 @@ import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { pressFeedback, type PressState } from './interaction';
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'soft' | 'ghost';
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'soft' | 'ghost' | 'danger';
 
 interface Props {
   label: string;
@@ -36,6 +36,8 @@ const variants = {
   secondary: { bg: colors.surface, pressed: colors.primarySoft, fg: colors.primary },
   soft: { bg: colors.primarySoft, pressed: colors.primaryLine, fg: colors.primary },
   ghost: { bg: 'transparent', pressed: colors.primarySoft, fg: colors.primary },
+  /** Acciones destructivas e irreversibles (p. ej. eliminar la cuenta). */
+  danger: { bg: colors.dangerStrong, pressed: colors.dangerStrongPressed, fg: colors.onPrimary },
 } as const;
 
 export function Button({
