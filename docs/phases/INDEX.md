@@ -24,7 +24,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 1C | [Refinamiento visual, perfiles sintéticos y fotos](01C-realistic-demo.md) | ✅ 🧪 ☁️ · aceptada como base (👤 batería C1–C18 sin resultado registrado) | `be0f1a0`, `83200a5` |
 | 2 | [Perfiles, roles y preferencias](02-profiles-and-preferences.md) | ✅ 🧪 👤 ☁️ (validada al autorizar la Fase 3, 2026-12-09) | `6dc5f31` (+ registro del hash) |
 | 2E | [Refinamiento de la experiencia y cierre de la Fase 2](02E-ux-refinement.md) | ✅ 🧪 👤 ☁️ (validada al autorizar la Fase 3) | `fb49451` |
-| 3 | [Identidad, autenticación y seguridad de acceso](03-identity-and-authentication.md) | ✅ 🧪 (automatizado + Chromium emulado contra la API real + Docker/Mailpit reales) · 👤 pendiente (batería A1–A27 del README) | ver documento de fase |
+| 3 | [Identidad, autenticación y seguridad de acceso](03-identity-and-authentication.md) | ✅ 🧪 (automatizado + Chromium emulado contra la API real + Docker/Mailpit reales) · 👤 pendiente (batería A1–A27 del README) | `01845cf` (+ registro del hash) |
 | 4–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

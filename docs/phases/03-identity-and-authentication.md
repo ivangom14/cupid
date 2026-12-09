@@ -1,7 +1,7 @@
 # Fase 3 — Identidad, autenticación y seguridad de acceso
 
 Estado: ✅ implementada · 🧪 probada automáticamente, en Chromium emulado contra la API real y con Docker/Mailpit reales · 🔒 revisión de seguridad final (E) cerrada · 👤 **pendiente de validación del propietario** (Safari del iPhone por HTTPS/Tailscale y Expo Go) · commit autorizado (2026-12-09)
-Fechas: 2026-12-09 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `fb49451`) · Commits: —
+Fechas: 2026-12-09 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `fb49451`) · Commits: `01845cf` (+ registro del hash)
 Contrato de trabajo: [contracts/03](contracts/03-contract.md) · Decisión: [ADR 0013](../decisions/0013-identidad-integrada-en-el-backend.md) · Informes de subagentes: [A](contracts/03-report-A.md) (backend) · [B](contracts/03-report-B.md) (pantallas) · [C](contracts/03-report-C.md) (sesión móvil) · [D](contracts/03-report-D.md) (seguridad) · [E](contracts/03-report-E.md) (revisión final)
 
 ## Objetivo
@@ -215,4 +215,5 @@ Clasificada por momento en «Pendientes clasificados». Detalle de la exclusión
 
 ## Commits
 
-Ninguno todavía: pendiente de autorización expresa del propietario.
+- `01845cf` — Fase 3 completa (código, migración `0002_identity`, pruebas, entorno del servidor y documentación), autorizado por el propietario el 2026-12-09. **GitHub Actions ✅** (ejecución 48423579434: API, app y Docker en verde). Sin PR ni merge.
+- Commit siguiente: solo registra este hash y el resultado de la CI.

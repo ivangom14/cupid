@@ -34,7 +34,7 @@
 | **Emulado** · Playwright Chromium (UA móvil, toque) contra **API + PostgreSQL reales** | ✅ 4 recorridos: registro, verificación, requisitos, onboarding, cuenta, sesiones, cierre de sesión, recarga, recuperación, eliminación, aislamiento entre cuentas y correo sin verificar (390×844 y 320×568) |
 | **Docker real** · Compose PostgreSQL + Mailpit, API (uv y contenedor) | ✅ correos de registro y recuperación entregados y leídos en Mailpit; CSRF/CORS/cookie verificados; 0 códigos en logs |
 | **WebKit / Safari real** · Expo Go · SecureStore real · Tailscale real · Apple/Google reales | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | ver el documento de fase (se comprueba tras el push) |
+| CI de GitHub | ✅ `01845cf` (API, app, Docker) |
 | **Dispositivo físico** | ⏳ pendiente: batería A1–A27 del README |
 
 Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792.
