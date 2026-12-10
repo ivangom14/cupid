@@ -298,6 +298,14 @@ export function ProfileScreen() {
             />
           </>
         ) : null}
+        {auth && auth.status === 'demo' ? (
+          <Button
+            label="Salir de la demo"
+            variant="soft"
+            onPress={() => void auth.leaveDemo().then(() => router.replace('/'))}
+            testID="profile-leave-demo"
+          />
+        ) : null}
         {confirming ? (
           <Card style={styles.confirm} testID="reset-confirm">
             <AppText variant="title" accessibilityRole="alert">

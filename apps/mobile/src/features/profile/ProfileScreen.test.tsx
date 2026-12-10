@@ -299,6 +299,17 @@ describe('ProfileScreen', () => {
       expect(screen.queryByTestId('open-account')).toBeNull();
     });
 
+    it('en demo permite salir de la demo y volver a la pantalla de acceso', async () => {
+      const leaveDemo = jest.fn(() => Promise.resolve());
+      await renderWithProviders(<ProfileScreen />, {
+        roles: ['cupid'],
+        auth: { status: 'demo', scope: { kind: 'demo' }, leaveDemo },
+      });
+      await fireEvent.press(await screen.findByTestId('profile-leave-demo'));
+      await waitFor(() => expect(leaveDemo).toHaveBeenCalled());
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
+    });
+
     it('con cuenta real: «Cuenta y seguridad» y «Cerrar sesión», sin «Reiniciar demo»', async () => {
       const signOut = jest.fn(() => Promise.resolve());
       await renderWithProviders(<ProfileScreen />, {
@@ -306,6 +317,7 @@ describe('ProfileScreen', () => {
         auth: { ...signedIn, signOut },
       });
       expect(screen.queryByRole('button', { name: 'Reiniciar demo' })).toBeNull();
+      expect(screen.queryByTestId('profile-leave-demo')).toBeNull();
       expect(
         await screen.findByRole('button', { name: 'Borrar datos de prueba de este dispositivo' }),
       ).toBeTruthy();

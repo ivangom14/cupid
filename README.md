@@ -153,7 +153,7 @@ S = Safari (`https://<TS_HOST>`), E = Expo Go; si no se indica, ambos. Usa corre
 | A19 | Registrarse, **no** verificar, cerrar; luego «Ya tengo cuenta» | Lleva a verificar con «Tu correo aún no está verificado. Te hemos enviado un código nuevo.» |
 | A20 | ¿Olvidaste tu contraseña? → código de Mailpit + nueva contraseña | Hecho; la contraseña antigua ya no sirve; todas las sesiones se cierran |
 | A21 | Cuenta B en el mismo dispositivo tras cerrar sesión con A | B empieza limpia (sin borrador, roles ni actividad de A); al volver a A, sus datos siguen |
-| A22 | Probar la demo sin cuenta | Etiquetada Demo; funciona sin API; «Reiniciar demo» solo aquí |
+| A22 | Probar la demo sin cuenta | Etiquetada Demo; funciona sin API; «Reiniciar demo» solo aquí; Perfil → «Salir de la demo» vuelve a la pantalla de acceso (desde el asistente: «Guardar y seguir luego» → Perfil) |
 | A23 | `make identity-disable ID=<uuid>` con la sesión abierta | En la siguiente acción: pantalla «Cuenta deshabilitada»; no puede iniciar sesión |
 | A24 | Detener la API (Ctrl+C) e intentar iniciar sesión | «No podemos conectar con cupii…» (sin textos técnicos); al arrancarla, funciona |
 | A25 | Muchos intentos seguidos (≥ 10) de login con un correo | Mensaje de espera con tiempo; luego vuelve a permitirlo |

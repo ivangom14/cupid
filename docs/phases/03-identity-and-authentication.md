@@ -212,6 +212,7 @@ Clasificada por momento en «Pendientes clasificados». Detalle de la exclusión
 - **2026-12-09 · 3B–3D.** A: módulo `identity` + migración + 270 pruebas. C: sesión móvil, single-flight, ámbitos. B: 9 pantallas de acceso + 5 de cuenta + guardas. Orquestador: limpieza de caché de TanStack Query al cambiar de ámbito (encargada a B).
 - **2026-12-09 · 3E.** `make check` verde; E2E real en Chromium; corregida la cookie web; versiones de Expo alineadas; revisión D (175 pruebas de seguridad) → correcciones F-01/F-03/F-05/F-06/F-09 por A, B y C; repetición completa de `make check` y E2E en verde; documentación.
 - **2026-12-09 · 3F (cierre).** Revisión independiente E (7 hallazgos corregidos, 0 *skips*); entorno del servidor (`make env/services/api/app/tailnet/status/stop`, Compose lee `apps/api/.env`) probado con Docker y Mailpit reales; pruebas herméticas frente a `.env`; ADR 0013 actualizado; validación final completa; commit y push autorizados.
+- **2026-12-10 · Validación del propietario (en curso).** Servidor Ubuntu con Docker + Tailscale funcionando; Expo Go carga la app por `https://<TS_HOST>` (la primera carga puede agotar el tiempo mientras Metro compila: «Try again»). Fallo encontrado: el modo demo no tenía forma de volver a la pantalla de acceso (`leaveDemo` sin botón) → «Salir de la demo» en Perfil + prueba.
 
 ## Commits
 
