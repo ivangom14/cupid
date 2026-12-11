@@ -79,7 +79,6 @@ def make_settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "app_env": "test",
         "database_url": SecretStr(TEST_DB),
-        "dev_sandbox_enabled": True,
         "email_backend": "memory",
         "auth_cookie_secure": False,
         "password_hash_time_cost": 1,

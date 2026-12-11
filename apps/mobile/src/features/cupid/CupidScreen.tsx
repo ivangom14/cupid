@@ -14,6 +14,7 @@ import Animated from 'react-native-reanimated';
 import {
   AppText,
   DemoBadge,
+  EmptyState,
   ErrorState,
   FlechazoMark,
   LoadingState,
@@ -23,6 +24,7 @@ import {
 import { colors, motion, radii, spacing } from '@/design';
 import { VERDICT_LABELS, type EvaluationVerdict, type PublicProfile } from '@/domain';
 import { haptic, swipeTouchAction, useSwipeCard } from '@/lib';
+import { useIsServerSource } from '@/features/profile-editor/hooks';
 import { useSession } from '@/session/SessionProvider';
 
 import { ActionBar } from './ActionBar';
@@ -61,6 +63,7 @@ interface Props {
 
 export function CupidScreen({ active = true }: Props) {
   const deck = useEvaluationDeck();
+  const server = useIsServerSource();
   const { activity } = useSession();
   const { width: windowWidth } = useWindowDimensions();
   const [cardW, setCardW] = useState(() => Math.min(windowWidth - DECK_PAD_X * 2, 448));
@@ -193,6 +196,14 @@ export function CupidScreen({ active = true }: Props) {
     body = <LoadingState label="Buscando parejas para evaluar…" />;
   } else if (deck.status === 'error') {
     body = <ErrorState onRetry={deck.refetch} />;
+  } else if (server && !current && activity.evaluated === 0) {
+    // Cuentas: aún no hay emparejamiento; un estado vacío natural, sin datos ficticios.
+    body = (
+      <EmptyState
+        title="Todavía no hay parejas disponibles para evaluar"
+        message="Cuando haya personas que conocer, aparecerán aquí para que les eches una mano."
+      />
+    );
   } else if (deck.status === 'done' || !current) {
     body = <DeckSummary activity={activity} onRestart={deck.restart} />;
   } else {
@@ -242,7 +253,7 @@ export function CupidScreen({ active = true }: Props) {
         <AppText variant="h2" accessibilityRole="header">
           Cupido
         </AppText>
-        <DemoBadge />
+        {server ? null : <DemoBadge />}
       </View>
       <View
         style={styles.pill}

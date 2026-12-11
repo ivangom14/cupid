@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useContext, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -27,6 +28,10 @@ import {
   type Role,
 } from '@/domain';
 import { AuthContext } from '@/session/authContext';
+import { errorMessage as authErrorMessage } from '@/domain/auth';
+import { ConsentRequiredError, type EligibilityBlocker } from '@/domain/profile';
+import { ConsentCard, useSensitiveConsent } from '@/features/profile-editor/consent';
+import { MY_PROFILE_KEY, useIsServerSource } from '@/features/profile-editor/hooks';
 import { useSession } from '@/session/SessionProvider';
 
 import { useRecommendations } from '@/features/recommendations/hooks';
@@ -37,11 +42,27 @@ import { REQUIREMENT_INFO, type EditSection } from './requirements';
 
 const AVATAR = 80;
 
+/** Qué falta para ser visible, en español natural (a partir de los `blockers` del servidor). */
+const BLOCKER_LABEL: Record<EligibilityBlocker, string> = {
+  seeking_off: 'activar «Busco pareja»',
+  profile_incomplete: 'completar tu perfil',
+  consent_missing: 'dar tu consentimiento para datos sensibles',
+  account_inactive: 'que tu cuenta esté activa',
+  age_unconfirmed: 'confirmar tu edad',
+};
+
+export const ELIGIBLE_LABEL = 'Visible para buscar pareja';
+
 export function ProfileScreen() {
   const router = useRouter();
   const mine = useMyProfileQuery();
   const draft = useProfileDraftQuery();
   const { roles, setRoles, activity, resetDemo } = useSession();
+  const server = useIsServerSource();
+  const queryClient = useQueryClient();
+  const consent = useSensitiveConsent();
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [rolesFailure, setRolesFailure] = useState<string | null>(null);
   // Opcional a propósito: sin proveedor de autenticación (pruebas aisladas) se comporta como demo.
   const auth = useContext(AuthContext);
   const isDemo = !auth || auth.status === 'demo';
@@ -54,7 +75,11 @@ export function ProfileScreen() {
   const onlyOne = roles.length === 1;
   const profile = mine.data ?? null;
   const today = new Date();
-  const completeness = profile ? computeCompleteness(profile, roleFlags(roles), today) : null;
+  // Cuentas: la completitud y la elegibilidad las calcula el servidor (el cliente no las decide).
+  const completeness = profile
+    ? (profile.completeness ?? computeCompleteness(profile, roleFlags(roles), today))
+    : null;
+  const eligibility = server ? profile?.eligibility : undefined;
   const seekingIncomplete = isCandidate && !completeness?.seekingReady;
   const edit = (section: EditSection) => router.push(`/profile/edit/${section}`);
   const firstMissing = completeness?.missingRequired[0];
@@ -65,7 +90,21 @@ export function ProfileScreen() {
 
   const toggle = (role: Role) => (enabled: boolean) => {
     const next = toggleRole(roles, role, enabled);
-    if (next) void setRoles(next);
+    if (!next) return;
+    setRolesFailure(null);
+    // «Busco pareja» exige el consentimiento de datos sensibles: sin él no se activa el rol.
+    if (role === 'candidate' && enabled && consent.required && !consent.granted) {
+      setConsentOpen(true);
+      return;
+    }
+    setRoles(next)
+      .then(() => {
+        if (server) void queryClient.invalidateQueries({ queryKey: MY_PROFILE_KEY });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof ConsentRequiredError) setConsentOpen(true);
+        else setRolesFailure(authErrorMessage(error));
+      });
   };
 
   const doReset = async () => {
@@ -103,16 +142,19 @@ export function ProfileScreen() {
         <ProfileHeader
           profile={profile}
           age={declaredAge(profile.basics.birthDate, today)}
+          server={server}
           onPreview={() => router.push('/profile/preview')}
           onEdit={() => edit('basics')}
         />
       ) : (
         <Card style={styles.cta} testID="profile-cta">
           <AppText variant="h2" accessibilityRole="header">
-            Tu perfil de prueba
+            {server ? 'Tu perfil' : 'Tu perfil de prueba'}
           </AppText>
           <AppText variant="body" tone="muted">
-            Créalo para elegir cómo te ven otras personas. Se guarda solo en este dispositivo.
+            {server
+              ? 'Créalo para elegir cómo te ven otras personas. Se guarda en tu cuenta.'
+              : 'Créalo para elegir cómo te ven otras personas. Se guarda solo en este dispositivo.'}
           </AppText>
           <Button
             label={draft.data ? 'Continuar mi perfil' : 'Crea tu perfil'}
@@ -122,6 +164,18 @@ export function ProfileScreen() {
           />
         </Card>
       )}
+
+      {eligibility && isCandidate ? (
+        <Card style={styles.warning} testID="eligibility" accessibilityLiveRegion="polite">
+          <AppText variant="bodyStrong" testID="eligibility-status">
+            {eligibility.visible
+              ? ELIGIBLE_LABEL
+              : `Todavía no apareces ante otras personas. Te falta: ${eligibility.blockers
+                  .map((b) => BLOCKER_LABEL[b])
+                  .join('; ')}.`}
+          </AppText>
+        </Card>
+      ) : null}
 
       {profile && completeness && isCandidate ? (
         <View style={styles.section} testID="completeness-section">
@@ -199,7 +253,7 @@ export function ProfileScreen() {
           <AppText variant="h2" accessibilityRole="header">
             Mis conexiones
           </AppText>
-          <Chip label="Demo" tone="outline" size="sm" />
+          {server ? null : <Chip label="Demo" tone="outline" size="sm" />}
         </View>
         {isCandidate ? (
           <View style={styles.row}>
@@ -244,7 +298,27 @@ export function ProfileScreen() {
           onValueChange={toggle('candidate')}
           testID="toggle-candidate"
         />
-        {seekingIncomplete ? (
+        {consentOpen ? (
+          <ConsentCard
+            onGrant={consent.grant}
+            onGranted={() => {
+              setConsentOpen(false);
+              const next = toggleRole(roles, 'candidate', true);
+              if (next) {
+                setRoles(next)
+                  .then(() => queryClient.invalidateQueries({ queryKey: MY_PROFILE_KEY }))
+                  .catch((error: unknown) => setRolesFailure(authErrorMessage(error)));
+              }
+            }}
+            onDismiss={() => setConsentOpen(false)}
+          />
+        ) : null}
+        {rolesFailure ? (
+          <AppText variant="caption" tone="accent" accessibilityRole="alert" testID="roles-error">
+            {rolesFailure}
+          </AppText>
+        ) : null}
+        {seekingIncomplete && !server ? (
           <Card style={styles.warning} testID="seeking-incomplete" accessibilityLiveRegion="polite">
             <AppText variant="body">
               No aparecerás ante otras personas hasta completar tu perfil.
@@ -273,10 +347,12 @@ export function ProfileScreen() {
         <AppText variant="h2" accessibilityRole="header">
           Configuración
         </AppText>
-        <AppText variant="caption" tone="muted">
-          Los perfiles, recomendaciones y cifras de conexiones son datos de demostración ficticios.
-          Tu actividad se guarda solo en este dispositivo.
-        </AppText>
+        {server ? null : (
+          <AppText variant="caption" tone="muted">
+            Los perfiles, recomendaciones y cifras de conexiones son datos de demostración
+            ficticios. Tu actividad se guarda solo en este dispositivo.
+          </AppText>
+        )}
         <AppText variant="caption" tone="muted" testID="privacy-note">
           Privado: tu fecha de nacimiento exacta, tu género y tus preferencias de búsqueda nunca se
           muestran a otras personas; solo se ven tu edad declarada y tu ciudad.
@@ -306,7 +382,7 @@ export function ProfileScreen() {
             testID="profile-leave-demo"
           />
         ) : null}
-        {confirming ? (
+        {server ? null : confirming ? (
           <Card style={styles.confirm} testID="reset-confirm">
             <AppText variant="title" accessibilityRole="alert">
               {isDemo ? '¿Reiniciar la demo?' : '¿Borrar los datos de prueba?'}
@@ -347,10 +423,12 @@ export function ProfileScreen() {
 function ProfileHeader({
   profile,
   age,
+  server,
   onPreview,
   onEdit,
 }: {
   profile: MyProfile;
+  server: boolean;
   age: number;
   onPreview: () => void;
   onEdit: () => void;
@@ -378,9 +456,11 @@ function ProfileHeader({
               {profile.basics.city}
             </AppText>
           ) : null}
-          <View style={styles.tags}>
-            <Chip label="Perfil de prueba" tone="accent" size="sm" />
-          </View>
+          {server ? null : (
+            <View style={styles.tags}>
+              <Chip label="Perfil de prueba" tone="accent" size="sm" />
+            </View>
+          )}
         </View>
       </View>
       <View style={styles.row}>

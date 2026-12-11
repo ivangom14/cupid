@@ -7,17 +7,19 @@ from cupid_api.modules.identity.presentation.routers import (
     auth_router,
     legal_router,
 )
+from cupid_api.modules.photos.presentation.routers import media_router, photos_router
 from cupid_api.modules.profiles.presentation.routers import catalog_router, me_router
 
 
 def build_api_router(settings: Settings) -> APIRouter:
-    """`/me/*` (development sandbox) is mounted only when `settings.dev_sandbox_enabled`."""
+    """Phase 4: `/me/*` is authenticated and persisted (the dev sandbox was retired, ADR 0015)."""
     api_router = APIRouter(prefix="/api/v1")
     api_router.include_router(health_router)
     api_router.include_router(catalog_router)
     api_router.include_router(legal_router)
     api_router.include_router(auth_router)
     api_router.include_router(account_router)
-    if settings.dev_sandbox_enabled:
-        api_router.include_router(me_router)
+    api_router.include_router(me_router)
+    api_router.include_router(photos_router)
+    api_router.include_router(media_router)
     return api_router

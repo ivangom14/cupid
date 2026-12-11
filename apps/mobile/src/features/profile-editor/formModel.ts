@@ -46,6 +46,11 @@ export interface ValidationContext {
   /** Rol «Busco pareja» activo: exige ciudad, género, foto y preferencias. */
   seeking: boolean;
   today: Date;
+  /**
+   * Cuentas (Fase 4): la ciudad se elige del catálogo del servidor (se guarda `cityId`); un texto
+   * sin municipio elegido no vale. En la demo se admite también texto libre (datos anteriores).
+   */
+  requireCityId?: boolean;
 }
 
 const err = (field: string, code: FieldError['code']): FieldError => ({ field, code });
@@ -80,6 +85,11 @@ export function validateStep(
       // La fecha se valida desde los tres selectores (incompleta, 31 de febrero, menor de 18…).
       const birthError = validateBirthDateParts(values.birthDate, ctx.today);
       if (birthError) errors.push(err('basics.birthDate', birthError));
+      if (ctx.requireCityId && values.city.trim() && !values.cityId) {
+        if (!errors.some((e) => e.field === 'basics.city')) {
+          errors.push(err('basics.city', 'unknown_option'));
+        }
+      }
       if (ctx.seeking) {
         if (!values.city.trim() && !errors.some((e) => e.field === 'basics.city')) {
           errors.push(err('basics.city', 'required'));
@@ -142,6 +152,7 @@ export function toProfileInput(values: ProfileFormValues): MyProfileInput {
       firstName: values.firstName.trim(),
       birthDate: parseBirthDate(values.birthDate) ?? '',
       city: values.city.trim() || null,
+      cityId: values.cityId,
       gender: values.gender,
     },
     about: {
@@ -168,6 +179,13 @@ export function valuesToPublicProfile(
 }
 
 /** Etiqueta discreta: el perfil de la demo vive solo en el dispositivo (nunca «cuenta»). */
+/** Aviso de conflicto de versión (409): otro dispositivo guardó antes. */
+export const VERSION_CONFLICT_MESSAGE =
+  'Este perfil se ha actualizado desde otro dispositivo. Hemos cargado la versión más reciente; revisa tus cambios y vuelve a guardar.';
+
+export const CONNECTION_ERROR_MESSAGE =
+  'No hemos podido conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.';
+
 export const DEMO_PROFILE_NOTE = 'Perfil de prueba · solo en este dispositivo';
 
 export const SAVE_ERROR_MESSAGE = 'No hemos podido guardar tu perfil. Inténtalo de nuevo.';

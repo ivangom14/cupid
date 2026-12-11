@@ -1,4 +1,4 @@
-"""BOLA, data exposure (responses, logs, events), insecure configuration, sandbox isolation."""
+"""BOLA, data exposure (responses, logs, events), insecure configuration, dev-header isolation."""
 
 import json
 import logging
@@ -181,7 +181,6 @@ def test_production_baseline_is_accepted() -> None:
         {"email_backend": "console"},
         {"email_backend": "memory"},
         {"auth_cookie_secure": False},
-        {"dev_sandbox_enabled": True},
         {"password_hash_memory_cost_kib": 8},
         {"password_hash_time_cost": 1},
         {"cors_origins": ["*"]},
@@ -226,24 +225,6 @@ def test_console_email_only_in_development() -> None:
         Settings(app_env="test", email_backend="console", _env_file=None)
 
 
-@pytest.mark.parametrize("flag", ["1", "yes", "on", "tru", "enabled", "t", 1, 2, "truee"])
-def test_sandbox_flag_typos_never_enable_it(flag: Any) -> None:
-    with pytest.raises(ValidationError):
-        Settings(app_env="test", dev_sandbox_enabled=flag, _env_file=None)
-
-
-@pytest.mark.parametrize("flag", ["true", "TRUE ", " True", True])
-def test_sandbox_flag_accepts_only_canonical_true(flag: Any) -> None:
-    assert Settings(app_env="test", dev_sandbox_enabled=flag, _env_file=None).dev_sandbox_enabled
-
-
-@pytest.mark.parametrize("flag", ["true", True])
-def test_sandbox_flag_never_enables_in_deployed_envs(flag: Any) -> None:
-    for env in ("staging", "production"):
-        with pytest.raises(ValidationError):
-            _prod(app_env=env, dev_sandbox_enabled=flag)
-
-
 def test_secrets_never_appear_in_settings_repr() -> None:
     s = _prod(smtp_password=SecretStr("smtp-secret-value"), smtp_starttls=True)
     text = repr(s) + str(s.model_dump())
@@ -263,7 +244,7 @@ def test_production_rejects_cleartext_smtp_auth_and_null_origin(override: dict[s
         _prod(**override)
 
 
-async def test_docs_hidden_in_production_and_sandbox_unmounted(
+async def test_docs_hidden_in_production_and_me_routes_require_a_token(
     make_harness: HarnessFactory,
 ) -> None:
     from httpx import ASGITransport, AsyncClient
@@ -274,16 +255,18 @@ async def test_docs_hidden_in_production_and_sandbox_unmounted(
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
         assert (await c.get("/docs")).status_code == 404
         assert (await c.get("/redoc")).status_code == 404
+        # The Phase 2 sandbox is gone: /me/* exists everywhere but only a real token opens it.
         r = await c.put(
             "/api/v1/me/roles",
             json={"cupid": True, "seeking": False},
             headers={"X-Dev-User-Id": str(uuid4())},
         )
-        assert r.status_code == 404
+        assert r.status_code == 401
+        assert r.json()["code"] == "not_authenticated"
     await app.state.engine.dispose()
 
 
-# ------------------------------------------------------------------ sandbox isolation
+# ------------------------------------------------------------------ dev header isolation
 async def test_dev_header_never_authenticates_real_routes(h: Harness) -> None:
     a = await h.signup()
     acct = a["account"]["id"]
@@ -291,33 +274,31 @@ async def test_dev_header_never_authenticates_real_routes(h: Harness) -> None:
         ("GET", ACC),
         ("GET", ACC + "/sessions"),
         ("POST", ACC + "/sessions/revoke-others"),
+        ("GET", "/api/v1/me/profile"),
+        ("PUT", "/api/v1/me/roles"),
     ):
         r = await h.client.request(method, path, headers={"X-Dev-User-Id": acct})
         assert r.status_code == 401, path
 
 
-async def test_real_bearer_never_authenticates_the_sandbox_and_ids_do_not_alias(h: Harness) -> None:
-    a = await h.signup()
-    acct = a["account"]["id"]
+async def test_me_identity_comes_only_from_the_token(h: Harness) -> None:
+    a = await h.ready_user("a@example.com")
+    b = await h.ready_user("b@example.com")
     roles = {"cupid": True, "seeking": False}
-    r = await h.put("/api/v1/me/roles", roles, token=_tok(a))
-    assert r.status_code == 401  # sandbox only trusts X-Dev-User-Id
     before = await sql("SELECT count(*) FROM accounts")
-    # control: the sandbox route exists and answers to the dev header, in memory only
-    r = await h.client.put("/api/v1/me/roles", json=roles, headers={"X-Dev-User-Id": acct})
+    # The token decides; a header naming another account changes nothing.
+    r = await h.put(
+        "/api/v1/me/roles",
+        roles,
+        token=_tok(a),
+        headers={"X-Dev-User-Id": b["account"]["id"], "X-Account-Id": b["account"]["id"]},
+    )
     assert r.status_code == 200
-    assert "ana@example.com" not in r.text
+    rows = await sql("SELECT account_id::text FROM profiles")
+    assert [x[0] for x in rows] == [a["account"]["id"]]
     assert await sql("SELECT count(*) FROM accounts") == before
-    assert (await h.get(ACC, token=_tok(a))).json()["email"] == "ana@example.com"
-
-
-async def test_sandbox_routes_are_absent_when_not_enabled(make_harness: HarnessFactory) -> None:
-    h = make_harness(dev_sandbox_enabled=False)
-    roles = {"cupid": True, "seeking": False}
-    r = await h.client.put("/api/v1/me/roles", json=roles, headers={"X-Dev-User-Id": str(uuid4())})
-    assert r.status_code == 404
-    a = await h.signup()
-    assert (await h.put("/api/v1/me/roles", roles, token=_tok(a))).status_code == 404
+    assert "a@example.com" not in r.text
+    assert (await h.get(ACC, token=_tok(a))).json()["email"] == "a@example.com"
 
 
 async def test_origin_constant_is_allowed_origin() -> None:

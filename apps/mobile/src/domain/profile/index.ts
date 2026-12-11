@@ -6,3 +6,4 @@ export * from './validation';
 export * from './completeness';
 export * from './publicView';
 export * from './defaults';
+export * from './apiErrors';

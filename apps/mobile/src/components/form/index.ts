@@ -10,3 +10,9 @@ export { Slider } from './Slider';
 export { StepProgress } from './StepProgress';
 export { TextField } from './TextField';
 export { PasswordField } from './PasswordField';
+export {
+  CityField,
+  CITY_SEARCH_DEBOUNCE_MS,
+  CITY_SEARCH_MIN_CHARS,
+  type CityOption,
+} from './CityField';

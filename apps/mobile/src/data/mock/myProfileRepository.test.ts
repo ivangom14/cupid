@@ -24,7 +24,13 @@ const make = (persist = true) =>
   createMockMyProfileRepository({ delay: () => Promise.resolve(), persist, now: () => NOW });
 
 const input: MyProfileInput = {
-  basics: { firstName: ' Ana ', birthDate: '1995-06-15', city: 'Madrid', gender: 'woman' },
+  basics: {
+    firstName: ' Ana ',
+    birthDate: '1995-06-15',
+    city: 'Madrid',
+    cityId: null,
+    gender: 'woman',
+  },
   about: {
     bio: 'Hola',
     occupation: null,
@@ -300,7 +306,13 @@ describe('migration v1 -> v2', () => {
   const v1Profile = () => ({
     v: 1,
     profile: {
-      basics: { firstName: 'Ana', birthDate: '1995-06-15', city: 'Madrid', gender: 'woman' },
+      basics: {
+        firstName: 'Ana',
+        birthDate: '1995-06-15',
+        city: 'Madrid',
+        cityId: null,
+        gender: 'woman',
+      },
       about: {
         bio: 'Hola',
         occupation: 'Diseñadora',
@@ -342,6 +354,7 @@ describe('migration v1 -> v2', () => {
         firstName: 'Ana',
         birthDate: { day: '15', month: '6', year: '1995' },
         city: 'Madrid',
+        cityId: null,
         gender: 'woman',
         photos: [],
         bio: 'Borrador',
@@ -382,6 +395,7 @@ describe('migration v1 -> v2', () => {
       firstName: 'Ana',
       birthDate: '1995-06-15',
       city: 'Madrid',
+      cityId: null,
       gender: 'woman',
     });
     expect(migrated?.about.occupation).toBe('Diseñadora');

@@ -23,7 +23,7 @@
 ### Móvil — `apps/mobile`
 - Expo (SDK estable más reciente), TypeScript estricto, Expo Router (rutas en `src/app/`).
 - Capas: `app/` (rutas finas) → `features/` (pantallas y hooks) → `data/` (repositorios) → `domain/` (tipos y reglas puras).
-- **Fuente de datos intercambiable**: las pantallas consumen interfaces (`CupidRepository`, `RecommendationRepository`, `ProfileRepository`) a través de TanStack Query. Implementación actual: `data/mock` (sintética, en memoria). `EXPO_PUBLIC_DATA_SOURCE=api` se implementará en la Fase 4; mientras tanto falla de forma explícita.
+- **Fuente de datos intercambiable**: las pantallas consumen interfaces (`CupidRepository`, `RecommendationRepository`, `ProfileRepository`) a través de TanStack Query. Desde la Fase 4 la implementación se elige **por ámbito**: cuenta → `data/api` (servidor; nunca cae al mock), demo → `data/mock` (sintética, local).
 - Una regla ESLint impide que `app/` y `features/` importen `data/mock` directamente.
 - Con `EXPO_PUBLIC_APP_ENV=production` y datos simulados, la app se niega a arrancar.
 - Estado local mínimo: contexto React + AsyncStorage para los roles elegidos. Sin librería de estado global.
@@ -100,11 +100,11 @@ Detalle: [phases/03](phases/03-identity-and-authentication.md) · [ADR 0013](dec
 
 - **Backend `modules/identity/`** (primer módulo persistido en PostgreSQL, migración `0002_identity`): cuentas con `id` estable (independiente del correo y de los proveedores), credenciales Argon2id, identidades OIDC `(provider, sub)`, sesiones con refresh rotatorio, retos de correo (HMAC), nonces OIDC, consentimientos versionados (append-only) y eventos de seguridad sin datos personales. Puertos en `application/ports.py` (`EmailSender`, `PasswordHasher`, `TokenIssuer`, `OidcVerifier`, `RateLimiter`, `Clock`), adaptadores en `infrastructure/`.
 - **Rutas:** `/api/v1/auth/*` (públicas, con límite de frecuencia), `/api/v1/account/*` (Bearer), `/api/v1/legal/documents`. Errores problem+json con `code` estable (`AuthErrorCode`).
-- **Autorización reutilizable:** `current_account` (sesión válida, cuenta activa; permite requisitos pendientes) y `require_ready_account` (sin requisitos; 403 `account_requirements_pending`). La identidad sale siempre del token, nunca de identificadores enviados por el cliente. El sandbox `/me/*` sigue aislado y no autentica rutas reales (pruebas).
+- **Autorización reutilizable:** `current_account` (sesión válida, cuenta activa; permite requisitos pendientes) y `require_ready_account` (sin requisitos; 403 `account_requirements_pending`). La identidad sale siempre del token, nunca de identificadores enviados por el cliente. (El sandbox `/me/*` de entonces se retiró en la Fase 4.)
 - **Correo:** en staging/producción SMTP con STARTTLS obligatorio salvo relé en *loopback*; los fallos de envío solo registran la clase del error.
 - **Sesión:** acceso JWT HS256 10 min + comprobación de sesión en BD; refresh opaco rotatorio (SHA-256 en BD, detección de reutilización, gracia de 15 s → 409). Nativo: refresh en `expo-secure-store`. Web: cookie `cupii_rt` `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` + `X-Cupii-Client: web` + `Origin`.
 - **App:** `data/http` (cliente fetch con timeout y problem+json → `AuthError`), `data/auth` (`AuthApi`, `tokenStore`, `SessionManager` con renovación *single-flight*), `session/AuthProvider` (estados `loading/signedOut/expired/disabled/signedIn/demo`), `domain/auth` (`resolveAuthRoute`, validación, mensajes), `features/auth` (acceso, registro, verificación, recuperación, requisitos) y `features/account` (cuenta y seguridad). Navegación: `index.tsx` resuelve primero la identidad y después el flujo existente (modo → asistente → tutorial → pestañas).
-- **Aislamiento local por cuenta** (hasta la Fase 4): todas las claves de AsyncStorage pasan a `cupii.scope.<accountId|demo>.<clave>`; `DataSourceProvider` y `SessionProvider` reciben el ámbito y la caché de TanStack Query se vacía al cambiarlo (durante el render, antes de que los hijos la lean). Una renovación en vuelo de la sesión anterior se descarta al cerrar sesión (`SessionManager` con generación). Las claves antiguas sin ámbito se borran al arrancar.
+- **Aislamiento local por cuenta** (sigue vigente para la demo y los datos locales de sesión; el perfil de las cuentas está en el servidor desde la Fase 4): todas las claves de AsyncStorage pasan a `cupii.scope.<accountId|demo>.<clave>`; `DataSourceProvider` y `SessionProvider` reciben el ámbito y la caché de TanStack Query se vacía al cambiarlo (durante el render, antes de que los hijos la lean). Una renovación en vuelo de la sesión anterior se descarta al cerrar sesión (`SessionManager` con generación). Las claves antiguas sin ámbito se borran al arrancar.
 
   | Clave (por ámbito) | Contenido |
   |---|---|
@@ -112,6 +112,17 @@ Detalle: [phases/03](phases/03-identity-and-authentication.md) · [ADR 0013](dec
   | `demo.my-profile.v2`, `demo.profile-draft.v2`, `demo.recommendations.v1` | Perfil de prueba, borrador y respuestas de «Para ti» |
   | `cupii.auth.demo.v1` (global) | Indicador de modo demo (sin datos personales) |
   | SecureStore `cupii.auth.refresh.v1` (solo nativo) | Token de renovación |
+
+### Fase 4 — Perfiles y fotos en el servidor 🧪
+
+Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · [ADR 0014](decisions/0014-almacenamiento-de-fotos.md) · [ADR 0015](decisions/0015-persistencia-de-perfiles-y-sincronizacion.md) · contrato [04](phases/contracts/04-contract.md).
+
+- **`modules/profiles`** (migración `0003_profiles`): `profiles` (una fila por cuenta, `version`), listas normalizadas (`profile_interests`, `profile_lifestyle`, `profile_traits`, `profile_prompts`), `search_preferences` (`version` propia, GIN en `genders`), `onboarding_drafts` (JSON acotado, `revision`) y `localities` (8.132 municipios de GeoNames ES con código INE y `geography(Point,4326)`, GiST; `make`/CLI `localities-sync`). Fecha de nacimiento **solo** en la cuenta (`identity.application.account_facts`). Completitud y elegibilidad se calculan en cada lectura. Escrituras transaccionales con `INSERT … ON CONFLICT DO NOTHING` + `SELECT … FOR UPDATE` y `expectedVersion` (409 `version_conflict`).
+- **`modules/photos`** (migración `0004_photos`): `profile_photos` (estados `pending_upload → processing → ready | failed`, `deleted`; posición única diferible; encuadre normalizado). Subida en dos pasos: reserva idempotente por `clientUploadId` y `PUT` binario leído en *streaming* (≤ 10 MiB). Procesado con Pillow fuera de transacción: orientación EXIF, ICC→sRGB, variantes WebP `full` ≤ 2048 px y `thumb` ≤ 512 px **sin recortar** y sin metadatos. Límite de 6 con `pg_advisory_xact_lock`. Ficheros tras el puerto `ObjectStorage` (`LocalFileStorage`; S3 más adelante). `GET /api/v1/media/photos/{id}/{variant}`: firma HMAC (`photoId|variant|exp`, TTL 6 h alineado) **y** comprobación en BD (foto `ready`, cuenta activa). Borrado diferido y mantenimiento periódico (`pg_try_advisory_lock`: caducar reservas, borrar ficheros, huérfanos, reconciliar).
+- **Entre módulos:** `identity` publica `account_facts` y oyentes de ciclo de vida (`AccountLifecycleListener`: `on_account_deleted`, `on_consent_changed` en la transacción; `after_account_deleted` tras el commit para ficheros). `profiles` consulta fotos solo por `photos.application.queries` (`count_ready_photos`, `photo_summaries`, puerto `PhotoDirectory`); `photos` usa el vocabulario del catálogo de perfiles (límites, códigos de error).
+- **Consentimiento `sensitive_profile_data`:** obligatorio para `seeking`, género y preferencias; se vuelve a leer bajo el bloqueo de fila (sin carrera con una retirada). Retirarlo desactiva «Busco pareja», borra género y preferencias y limpia esas claves del borrador.
+- **Endurecimiento (revisión D):** texto con caracteres de control ⇒ 422; borrador validado en profundidad, nodos y números finitos; cuerpos JSON > 256 KiB ⇒ 413 (`BodySizeLimitMiddleware`; la subida de fotos tiene su propio límite); el motor SQL oculta parámetros y los 500 de BD solo registran tipo, SQLSTATE y pila.
+- **App:** `data/api` (repositorio de perfil, transporte autenticado, mapeadores, errores tipados), `createRepositories` por ámbito; `dispose()` al cambiar de cuenta cancela y descarta todo lo posterior. Roles desde el servidor (sin fila ⇒ «elige cómo usar cupii»), subida con progreso y cancelación, `CityField` sobre el catálogo, tarjeta de consentimiento (bienvenida, asistente, perfil), indicador de autoguardado, aviso de conflicto de versión, elegibilidad en Perfil, estados vacíos en Cupido/«Para ti», importación explícita de datos locales previos y refresco de URL firmadas antes de caducar.
 
 ### Backend — `apps/api`
 - FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.
@@ -170,9 +181,9 @@ Algoritmos deterministas, explicables y configurables; sin dependencia de modelo
 | Rankings | Consultas agregadas / vistas materializadas | Redis sorted sets 💤 |
 | Tareas asíncronas | Tareas acotadas en proceso / cron | Workers + cola 💤 |
 | Chat | WebSockets en la API | Servicio de mensajería separado 💤 |
-| Fotos | S3 compatible + URLs firmadas + redimensionado 🔜 | CDN |
+| Fotos | Ficheros locales tras `ObjectStorage` + URL firmadas + variantes WebP ✅ (Fase 4) | S3 compatible + URL prefirmadas/CDN; procesado en cola si se mide la necesidad |
 
-Observabilidad: logs JSON con `request_id` ✅ → métricas y trazas (OpenTelemetry) 🔜 → Sentry o equivalente (requiere autorización de costes) 🔜. Backups y restauración probados antes de la beta 🔜.
+Observabilidad: logs JSON con `request_id` ✅ → métricas y trazas (OpenTelemetry) 🔜 → Sentry o equivalente (requiere autorización de costes) 🔜. Copia y restauración de BD + fotos (`make backup` / `make restore`) probadas en local y en Compose ✅ (Fase 4); copias cifradas y fuera del servidor antes de la beta 🔜.
 
 Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; **no hay mediciones todavía**): p95 < 300 ms en lecturas y < 500 ms en escrituras de la API con la carga objetivo de la beta.
 
@@ -183,29 +194,29 @@ Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; *
 - Sin datos personales en logs; errores sin detalles internos.
 - Credenciales en el dispositivo con `expo-secure-store`; autenticación con primitivas estándar (Argon2id, JWT corto + refresh rotatorio, OIDC para Apple/Google) ✅ (Fase 3, ADR 0013).
 - Límites de frecuencia en memoria por instancia ✅; con varias réplicas → PostgreSQL o Redis 💤 (ADR futuro).
-- Separación pública/privada de datos de perfil y ubicación aproximada 🔜.
+- Separación pública/privada de datos de perfil y ubicación aproximada (municipio; nunca GPS) ✅ (Fase 4).
 
-## 7. Clasificación de datos del perfil y visibilidad (Fase 2)
+## 7. Clasificación de datos del perfil y visibilidad (Fase 2; en servidor desde la Fase 4)
 
 | Clase | Datos | Quién los ve | Notas |
 |---|---|---|---|
 | **Público** | Nombre de pila, edad, ciudad, profesión, bio, intereses, estilo de vida, rasgos, preguntas, fotos (original + encuadre `crop`) | Propietario, Cupidos que evalúan, quien recibe la recomendación, match futuro | Sin apellidos. A Cupidos nunca se muestra distancia |
 | **Privado** | Fecha de nacimiento exacta, preferencias de búsqueda (géneros, edad, distancia: límites estrictos), completitud, roles | Solo el propietario (y el servidor para elegibilidad) | La edad se deriva; nunca se presenta como verificada (Fase 3) |
 | **Sensible** (art. 9 RGPD) | Género y géneros buscados (revelan orientación) | Solo el propietario y el servidor | Requiere consentimiento explícito y revisión jurídica antes de usuarios reales |
-| **Interno** | Ubicación precisa (futura, PostGIS), estados de moderación/procesamiento, métricas, señales antiabuso | Solo el servidor | A otras personas solo distancia aproximada en «Para ti» |
+| **Interno** | Coordenadas aproximadas del municipio (PostGIS), claves de almacenamiento y rutas de fichero de las fotos, estados de moderación/procesamiento, versiones, métricas, señales antiabuso | Solo el servidor | A otras personas solo distancia aproximada (redondeada a 5 km) en «Para ti»; las fotos solo por URL firmadas |
 | **Cuenta (privado)** [3] | Correo, estado de verificación, fecha de nacimiento declarada, consentimientos, métodos de acceso (correo del proveedor solo enmascarado), sesiones | Solo el propietario (`GET /account`) | Nunca en vistas públicas ni en logs |
 | **Secreto** [3] | Hash de contraseña, hashes de tokens y códigos, secreto de firma | Nadie (solo el servidor los verifica) | Nunca en respuestas, logs ni `repr` |
 
 Reglas: la vista pública se construye con una función dedicada (`to_public_view` / `toPublicProfile`) y las pruebas comprueban que no contiene datos privados; no se registran cuerpos de petición ni la cabecera de identidad; no se infiere nada (orientación, personalidad, preferencias) a partir de fotos. **Pendiente de revisión jurídica y de seguridad antes de datos reales:** base legal y consentimiento de datos sensibles, verificación de edad, conservación, exportación y eliminación (RGPD), EIPD, términos y privacidad, moderación de fotos.
 
-## 8. Esquema previsto para la Fase 4 (no implementado) 🔜
+## 8. Esquema de perfiles y fotos (implementado en la Fase 4) ✅
 
-Tablas del módulo `profiles` (y `users`/`identity` de la Fase 3), pensadas para que la generación de candidatos (Fase 5) sea una consulta acotada e indexada, nunca todos contra todos:
+Proyecciones (todas probadas sin datos privados): `to_owner_view` (propietario), `to_preview` (vista previa: lo que verán otros), `to_cupid_view` (Cupidos: sin apellidos ni distancia) y `to_recipient_view` (quien recibe la propuesta: distancia aproximada). Las Fases 5+ deben consumirlas desde `profiles.application`, nunca las tablas.
 
-- `profiles(user_id PK/FK, first_name, birth_date, city, gender, bio, occupation, is_cupid, is_seeking, seeking_ready, updated_at, version)` (sin `intent`: eliminada en la 2E, ADR 0011) — `CHECK (is_cupid OR is_seeking)`, `CHECK (birth_date <= current_date - interval '18 years')`.
-- `profile_locations(user_id, point geography(Point) aproximado, city_id)` — índice GiST; nunca se expone.
-- `search_preferences(user_id PK, genders gender[], any_gender bool, age_min, age_max, max_distance_km)` — límites estrictos (sin `intents` ni `strict_*`; ADR 0011) — `CHECK (18 <= age_min AND age_min <= age_max AND age_max <= 99)`.
-- `profile_interests(user_id, interest_id, PK(user_id, interest_id))`, `profile_lifestyle(...)`, `profile_traits(...)` — ids del catálogo (texto estable o enum de PostgreSQL); índice por `interest_id` para afinidades.
-- `profile_prompts(user_id, question_id, answer, PK(user_id, question_id))`.
-- `profile_photos(id uuid PK, user_id, position, storage_key, width, height, mime_type, byte_size, processing_status, moderation_status, created_at, crop_x, crop_y, crop_width, crop_height)` (encuadre normalizado al original, 4:5; el original no se recorta, ADR 0012) — `UNIQUE(user_id, position) DEFERRABLE` para reordenar en una transacción; `CHECK (position BETWEEN 0 AND 5)`.
-- **Elegibilidad:** índice parcial `ON profiles (gender, birth_date) WHERE is_seeking AND seeking_ready` + GiST de ubicación; las restricciones obligatorias y los límites de preferencias (géneros, edad, distancia) filtran en SQL; no hay preferencias blandas.
+- `profiles(account_id PK/FK → accounts ON DELETE CASCADE, first_name, gender, locality_id → localities, bio, occupation, is_cupid, is_seeking, version, created_at, updated_at)` — `CHECK (is_cupid OR is_seeking)`; sin fecha de nacimiento (está en `accounts`); índice parcial `(gender) WHERE is_seeking`.
+- `localities(id = código INE, name, province, province_code, search_name, population, location geography(Point,4326))` — GiST en `location`; búsqueda por prefijo normalizado.
+- `search_preferences(account_id PK, genders text[], any_gender, age_min, age_max, max_distance_km, version, updated_at)` — límites estrictos; `CHECK (18 <= age_min <= age_max <= 99)`, `any_gender` exclusivo con `genders`; GIN en `genders`.
+- `profile_interests`, `profile_lifestyle`, `profile_traits` (`account_id`, id del catálogo, `position`; PK compuesta) · `profile_prompts(account_id, question_id, answer, position)`.
+- `onboarding_drafts(account_id PK, step, values jsonb ≤ 32 KiB, revision, updated_at)`.
+- `profile_photos(id uuid PK, account_id, client_upload_id, status, position, replaces_photo_id, storage_key, width, height, byte_size, mime_type, crop_x/y/width/height, moderation_status, failure_code, timestamps)` — `UNIQUE(account_id, position) DEFERRABLE`, posición solo en `ready`, `storage_key ~ '^[0-9a-f]{32}$'`, encuadre todo-o-nada.
+- **Elegibilidad (Fase 5):** se recalcula con `compute_eligibility` (perfil completo ∧ consentimiento vigente ∧ cuenta activa ∧ edad declarada 18–99); filtro mutuo de género (`any_gender` explícito; lista vacía ≠ cualquiera), edades dentro de los límites del otro y `ST_DWithin` con la menor distancia máxima. Nunca todos contra todos.

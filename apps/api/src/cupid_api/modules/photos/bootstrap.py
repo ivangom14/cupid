@@ -1,0 +1,77 @@
+"""Wiring of the photos module (Phase 4).
+
+`install_photos` builds the storage/processing container (`app.state.photos`), registers the
+exception handler and the account-lifecycle listener. `photos_lifespan` runs the periodic
+maintenance loop (expired uploads, deferred deletions, orphans, reconciliation).
+"""
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from cupid_api.core.config import Settings
+from cupid_api.modules.identity.application.container import IdentityContainer
+from cupid_api.modules.photos.application.container import PhotosContainer
+from cupid_api.modules.photos.application.lifecycle import PhotosLifecycle
+from cupid_api.modules.photos.application.maintenance import run_photo_maintenance
+from cupid_api.modules.photos.application.signing import MediaUrlSigner
+from cupid_api.modules.photos.infrastructure.processing import PillowProcessor
+from cupid_api.modules.photos.infrastructure.storage import LocalFileStorage
+from cupid_api.modules.photos.presentation.errors import register_photo_exception_handlers
+
+logger = logging.getLogger("cupid_api.photos")
+
+
+def build_photos_container(settings: Settings, identity: IdentityContainer) -> PhotosContainer:
+    return PhotosContainer(
+        settings=settings,
+        identity=identity,
+        storage=LocalFileStorage(settings.media_root),
+        processor=PillowProcessor(settings.photo_processing_concurrency),
+        signer=MediaUrlSigner(settings.media_signing_key(), settings.media_url_ttl_seconds),
+    )
+
+
+def install_photos(app: FastAPI, settings: Settings, identity: IdentityContainer) -> None:
+    """Register the photos container, handlers and listeners (once per app instance)."""
+    container = build_photos_container(settings, identity)
+    app.state.photos = container
+    register_photo_exception_handlers(app)
+    identity.listeners.append(PhotosLifecycle(container))
+
+
+async def _maintenance_loop(app: FastAPI) -> None:
+    container: PhotosContainer = app.state.photos
+    interval = container.settings.photo_maintenance_interval_seconds
+    await asyncio.sleep(min(interval, 15))
+    while True:
+        try:
+            report = await run_photo_maintenance(
+                app.state.sessionmaker, container.storage, container.settings, container.now()
+            )
+            if report.ran and any(v for k, v in report.as_counts().items() if k != "ran"):
+                logger.info("photo maintenance", extra={"counts": report.as_counts()})
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("photo maintenance failed")
+        await asyncio.sleep(interval)
+
+
+@asynccontextmanager
+async def photos_lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Start/stop the background maintenance loop (disabled when the interval is 0)."""
+    task: asyncio.Task[None] | None = None
+    if app.state.photos.settings.photo_maintenance_interval_seconds > 0:
+        task = asyncio.create_task(_maintenance_loop(app), name="photo-maintenance")
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task

@@ -9,14 +9,15 @@
 cupii
 ├── Identidad y acceso ............ ✅ [3]  REAL (PostgreSQL): registro, verificación por código, login, sesiones con refresh rotatorio, recuperación, edad declarada, consentimientos, cuenta y seguridad, eliminación
 │     ├── Apple / Google .......... 🟡 [3]  verificación de ID tokens en el servidor (probada con JWKS de prueba); Apple en la app tras `EXPO_PUBLIC_APPLE_SIGN_IN`; Google en la app 🔜 (development build)
-│     ├── Verificación real de edad  🔜     solo edad declarada (`ageStatus`)
-│     └── Sandbox `/me` ........... 🟡 [2]  `X-Dev-User-Id`, aislado, solo desarrollo; lo sustituye la Fase 4
+│     └── Verificación real de edad  🔜     solo edad declarada (`ageStatus`)
 ├── Modo demostración ............. 🟡 [3]  sin cuenta, ámbito local `demo`, nunca en producción
-├── Perfiles ....................... 🟡 [2]  asistente, edición, vista previa (local, aislado por cuenta [3]); API /me en sandbox; PostgreSQL [4]
-├── Preferencias ................... 🟡 [2]  géneros / «cualquier género», edad 18–99, distancia 5–300 km, todo límite estricto; sin intenciones [2E] (privadas, local)
-├── Roles de usuario ............... 🟡 [1→2] Cupido / Busco pareja independientes (sesión local); PUT /me/roles en sandbox
-├── Fotografías .................... 🟡 [1C→2] galería y recorte [1C]; gestor con selector directo, menú «⋯» y editor de encuadre 4:5 (original + metadatos `crop`, sin subir) [2→2E]; almacenamiento S3 [4]
-├── Generación de parejas .......... 🔜 [5]  (parejas actuales: catálogo sintético [1C])
+├── Perfiles ....................... ✅ [2→4] asistente, edición, vista previa; en cuentas, en PostgreSQL (`/me/*` reales, `expectedVersion`, borrador del asistente, elegibilidad) [4]; en la demo, local
+│     ├── Ciudad ................... ✅ [4]  catálogo de 8.132 municipios (GeoNames ES, INE), sin GPS
+│     └── Consentimiento sensible .. ✅ [4]  `sensitive_profile_data` para «Busco pareja», género y preferencias; su retirada los borra
+├── Preferencias ................... ✅ [2→4] géneros / «cualquier género», edad 18–99, distancia 5–300 km, todo límite estricto; sin intenciones [2E]; privadas, en servidor con versión propia [4]
+├── Roles de usuario ............... ✅ [1→4] Cupido / Busco pareja independientes; en cuentas, `PUT /me/roles` en el servidor [4]
+├── Fotografías .................... ✅ [1C→4] galería y recorte [1C]; gestor y editor de encuadre 4:5 [2→2E]; subida real con progreso, WebP sin metadatos, máx. 6, URL firmadas, mantenimiento y copias [4]; S3 🔜
+├── Generación de parejas .......... 🔜 [5]  (en cuentas: estado vacío; demo: catálogo sintético [1C])
 ├── Evaluaciones de Cupidos ........ 🟡 [1C] binaria y definitiva, solo en el dispositivo; real [6]
 ├── Recomendaciones («Para ti») .... 🟡 [1C] demo con apoyo comunitario simulado; real [7]
 ├── Matches ........................ 🔜 [7–8]
@@ -33,14 +34,14 @@ cupii
 cupid/
 ├── README.md · CLAUDE.md · Makefile (`make help`)            punto de entrada, reglas, comandos
 ├── contracts/                                              [2] contratos generados desde Python (no editar a mano salvo validation-cases)
-│   ├── openapi.json            OpenAPI completo (incluye rutas del sandbox)
+│   ├── openapi.json            OpenAPI completo (/auth, /account, /me/*, /catalog, /media)
 │   ├── profile-catalog.json    vocabulario con ids estables + límites
 │   └── validation-cases.json   casos compartidos pytest/Jest
 ├── apps/api/                                               FastAPI (monolito modular)
 │   ├── src/cupid_api/
 │   │   ├── main.py             create_app (factory) ← punto de entrada (uvicorn cupid_api.main:app)
-│   │   ├── core/               [1] config (entornos, guardas; dev_sandbox_enabled con doble activación explícita [2], ADR 0010), db, errores RFC 9457, logs, middleware
-│   │   ├── api/v1/router.py    build_api_router(settings): health + catálogo + /me (solo sandbox) [2]
+│   │   ├── core/               [1] config (entornos, guardas, ajustes de medios [4]), db (`hide_parameters` [4]), errores RFC 9457, logs, middleware (request id, cabeceras, límite de cuerpo 413 [4])
+│   │   ├── api/v1/router.py    build_api_router(settings): health + catálogo + /me/* + fotos + /media [4]
 │   │   ├── health/             [1] liveness / readiness
 │   │   ├── contracts.py        [2] export/check de contracts/*.json
 │   │   ├── modules/identity/   [3] identidad REAL (PostgreSQL) — ADR 0013
@@ -49,13 +50,22 @@ cupid/
 │   │   │   ├── infrastructure/ models + repository (SQLAlchemy), hasher Argon2id, tokens JWT, oidc (JWKS), email_senders (smtp/memory/console) + plantillas, rate_limiter (memoria), breached (HIBP, apagado)
 │   │   │   ├── presentation/   schemas (contrato), routers (/auth, /account, /legal), cookies + CSRF, errors, mapping
 │   │   │   └── bootstrap.py · maintenance.py · cli.py (disable | enable | purge)
-│   │   └── modules/profiles/   [2] primer módulo de negocio
-│   │       ├── domain/         catalog.py (enums e ids), models.py, rules.py (edad, validación, completitud, elegibilidad, vista pública), errors.py
-│   │       ├── application/    service.py: ProfileService sobre el puerto ProfileStore
-│   │       ├── infrastructure/ memory_store.py (sandbox; PostgreSQL en la Fase 4)
-│   │       └── presentation/   schemas.py (contratos), mapping.py, routers.py (incl. `PATCH /me/photos/{id}` [2E])
-│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas de identidad); perfiles en la Fase 4
-│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2]; tests/identity/ y tests/security/ (+ security/review2/: revisión final) [3]
+│   │   │   (application/ también publica facts.py `account_facts` y lifecycle.py oyentes de cuenta [4])
+│   │   ├── modules/profiles/   [2→4] perfiles en PostgreSQL — ADR 0015
+│   │   │   ├── domain/         catalog.py (enums, ids, límites), models.py, rules.py (validación, completitud, elegibilidad, proyecciones), localities.py, errors.py
+│   │   │   ├── application/    service.py (ProfileService transaccional, borrador, consentimiento bajo bloqueo), ports.py (PhotoDirectory), lifecycle.py (oyente de cuenta)
+│   │   │   ├── infrastructure/ models.py (+ tipo Geography), repository.py, localities_loader.py, data/localities_es.csv (+ README, CC BY 4.0)
+│   │   │   ├── presentation/   schemas.py (contratos), mapping.py, routers.py (/me/profile, roles, preferences, onboarding-draft, /catalog/localities), errors.py
+│   │   │   └── bootstrap.py · cli.py (localities-sync)
+│   │   └── modules/photos/     [4] fotos — ADR 0014
+│   │       ├── domain/         errors.py, crop.py
+│   │       ├── application/    service.py (reserva, subida, sustitución, encuadre, orden, borrado), signing.py (HMAC), queries.py (para profiles), maintenance.py, lifecycle.py, ports.py, container.py
+│   │       ├── infrastructure/ storage.py (LocalFileStorage ⇐ ObjectStorage), processing.py (Pillow → WebP), models.py
+│   │       ├── presentation/   routers.py (/me/photos…, /media/photos/{id}/{variant}), errors.py, mapping.py
+│   │       └── bootstrap.py (bucle de mantenimiento) · cli.py (maintenance | check)
+│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4]
+│   ├── var/media/              [4] fotos en desarrollo (ignorado por Git)
+│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]
 ├── apps/mobile/                                            Expo + React Native
 │   ├── app.config.ts           configuración Expo (permiso de fotos [2])
 │   ├── patches/                [2E] react-native-web+0.21.4.patch (patch-package; `postinstall`)
@@ -78,33 +88,36 @@ cupid/
 │       │   ├── recommendations/[1B–1C] Para ti, Revisadas
 │       │   ├── profile/        [1B→2] pestaña Perfil: cabecera, completitud, mi perfil, actividad, conexiones, modos, configuración
 │       │   ├── profile-editor/ [2] asistente (6 pasos [2E]), edición por secciones, vista previa, hooks, mensajes de error
-│       │   └── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo
-│       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath]
+│       │   │                   [4] sync, autosave, consent (tarjeta de consentimiento), localImport, saveErrors
+│       │   └── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo; [4] subida al servidor (hooks)
+│       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath; 4: CityField]
 │       ├── platform/           [2E] viewportGuard (teclado/scroll) y focusVisible (foco solo con teclado), con variantes `.web`
 │       ├── domain/             auth/ [3] (tipos, resolveAuthRoute, validación, mensajes); reglas puras: roles, afinidad, etiquetas [1–1C]; profile/ [2] (tipos, catálogo, edad, fechas y `crop` [2E], validación, completitud, vista pública)
 │       ├── contracts/          [2] *.generated.ts (tipos y catálogo desde contracts/)
-│       ├── data/               repositorios (interfaces) + DataSourceProvider (por ámbito [3]); mock/ (catálogo sintético [1C], myProfileRepository [2]); http/ y auth/ [3] (cliente API, tokenStore, SessionManager); storageScope.ts [3]
+│       ├── data/               repositorios (interfaces) + DataSourceProvider y createRepositories (cuenta → api, demo → mock [4]); api/ [4] (transporte, repositorio de perfil, mapeadores, errores); mock/ (catálogo sintético [1C], myProfileRepository [2]); http/ y auth/ [3] (cliente API + subida XHR [4], tokenStore, SessionManager); storageScope.ts [3]; localImport.ts [4]
 │       ├── session/            [1B] SessionProvider: roles, actividad, tutorial (AsyncStorage, por ámbito [3]); [3] AuthProvider + authContext (estado de identidad)
 │       ├── design/ · lib/ · config/   tokens [1B] · swipe, motion, háptica · entorno y marca
-│       └── test/utils.tsx      render con proveedores para Jest
+│       └── test/               utils.tsx (render con proveedores), fakeApi.ts [4], phase4Security.test.ts [4]
 ├── infra/postgres/init/        [1] crea cupid_test
-├── infra/scripts/dev-env.sh    [3] `make env`: crea .env y apps/api/.env (secreto aleatorio, CORS de la tailnet; nunca sobrescribe)
-├── docker-compose.yml          [1] PostGIS 16 + API · [3] Mailpit (127.0.0.1:1025/8025)
+├── infra/scripts/              [3] dev-env.sh (`make env`) · [4] backup.sh / restore.sh (BD + fotos + manifiesto), build-localities.py (CSV de municipios)
+├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación)
+├── docker-compose.yml          [1] PostGIS 16 + API · [3] Mailpit (127.0.0.1:1025/8025) · [4] volumen `cupii_media`
 ├── .github/workflows/ci.yml    [1] API, contratos [2], app, Docker
 └── docs/                       PRODUCT · ARCHITECTURE · PROJECT_TREE · ROADMAP · DESIGN_SYSTEM · CHANGELOG · QUALITY · DEMO_CATALOG
     ├── phases/                 INDEX + un documento por fase + contracts/ (contratos de trabajo)
-    └── decisions/              ADR 0001–0013
+    └── decisions/              ADR 0001–0015
 ```
 
 ## 3. Relación entre capas
 
 ```
 Pantalla (app/ → features/) ──hooks TanStack Query──▶ Repositories (data/repositories.ts)
-                                                         ├─ mock (data/mock, AsyncStorage por ámbito)  ← hoy
-                                                         └─ api  (Fase 4: HTTP /api/v1)      ← mismo contrato
+                                                         ├─ mock (data/mock, AsyncStorage por ámbito)  ← demo
+                                                         └─ api  (data/api, HTTP /api/v1)             ← cuentas [4]
 features ──▶ components (presentación) · domain (reglas puras) · session (estado local)
 domain/profile ──tipos──▶ contracts/*.generated.ts ◀── generate-contracts.mjs ◀── contracts/*.json ◀── apps/api (Pydantic + catálogo)
-apps/api: presentation ──▶ application ──▶ domain ;  application ──puerto──▶ infrastructure (identity: PostgreSQL [3]; profiles: memoria, PostgreSQL en la Fase 4)
+apps/api: presentation ──▶ application ──▶ domain ;  application ──puerto──▶ infrastructure (identity [3], profiles y photos [4]: PostgreSQL; photos: ficheros tras ObjectStorage)
+Entre módulos [4]: profiles ──queries/PhotoDirectory──▶ photos.application · profiles, photos ──account_facts / oyentes──▶ identity.application
 Identidad: pantallas ──useAuth()──▶ AuthProvider ──▶ SessionManager (single-flight) ──▶ AuthApi ──▶ http client ──HTTPS──▶ /api/v1/auth|account
            AuthProvider.scope ──▶ DataSourceProvider / SessionProvider (claves `cupii.scope.<id|demo>.*`)
 ```
@@ -124,15 +137,18 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | `PhotoManager` | 2 | Gestión de fotos (añadir, principal, mover, sustituir, eliminar, ver) |
 | `PhotoCropEditor` | 2E | Encuadre 4:5 con arrastre y pellizco; guarda `crop` sobre el original |
 | `form/PasswordField` | 3 | Contraseña con mostrar/ocultar accesible y autocompletado de gestores |
+| `form/CityField` | 4 | Municipio del catálogo del servidor (búsqueda por prefijo, sin texto libre) |
+| `ConsentCard` (`features/profile-editor/consent`) | 4 | Consentimiento de datos sensibles (bienvenida, asistente, perfil) |
 
 ## 5. Pruebas, migraciones y contratos
 
 | Qué | Dónde |
 |---|---|
-| Pruebas API | `apps/api/tests/` (PostgreSQL real `cupid_test`); perfiles en `tests/profiles/` |
+| Pruebas API | `apps/api/tests/` (PostgreSQL real `cupid_test`); perfiles en `tests/profiles/`, fotos en `tests/photos/`, seguridad Fase 4 en `tests/security/phase4/` |
+| E2E de API | `infra/e2e/phase4_multidevice.py` (API real + Mailpit) |
 | Pruebas app | junto al código (`*.test.ts(x)`), utilidades en `src/test/utils.tsx` |
 | Casos compartidos cliente/servidor | `contracts/validation-cases.json` |
-| Migraciones | `apps/api/migrations/versions/` (esquema de perfiles previsto en ARCHITECTURE §8) |
+| Migraciones | `apps/api/migrations/versions/` (esquema de perfiles y fotos en ARCHITECTURE §8) |
 | Contratos | `contracts/*.json` → `apps/mobile/src/contracts/*.generated.ts` (`make contracts`, `make contracts-check`) |
 | Datos de demo | `apps/mobile/src/data/mock/catalog/`, `assets/demo-photos/` ([DEMO_CATALOG](DEMO_CATALOG.md)) |
 
@@ -142,5 +158,6 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 |---|---|---|
 | 2 / 2E | 3 | Contratos Python → TS, validación de fecha y edad, sandbox aislado |
 | 3 | 4 | `require_ready_account` para las rutas `/me/*` reales; almacenamiento local por ámbito de cuenta (a migrar a la API); consentimiento `sensitive_profile_data`; política de eliminación a extender a perfiles y fotos |
+| 4 | 5 | Perfiles, preferencias (GIN), municipios con GiST y elegibilidad calculada; proyecciones `to_cupid_view` / `to_recipient_view`; fotos `ready` por `photos.application.queries` |
 | 3 | 6–8 | `account.id` estable como clave de Cupidos, evaluaciones y matches; `security_events` para señales antiabuso |
 | 3 | 12–13 | Límites de frecuencia a mover a almacenamiento compartido; verificación de edad real; textos legales definitivos; exclusión del catálogo sintético del paquete de producción |

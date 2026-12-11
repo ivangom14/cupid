@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { demoKey } from '@/data/storageScope';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { createMockRepositories } from '@/data/mock';
 import { ROLES_STORAGE_KEY } from '@/session/SessionProvider';
 import { renderWithProviders } from '@/test/utils';
 
@@ -36,5 +37,74 @@ describe('WelcomeScreen', () => {
     expect(JSON.parse((await AsyncStorage.getItem(demoKey(ROLES_STORAGE_KEY))) ?? 'null')).toEqual(
       roles,
     );
+  });
+
+  describe('cuenta sin consentimiento de datos sensibles', () => {
+    const account = {
+      id: 'acc-1',
+      email: 'a@b.co',
+      emailVerified: true,
+      ageStatus: 'declared' as const,
+      birthDate: '1990-03-04',
+      status: 'active' as const,
+      createdAt: '2026-01-01T00:00:00Z',
+      requirements: [],
+      methods: { password: true, identities: [] },
+      consents: [],
+    };
+    const doc = {
+      kind: 'sensitive_profile_data' as const,
+      version: '2026-01',
+      title: 'Datos sensibles',
+      summary: '',
+      required: false,
+      provisional: true,
+    };
+    const setup = async () => {
+      const repositories = createMockRepositories({ latencyMs: 0 });
+      // Cuenta real: el perfil lo sirve la API (aquí simulada) y el consentimiento es obligatorio.
+      Object.assign(repositories.me, { source: 'api' });
+      const updateConsents = jest.fn(() => Promise.resolve());
+      await renderWithProviders(<WelcomeScreen />, {
+        repositories,
+        auth: {
+          status: 'signedIn',
+          scope: { kind: 'account', accountId: 'acc-1' },
+          account,
+          getLegalDocuments: () => Promise.resolve([doc]),
+          updateConsents,
+        },
+      });
+      return { updateConsents };
+    };
+
+    it('«Ser Cupido» no pide consentimiento', async () => {
+      await setup();
+      await fireEvent.press(screen.getByRole('button', { name: 'Ser Cupido' }));
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/profile/setup'));
+      expect(screen.queryByTestId('consent-card')).toBeNull();
+    });
+
+    it('buscar pareja pide el consentimiento antes de guardar el modo', async () => {
+      const { updateConsents } = await setup();
+      await fireEvent.press(screen.getByRole('button', { name: 'Ambas cosas' }));
+      expect(await screen.findByTestId('consent-card')).toBeTruthy();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(updateConsents).not.toHaveBeenCalled();
+
+      await fireEvent.press(screen.getByTestId('consent-check-accept'));
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/profile/setup'));
+      expect(updateConsents).toHaveBeenCalledWith([
+        { kind: 'sensitive_profile_data', version: '2026-01', granted: true },
+      ]);
+    });
+
+    it('«Ahora no» cierra la tarjeta sin elegir modo', async () => {
+      await setup();
+      await fireEvent.press(screen.getByRole('button', { name: 'Encontrar pareja' }));
+      await fireEvent.press(await screen.findByTestId('consent-dismiss'));
+      expect(screen.queryByTestId('consent-card')).toBeNull();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
   });
 });

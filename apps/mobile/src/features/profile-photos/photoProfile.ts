@@ -12,6 +12,7 @@ export function photosAsProfile(photos: readonly MyPhoto[], displayName?: string
       firstName: displayName?.trim() || 'Tú',
       birthDate: NEUTRAL_BIRTH_DATE,
       city: null,
+      cityId: null,
       gender: null,
     },
     about: { bio: '', occupation: null, interests: [], lifestyle: [], traits: [] },

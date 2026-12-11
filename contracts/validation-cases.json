@@ -6,8 +6,7 @@
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -19,8 +18,7 @@
       "section": "basics",
       "input": {
         "firstName": "",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -37,8 +35,7 @@
       "section": "basics",
       "input": {
         "firstName": "   ",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -55,8 +52,7 @@
       "section": "basics",
       "input": {
         "firstName": null,
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -73,8 +69,7 @@
       "section": "basics",
       "input": {
         "firstName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -91,8 +86,7 @@
       "section": "basics",
       "input": {
         "firstName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -104,8 +98,7 @@
       "section": "basics",
       "input": {
         "firstName": "Ana2",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -122,8 +115,7 @@
       "section": "basics",
       "input": {
         "firstName": "Ana_",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -140,8 +132,7 @@
       "section": "basics",
       "input": {
         "firstName": "-Ana",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -158,8 +149,7 @@
       "section": "basics",
       "input": {
         "firstName": "María José D'Arcy",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -171,8 +161,7 @@
       "section": "basics",
       "input": {
         "firstName": "Jean-Luc Zoë",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -184,190 +173,11 @@
       "section": "basics",
       "input": {
         "firstName": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
         "errors": []
-      }
-    },
-    {
-      "name": "basics: invalid calendar date",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2000-02-30",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: non-ISO date",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "08/12/2000",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: missing birth date",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": null,
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "required"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: future date",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2027-01-01",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "future_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: 17 years 364 days is underage",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2008-12-09",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "underage"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: exactly 18 is valid",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2008-12-08",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "basics: 29 Feb birthday, age 18",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2008-02-29",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "basics: 99 is valid",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1927-12-08",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "basics: 99 years 364 days is valid",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1926-12-09",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "basics: exactly 100 is too old",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1926-12-08",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "too_old"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: city too short",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1995-06-15",
-        "city": "M",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.city",
-            "code": "too_short"
-          }
-        ]
       }
     },
     {
@@ -375,8 +185,7 @@
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "1995-06-15",
-        "city": "Vo",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -384,30 +193,11 @@
       }
     },
     {
-      "name": "basics: city too long",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1995-06-15",
-        "city": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.city",
-            "code": "too_long"
-          }
-        ]
-      }
-    },
-    {
       "name": "basics: blank city is absent",
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "1995-06-15",
-        "city": "  ",
+        "cityId": "28079",
         "gender": "woman"
       },
       "expect": {
@@ -419,8 +209,7 @@
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "1995-06-15",
-        "city": "Madrid",
+        "cityId": "28079",
         "gender": "robot"
       },
       "expect": {
@@ -437,8 +226,7 @@
       "section": "basics",
       "input": {
         "firstName": "",
-        "birthDate": "2030-01-01",
-        "city": "x",
+        "cityId": "x",
         "gender": "woman"
       },
       "expect": {
@@ -448,41 +236,18 @@
             "code": "required"
           },
           {
-            "field": "basics.birthDate",
-            "code": "future_date"
-          },
-          {
-            "field": "basics.city",
-            "code": "too_short"
+            "field": "basics.cityId",
+            "code": "unknown_option"
           }
         ]
       }
     },
     {
-      "name": "basics: 31 February does not exist",
+      "name": "basics: no cityId is valid (city is optional in the section)",
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "1995-02-31",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: 29 Feb in a leap year (2000)",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2000-02-29",
-        "city": "Madrid",
+        "cityId": null,
         "gender": "woman"
       },
       "expect": {
@@ -490,192 +255,11 @@
       }
     },
     {
-      "name": "basics: 29 Feb in a common year (2001)",
+      "name": "basics: blank cityId is absent",
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "2001-02-29",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: 29 Feb in 1900 (not leap)",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1900-02-29",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: day 58",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1995-06-58",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: day 00",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1995-06-00",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: month 25",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1995-25-10",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: month 00",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1995-00-10",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: 31 April does not exist",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1995-04-31",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "invalid_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: year 2222 is future",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2222-06-15",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "future_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: tomorrow is future",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2026-12-09",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "future_date"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: today is underage",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2026-12-08",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "underage"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: 18th birthday today",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "2008-12-08",
-        "city": "Madrid",
+        "cityId": "  ",
         "gender": "woman"
       },
       "expect": {
@@ -683,62 +267,58 @@
       }
     },
     {
-      "name": "basics: day before 18th birthday is 17",
+      "name": "basics: free-text city is not a locality id",
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "2008-12-09",
-        "city": "Madrid",
+        "cityId": "Madrid",
         "gender": "woman"
       },
       "expect": {
         "errors": [
           {
-            "field": "basics.birthDate",
-            "code": "underage"
+            "field": "basics.cityId",
+            "code": "unknown_option"
           }
         ]
       }
     },
     {
-      "name": "basics: 99th birthday plus one day",
+      "name": "basics: INE code with 4 digits is not a locality id",
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "1927-12-07",
-        "city": "Madrid",
+        "cityId": "2807",
         "gender": "woman"
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "basics.cityId",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "basics: INE code with 5 digits has the right shape",
+      "section": "basics",
+      "input": {
+        "firstName": "Ana",
+        "cityId": "08019",
+        "gender": "man"
       },
       "expect": {
         "errors": []
       }
     },
     {
-      "name": "basics: 100th birthday today is too old",
+      "name": "basics: gender is optional (needs consent on the server)",
       "section": "basics",
       "input": {
         "firstName": "Ana",
-        "birthDate": "1926-12-08",
-        "city": "Madrid",
-        "gender": "woman"
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "basics.birthDate",
-            "code": "too_old"
-          }
-        ]
-      }
-    },
-    {
-      "name": "basics: day before turning 100 is 99",
-      "section": "basics",
-      "input": {
-        "firstName": "Ana",
-        "birthDate": "1926-12-09",
-        "city": "Madrid",
-        "gender": "woman"
+        "cityId": "28079",
+        "gender": null
       },
       "expect": {
         "errors": []
@@ -1654,7 +1234,7 @@
       }
     },
     {
-      "name": "photo: heic",
+      "name": "photo: heic is rejected (clients convert to JPEG, ADR 0014)",
       "section": "photo",
       "input": {
         "mimeType": "image/heic",
@@ -1663,7 +1243,12 @@
         "height": 1000
       },
       "expect": {
-        "errors": []
+        "errors": [
+          {
+            "field": "photo.mimeType",
+            "code": "unsupported_type"
+          }
+        ]
       }
     },
     {
@@ -2194,8 +1779,8 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [],
-        "preferences": null
+        "preferences": null,
+        "photoCount": 0
       },
       "expect": {
         "completeness": {
@@ -2236,8 +1821,8 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [],
-        "preferences": null
+        "preferences": null,
+        "photoCount": 0
       },
       "expect": {
         "completeness": {
@@ -2266,7 +1851,7 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid"
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2276,8 +1861,8 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [],
-        "preferences": null
+        "preferences": null,
+        "photoCount": 0
       },
       "expect": {
         "completeness": {
@@ -2316,8 +1901,8 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [],
-        "preferences": null
+        "preferences": null,
+        "photoCount": 0
       },
       "expect": {
         "completeness": {
@@ -2353,8 +1938,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2364,18 +1949,13 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [
             "man"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {
@@ -2404,8 +1984,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "Hola",
@@ -2426,23 +2006,14 @@
             "answer": "Paseo"
           }
         ],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          },
-          {
-            "processingStatus": "pending_upload",
-            "moderationStatus": "not_reviewed"
-          }
-        ],
         "preferences": {
           "genders": [
             "man",
             "woman"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 2
       },
       "expect": {
         "completeness": {
@@ -2465,8 +2036,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2476,18 +2047,13 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "failed",
-            "moderationStatus": "not_reviewed"
-          }
-        ],
         "preferences": {
           "genders": [
             "man"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 0
       },
       "expect": {
         "completeness": {
@@ -2518,8 +2084,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2529,22 +2095,13 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "rejected"
-          },
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [
             "man"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {
@@ -2573,8 +2130,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2584,22 +2141,13 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          },
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [
             "man"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 2
       },
       "expect": {
         "completeness": {
@@ -2627,8 +2175,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "2010-01-01",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2638,18 +2186,13 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [
             "man"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {
@@ -2680,8 +2223,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2691,16 +2234,11 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [],
           "anyGender": false
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {
@@ -2731,8 +2269,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2745,18 +2283,13 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [
             "man"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {
@@ -2794,8 +2327,8 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [],
-        "preferences": null
+        "preferences": null,
+        "photoCount": 0
       },
       "expect": {
         "completeness": {
@@ -2824,8 +2357,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2835,16 +2368,11 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [],
           "anyGender": true
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {
@@ -2873,8 +2401,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2884,18 +2412,13 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [
             "woman"
           ],
           "anyGender": false
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {
@@ -2924,8 +2447,8 @@
         "basics": {
           "firstName": "Ana",
           "birthDate": "1995-06-15",
-          "city": "Madrid",
-          "gender": "woman"
+          "gender": "woman",
+          "cityId": "28079"
         },
         "about": {
           "bio": "",
@@ -2935,16 +2458,11 @@
           "traits": []
         },
         "prompts": [],
-        "photos": [
-          {
-            "processingStatus": "ready",
-            "moderationStatus": "approved"
-          }
-        ],
         "preferences": {
           "genders": [],
           "anyGender": false
-        }
+        },
+        "photoCount": 1
       },
       "expect": {
         "completeness": {

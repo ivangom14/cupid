@@ -37,6 +37,7 @@ export interface Account {
 
 export interface AccountDeleted {
   status?: 'deleted';
+  storageCleanupPending?: boolean;
 }
 
 export type AccountRequirement = 'verify_email' | 'accept_documents' | 'declare_age';
@@ -117,14 +118,14 @@ export interface AuthTokens {
 
 export interface Basics {
   birthDate: string | null;
-  city: string | null;
+  city: LocalityOption | null;
   firstName: string | null;
   gender: Gender | null;
 }
 
+/** The birth date is NOT accepted: it comes from the account (Phase 3, locked). */
 export interface BasicsInput {
-  birthDate?: string | null;
-  city?: string | null;
+  cityId?: string | null;
   firstName?: string | null;
   gender?: string | null;
 }
@@ -178,6 +179,22 @@ export interface DocumentAcceptance {
   kind: ConsentKind;
   version: string;
 }
+
+/** Computed by the server on every read (never stored, never sent by the client). */
+export interface Eligibility {
+  accountActive: boolean;
+  ageConfirmed: boolean;
+  blockers: EligibilityBlocker[];
+  consentGranted: boolean;
+  eligible: boolean;
+  profileComplete: boolean;
+  seekingRequested: boolean;
+  visible: boolean;
+}
+
+/** Why an account would not be a candidate (future matching, Phase 5). */
+export type EligibilityBlocker =
+  'seeking_off' | 'profile_incomplete' | 'consent_missing' | 'account_inactive' | 'age_unconfirmed';
 
 export interface EmailRequest {
   email: string;
@@ -339,6 +356,13 @@ export interface LivenessResponse {
   version: string;
 }
 
+/** A Spanish municipality (approximate location; never the user's exact position). */
+export interface LocalityOption {
+  id: string;
+  name: string;
+  province: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -348,18 +372,20 @@ export interface LogoutRequest {
   refreshToken?: string | null;
 }
 
+/** Owner projection (private). Photos are listed by GET /me/photos. */
 export interface MyProfile {
   about: About;
   ageVerified: boolean;
   basics: Basics;
   completeness: ProfileCompleteness;
   declaredAge: number | null;
-  id: string;
-  photos: PhotoMeta[];
-  preferences: SearchPreferences | null;
+  eligibility: Eligibility;
+  photoCount: number;
+  preferences: StoredSearchPreferences | null;
+  profileStatus: ProfileStatus;
   prompts: PromptAnswer[];
   roles: Roles;
-  updatedAt: string;
+  updatedAt: string | null;
   version: number;
 }
 
@@ -379,7 +405,29 @@ export interface OidcSignInRequest {
   nonce: string;
 }
 
-/** Normalised rectangle (fractions 0-1 of the original image); aspect 4:5 in pixels. */
+export interface OnboardingDraft {
+  revision: number;
+  step: WizardStep;
+  updatedAt: string;
+  values: {
+    [key: string]: unknown;
+  };
+}
+
+export interface OnboardingDraftEnvelope {
+  draft: OnboardingDraft | null;
+}
+
+/** Wizard values exactly as typed (never published). Size-capped on the server. */
+export interface OnboardingDraftInput {
+  expectedRevision?: number | null;
+  step: string;
+  values: {
+    [key: string]: unknown;
+  };
+}
+
+/** Normalised rectangle (fractions 0-1 of the full image); aspect 4:5 in pixels. */
 export interface PhotoCrop {
   height: number;
   width: number;
@@ -387,24 +435,34 @@ export interface PhotoCrop {
   y: number;
 }
 
+export interface PhotoCropInput {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
 export interface PhotoCropUpdate {
-  crop: PhotoCrop;
+  crop: PhotoCropInput;
 }
 
 export interface PhotoMeta {
   byteSize: number;
+  createdAt: string;
   crop: PhotoCrop | null;
   height: number;
   id: string;
-  mimeType: PhotoMimeType;
+  mimeType: string;
   moderationStatus: PhotoModerationStatus;
   position: number;
   processingStatus: PhotoProcessingStatus;
-  url: string | null;
+  urls: PhotoUrls;
+  urlsExpireAt: string;
   width: number;
 }
 
-export type PhotoMimeType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/heic';
+/** Accepted uploads. HEIC/HEIF is converted to JPEG by the clients (ADR 0014). */
+export type PhotoMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
 
 export type PhotoModerationStatus = 'not_reviewed' | 'approved' | 'rejected';
 
@@ -414,20 +472,40 @@ export interface PhotoOrder {
 
 export type PhotoProcessingStatus = 'pending_upload' | 'processing' | 'ready' | 'failed';
 
-export interface PhotoRegistration {
-  byteSize: number;
-  crop?: PhotoCrop | null;
-  height: number;
-  mimeType: string;
-  width: number;
+export interface PhotoUpload {
+  expiresAt: string;
+  photo?: PhotoMeta | null;
+  photoId: string;
+  status: PhotoProcessingStatus;
+  uploadPath: string;
 }
 
-/** RFC 9457 problem. Domain validation failures (422) carry `errors` as FieldError[]. */
+/** Reserve a slot. Idempotent by `clientUploadId` (a UUID the client keeps per attempt). */
+export interface PhotoUploadRequest {
+  byteSize: number;
+  clientUploadId: string;
+  crop?: PhotoCropInput | null;
+  mimeType: string;
+  replacesPhotoId?: string | null;
+}
+
+/** Signed paths relative to the API origin (`/api/v1/media/...`); valid until urlsExpireAt. */
+export interface PhotoUrls {
+  full: string;
+  thumb: string;
+}
+
+export type PhotoVariant = 'full' | 'thumb';
+
+/** RFC 9457 problem. 422s carry `errors` as FieldError[]; 409 conflicts `currentVersion`. */
 export interface ProblemDetail {
+  code?: ProfileErrorCode | null;
+  currentVersion?: number | null;
   detail: string;
   errors?: FieldError[] | null;
   instance: string;
   requestId: string | null;
+  retryAfterSeconds?: number | null;
   status: number;
   title: string;
   type: string;
@@ -450,6 +528,18 @@ export interface ProfileCompleteness {
   seekingReady: boolean;
 }
 
+/** `code` of the problem+json errors of /me/* (Phase 4); 422s also carry `errors`. */
+export type ProfileErrorCode =
+  | 'validation_failed'
+  | 'version_conflict'
+  | 'consent_required'
+  | 'not_found'
+  | 'photo_limit_reached'
+  | 'file_too_large'
+  | 'unsupported_media_type'
+  | 'upload_not_pending'
+  | 'rate_limited';
+
 export interface ProfileLimits {
   bioMax: number;
   cityMax: number;
@@ -458,16 +548,22 @@ export interface ProfileLimits {
   distanceMinKm: number;
   distanceSliderMinKm: number;
   distanceStepKm: number;
+  draftMaxBytes: number;
   firstNameMax: number;
   firstNameMin: number;
   interestsMax: number;
   interestsRecommended: number;
   lifestyleMax: number;
+  localityQueryMin: number;
+  localityResultsMax: number;
   maxAge: number;
   minAge: number;
   occupationMax: number;
   photoAspect: number;
+  photoMaxAspectRatio: number;
   photoMaxBytes: number;
+  photoMaxDimension: number;
+  photoMaxPixels: number;
   photoMimeTypes: PhotoMimeType[];
   photoMinDimension: number;
   photosMax: number;
@@ -477,9 +573,13 @@ export interface ProfileLimits {
   traitsMax: number;
 }
 
+export type ProfileStatus = 'not_started' | 'incomplete' | 'complete';
+
+/** Sections present replace the stored ones. `expectedVersion`: optimistic concurrency. */
 export interface ProfileUpdate {
   about?: AboutInput | null;
   basics?: BasicsInput | null;
+  expectedVersion?: number | null;
   prompts?: PromptAnswerInput[] | null;
 }
 
@@ -509,12 +609,12 @@ export interface PublicPhoto {
   width: number;
 }
 
+/** What others may see. No birth date, gender, preferences, roles, email or location. */
 export interface PublicProfileView {
   age: number;
   bio: string;
   city: string | null;
   firstName: string;
-  id: string;
   interests: InterestId[];
   lifestyle: LifestyleId[];
   occupation: string | null;
@@ -571,18 +671,11 @@ export interface RolesUpdate {
   seeking: boolean;
 }
 
-export interface SearchPreferences {
-  ageMax: number;
-  ageMin: number;
-  anyGender: boolean;
-  genders: Gender[];
-  maxDistanceKm: number;
-}
-
 export interface SearchPreferencesInput {
   ageMax: number;
   ageMin: number;
   anyGender?: boolean;
+  expectedVersion?: number | null;
   genders: string[];
   maxDistanceKm: number;
 }
@@ -603,6 +696,15 @@ export interface SessionList {
 export interface SignInMethods {
   identities: LinkedIdentity[];
   password: boolean;
+}
+
+export interface StoredSearchPreferences {
+  ageMax: number;
+  ageMin: number;
+  anyGender: boolean;
+  genders: Gender[];
+  maxDistanceKm: number;
+  version: number;
 }
 
 export type TraitId =
@@ -641,10 +743,15 @@ export type ValidationCode =
   | 'file_too_large'
   | 'too_small'
   | 'conflict'
-  | 'invalid_crop';
+  | 'invalid_crop'
+  | 'invalid_image'
+  | 'dimensions_too_large'
+  | 'invalid_aspect';
 
 export interface VerifyEmailRequest {
   code: string;
   email: string;
   password: string;
 }
+
+export type WizardStep = 'basics' | 'photos' | 'about' | 'preferences' | 'prompts' | 'preview';

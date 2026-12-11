@@ -7,7 +7,7 @@ from cupid_api.modules.identity.application.dependencies import (
     require_ready_account,
 )
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
-from tests.identity.conftest import Harness, HarnessFactory
+from tests.identity.conftest import Harness
 
 DEV_USER = "0b0c1f0e-6c1d-4f5b-9a63-0f6a4c1f3b11"
 
@@ -96,25 +96,49 @@ async def test_dev_header_with_real_account_id_gives_nothing(h: Harness) -> None
     assert r.status_code == 401
 
 
-async def test_access_token_does_not_authenticate_the_sandbox(h: Harness) -> None:
-    token = (await h.signup())["tokens"]["accessToken"]
-    r = await h.get("/api/v1/me/profile", token=token)
-    assert r.status_code == 401  # the sandbox only reads X-Dev-User-Id
-    ok = await h.get("/api/v1/me/profile", headers={"X-Dev-User-Id": DEV_USER})
-    assert ok.status_code in (200, 404)
+ME_ROUTES = (
+    ("GET", "/api/v1/me/profile"),
+    ("PATCH", "/api/v1/me/profile"),
+    ("PUT", "/api/v1/me/roles"),
+    ("PUT", "/api/v1/me/preferences"),
+    ("GET", "/api/v1/me/profile/preview"),
+    ("GET", "/api/v1/me/onboarding-draft"),
+    ("PUT", "/api/v1/me/onboarding-draft"),
+    ("DELETE", "/api/v1/me/onboarding-draft"),
+    ("GET", "/api/v1/me/photos"),
+)
 
 
-async def test_auth_routes_work_without_sandbox_and_me_is_absent(
-    make_harness: HarnessFactory,
-) -> None:
-    h = make_harness(dev_sandbox_enabled=False)
-    assert (
-        await h.get("/api/v1/me/profile", headers={"X-Dev-User-Id": DEV_USER})
-    ).status_code == 404
+async def test_me_routes_require_a_token_and_ignore_the_dev_header(h: Harness) -> None:
+    """The Phase 2 sandbox is gone (ADR 0015): `X-Dev-User-Id` grants nothing anywhere."""
     result = await h.signup()
-    assert (
-        await h.get("/api/v1/account", token=result["tokens"]["accessToken"])
-    ).status_code == 200
+    for header in ({}, {"X-Dev-User-Id": DEV_USER}, {"X-Dev-User-Id": result["account"]["id"]}):
+        for method, path in ME_ROUTES:
+            r = await h.client.request(method, path, headers=header, json={})
+            assert r.status_code == 401, (method, path, header)
+            assert r.json()["code"] == "not_authenticated"
+
+
+async def test_me_routes_reject_pending_accounts(h: Harness) -> None:
+    token = (await h.signup())["tokens"]["accessToken"]  # verified, age undeclared
+    for method, path in ME_ROUTES:
+        r = await h.client.request(
+            method, path, headers={"Authorization": f"Bearer {token}"}, json={}
+        )
+        assert r.status_code == 403, (method, path)
+        assert r.json()["code"] == "account_requirements_pending"
+
+
+async def test_dev_header_does_not_change_the_token_identity_on_me_routes(h: Harness) -> None:
+    mine = await h.ready_user("mine@example.com")
+    other = await h.ready_user("other@example.com")
+    r = await h.get(
+        "/api/v1/me/profile",
+        token=mine["tokens"]["accessToken"],
+        headers={"X-Dev-User-Id": other["account"]["id"]},
+    )
+    assert r.status_code == 200
+    assert r.json()["profileStatus"] == "not_started"
 
 
 async def test_openapi_documents_identity_routes_and_bearer_scheme(h: Harness) -> None:

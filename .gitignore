@@ -36,3 +36,7 @@ npm-debug.log*
 
 # --- Logs ---
 *.log
+
+# Phase 4: local photo storage and backups (never in Git)
+apps/api/var/
+backups/

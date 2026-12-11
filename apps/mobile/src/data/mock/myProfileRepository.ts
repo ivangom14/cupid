@@ -6,6 +6,7 @@ import {
   LIFESTYLE_IDS,
   MIME_TYPES,
   PROMPT_IDS,
+  PROFILE_LIMITS,
   TRAIT_IDS,
   ProfileValidationError,
   cloneCatalog,
@@ -23,6 +24,8 @@ import {
   type MyPrompt,
   type PhotoCrop,
   type PhotoMimeType,
+  type PhotoUploadInput,
+  PhotoOperationError,
   type PhotoModerationStatus,
   type PhotoProcessingStatus,
   type ProfileDraft,
@@ -37,6 +40,7 @@ import type { StorageScope } from '@/domain/auth/types';
 
 import type { MyProfileRepository } from '../repositories';
 import { DEMO_SCOPE, scopedKey } from '../storageScope';
+import { searchMockLocalities } from './localities';
 import { DEMO_PHOTOS } from './photos.generated';
 
 export const MY_PROFILE_STORAGE_KEY = 'demo.my-profile.v2';
@@ -213,6 +217,7 @@ function parseProfile(
         firstName: basics.firstName,
         birthDate: basics.birthDate,
         city: isStr(basics.city) ? basics.city : null,
+        cityId: isStr(basics.cityId) ? basics.cityId : null,
         gender:
           isStr(basics.gender) && GENDER_IDS.has(basics.gender) ? (basics.gender as Gender) : null,
       },
@@ -266,6 +271,7 @@ function parseDraft(
         year: isStr(birth.year) ? birth.year : '',
       },
       city: isStr(v.city) ? v.city : base.city,
+      cityId: isStr(v.cityId) ? v.cityId : null,
       gender: isStr(v.gender) && GENDER_IDS.has(v.gender) ? (v.gender as Gender) : null,
       photos: hydratePhotos(v.photos),
       bio: isStr(v.bio) ? v.bio : base.bio,
@@ -384,7 +390,21 @@ export function createMockMyProfileRepository(
     return clone(profile);
   };
 
+  // Lista de trabajo de las operaciones de fotos (demo: locales; el formulario las guarda con el
+  // perfil o el borrador). `undefined` = aún sin inicializar.
+  let working: MyPhoto[] | undefined;
+  let uploadCounter = 0;
+  const loadWorking = async (): Promise<MyPhoto[]> => {
+    if (working === undefined) {
+      const current = await loadProfile();
+      const pending = current ? null : await loadDraft();
+      working = clone((current?.photos ?? pending?.values.photos ?? []) as MyPhoto[]);
+    }
+    return working;
+  };
+
   return {
+    source: 'mock',
     async getCatalog() {
       await delay();
       return cloneCatalog();
@@ -404,6 +424,7 @@ export function createMockMyProfileRepository(
           firstName: input.basics.firstName.trim(),
           birthDate: input.basics.birthDate.trim(),
           city: input.basics.city?.trim() || null,
+          cityId: input.basics.cityId ?? null,
           gender: input.basics.gender,
         },
         about: {
@@ -469,9 +490,73 @@ export function createMockMyProfileRepository(
       }
       return photos;
     },
+    async searchLocalities(query) {
+      await delay();
+      return searchMockLocalities(query);
+    },
+    async listPhotos() {
+      await delay();
+      return clone(await loadWorking());
+    },
+    async uploadPhoto(input: PhotoUploadInput, options) {
+      await delay();
+      if (options?.signal?.aborted) throw new PhotoOperationError('cancelled');
+      const list = await loadWorking();
+      const replaceAt = input.replacesPhotoId
+        ? list.findIndex((p) => p.id === input.replacesPhotoId)
+        : -1;
+      if (input.replacesPhotoId && replaceAt < 0) throw new PhotoOperationError('not_found');
+      if (replaceAt < 0 && list.length >= PROFILE_LIMITS.photosMax) {
+        throw new PhotoOperationError('photo_limit_reached');
+      }
+      uploadCounter += 1;
+      const photo: MyPhoto = {
+        id: `device-${input.clientUploadId}-${uploadCounter}`,
+        ref: { kind: 'device', uri: input.uri },
+        source: { uri: input.uri },
+        width: input.width,
+        height: input.height,
+        mimeType: input.mimeType,
+        byteSize: input.byteSize,
+        processingStatus: 'ready',
+        moderationStatus: 'not_reviewed',
+        ...(input.crop ? { crop: { ...input.crop } } : {}),
+      };
+      options?.onProgress?.(1);
+      working =
+        replaceAt >= 0 ? list.map((p, i) => (i === replaceAt ? photo : p)) : [...list, photo];
+      return clone(photo);
+    },
+    async updatePhotoCrop(photoId, crop) {
+      await delay();
+      const list = await loadWorking();
+      const found = list.find((p) => p.id === photoId);
+      if (!found) throw new PhotoOperationError('not_found');
+      const next = { ...found, crop: { ...crop } };
+      working = list.map((p) => (p.id === photoId ? next : p));
+      return clone(next);
+    },
+    async reorderPhotos(photoIds) {
+      await delay();
+      const list = await loadWorking();
+      const byId = new Map(list.map((p) => [p.id, p]));
+      const ordered = photoIds.flatMap((id) => byId.get(id) ?? []);
+      if (ordered.length !== list.length || new Set(photoIds).size !== list.length) {
+        throw new PhotoOperationError('not_found');
+      }
+      working = ordered;
+      return clone(ordered);
+    },
+    async deletePhoto(photoId) {
+      await delay();
+      const list = await loadWorking();
+      if (!list.some((p) => p.id === photoId)) throw new PhotoOperationError('not_found');
+      working = list.filter((p) => p.id !== photoId);
+    },
     async reset() {
       profile = null;
       draft = null;
+      working = undefined;
       await write(MY_PROFILE_STORAGE_KEY, null);
       await write(PROFILE_DRAFT_STORAGE_KEY, null);
       await write(LEGACY_MY_PROFILE_STORAGE_KEY, null);

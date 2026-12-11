@@ -21,6 +21,7 @@ import {
 } from '@/components';
 import { colors, CONTENT_MAX_WIDTH, MIN_TOUCH, PHOTO_ASPECT, radii, spacing } from '@/design';
 import type { Recommendation } from '@/domain';
+import { useIsServerSource } from '@/features/profile-editor/hooks';
 import { haptic, swipeTouchAction, useSwipeCard, type SwipeDirection } from '@/lib';
 
 import {
@@ -78,6 +79,7 @@ export function RecommendationsScreen() {
   const revealNext = useRef(false);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const server = useIsServerSource();
   const all = useMemo(() => query.data ?? [], [query.data]);
   const pending = useMemo(() => sortBySupport(all.filter((r) => r.status === 'pending')), [all]);
   const reviewed = useMemo(() => all.filter((r) => r.status !== 'pending'), [all]);
@@ -232,6 +234,13 @@ export function RecommendationsScreen() {
           ))}
         </View>
       );
+  } else if (!current && server && all.length === 0) {
+    body = (
+      <EmptyState
+        title="Tus recomendaciones aparecerán aquí"
+        message="Cuando la comunidad te proponga a alguien, lo verás en esta pestaña."
+      />
+    );
   } else if (!current) {
     body = (
       <EmptyState

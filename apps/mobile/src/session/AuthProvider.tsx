@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import type { AuthProviders, AuthResult } from '@/contracts/api.generated';
 import { getEnv } from '@/config/env';
+import { createApiTransport, type ApiTransport } from '@/data/api';
 import { AuthApi } from '@/data/auth/authApi';
 import { SessionManager } from '@/data/auth/sessionManager';
 import { createTokenStore } from '@/data/auth/tokenStore';
@@ -32,6 +33,8 @@ export interface AuthServices {
   api: AuthApi;
   manager: SessionManager;
   social: SocialSignIn;
+  /** Transporte autenticado para los repositorios de la cuenta (Fase 4). */
+  transport?: ApiTransport;
   /** Permitir el modo demo (por defecto `appEnv !== 'production'`). */
   demoAvailable: boolean;
 }
@@ -42,7 +45,8 @@ export function createAuthServices(): AuthServices {
   const manager = new SessionManager(http, createTokenStore());
   const api = new AuthApi(http, (spec) => manager.authorized(spec));
   const social = createSocialSignIn({ appleEnabled: env.appleSignIn });
-  return { api, manager, social, demoAvailable: env.appEnv !== 'production' };
+  const transport = createApiTransport(manager, http);
+  return { api, manager, social, transport, demoAvailable: env.appEnv !== 'production' };
 }
 
 /** Combina lo que ofrece el servidor con lo que este cliente sabe hacer. */
@@ -70,7 +74,7 @@ export function AuthProvider({
   /** Inyectable en pruebas; por defecto se crea desde el entorno. */
   services?: AuthServices;
 }) {
-  const [{ api, manager, social, demoAvailable }] = useState<AuthServices>(
+  const [{ api, manager, social, transport, demoAvailable }] = useState<AuthServices>(
     () => services ?? createAuthServices(),
   );
 
@@ -197,6 +201,7 @@ export function AuthProvider({
       scope,
       providers,
       demoAvailable,
+      transport,
 
       async register(input) {
         await api.register(input);
@@ -280,12 +285,13 @@ export function AuthProvider({
       },
       async deleteAccount(password) {
         const current = requireAccount();
-        await api.deleteAccount(password);
+        const deleted = await api.deleteAccount(password);
         // Tras borrar en el servidor: se borran los datos locales de ESTE ámbito y los tokens.
         await clearScope({ kind: 'account', accountId: current.id });
         await manager.clear();
         setAccount(null);
         setStatus('signedOut');
+        return { storageCleanupPending: deleted.storageCleanupPending === true };
       },
       async signOut() {
         // No borra datos locales: se recuperan al volver a entrar con la misma cuenta.
@@ -316,6 +322,7 @@ export function AuthProvider({
     api,
     manager,
     social,
+    transport,
     signedIn,
     requireAccount,
     setDemoFlag,

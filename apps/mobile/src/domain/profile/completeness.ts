@@ -26,11 +26,15 @@ export interface CompletenessSubject {
     firstName?: string | null;
     birthDate?: string | null;
     city?: string | null;
+    /** Municipio elegido del catálogo (cuentas). */
+    cityId?: string | null;
     gender?: Gender | null;
   };
   about: { bio: string; interests: readonly unknown[]; lifestyle: readonly unknown[] };
   prompts: readonly unknown[];
-  photos: readonly Pick<MyPhoto, 'processingStatus' | 'moderationStatus'>[];
+  /** Fotos con su estado (demo). Si llega `photoCount` (ya filtrado por el servidor), manda éste. */
+  photos?: readonly Pick<MyPhoto, 'processingStatus' | 'moderationStatus'>[];
+  photoCount?: number;
   preferences: { genders: readonly Gender[]; anyGender?: boolean } | null;
 }
 
@@ -47,11 +51,13 @@ function fulfilled(profile: CompletenessSubject, today: DateInput): Set<Requirem
     const age = declaredAge(birth, today);
     if (age >= LIMITS.minAge && age <= LIMITS.maxAge) done.add('birth_date');
   }
-  if (basics.city?.trim()) done.add('city');
+  if (basics.cityId?.trim() || basics.city?.trim()) done.add('city');
   if (basics.gender) done.add('gender');
-  const photos = profile.photos.filter(
-    (p) => p.processingStatus !== 'failed' && p.moderationStatus !== 'rejected',
-  ).length;
+  const photos =
+    profile.photoCount ??
+    (profile.photos ?? []).filter(
+      (p) => p.processingStatus !== 'failed' && p.moderationStatus !== 'rejected',
+    ).length;
   if (photos >= LIMITS.photosMinForSeeking) done.add('photo');
   const prefs = profile.preferences;
   if (prefs && (prefs.genders.length > 0 || prefs.anyGender === true))

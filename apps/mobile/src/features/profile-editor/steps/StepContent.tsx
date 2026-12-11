@@ -15,14 +15,34 @@ interface Props extends StepProps {
   seeking?: boolean;
   onRoleChange?: (role: 'cupid' | 'seeking', enabled: boolean) => void;
   rolesError?: string | null;
+  /** Cuentas: fecha de nacimiento de solo lectura (de la cuenta). */
+  birthDateReadOnly?: boolean;
+  /** Cuentas: el género solo se pide a quien busca pareja. */
+  showGender?: boolean;
 }
 
 /** Cuerpo de un paso; lo comparten el asistente y la edición por secciones. */
-export function StepContent({ step, flags, onRoleChange, rolesError, seeking, ...common }: Props) {
+export function StepContent({
+  step,
+  flags,
+  onRoleChange,
+  rolesError,
+  seeking,
+  birthDateReadOnly,
+  showGender,
+  ...common
+}: Props) {
   switch (step) {
     case 'basics':
       return (
-        <BasicsStep {...common} roles={flags} onRoleChange={onRoleChange} rolesError={rolesError} />
+        <BasicsStep
+          {...common}
+          roles={flags}
+          onRoleChange={onRoleChange}
+          rolesError={rolesError}
+          birthDateReadOnly={birthDateReadOnly}
+          showGender={showGender}
+        />
       );
     case 'photos':
       return <PhotosStep {...common} seeking={seeking ?? flags?.seeking ?? false} />;

@@ -71,15 +71,23 @@ export function validateBasics(raw: RawBasics, today: DateInput): FieldError[] {
   else if (length(name) > LIMITS.firstNameMax) errors.push(err('basics.firstName', 'too_long'));
   else if (!NAME_FORMAT.test(name)) errors.push(err('basics.firstName', 'invalid_format'));
 
-  const birthRaw = (raw.birthDate ?? '').trim();
-  if (!birthRaw) errors.push(err('basics.birthDate', 'required'));
-  else if (!parseIsoDate(birthRaw)) errors.push(err('basics.birthDate', 'invalid_date'));
-  else if (isAfter(birthRaw, toIsoDate(today))) errors.push(err('basics.birthDate', 'future_date'));
-  else {
-    const age = declaredAge(birthRaw, today);
-    if (age < LIMITS.minAge) errors.push(err('basics.birthDate', 'underage'));
-    else if (age > LIMITS.maxAge) errors.push(err('basics.birthDate', 'too_old'));
+  // Cuentas (Fase 4): la fecha es de la cuenta y no forma parte del perfil; solo se valida si llega.
+  if (raw.birthDate !== undefined) {
+    const birthRaw = (raw.birthDate ?? '').trim();
+    if (!birthRaw) errors.push(err('basics.birthDate', 'required'));
+    else if (!parseIsoDate(birthRaw)) errors.push(err('basics.birthDate', 'invalid_date'));
+    else if (isAfter(birthRaw, toIsoDate(today)))
+      errors.push(err('basics.birthDate', 'future_date'));
+    else {
+      const age = declaredAge(birthRaw, today);
+      if (age < LIMITS.minAge) errors.push(err('basics.birthDate', 'underage'));
+      else if (age > LIMITS.maxAge) errors.push(err('basics.birthDate', 'too_old'));
+    }
   }
+
+  // El municipio se elige del catálogo: un código INE de 5 dígitos (la existencia la comprueba el servidor).
+  const cityId = (raw.cityId ?? '').trim();
+  if (cityId && !/^[0-9]{5}$/.test(cityId)) errors.push(err('basics.cityId', 'unknown_option'));
 
   const city = (raw.city ?? '').trim();
   if (city) {

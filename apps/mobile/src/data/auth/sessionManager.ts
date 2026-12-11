@@ -3,7 +3,7 @@
 import type { AuthResult, AuthTokens } from '@/contracts/api.generated';
 import { AuthError } from '@/domain/auth/types';
 
-import type { HttpClient, RequestSpec } from '../http/client';
+import type { HttpClient, RequestSpec, UploadSpec } from '../http/client';
 import type { TokenStore } from './tokenStore';
 
 /** Renovar de forma proactiva si el acceso caduca en menos de este margen. */
@@ -131,12 +131,21 @@ export class SessionManager {
   }
 
   /** Petición autenticada: renueva antes si procede y reintenta una vez ante `token_expired`. */
-  async authorized<T>(spec: Omit<RequestSpec, 'accessToken'>): Promise<T> {
+  authorized<T>(spec: Omit<RequestSpec, 'accessToken'>): Promise<T> {
+    return this.withAccess((accessToken) => this.http.request<T>({ ...spec, accessToken }));
+  }
+
+  /** Subida binaria autenticada (misma renovación y reintento único que `authorized`). */
+  authorizedUpload<T>(spec: Omit<UploadSpec, 'accessToken'>): Promise<T> {
+    return this.withAccess((accessToken) => this.http.upload<T>({ ...spec, accessToken }));
+  }
+
+  private async withAccess<T>(call: (accessToken: string) => Promise<T>): Promise<T> {
     await this.ensureFresh();
     const used = this.accessToken;
     if (!used) throw new AuthError({ kind: 'api', status: 401, code: 'not_authenticated' });
     try {
-      return await this.http.request<T>({ ...spec, accessToken: used });
+      return await call(used);
     } catch (error) {
       if (!isSessionRejection(error)) throw error;
       // Si otra petición ya renovó mientras esta volaba, basta con reintentar con el token nuevo.
@@ -146,7 +155,7 @@ export class SessionManager {
       if (!next) throw error;
       // Un solo reintento: si vuelve a rechazarla por sesión, se cierra la sesión local.
       try {
-        return await this.http.request<T>({ ...spec, accessToken: next });
+        return await call(next);
       } catch (retryError) {
         if (isSessionRejection(retryError) && !isApiError(retryError, 401, 'token_expired')) {
           await this.end('expired');

@@ -5,6 +5,7 @@
 #   make app                                       (terminal 2)
 #   make tailnet                                   (una vez; HTTPS privado a la tailnet)
 #   make status · make stop                        (nunca borra volúmenes ni datos)
+#   make backup · make restore DIR=backups/<fecha> (BD + fotos; ver infra/scripts/{backup,restore}.sh)
 .DEFAULT_GOAL := help
 API := apps/api
 MOBILE := apps/mobile
@@ -12,11 +13,11 @@ MOBILE := apps/mobile
 -include .env
 export TS_HOST
 
-.PHONY: help setup setup-api setup-mobile env services db-up migrate api api-dev api-sandbox app mobile-web \
+.PHONY: help setup setup-api setup-mobile env services db-up migrate api api-dev app mobile-web \
         tailnet tailnet-off status stop up \
         api-test api-lint api-typecheck api-format mobile-test mobile-lint mobile-typecheck \
         mobile-export-web check check-api check-mobile contracts contracts-check \
-        identity-purge identity-disable identity-enable
+        identity-purge identity-disable identity-enable photos-maintenance photos-check backup restore
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -58,17 +59,15 @@ status: ## Estado de contenedores, API, Mailpit y `tailscale serve`
 	@if command -v tailscale >/dev/null; then tailscale serve status; else echo 'tailscale no instalado'; fi
 
 # ---------- Backend (uv, escucha solo en 127.0.0.1:8000) ----------
-api: ## API con identidad real (lee apps/api/.env; correo → Mailpit). Requiere `make services env`
+api: ## API con identidad real (lee apps/api/.env; correo → Mailpit; fotos en apps/api/var/media). Requiere `make services env`
 	@test -f $(API)/.env || (echo "Falta apps/api/.env: ejecuta antes 'make env TS_HOST=…'" && exit 1)
+	@mkdir -p -m 700 $(API)/var/media
 	cd $(API) && uv run alembic upgrade head
 	cd $(API) && APP_ENV=development EMAIL_BACKEND=smtp SMTP_HOST=localhost SMTP_PORT=1025 \
 		uv run uvicorn cupid_api.main:app --reload --host 127.0.0.1 --port 8000 --proxy-headers
 
 # Alias histórico (fases 1–2).
 api-dev: api
-
-api-sandbox: migrate ## API local + sandbox /api/v1/me/* (X-Dev-User-Id; NO es autenticación)
-	cd $(API) && APP_ENV=development DEV_SANDBOX_ENABLED=true uv run uvicorn cupid_api.main:app --reload --host 127.0.0.1 --port 8000
 
 identity-purge: ## Purga retos/nonces/tokens caducados, cuentas sin verificar >7 días y eventos >180 días
 	cd $(API) && uv run python -m cupid_api.modules.identity.cli purge
@@ -78,6 +77,26 @@ identity-disable: ## Deshabilita una cuenta y revoca sus sesiones: make identity
 
 identity-enable: ## Rehabilita una cuenta deshabilitada: make identity-enable ID=<uuid>
 	cd $(API) && uv run python -m cupid_api.modules.identity.cli enable $(ID)
+
+# ---------- Fotos: mantenimiento y copias ----------
+# Local por defecto (uv, apps/api/var/media); con API_IN_DOCKER=1 se ejecuta dentro del contenedor `api`.
+PHOTOS_CLI = $(if $(API_IN_DOCKER),docker compose exec -T api python -m cupid_api.modules.photos.cli,cd $(API) && uv run python -m cupid_api.modules.photos.cli)
+
+# Photos of `make api` live in apps/api/var/media; with API_IN_DOCKER=1, in the `cupii_media` volume.
+BACKUP_MEDIA = $(if $(API_IN_DOCKER),,CUPII_MEDIA_ROOT=$${CUPII_MEDIA_ROOT:-apps/api/var/media})
+
+photos-maintenance: ## Caduca subidas, borra ficheros pendientes y huérfanos, reconcilia filas sin fichero
+	$(PHOTOS_CLI) maintenance
+
+photos-check: ## Informe de coherencia BD ↔ ficheros sin cambiar nada (sale con 1 si faltan ficheros)
+	$(PHOTOS_CLI) check
+
+backup: ## Copia BD (pg_dump -Fc) y después fotos + manifiesto en backups/<fecha>/ (Docker o CUPII_DB_URL)
+	$(BACKUP_MEDIA) infra/scripts/backup.sh $(BACKUP_DIR)
+
+restore: ## Restaura una copia: make restore DIR=backups/<fecha> (pide confirmar el nombre de la BD)
+	@test -n "$(DIR)" || (echo "Uso: make restore DIR=backups/<fecha>" && exit 1)
+	$(BACKUP_MEDIA) infra/scripts/restore.sh $(DIR)
 
 api-test: ## Pruebas del backend (requiere `make services`)
 	cd $(API) && uv run pytest

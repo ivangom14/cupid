@@ -4,4 +4,5 @@ export {
   type HttpClientOptions,
   type HttpMethod,
   type RequestSpec,
+  type UploadSpec,
 } from './client';

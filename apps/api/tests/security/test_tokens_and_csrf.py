@@ -420,7 +420,7 @@ async def test_cors_only_for_allowed_origins_with_credentials(h: Harness) -> Non
         assert "access-control-allow-origin" not in bad.headers, evil
         r = await h.client.post(REFRESH, headers={"Origin": evil})
         assert "access-control-allow-origin" not in r.headers
-    assert "x-dev-user-id" in ok.headers["access-control-allow-headers"].lower()
+    assert "x-dev-user-id" not in ok.headers["access-control-allow-headers"].lower()
 
 
 async def test_cookie_attributes_strict_httponly_path(make_harness: HarnessFactory) -> None:

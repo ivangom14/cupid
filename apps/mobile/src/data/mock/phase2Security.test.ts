@@ -30,7 +30,13 @@ const prefs: SearchPreferences = {
 
 function ownProfile(): MyProfile {
   return {
-    basics: { firstName: 'Zoe', birthDate: '1994-03-21', city: 'Ciudadzeta', gender: 'nonbinary' },
+    basics: {
+      firstName: 'Zoe',
+      birthDate: '1994-03-21',
+      city: 'Ciudadzeta',
+      cityId: null,
+      gender: 'nonbinary',
+    },
     about: { bio: 'Bio propia', occupation: null, interests: ['books'], lifestyle: [], traits: [] },
     prompts: [],
     photos: [
@@ -112,6 +118,7 @@ describe('own profile never mixes with the synthetic catalog', () => {
         firstName: 'Zoe',
         birthDate: { day: '', month: '', year: '' },
         city: '',
+        cityId: null,
         gender: null,
         photos: [],
         bio: 'borrador',

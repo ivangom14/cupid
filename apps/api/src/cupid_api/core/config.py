@@ -1,10 +1,12 @@
 """Application settings, loaded from environment variables and an optional `.env` file."""
 
+import hashlib
+import hmac
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -14,13 +16,14 @@ AppEnv = Literal["development", "test", "staging", "production"]
 EmailBackend = Literal["smtp", "memory", "console"]
 
 # apps/api/.env, independent of the current working directory.
-_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+_API_DIR = Path(__file__).resolve().parents[3]
+_ENV_FILE = _API_DIR / ".env"
 
 DEFAULT_DATABASE_URL = "postgresql+psycopg://cupid:cupid_dev_password@localhost:5432/cupid"
 DEFAULT_TEST_DATABASE_URL = (
     "postgresql+psycopg://cupid:cupid_dev_password@localhost:5432/cupid_test"
 )
-_SANDBOX_ENVS: frozenset[str] = frozenset({"development", "test"})
+_DEV_ENVS: frozenset[str] = frozenset({"development", "test"})
 _DEPLOYED_ENVS: frozenset[str] = frozenset({"staging", "production"})
 _LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1"})
 # Public development-only secret (never valid in staging/production).
@@ -56,9 +59,24 @@ class Settings(BaseSettings):
     db_connect_timeout: int = Field(default=5, ge=1)
     db_ready_timeout: float = Field(default=2.0, gt=0)
 
-    # Development sandbox (`/api/v1/me/*` with `X-Dev-User-Id`, in-memory). NOT authentication.
-    # Off by default; see `_sandbox_guard` for the double explicit opt-in.
-    dev_sandbox_enabled: bool = False
+    # The Phase 2 development sandbox (`/api/v1/me/*` + `X-Dev-User-Id`) was retired in Phase 4
+    # (ADR 0015): `/me/*` is authenticated and persisted. DEV_SANDBOX_ENABLED is ignored.
+
+    # Profile photos (Phase 4, ADR 0014). Files live outside PostgreSQL behind the `ObjectStorage`
+    # port; the local backend writes under `media_root` (persistent volume, never served directly).
+    media_backend: Literal["local"] = "local"
+    media_root: Path = Field(default=_API_DIR / "var" / "media")
+    # Key for signed, short-lived photo URLs. Unset = derived from AUTH_TOKEN_SECRET (HMAC).
+    media_url_secret: SecretStr | None = None
+    media_url_ttl_seconds: int = Field(default=21600, ge=300, le=86400)
+    photo_processing_concurrency: int = Field(default=2, ge=1, le=8)
+    photo_uploads_per_hour: int = Field(default=30, ge=1)
+    photo_pending_ttl_seconds: int = Field(default=3600, ge=60)
+    photo_delete_grace_seconds: int = Field(default=300, ge=0)
+    # Background maintenance (expired uploads, deferred deletions, orphans). 0 = disabled.
+    photo_maintenance_interval_seconds: int = Field(default=300, ge=0)
+    # JSON bodies are small; larger ones get 413 before parsing (photo content has its own limit).
+    request_body_max_bytes: int = Field(default=262_144, ge=1024)
 
     # ---- identity (Phase 3; ADR 0013) ----
     # HMAC key for access JWTs (HS256) and for hashing email codes / rate-limit keys.
@@ -101,42 +119,10 @@ class Settings(BaseSettings):
     def docs_enabled(self) -> bool:
         return self.app_env != "production"
 
-    @field_validator("dev_sandbox_enabled", mode="before")
-    @classmethod
-    def _strict_sandbox_flag(cls, value: object) -> object:
-        """Only an unambiguous true/false is accepted: typos never enable the sandbox."""
-        if isinstance(value, bool):
-            return value
-        if isinstance(value, str):
-            normalized = value.strip().lower()
-            if normalized in ("", "false"):
-                return False
-            if normalized == "true":
-                return True
-        msg = "dev_sandbox_enabled must be exactly 'true' or 'false'"
-        raise ValueError(msg)
-
-    @model_validator(mode="after")
-    def _sandbox_guard(self) -> Self:
-        """Double explicit opt-in: APP_ENV set explicitly to development/test AND the flag.
-
-        `app_env` defaults to development for local convenience, so the default alone must never
-        mount the sandbox (a deployment that forgets APP_ENV keeps it off).
-        """
-        if not self.dev_sandbox_enabled:
-            return self
-        if self.app_env not in _SANDBOX_ENVS:
-            msg = "dev_sandbox_enabled is only allowed in development and test"
-            raise ValueError(msg)
-        if "app_env" not in self.model_fields_set:
-            msg = "dev_sandbox_enabled requires APP_ENV to be set explicitly (development or test)"
-            raise ValueError(msg)
-        return self
-
     @model_validator(mode="after")
     def _identity_guard(self) -> Self:
         """Identity secrets and transports that must never be weak/dev-only when deployed."""
-        explicit_dev = self.app_env in _SANDBOX_ENVS and "app_env" in self.model_fields_set
+        explicit_dev = self.app_env in _DEV_ENVS and "app_env" in self.model_fields_set
         if not self.auth_cookie_secure and not explicit_dev:
             msg = "auth_cookie_secure=false requires APP_ENV set explicitly to development or test"
             raise ValueError(msg)
@@ -189,7 +175,24 @@ class Settings(BaseSettings):
             if "*" in self.cors_origins:
                 msg = "production must not allow wildcard CORS origins"
                 raise ValueError(msg)
+        if self.app_env in _DEPLOYED_ENVS:
+            if not self.media_root.is_absolute():
+                msg = "staging/production require an absolute MEDIA_ROOT"
+                raise ValueError(msg)
+            if (
+                self.media_url_secret is not None
+                and len(self.media_url_secret.get_secret_value().encode()) < 32
+            ):
+                msg = "MEDIA_URL_SECRET must be at least 32 bytes"
+                raise ValueError(msg)
         return self
+
+    def media_signing_key(self) -> bytes:
+        """Key for signed photo URLs: MEDIA_URL_SECRET, or derived from AUTH_TOKEN_SECRET."""
+        if self.media_url_secret is not None:
+            return self.media_url_secret.get_secret_value().encode()
+        base = self.auth_token_secret.get_secret_value().encode()
+        return hmac.new(base, b"cupii-media-url-v1", hashlib.sha256).digest()
 
 
 @lru_cache

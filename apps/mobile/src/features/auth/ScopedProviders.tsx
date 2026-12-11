@@ -1,5 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef, type ReactNode } from 'react';
+import { focusManager, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { DataSourceProvider } from '@/data/DataSourceProvider';
 import { useAuth } from '@/session/authContext';
@@ -19,8 +20,19 @@ export function ScopedProviders({ children }: { children: ReactNode }) {
   // Es idempotente (solo ante un cambio real de ámbito) y no depende de nada externo mutable.
   if (previous.current !== scopeKey) {
     previous.current = scopeKey;
+    // Se cancelan las consultas en vuelo y se vacía la caché: una respuesta tardía de la cuenta
+    // anterior no puede acabar en la nueva.
+    void queryClient.cancelQueries();
     queryClient.clear();
   }
+  // Al volver la app a primer plano se recargan los datos obsoletos (en web lo hace el navegador).
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      focusManager.setFocused(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
   return (
     <DataSourceProvider scope={scope}>
       <SessionProvider scope={scope}>{children}</SessionProvider>

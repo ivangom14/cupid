@@ -22,3 +22,18 @@ class DomainValidationError(Exception):
 class ProfileNotFoundError(Exception):
     def __init__(self) -> None:
         super().__init__("Profile not found.")
+
+
+class VersionConflictError(Exception):
+    """`expectedVersion` (or revision) does not match the stored one."""
+
+    def __init__(self, current_version: int) -> None:
+        super().__init__("Version conflict.")
+        self.current_version = current_version
+
+
+class ConsentRequiredError(Exception):
+    """The `sensitive_profile_data` consent is needed (seeking, gender, preferences)."""
+
+    def __init__(self) -> None:
+        super().__init__("Consent to sensitive profile data is required.")

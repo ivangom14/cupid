@@ -6,6 +6,7 @@ import type {
   AuthErrorCode,
   AuthProvider,
   ConsentKind,
+  FieldError,
   LegalDocument,
 } from '@/contracts/api.generated';
 
@@ -34,7 +35,16 @@ export type StorageScope = { kind: 'account'; accountId: string } | { kind: 'dem
 
 /** Errores normalizados que las pantallas traducen a texto (nunca muestran `detail`). */
 export type AuthFailure =
-  | { kind: 'api'; status: number; code: AuthErrorCode | 'unknown'; retryAfterSeconds?: number }
+  | {
+      kind: 'api';
+      status: number;
+      code: AuthErrorCode | 'unknown';
+      retryAfterSeconds?: number;
+      /** 422 de `/me/*` (Fase 4): errores por campo. */
+      errors?: FieldError[];
+      /** 409 `version_conflict` (Fase 4): versión actual en el servidor. */
+      currentVersion?: number;
+    }
   | { kind: 'network' }
   | { kind: 'timeout' }
   | { kind: 'unavailable' };

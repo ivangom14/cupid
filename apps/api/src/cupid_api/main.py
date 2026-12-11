@@ -1,6 +1,6 @@
 """Application factory."""
 
-import logging
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -12,13 +12,16 @@ from cupid_api.core.config import Settings, get_settings
 from cupid_api.core.db import create_engine, create_sessionmaker
 from cupid_api.core.errors import register_exception_handlers
 from cupid_api.core.logging import configure_logging
-from cupid_api.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from cupid_api.core.middleware import (
+    BodySizeLimitMiddleware,
+    RequestContextMiddleware,
+    SecurityHeadersMiddleware,
+)
 from cupid_api.modules.identity.bootstrap import build_identity_container
 from cupid_api.modules.identity.presentation.cookies import CLIENT_HEADER
 from cupid_api.modules.identity.presentation.errors import register_identity_exception_handlers
-from cupid_api.modules.profiles.application.service import ProfileService
-from cupid_api.modules.profiles.infrastructure.memory_store import InMemoryProfileStore
-from cupid_api.modules.profiles.presentation.routers import register_profile_exception_handlers
+from cupid_api.modules.photos.bootstrap import install_photos, photos_lifespan
+from cupid_api.modules.profiles.bootstrap import install_profiles
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,8 +30,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = create_engine(settings)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with photos_lifespan(app):
+            yield
         await engine.dispose()
 
     app = FastAPI(
@@ -46,6 +50,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.identity = build_identity_container(settings)
 
     # Last added = outermost.
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=settings.request_body_max_bytes,
+        # Photo bytes stream to the photos service, which enforces the photo size limit itself.
+        exempt=(re.compile(r"^/api/v1/me/photos/[^/]+/content$"),),
+    )
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -58,7 +68,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Content-Type",
             "Accept",
             "X-Request-ID",
-            "X-Dev-User-Id",
             CLIENT_HEADER,
         ],
         expose_headers=["X-Request-ID"],
@@ -67,12 +76,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     register_identity_exception_handlers(app)
-    if settings.dev_sandbox_enabled:
-        logging.getLogger("cupid_api.sandbox").warning(
-            "Development sandbox enabled: /api/v1/me/* trusts X-Dev-User-Id (NOT authentication)."
-        )
-        app.state.profile_service = ProfileService(InMemoryProfileStore())
-        register_profile_exception_handlers(app)
+    install_profiles(app, settings, app.state.identity)
+    install_photos(app, settings, app.state.identity)
     app.include_router(build_api_router(settings))
     return app
 

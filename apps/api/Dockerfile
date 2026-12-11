@@ -13,6 +13,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM python:3.13-slim AS runtime
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/app/.venv/bin:$PATH"
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
+# Persistent photo store: owned by the non-root user so the named volume mounted here inherits it.
+RUN mkdir -p /var/lib/cupii/media && chown -R app:app /var/lib/cupii && chmod 700 /var/lib/cupii/media
+ENV MEDIA_ROOT=/var/lib/cupii/media
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY alembic.ini ./

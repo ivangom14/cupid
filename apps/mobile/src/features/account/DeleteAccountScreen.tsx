@@ -16,14 +16,35 @@ export function DeleteAccountScreen() {
   const { busy, error, run } = useSubmit();
   const [password, setPassword] = useState('');
   const [attempted, setAttempted] = useState(false);
+  // Tras eliminar, si las fotos aún se están borrando del almacenamiento, se dice (no «todo borrado»).
+  const [cleanupPending, setCleanupPending] = useState(false);
   const usesPassword = !!account?.methods.password;
 
   const submit = async () => {
     setAttempted(true);
     if (usesPassword && !password) return;
-    const result = await run(() => deleteAccount(usesPassword ? password : null));
-    if (result.ok) router.replace('/');
+    let pending = false;
+    const result = await run(async () => {
+      pending = (await deleteAccount(usesPassword ? password : null)).storageCleanupPending;
+    });
+    if (!result.ok) return;
+    if (pending) setCleanupPending(true);
+    else router.replace('/');
   };
+
+  if (cleanupPending) {
+    return (
+      <AccountPage
+        title="Cuenta eliminada"
+        primary={{ label: 'Entendido', onPress: () => router.replace('/'), testID: 'delete-done' }}
+        testID="delete-done-screen"
+      >
+        <AppText variant="body" testID="delete-done-message">
+          Tu cuenta se ha eliminado. Tus fotos se borrarán del almacenamiento en unos minutos.
+        </AppText>
+      </AccountPage>
+    );
+  }
 
   return (
     <AccountPage
@@ -44,8 +65,8 @@ export function DeleteAccountScreen() {
         </AppText>
         <AppText variant="body">
           Se cierran todas tus sesiones y se borran tu correo, tu contraseña, tus métodos de acceso
-          vinculados, tu fecha de nacimiento y los códigos pendientes. También se borran los datos
-          de esta cuenta guardados en este dispositivo.
+          vinculados, tu fecha de nacimiento, tu perfil, tus preferencias, tus fotos y los códigos
+          pendientes. También se borran los datos de esta cuenta guardados en este dispositivo.
         </AppText>
         <AppText variant="title" accessibilityRole="header">
           Qué se conserva

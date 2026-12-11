@@ -1,4 +1,4 @@
-"""Production-equivalent configuration: guards, absent sandbox, no secrets in logs, pending accounts."""
+"""Production-equivalent configuration: guards, no dev header, no secrets in logs, pending accounts."""
 
 import logging
 import uuid
@@ -47,7 +47,6 @@ ACC = "/api/v1/account"
         {"cors_origins": ["*"]},
         {"cors_origins": ["null"]},
         {"cors_origins": ["https://app.cupii.example", "*"]},
-        {"dev_sandbox_enabled": True},
         {"smtp_starttls": False},  # credentials in clear text
         {"smtp_starttls": False, "smtp_username": None, "smtp_password": None},  # codes in clear
         {"password_hash_memory_cost_kib": 8},
@@ -78,7 +77,6 @@ def test_secure_baseline_boots_and_a_loopback_plain_relay_is_the_only_plain_smtp
         ("AUTH_COOKIE_SECURE", "false"),
         ("EMAIL_BACKEND", "console"),
         ("CORS_ORIGINS", '["*"]'),
-        ("DEV_SANDBOX_ENABLED", "true"),
     ],
 )
 def test_environment_variables_cannot_weaken_a_production_process(
@@ -120,8 +118,8 @@ def test_secret_defaults_are_not_inherited_when_unset_in_production(
         )
 
 
-# ------------------------------------------------------------------ sandbox and dev secret
-async def test_production_has_no_sandbox_and_dev_header_has_no_effect(
+# ------------------------------------------------------------------ dev header and dev secret
+async def test_production_me_routes_need_a_token_and_dev_header_has_no_effect(
     make_prod: ProdFactory,
 ) -> None:
     h = make_prod()
@@ -129,16 +127,14 @@ async def test_production_has_no_sandbox_and_dev_header_has_no_effect(
     for path in ("/api/v1/me/roles", "/api/v1/me/profile", "/api/v1/me/preferences"):
         for headers in ({"X-Dev-User-Id": uid}, {}):
             r = await h.client.get(path, headers=headers)
-            assert r.status_code == 404, path
+            assert r.status_code in (401, 405), path  # roles/preferences are PUT-only
     r = await h.client.put(
         "/api/v1/me/roles", json={"cupid": True, "seeking": False}, headers={"X-Dev-User-Id": uid}
     )
-    assert r.status_code == 404
+    assert r.status_code == 401
     for path in (ACC, ACC + "/sessions"):
         r = await h.client.get(path, headers={"X-Dev-User-Id": uid})
         assert r.status_code == 401
-    spec = (await h.client.get("/api/v1/openapi.json")).json()
-    assert not [p for p in spec["paths"] if "/me/" in p]
     assert (await h.client.get("/docs")).status_code == 404
 
 

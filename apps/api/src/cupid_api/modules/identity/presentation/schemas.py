@@ -236,3 +236,5 @@ class SessionList(ApiModel):
 
 class AccountDeleted(ApiModel):
     status: Literal["deleted"] = "deleted"
+    # True while stored files (photos) still await physical deletion (retried by maintenance).
+    storage_cleanup_pending: bool = False

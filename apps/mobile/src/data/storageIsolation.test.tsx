@@ -16,7 +16,13 @@ const A: StorageScope = { kind: 'account', accountId: 'acc-a' };
 const B: StorageScope = { kind: 'account', accountId: 'acc-b' };
 
 const input: MyProfileInput = {
-  basics: { firstName: 'Ana', birthDate: '1995-06-15', city: 'Madrid', gender: 'woman' },
+  basics: {
+    firstName: 'Ana',
+    birthDate: '1995-06-15',
+    city: 'Madrid',
+    cityId: null,
+    gender: 'woman',
+  },
   about: {
     bio: 'Hola',
     occupation: null,
@@ -100,10 +106,19 @@ describe('storage scope isolation', () => {
 });
 
 describe('providers react to scope changes', () => {
+  // Fase 4: una cuenta ya nunca usa el mock; este bloque prueba el aislamiento LOCAL (sesión y
+  // datos del mock por ámbito), así que se inyecta un mock por ámbito.
+  const mocks = new Map<string, ReturnType<typeof repos>>();
+  const mockFor = (scope: StorageScope | null) => {
+    if (!scope) return undefined;
+    const id = scope.kind === 'demo' ? 'demo' : scope.accountId;
+    if (!mocks.has(id)) mocks.set(id, repos(scope));
+    return mocks.get(id);
+  };
   const makeWrapper = (initial: StorageScope | null) => {
     let scope = initial;
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <DataSourceProvider scope={scope}>
+      <DataSourceProvider scope={scope} repositories={mockFor(scope)}>
         <SessionProvider scope={scope}>{children}</SessionProvider>
       </DataSourceProvider>
     );

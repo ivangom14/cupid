@@ -51,6 +51,7 @@
         "type": "object"
       },
       "AboutInput": {
+        "additionalProperties": false,
         "properties": {
           "bio": {
             "default": "",
@@ -200,6 +201,11 @@
             "default": "deleted",
             "title": "Status",
             "type": "string"
+          },
+          "storageCleanupPending": {
+            "default": false,
+            "title": "Storagecleanuppending",
+            "type": "boolean"
           }
         },
         "title": "AccountDeleted",
@@ -441,13 +447,12 @@
           "city": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/LocalityOption"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "City"
+            ]
           },
           "firstName": {
             "anyOf": [
@@ -481,8 +486,10 @@
         "type": "object"
       },
       "BasicsInput": {
+        "additionalProperties": false,
+        "description": "The birth date is NOT accepted: it comes from the account (Phase 3, locked).",
         "properties": {
-          "birthDate": {
+          "cityId": {
             "anyOf": [
               {
                 "maxLength": 64,
@@ -492,19 +499,7 @@
                 "type": "null"
               }
             ],
-            "title": "Birthdate"
-          },
-          "city": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City"
+            "title": "Cityid"
           },
           "firstName": {
             "anyOf": [
@@ -726,6 +721,70 @@
         ],
         "title": "DocumentAcceptance",
         "type": "object"
+      },
+      "Eligibility": {
+        "description": "Computed by the server on every read (never stored, never sent by the client).",
+        "properties": {
+          "accountActive": {
+            "title": "Accountactive",
+            "type": "boolean"
+          },
+          "ageConfirmed": {
+            "title": "Ageconfirmed",
+            "type": "boolean"
+          },
+          "blockers": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilityBlocker"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "consentGranted": {
+            "title": "Consentgranted",
+            "type": "boolean"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "profileComplete": {
+            "title": "Profilecomplete",
+            "type": "boolean"
+          },
+          "seekingRequested": {
+            "title": "Seekingrequested",
+            "type": "boolean"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "seekingRequested",
+          "profileComplete",
+          "consentGranted",
+          "accountActive",
+          "ageConfirmed",
+          "eligible",
+          "visible",
+          "blockers"
+        ],
+        "title": "Eligibility",
+        "type": "object"
+      },
+      "EligibilityBlocker": {
+        "description": "Why an account would not be a candidate (future matching, Phase 5).",
+        "enum": [
+          "seeking_off",
+          "profile_incomplete",
+          "consent_missing",
+          "account_inactive",
+          "age_unconfirmed"
+        ],
+        "title": "EligibilityBlocker",
+        "type": "string"
       },
       "EmailRequest": {
         "properties": {
@@ -1106,6 +1165,30 @@
         "title": "LivenessResponse",
         "type": "object"
       },
+      "LocalityOption": {
+        "description": "A Spanish municipality (approximate location; never the user's exact position).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "province": {
+            "title": "Province",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "province"
+        ],
+        "title": "LocalityOption",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -1147,6 +1230,7 @@
         "type": "object"
       },
       "MyProfile": {
+        "description": "Owner projection (private). Photos are listed by GET /me/photos.",
         "properties": {
           "about": {
             "$ref": "#/components/schemas/About"
@@ -1172,27 +1256,25 @@
             ],
             "title": "Declaredage"
           },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
+          "eligibility": {
+            "$ref": "#/components/schemas/Eligibility"
           },
-          "photos": {
-            "items": {
-              "$ref": "#/components/schemas/PhotoMeta"
-            },
-            "title": "Photos",
-            "type": "array"
+          "photoCount": {
+            "title": "Photocount",
+            "type": "integer"
           },
           "preferences": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/SearchPreferences"
+                "$ref": "#/components/schemas/StoredSearchPreferences"
               },
               {
                 "type": "null"
               }
             ]
+          },
+          "profileStatus": {
+            "$ref": "#/components/schemas/ProfileStatus"
           },
           "prompts": {
             "items": {
@@ -1205,9 +1287,16 @@
             "$ref": "#/components/schemas/Roles"
           },
           "updatedAt": {
-            "format": "date-time",
-            "title": "Updatedat",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
           },
           "version": {
             "title": "Version",
@@ -1215,16 +1304,17 @@
           }
         },
         "required": [
-          "id",
+          "profileStatus",
           "roles",
           "basics",
           "about",
           "prompts",
-          "photos",
           "preferences",
           "declaredAge",
           "ageVerified",
           "completeness",
+          "eligibility",
+          "photoCount",
           "updatedAt",
           "version"
         ],
@@ -1302,8 +1392,89 @@
         "title": "OidcSignInRequest",
         "type": "object"
       },
+      "OnboardingDraft": {
+        "properties": {
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "step": {
+            "$ref": "#/components/schemas/WizardStep"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "step",
+          "values",
+          "revision",
+          "updatedAt"
+        ],
+        "title": "OnboardingDraft",
+        "type": "object"
+      },
+      "OnboardingDraftEnvelope": {
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "draft"
+        ],
+        "title": "OnboardingDraftEnvelope",
+        "type": "object"
+      },
+      "OnboardingDraftInput": {
+        "additionalProperties": false,
+        "description": "Wizard values exactly as typed (never published). Size-capped on the server.",
+        "properties": {
+          "expectedRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedrevision"
+          },
+          "step": {
+            "maxLength": 64,
+            "title": "Step",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "step",
+          "values"
+        ],
+        "title": "OnboardingDraftInput",
+        "type": "object"
+      },
       "PhotoCrop": {
-        "description": "Normalised rectangle (fractions 0-1 of the original image); aspect 4:5 in pixels.",
+        "description": "Normalised rectangle (fractions 0-1 of the full image); aspect 4:5 in pixels.",
         "properties": {
           "height": {
             "title": "Height",
@@ -1331,10 +1502,40 @@
         "title": "PhotoCrop",
         "type": "object"
       },
+      "PhotoCropInput": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "number"
+          },
+          "width": {
+            "title": "Width",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "PhotoCropInput",
+        "type": "object"
+      },
       "PhotoCropUpdate": {
+        "additionalProperties": false,
         "properties": {
           "crop": {
-            "$ref": "#/components/schemas/PhotoCrop"
+            "$ref": "#/components/schemas/PhotoCropInput"
           }
         },
         "required": [
@@ -1348,6 +1549,11 @@
           "byteSize": {
             "title": "Bytesize",
             "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
           },
           "crop": {
             "anyOf": [
@@ -1369,7 +1575,8 @@
             "type": "string"
           },
           "mimeType": {
-            "$ref": "#/components/schemas/PhotoMimeType"
+            "title": "Mimetype",
+            "type": "string"
           },
           "moderationStatus": {
             "$ref": "#/components/schemas/PhotoModerationStatus"
@@ -1381,16 +1588,13 @@
           "processingStatus": {
             "$ref": "#/components/schemas/PhotoProcessingStatus"
           },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
+          "urls": {
+            "$ref": "#/components/schemas/PhotoUrls"
+          },
+          "urlsExpireAt": {
+            "format": "date-time",
+            "title": "Urlsexpireat",
+            "type": "string"
           },
           "width": {
             "title": "Width",
@@ -1406,18 +1610,20 @@
           "byteSize",
           "processingStatus",
           "moderationStatus",
-          "url",
-          "crop"
+          "crop",
+          "urls",
+          "urlsExpireAt",
+          "createdAt"
         ],
         "title": "PhotoMeta",
         "type": "object"
       },
       "PhotoMimeType": {
+        "description": "Accepted uploads. HEIC/HEIF is converted to JPEG by the clients (ADR 0014).",
         "enum": [
           "image/jpeg",
           "image/png",
-          "image/webp",
-          "image/heic"
+          "image/webp"
         ],
         "title": "PhotoMimeType",
         "type": "string"
@@ -1432,13 +1638,14 @@
         "type": "string"
       },
       "PhotoOrder": {
+        "additionalProperties": false,
         "properties": {
           "photoIds": {
             "items": {
-              "maxLength": 64,
+              "format": "uuid",
               "type": "string"
             },
-            "maxItems": 50,
+            "maxItems": 6,
             "title": "Photoids",
             "type": "array"
           }
@@ -1459,48 +1666,146 @@
         "title": "PhotoProcessingStatus",
         "type": "string"
       },
-      "PhotoRegistration": {
+      "PhotoUpload": {
         "properties": {
-          "byteSize": {
-            "title": "Bytesize",
-            "type": "integer"
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
           },
-          "crop": {
+          "photo": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PhotoCrop"
+                "$ref": "#/components/schemas/PhotoMeta"
               },
               {
                 "type": "null"
               }
             ]
           },
-          "height": {
-            "title": "Height",
+          "photoId": {
+            "format": "uuid",
+            "title": "Photoid",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PhotoProcessingStatus"
+          },
+          "uploadPath": {
+            "title": "Uploadpath",
+            "type": "string"
+          }
+        },
+        "required": [
+          "photoId",
+          "status",
+          "uploadPath",
+          "expiresAt"
+        ],
+        "title": "PhotoUpload",
+        "type": "object"
+      },
+      "PhotoUploadRequest": {
+        "additionalProperties": false,
+        "description": "Reserve a slot. Idempotent by `clientUploadId` (a UUID the client keeps per attempt).",
+        "properties": {
+          "byteSize": {
+            "minimum": 1.0,
+            "title": "Bytesize",
             "type": "integer"
+          },
+          "clientUploadId": {
+            "format": "uuid",
+            "title": "Clientuploadid",
+            "type": "string"
+          },
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCropInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "mimeType": {
             "maxLength": 64,
             "title": "Mimetype",
             "type": "string"
           },
-          "width": {
-            "title": "Width",
-            "type": "integer"
+          "replacesPhotoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacesphotoid"
           }
         },
         "required": [
+          "clientUploadId",
           "mimeType",
-          "byteSize",
-          "width",
-          "height"
+          "byteSize"
         ],
-        "title": "PhotoRegistration",
+        "title": "PhotoUploadRequest",
         "type": "object"
       },
-      "ProblemDetail": {
-        "description": "RFC 9457 problem. Domain validation failures (422) carry `errors` as FieldError[].",
+      "PhotoUrls": {
+        "description": "Signed paths relative to the API origin (`/api/v1/media/...`); valid until urlsExpireAt.",
         "properties": {
+          "full": {
+            "title": "Full",
+            "type": "string"
+          },
+          "thumb": {
+            "title": "Thumb",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full",
+          "thumb"
+        ],
+        "title": "PhotoUrls",
+        "type": "object"
+      },
+      "PhotoVariant": {
+        "enum": [
+          "full",
+          "thumb"
+        ],
+        "title": "PhotoVariant",
+        "type": "string"
+      },
+      "ProblemDetail": {
+        "description": "RFC 9457 problem. 422s carry `errors` as FieldError[]; 409 conflicts `currentVersion`.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currentVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentversion"
+          },
           "detail": {
             "title": "Detail",
             "type": "string"
@@ -1533,6 +1838,17 @@
               }
             ],
             "title": "Requestid"
+          },
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryafterseconds"
           },
           "status": {
             "title": "Status",
@@ -1649,6 +1965,22 @@
         "title": "ProfileCompleteness",
         "type": "object"
       },
+      "ProfileErrorCode": {
+        "description": "`code` of the problem+json errors of /me/* (Phase 4); 422s also carry `errors`.",
+        "enum": [
+          "validation_failed",
+          "version_conflict",
+          "consent_required",
+          "not_found",
+          "photo_limit_reached",
+          "file_too_large",
+          "unsupported_media_type",
+          "upload_not_pending",
+          "rate_limited"
+        ],
+        "title": "ProfileErrorCode",
+        "type": "string"
+      },
       "ProfileLimits": {
         "properties": {
           "bioMax": {
@@ -1679,6 +2011,10 @@
             "title": "Distancestepkm",
             "type": "integer"
           },
+          "draftMaxBytes": {
+            "title": "Draftmaxbytes",
+            "type": "integer"
+          },
           "firstNameMax": {
             "title": "Firstnamemax",
             "type": "integer"
@@ -1699,6 +2035,14 @@
             "title": "Lifestylemax",
             "type": "integer"
           },
+          "localityQueryMin": {
+            "title": "Localityquerymin",
+            "type": "integer"
+          },
+          "localityResultsMax": {
+            "title": "Localityresultsmax",
+            "type": "integer"
+          },
           "maxAge": {
             "title": "Maxage",
             "type": "integer"
@@ -1715,8 +2059,20 @@
             "title": "Photoaspect",
             "type": "number"
           },
+          "photoMaxAspectRatio": {
+            "title": "Photomaxaspectratio",
+            "type": "number"
+          },
           "photoMaxBytes": {
             "title": "Photomaxbytes",
+            "type": "integer"
+          },
+          "photoMaxDimension": {
+            "title": "Photomaxdimension",
+            "type": "integer"
+          },
+          "photoMaxPixels": {
+            "title": "Photomaxpixels",
             "type": "integer"
           },
           "photoMimeTypes": {
@@ -1775,12 +2131,29 @@
           "distanceStepKm",
           "distanceSliderMinKm",
           "photoAspect",
-          "photoMimeTypes"
+          "photoMimeTypes",
+          "photoMaxDimension",
+          "photoMaxPixels",
+          "photoMaxAspectRatio",
+          "draftMaxBytes",
+          "localityQueryMin",
+          "localityResultsMax"
         ],
         "title": "ProfileLimits",
         "type": "object"
       },
+      "ProfileStatus": {
+        "enum": [
+          "not_started",
+          "incomplete",
+          "complete"
+        ],
+        "title": "ProfileStatus",
+        "type": "string"
+      },
       "ProfileUpdate": {
+        "additionalProperties": false,
+        "description": "Sections present replace the stored ones. `expectedVersion`: optimistic concurrency.",
         "properties": {
           "about": {
             "anyOf": [
@@ -1801,6 +2174,17 @@
                 "type": "null"
               }
             ]
+          },
+          "expectedVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedversion"
           },
           "prompts": {
             "anyOf": [
@@ -1839,6 +2223,7 @@
         "type": "object"
       },
       "PromptAnswerInput": {
+        "additionalProperties": false,
         "properties": {
           "answer": {
             "maxLength": 2000,
@@ -1940,6 +2325,7 @@
         "type": "object"
       },
       "PublicProfileView": {
+        "description": "What others may see. No birth date, gender, preferences, roles, email or location.",
         "properties": {
           "age": {
             "title": "Age",
@@ -1962,11 +2348,6 @@
           },
           "firstName": {
             "title": "Firstname",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
             "type": "string"
           },
           "interests": {
@@ -2017,7 +2398,6 @@
           }
         },
         "required": [
-          "id",
           "firstName",
           "age",
           "city",
@@ -2184,6 +2564,7 @@
         "type": "object"
       },
       "RolesUpdate": {
+        "additionalProperties": false,
         "properties": {
           "cupid": {
             "title": "Cupid",
@@ -2201,43 +2582,8 @@
         "title": "RolesUpdate",
         "type": "object"
       },
-      "SearchPreferences": {
-        "properties": {
-          "ageMax": {
-            "title": "Agemax",
-            "type": "integer"
-          },
-          "ageMin": {
-            "title": "Agemin",
-            "type": "integer"
-          },
-          "anyGender": {
-            "title": "Anygender",
-            "type": "boolean"
-          },
-          "genders": {
-            "items": {
-              "$ref": "#/components/schemas/Gender"
-            },
-            "title": "Genders",
-            "type": "array"
-          },
-          "maxDistanceKm": {
-            "title": "Maxdistancekm",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "genders",
-          "ageMin",
-          "ageMax",
-          "maxDistanceKm",
-          "anyGender"
-        ],
-        "title": "SearchPreferences",
-        "type": "object"
-      },
       "SearchPreferencesInput": {
+        "additionalProperties": false,
         "properties": {
           "ageMax": {
             "title": "Agemax",
@@ -2251,6 +2597,17 @@
             "default": false,
             "title": "Anygender",
             "type": "boolean"
+          },
+          "expectedVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedversion"
           },
           "genders": {
             "items": {
@@ -2359,6 +2716,47 @@
         "title": "SignInMethods",
         "type": "object"
       },
+      "StoredSearchPreferences": {
+        "properties": {
+          "ageMax": {
+            "title": "Agemax",
+            "type": "integer"
+          },
+          "ageMin": {
+            "title": "Agemin",
+            "type": "integer"
+          },
+          "anyGender": {
+            "title": "Anygender",
+            "type": "boolean"
+          },
+          "genders": {
+            "items": {
+              "$ref": "#/components/schemas/Gender"
+            },
+            "title": "Genders",
+            "type": "array"
+          },
+          "maxDistanceKm": {
+            "title": "Maxdistancekm",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "genders",
+          "ageMin",
+          "ageMax",
+          "maxDistanceKm",
+          "anyGender",
+          "version"
+        ],
+        "title": "StoredSearchPreferences",
+        "type": "object"
+      },
       "TraitId": {
         "enum": [
           "curiosity",
@@ -2412,7 +2810,10 @@
           "file_too_large",
           "too_small",
           "conflict",
-          "invalid_crop"
+          "invalid_crop",
+          "invalid_image",
+          "dimensions_too_large",
+          "invalid_aspect"
         ],
         "title": "ValidationCode",
         "type": "string"
@@ -2445,6 +2846,18 @@
         ],
         "title": "VerifyEmailRequest",
         "type": "object"
+      },
+      "WizardStep": {
+        "enum": [
+          "basics",
+          "photos",
+          "about",
+          "preferences",
+          "prompts",
+          "preview"
+        ],
+        "title": "WizardStep",
+        "type": "string"
       }
     },
     "securitySchemes": {
@@ -3997,6 +4410,66 @@
         ]
       }
     },
+    "/api/v1/catalog/localities": {
+      "get": {
+        "operationId": "search_localities_api_v1_catalog_localities_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 60,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LocalityOption"
+                  },
+                  "title": "Response Search Localities Api V1 Catalog Localities Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Invalid query."
+          }
+        },
+        "summary": "Search Spanish municipalities (prefix, accent-free)",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/api/v1/catalog/profile": {
       "get": {
         "operationId": "get_profile_catalog_api_v1_catalog_profile_get",
@@ -4010,6 +4483,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Invalid query."
           }
         },
         "summary": "Profile vocabulary, labels and limits",
@@ -4091,43 +4574,72 @@
         ]
       }
     },
-    "/api/v1/me/photos": {
-      "post": {
-        "operationId": "register_photo_api_v1_me_photos_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhotoRegistration"
-              }
-            }
-          },
-          "required": true
-        },
+    "/api/v1/me/onboarding-draft": {
+      "delete": {
+        "operationId": "delete_draft_api_v1_me_onboarding_draft_delete",
         "responses": {
-          "201": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PhotoMeta"
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation failed."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Discard the draft",
+        "tags": [
+          "me"
+        ]
+      },
+      "get": {
+        "operationId": "get_draft_api_v1_me_onboarding_draft_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingDraftEnvelope"
                 }
               }
             },
@@ -4141,9 +4653,9 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4151,7 +4663,17 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
           },
           "422": {
             "content": {
@@ -4164,33 +4686,194 @@
             "description": "Validation failed."
           }
         },
-        "summary": "Register a photo",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My onboarding draft (never published)",
         "tags": [
-          "me (dev sandbox)"
+          "me"
+        ]
+      },
+      "put": {
+        "operationId": "put_draft_api_v1_me_onboarding_draft_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingDraftInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation failed."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save the onboarding draft",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/photos": {
+      "get": {
+        "operationId": "list_photos_api_v1_me_photos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PhotoMeta"
+                  },
+                  "title": "Response List Photos Api V1 Me Photos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo limit reached or upload no longer pending."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "File too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported media type."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too many uploads."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My ready photos, in order (position 0 = main)",
+        "tags": [
+          "photos"
         ]
       }
     },
     "/api/v1/me/photos/order": {
       "put": {
-        "operationId": "put_photo_order_api_v1_me_photos_order_put",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
-          }
-        ],
+        "operationId": "put_order_api_v1_me_photos_order_put",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4206,7 +4889,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MyProfile"
+                  "items": {
+                    "$ref": "#/components/schemas/PhotoMeta"
+                  },
+                  "title": "Response Put Order Api V1 Me Photos Order Put",
+                  "type": "array"
                 }
               }
             },
@@ -4220,7 +4907,7 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
           "404": {
             "content": {
@@ -4230,7 +4917,37 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Photo not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo limit reached or upload no longer pending."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "File too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported media type."
           },
           "422": {
             "content": {
@@ -4241,11 +4958,132 @@
               }
             },
             "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too many uploads."
           }
         },
-        "summary": "Reorder photos (exact permutation)",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reorder photos (exact permutation; first = main)",
         "tags": [
-          "me (dev sandbox)"
+          "photos"
+        ]
+      }
+    },
+    "/api/v1/me/photos/uploads": {
+      "post": {
+        "operationId": "reserve_upload_api_v1_me_photos_uploads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo limit reached or upload no longer pending."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "File too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported media type."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too many uploads."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reserve an upload slot (idempotent by clientUploadId)",
+        "tags": [
+          "photos"
         ]
       }
     },
@@ -4262,22 +5100,6 @@
               "title": "Photo Id",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
           }
         ],
         "responses": {
@@ -4292,7 +5114,7 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
           "404": {
             "content": {
@@ -4302,7 +5124,37 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Photo not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo limit reached or upload no longer pending."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "File too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported media type."
           },
           "422": {
             "content": {
@@ -4313,15 +5165,30 @@
               }
             },
             "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too many uploads."
           }
         },
-        "summary": "Delete a photo",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a photo or cancel a pending upload",
         "tags": [
-          "me (dev sandbox)"
+          "photos"
         ]
       },
       "patch": {
-        "operationId": "update_photo_crop_api_v1_me_photos__photo_id__patch",
+        "operationId": "update_crop_api_v1_me_photos__photo_id__patch",
         "parameters": [
           {
             "in": "path",
@@ -4331,22 +5198,6 @@
               "format": "uuid",
               "title": "Photo Id",
               "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
             }
           }
         ],
@@ -4379,7 +5230,7 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
           "404": {
             "content": {
@@ -4389,7 +5240,37 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Photo not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo limit reached or upload no longer pending."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "File too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported media type."
           },
           "422": {
             "content": {
@@ -4400,35 +5281,163 @@
               }
             },
             "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too many uploads."
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Set the framing (crop) of a photo",
         "tags": [
-          "me (dev sandbox)"
+          "photos"
+        ]
+      }
+    },
+    "/api/v1/me/photos/{photo_id}/content": {
+      "put": {
+        "operationId": "upload_content_api_v1_me_photos__photo_id__content_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoMeta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Photo limit reached or upload no longer pending."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "File too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Unsupported media type."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Too many uploads."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload the image bytes (raw body: image/jpeg, image/png or image/webp)",
+        "tags": [
+          "photos"
         ]
       }
     },
     "/api/v1/me/preferences": {
       "put": {
         "operationId": "put_preferences_api_v1_me_preferences_put",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4458,9 +5467,9 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4468,7 +5477,17 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
           },
           "422": {
             "content": {
@@ -4481,33 +5500,20 @@
             "description": "Validation failed."
           }
         },
-        "summary": "Set private search preferences",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set private search preferences (strict limits)",
         "tags": [
-          "me (dev sandbox)"
+          "me"
         ]
       }
     },
     "/api/v1/me/profile": {
       "get": {
         "operationId": "get_my_profile_api_v1_me_profile_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -4527,9 +5533,9 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4537,7 +5543,17 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
           },
           "422": {
             "content": {
@@ -4550,31 +5566,18 @@
             "description": "Validation failed."
           }
         },
-        "summary": "My profile",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My profile (owner projection)",
         "tags": [
-          "me (dev sandbox)"
+          "me"
         ]
       },
       "patch": {
         "operationId": "update_my_profile_api_v1_me_profile_patch",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4604,9 +5607,9 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4614,7 +5617,17 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
           },
           "422": {
             "content": {
@@ -4627,102 +5640,20 @@
             "description": "Validation failed."
           }
         },
-        "summary": "Create or update profile sections",
-        "tags": [
-          "me (dev sandbox)"
-        ]
-      }
-    },
-    "/api/v1/me/profile/completeness": {
-      "get": {
-        "operationId": "get_completeness_api_v1_me_profile_completeness_get",
-        "parameters": [
+        "security": [
           {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
+            "HTTPBearer": []
           }
         ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfileCompleteness"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Missing or invalid X-Dev-User-Id."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Profile not found."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description": "Validation failed."
-          }
-        },
-        "summary": "Profile completeness",
+        "summary": "Create or update profile sections",
         "tags": [
-          "me (dev sandbox)"
+          "me"
         ]
       }
     },
     "/api/v1/me/profile/preview": {
       "get": {
         "operationId": "get_preview_api_v1_me_profile_preview_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -4742,9 +5673,9 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4752,7 +5683,17 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
           },
           "422": {
             "content": {
@@ -4765,33 +5706,20 @@
             "description": "Validation failed."
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "How others will see me",
         "tags": [
-          "me (dev sandbox)"
+          "me"
         ]
       }
     },
     "/api/v1/me/roles": {
       "put": {
         "operationId": "put_roles_api_v1_me_roles_put",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Dev-User-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Dev-User-Id"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4821,9 +5749,9 @@
                 }
               }
             },
-            "description": "Missing or invalid X-Dev-User-Id."
+            "description": "Not authenticated."
           },
-          "404": {
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4831,7 +5759,17 @@
                 }
               }
             },
-            "description": "Profile not found."
+            "description": "Requirements pending or consent required."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Version conflict."
           },
           "422": {
             "content": {
@@ -4844,9 +5782,84 @@
             "description": "Validation failed."
           }
         },
-        "summary": "Set roles (at least one must be active)",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set roles (at least one; seeking requires consent)",
         "tags": [
-          "me (dev sandbox)"
+          "me"
+        ]
+      }
+    },
+    "/api/v1/media/photos/{photo_id}/{variant}": {
+      "get": {
+        "description": "Every failure (bad/expired signature, unknown/deleted photo, inactive account, missing\nfile) yields the same 404, so nothing can be probed.",
+        "operationId": "get_media_api_v1_media_photos__photo_id___variant__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PhotoVariant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "required": true,
+            "schema": {
+              "title": "Exp",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sig",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Sig",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Invalid query."
+          }
+        },
+        "summary": "Serve a photo variant through a signed, short-lived URL",
+        "tags": [
+          "media"
         ]
       }
     }

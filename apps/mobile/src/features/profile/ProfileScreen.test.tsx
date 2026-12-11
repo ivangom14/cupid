@@ -21,7 +21,13 @@ jest.mock('expo-router', () => ({
 }));
 
 const input: MyProfileInput = {
-  basics: { firstName: 'Lucía', birthDate: '1995-06-15', city: 'Sevilla', gender: 'woman' },
+  basics: {
+    firstName: 'Lucía',
+    birthDate: '1995-06-15',
+    city: 'Sevilla',
+    cityId: null,
+    gender: 'woman',
+  },
   about: { bio: '', occupation: null, interests: [], lifestyle: [], traits: [] },
   prompts: [],
   photos: [],

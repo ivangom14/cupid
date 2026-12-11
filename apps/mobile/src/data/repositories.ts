@@ -1,15 +1,21 @@
 import type {
   CandidatePair,
   EvaluationInput,
+  LocalityOption,
   MyPhoto,
   MyProfile,
   MyProfileInput,
   Page,
   ProfileCatalog,
+  PhotoCrop,
+  PhotoUploadInput,
+  PhotoUploadOptions,
   ProfileDraft,
   Recommendation,
+  RoleFlags,
   SearchPreferences,
   UserSummary,
+  WriteOptions,
 } from '@/domain';
 
 export interface CupidRepository {
@@ -28,19 +34,42 @@ export interface ProfileRepository {
   getMe(): Promise<UserSummary>;
 }
 
-/** Perfil propio (Fase 2). Los roles viven en la sesión; la completitud se calcula en el dominio. */
+/**
+ * Perfil propio. Fuente `mock` (demo, local por ámbito) o `api` (cuentas, Fase 4: el servidor es la
+ * fuente de verdad; nunca se recurre al mock si la API falla). Errores: `ProfileValidationError`
+ * (`{ field, code }[]`), conflicto de versión, consentimiento requerido y errores de red/API.
+ */
 export interface MyProfileRepository {
+  /** `mock` = demo local; `api` = servidor (fotos subidas, roles y borrador en el servidor). */
+  readonly source: 'mock' | 'api';
   getCatalog(): Promise<ProfileCatalog>;
-  /** `null` = aún no creado. */
+  /** `null` = aún no creado (en `api`: `profileStatus = not_started`). Incluye las fotos. */
   getMyProfile(): Promise<MyProfile | null>;
-  /** Valida con el dominio; lanza `ProfileValidationError` con `{ field, code }[]`. */
-  saveProfile(input: MyProfileInput): Promise<MyProfile>;
-  updatePreferences(preferences: SearchPreferences): Promise<MyProfile>;
+  /** Valida con el dominio. En `api` envía solo las secciones (las fotos van por sus operaciones). */
+  saveProfile(input: MyProfileInput, options?: WriteOptions): Promise<MyProfile>;
+  updatePreferences(preferences: SearchPreferences, options?: WriteOptions): Promise<MyProfile>;
   getDraft(): Promise<ProfileDraft | null>;
   saveDraft(draft: ProfileDraft): Promise<void>;
   discardDraft(): Promise<void>;
   /** Fotos ficticias de prueba (solo mock); la fuente `api` devuelve `[]`. */
   listSamplePhotos(): Promise<MyPhoto[]>;
+  /** Municipios por prefijo (api: catálogo del servidor; mock: lista local reducida). */
+  searchLocalities(query: string): Promise<LocalityOption[]>;
+
+  // --- Fotos (Fase 4). En `api` cada operación se confirma en el servidor antes de mostrarse;
+  // en `mock` son locales (como en la 2E) y se guardan con el perfil o el borrador.
+  listPhotos(): Promise<MyPhoto[]>;
+  uploadPhoto(input: PhotoUploadInput, options?: PhotoUploadOptions): Promise<MyPhoto>;
+  updatePhotoCrop(photoId: string, crop: PhotoCrop): Promise<MyPhoto>;
+  /** Permutación exacta de las fotos actuales; la primera es la principal. */
+  reorderPhotos(photoIds: string[]): Promise<MyPhoto[]>;
+  deletePhoto(photoId: string): Promise<void>;
+
+  /** Roles en el servidor (solo `api`); en demo los gestiona `SessionProvider` en local. */
+  roles?: {
+    get(): Promise<RoleFlags>;
+    set(flags: RoleFlags): Promise<RoleFlags>;
+  };
 }
 
 export interface Repositories {

@@ -2,7 +2,7 @@ name: cupii
 
 services:
   db:
-    image: postgis/postgis:16-3.5-alpine # PostGIS available for future geo search (extension not enabled yet)
+    image: postgis/postgis:16-3.5-alpine # PostGIS: migration 0003 enables it (municipalities, geography)
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-cupid}
@@ -56,6 +56,10 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cupid}:${POSTGRES_PASSWORD:-cupid_dev_password}@db:5432/${POSTGRES_DB:-cupid}
+      # Profile photos live on a persistent named volume (never in the image, never in PostgreSQL).
+      MEDIA_ROOT: /var/lib/cupii/media
+    volumes:
+      - cupii_media:/var/lib/cupii/media
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     healthcheck:
@@ -71,3 +75,5 @@ services:
 
 volumes:
   cupii_pgdata:
+  # Profile photos (WebP variants). `make stop` never removes it; back it up with `make backup`.
+  cupii_media:

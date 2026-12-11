@@ -48,7 +48,7 @@ export function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
     revokeOtherSessions: noop,
     linkProvider: noop,
     unlinkProvider: noop,
-    deleteAccount: noop,
+    deleteAccount: () => Promise.resolve({ storageCleanupPending: false }),
     signOut: noop,
     enterDemo: noop,
     leaveDemo: noop,

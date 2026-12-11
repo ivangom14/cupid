@@ -23,6 +23,9 @@ const CODES: Record<ValidationCode, true> = {
   too_small: true,
   conflict: true,
   invalid_crop: true,
+  invalid_image: true,
+  dimensions_too_large: true,
+  invalid_aspect: true,
 };
 
 describe('errorMessage', () => {

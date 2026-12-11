@@ -866,6 +866,13 @@ class IdentityService:
         withdrawn = {k: c.version for k, c in final.items() if not c.granted}
         await self._record_consents(account.id, granted, ConsentStatus.ACCEPTED)
         await self._record_consents(account.id, withdrawn, ConsentStatus.WITHDRAWN)
+        await self.s.flush()
+        now = self._now()
+        for change in final.values():
+            for listener in self.c.listeners:
+                await listener.on_consent_changed(
+                    self.s, account.id, change.kind, change.granted, now
+                )
         self._event("consents_updated", account.id)
         await self.s.commit()
         return await self.snapshot(account)
@@ -930,7 +937,8 @@ class IdentityService:
         self._event("sessions_revoked_others", auth.account.id)
         await self.s.commit()
 
-    async def delete_account(self, auth: AuthenticatedAccount, password: str | None) -> None:
+    async def delete_account(self, auth: AuthenticatedAccount, password: str | None) -> bool:
+        """Delete the account. Returns True if some physical cleanup is still pending."""
         self._throttle("account_deletion", None, str(auth.account.id))
         now = self._now()
         account = await self.repo.account(auth.account.id, lock=True)
@@ -951,6 +959,9 @@ class IdentityService:
                 "Sign in again before deleting the account.",
             )
         former_email = account.email
+        # Other modules erase/tombstone their data in this same transaction (Phase 4).
+        for listener in self.c.listeners:
+            await listener.on_account_deleted(self.s, account.id, now)
         await self.repo.revoke_sessions(account.id, "account_deleted", now)
         await self.repo.delete_account_secrets(account.id)
         account.email = None
@@ -963,3 +974,7 @@ class IdentityService:
         if former_email:
             self.outbox.append(tpl.account_deleted(former_email))
         await self.s.commit()
+        pending = False
+        for listener in self.c.listeners:
+            pending = await listener.after_account_deleted(self.s, account.id) or pending
+        return pending

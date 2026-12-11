@@ -1,10 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
   Button,
+  Card,
   ErrorState,
   LoadingState,
   Screen,
@@ -14,12 +16,12 @@ import {
 import { MIN_TOUCH, spacing } from '@/design';
 import { firstAllowedTab } from '@/domain';
 import {
-  ProfileValidationError,
   emptyFormValues,
   partsFromBirthDate,
   profileToFormValues,
   roleFlags,
   type FieldError,
+  type MyPhoto,
   type MyProfile,
   type ProfileDraft,
   type ProfileFormValues,
@@ -30,8 +32,20 @@ import { AuthContext } from '@/session/authContext';
 import { useSession } from '@/session/SessionProvider';
 
 import {
+  AUTOSAVE_LABEL,
+  DRAFT_AUTOSAVE_MS,
+  DRAFT_AUTOSAVE_SERVER_MS,
+  useDraftAutosave,
+} from './autosave';
+import { ConsentCard, useSensitiveConsent } from './consent';
+import { useLocalImport } from './localImport';
+import { classifySaveError } from './saveErrors';
+
+import {
+  CONNECTION_ERROR_MESSAGE,
   DEMO_PROFILE_NOTE,
   SAVE_ERROR_MESSAGE,
+  VERSION_CONFLICT_MESSAGE,
   STEP_TITLES,
   ensurePreferences,
   nextHelpText,
@@ -43,10 +57,12 @@ import {
 } from './formModel';
 import {
   useDiscardDraft,
+  useIsServerSource,
   useMyProfile,
   useProfileDraft,
   useSaveDraft,
   useSaveProfile,
+  useServerPhotos,
   useUpdatePreferences,
 } from './hooks';
 import { errorMessage } from './messages';
@@ -63,10 +79,13 @@ function Loading() {
 
 /** Asistente de creación del perfil (`/profile/setup`). */
 export function ProfileSetupWizard() {
+  const server = useIsServerSource();
   const draft = useProfileDraft();
   const profile = useMyProfile();
-  if (draft.isPending || profile.isPending) return <Loading />;
-  if (draft.isError || profile.isError) {
+  // Cuentas: las fotos del asistente son las del servidor (no las del borrador).
+  const photos = useServerPhotos(server);
+  if (draft.isPending || profile.isPending || (server && photos.isPending)) return <Loading />;
+  if (draft.isError || profile.isError || (server && photos.isError)) {
     return (
       <Screen header={<ScreenHeader title="Tu perfil" />}>
         <ErrorState
@@ -74,41 +93,74 @@ export function ProfileSetupWizard() {
           onRetry={() => {
             void draft.refetch();
             void profile.refetch();
+            if (server) void photos.refetch();
           }}
         />
       </Screen>
     );
   }
-  return <WizardBody draft={draft.data} profile={profile.data} />;
+  return (
+    <WizardBody
+      draft={draft.data}
+      profile={profile.data}
+      serverPhotos={server ? (photos.data ?? []) : null}
+    />
+  );
 }
 
-/** Retardo del autoguardado del borrador tras el último cambio. */
-export const DRAFT_AUTOSAVE_MS = 600;
+export { DRAFT_AUTOSAVE_MS };
 
 function initialRoles(roles: readonly ('cupid' | 'candidate')[]): RoleFlags {
   const flags = roleFlags(roles);
   return flags.cupid || flags.seeking ? flags : { cupid: true, seeking: false };
 }
 
-function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: MyProfile | null }) {
+function WizardBody({
+  draft,
+  profile,
+  serverPhotos,
+}: {
+  draft: ProfileDraft | null;
+  profile: MyProfile | null;
+  /** Fotos del servidor (cuentas) o `null` en la demo. */
+  serverPhotos: MyPhoto[] | null;
+}) {
   const router = useRouter();
   const { roles, setRoles, onboardingSeen } = useSession();
+  const server = serverPhotos !== null;
   const saveDraft = useSaveDraft();
   const discardDraft = useDiscardDraft();
-  const saveProfile = useSaveProfile();
-  const updatePreferences = useUpdatePreferences();
+  const queryClient = useQueryClient();
+  const profileQuery = useMyProfile();
+  // Control optimista (cuentas): versiones vistas por última vez; se actualizan ante un conflicto.
+  const [versions, setVersions] = useState({
+    profile: profile?.version,
+    preferences: profile?.preferencesVersion,
+  });
+  const saveProfile = useSaveProfile(
+    server && versions.profile !== undefined ? { expectedVersion: versions.profile } : undefined,
+  );
+  const updatePreferences = useUpdatePreferences(
+    server && versions.preferences !== undefined
+      ? { expectedVersion: versions.preferences }
+      : undefined,
+  );
   const today = useMemo(() => new Date(), []);
-  // Fase 3: la fecha declarada en la cuenta se precarga (editable; no bloquea el asistente).
+  // La fecha de la cuenta: en cuentas es de solo lectura; en la demo se precarga y se puede editar.
   const accountBirthDate = useContext(AuthContext)?.account?.birthDate ?? null;
+  const consent = useSensitiveConsent();
+  const localImport = useLocalImport(server && profile === null && draft === null);
 
   const [flags, setFlags] = useState<RoleFlags>(() => initialRoles(roles));
   const [values, setValues] = useState<ProfileFormValues>(() => {
     const initial = draft?.values ?? (profile ? profileToFormValues(profile) : emptyFormValues());
     const { day, month, year } = initial.birthDate;
-    const base =
-      accountBirthDate && !day && !month && !year
-        ? { ...initial, birthDate: partsFromBirthDate(accountBirthDate) }
+    const dateSource = accountBirthDate ?? (server ? (profile?.basics.birthDate ?? null) : null);
+    const withDate =
+      dateSource && (server || (!day && !month && !year))
+        ? { ...initial, birthDate: partsFromBirthDate(dateSource) }
         : initial;
+    const base = serverPhotos ? { ...withDate, photos: serverPhotos } : withDate;
     return draft?.step === 'preferences' ? ensurePreferences(base, today) : base;
   });
   const steps = stepsFor(flags.seeking);
@@ -123,14 +175,18 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
   const [rolesError, setRolesError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  // Importación de datos locales anteriores: pendiente de decidir, usada o descartada.
+  const [importState, setImportState] = useState<'pending' | 'used' | 'declined'>('pending');
+  const [importNote, setImportNote] = useState<string | null>(null);
 
   const stepIndex = Math.min(index, steps.length - 1);
   const stepId: WizardStepId = steps[stepIndex] ?? 'basics';
   const isLast = stepIndex === steps.length - 1;
-  const ctx = (seeking = flags.seeking) => ({ seeking, today });
+  const ctx = (seeking = flags.seeking) => ({ seeking, today, requireCityId: server });
   const stepErrors = useMemo(
-    () => validateStep(stepId, values, { seeking: flags.seeking, today }),
-    [stepId, values, flags.seeking, today],
+    () => validateStep(stepId, values, { seeking: flags.seeking, today, requireCityId: server }),
+    [stepId, values, flags.seeking, today, server],
   );
   const blocked = stepErrors.length > 0;
   const shownErrors = useMemo(
@@ -142,7 +198,8 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     setTouched((current) => (current.has(key) ? current : new Set(current).add(key)));
 
   const persist = async (step: WizardStepId, next: ProfileFormValues, nextFlags = flags) => {
-    void setRoles(rolesFromFlags(nextFlags));
+    // En cuentas los roles los decide el servidor: solo se intentan guardar (sin molestar si falla).
+    setRoles(rolesFromFlags(nextFlags)).catch(() => undefined);
     try {
       await saveDraft.mutateAsync({ step, values: next, updatedAt: new Date().toISOString() });
     } catch {
@@ -152,20 +209,22 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
 
   // Autoguardado del borrador mientras se escribe (además de en cada cambio de paso): cerrar la app
   // a mitad de un paso no pierde lo introducido. Se omite el primer render (nada que guardar).
-  const dirty = useRef(false);
-  const saveDraftAsync = saveDraft.mutateAsync;
-  useEffect(() => {
-    if (!dirty.current) return;
-    const timer = setTimeout(() => {
-      saveDraftAsync({ step: stepId, values, updatedAt: new Date().toISOString() }).catch(
-        () => undefined,
-      );
-    }, DRAFT_AUTOSAVE_MS);
-    return () => clearTimeout(timer);
-  }, [values, stepId, saveDraftAsync]);
+  // En cuentas espera ≥ 1,5 s y muestra «Guardando… / Cambios guardados / Sin conexión».
+  const snapshot = useMemo(() => ({ step: stepId, values }), [stepId, values]);
+  const autosave = useDraftAutosave({
+    snapshot,
+    save: (snap) =>
+      saveDraft.mutateAsync({
+        step: snap.step,
+        values: snap.values,
+        updatedAt: new Date().toISOString(),
+      }),
+    delayMs: server ? DRAFT_AUTOSAVE_SERVER_MS : DRAFT_AUTOSAVE_MS,
+    track: server,
+  });
 
   const onChange = (patch: Partial<ProfileFormValues>) => {
-    dirty.current = true;
+    autosave.markDirty();
     const next = { ...values, ...patch };
     setValues(next);
     setSaveError(null);
@@ -177,6 +236,11 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
   };
 
   const onRoleChange = (role: 'cupid' | 'seeking', enabled: boolean) => {
+    // «Busco pareja» exige el consentimiento de datos sensibles: sin él no se activa el rol.
+    if (role === 'seeking' && enabled && consent.required && !consent.granted) {
+      setConsentOpen(true);
+      return;
+    }
     const next = { ...flags, [role]: enabled };
     if (!next.cupid && !next.seeking) {
       setRolesError(errorMessage('required', 'roles'));
@@ -184,6 +248,7 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     }
     setRolesError(null);
     setFlags(next);
+    if (role === 'seeking' && !enabled) setConsentOpen(false);
   };
 
   const goTo = (target: number) => {
@@ -196,6 +261,40 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     setServerErrors([]);
     setIndex(target);
     void persist(id, next);
+  };
+
+  const applyLocalData = () => {
+    const local = localImport.data;
+    if (!local) return;
+    autosave.markDirty();
+    // Precarga sin enviar nada: la fecha es de la cuenta y las fotos no se importan.
+    setValues((current) => ({
+      ...local.values,
+      birthDate: current.birthDate,
+      photos: current.photos,
+    }));
+    setImportState('used');
+    setImportNote(
+      local.hadPhotos
+        ? 'Hemos cargado tus datos guardados en este dispositivo. Las fotos no se importan: vuelve a añadirlas en el paso de fotos.'
+        : 'Hemos cargado tus datos guardados en este dispositivo. Revísalos antes de guardar.',
+    );
+  };
+
+  const startFresh = async () => {
+    setImportState('declined');
+    await localImport.clear();
+  };
+
+  const refreshAfterConflict = async (currentVersion: number | null) => {
+    // Recarga la versión más reciente; lo que se estaba escribiendo se conserva en el formulario.
+    const fresh = await profileQuery.refetch();
+    const data = fresh.data;
+    setVersions({
+      profile: data?.version ?? currentVersion ?? undefined,
+      preferences: data?.preferencesVersion,
+    });
+    void queryClient.invalidateQueries({ queryKey: ['me', 'photos'] });
   };
 
   const finish = async () => {
@@ -218,18 +317,36 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
       const finalRoles = rolesFromFlags(flags);
       await setRoles(finalRoles);
       await discardDraft.mutateAsync();
+      // Guardado con éxito en el servidor: ya no hace falta lo guardado en este dispositivo.
+      if (server) await localImport.clear();
       router.replace(
         flags.cupid && !onboardingSeen ? '/onboarding' : `/${firstAllowedTab(finalRoles)}`,
       );
     } catch (error) {
-      if (error instanceof ProfileValidationError && error.errors.length > 0) {
-        setServerErrors(error.errors);
-        setAttempted(true);
-        const first = error.errors[0];
-        const target = first ? steps.indexOf(stepOfField(first.field)) : -1;
-        if (target >= 0) setIndex(target);
-      } else {
-        setSaveError(SAVE_ERROR_MESSAGE);
+      const failure = classifySaveError(error);
+      switch (failure.kind) {
+        case 'validation': {
+          setServerErrors(failure.errors);
+          setAttempted(true);
+          const first = failure.errors[0];
+          const target = first ? steps.indexOf(stepOfField(first.field)) : -1;
+          if (target >= 0) setIndex(target);
+          break;
+        }
+        case 'conflict':
+          setSaveError(VERSION_CONFLICT_MESSAGE);
+          await refreshAfterConflict(failure.currentVersion).catch(() => undefined);
+          break;
+        case 'consent':
+          setConsentOpen(true);
+          setFlags((f) => ({ ...f, seeking: false }));
+          setIndex(0);
+          break;
+        case 'connection':
+          setSaveError(CONNECTION_ERROR_MESSAGE);
+          break;
+        default:
+          setSaveError(SAVE_ERROR_MESSAGE);
       }
     } finally {
       setSubmitting(false);
@@ -250,6 +367,9 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
     await persist(stepId, values);
     router.replace(`/${firstAllowedTab(rolesFromFlags(flags))}`);
   };
+
+  const offerImport =
+    server && importState === 'pending' && stepId === 'basics' && localImport.data;
 
   return (
     <Screen
@@ -280,6 +400,18 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
               </AppText>
             </Pressable>
           </View>
+          {server && autosave.status !== 'idle' ? (
+            <AppText
+              variant="caption"
+              tone={
+                autosave.status === 'saved' || autosave.status === 'saving' ? 'muted' : 'accent'
+              }
+              accessibilityLiveRegion="polite"
+              testID="wizard-autosave-status"
+            >
+              {AUTOSAVE_LABEL[autosave.status]}
+            </AppText>
+          ) : null}
         </View>
       }
       footer={
@@ -331,6 +463,34 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
       <AppText variant="h2" accessibilityRole="header" testID="wizard-step-title">
         {STEP_TITLES[stepId]}
       </AppText>
+      {offerImport ? (
+        <Card style={styles.offer} testID="local-import-offer">
+          <AppText variant="title" accessibilityRole="header">
+            Tienes datos guardados en este dispositivo
+          </AppText>
+          <AppText variant="body" tone="muted">
+            Puedes usarlos para rellenar tu perfil; no se envía nada hasta que lo guardes. Las fotos
+            no se importan.
+          </AppText>
+          <Button
+            label="Usar los datos guardados en este dispositivo"
+            variant="secondary"
+            onPress={applyLocalData}
+            testID="local-import-use"
+          />
+          <Button
+            label="Empezar de cero"
+            variant="ghost"
+            onPress={() => void startFresh()}
+            testID="local-import-fresh"
+          />
+        </Card>
+      ) : null}
+      {importNote ? (
+        <AppText variant="caption" tone="muted" testID="local-import-note">
+          {importNote}
+        </AppText>
+      ) : null}
       {saveError ? (
         <View style={styles.error} accessibilityRole="alert" testID="wizard-save-error">
           <AppText variant="bodyStrong" tone="onAccentSoft">
@@ -348,10 +508,24 @@ function WizardBody({ draft, profile }: { draft: ProfileDraft | null; profile: M
         flags={flags}
         onRoleChange={onRoleChange}
         rolesError={rolesError}
+        birthDateReadOnly={server}
+        showGender={!server || flags.seeking}
       />
-      <AppText variant="caption" tone="subtle" style={styles.note} testID="wizard-demo-note">
-        {DEMO_PROFILE_NOTE}
-      </AppText>
+      {consentOpen && stepId === 'basics' ? (
+        <ConsentCard
+          onGrant={consent.grant}
+          onGranted={() => {
+            setConsentOpen(false);
+            setFlags((f) => ({ ...f, seeking: true }));
+          }}
+          onDismiss={() => setConsentOpen(false)}
+        />
+      ) : null}
+      {server ? null : (
+        <AppText variant="caption" tone="subtle" style={styles.note} testID="wizard-demo-note">
+          {DEMO_PROFILE_NOTE}
+        </AppText>
+      )}
     </Screen>
   );
 }
@@ -365,4 +539,5 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', gap: spacing.sm },
   note: { textAlign: 'center' },
   error: { gap: spacing.xs },
+  offer: { gap: spacing.sm },
 });

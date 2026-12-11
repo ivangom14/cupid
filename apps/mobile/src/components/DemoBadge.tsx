@@ -1,11 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useDataSourceKind } from '@/data/DataSourceProvider';
 import { colors, radii, spacing } from '@/design';
 
 import { AppText } from './AppText';
 
-/** Indicador discreto y permanente de que todo el contenido es de demostración. */
+/**
+ * Indicador discreto y permanente de que todo el contenido es de demostración. Nunca aparece con una
+ * cuenta real (fuente `api`, Fase 4): allí nada es ficticio.
+ */
 export function DemoBadge() {
+  if (useDataSourceKind() === 'api') return null;
   return (
     <View
       accessible

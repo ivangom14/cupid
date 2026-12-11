@@ -16,7 +16,13 @@ import { ProfileValidationError, validatePreferences, validateProfileInput } fro
 const TODAY = '2026-12-08';
 
 const profile: MyProfile = {
-  basics: { firstName: 'Ana', birthDate: '1995-06-15', city: 'Madrid', gender: 'woman' },
+  basics: {
+    firstName: 'Ana',
+    birthDate: '1995-06-15',
+    city: 'Madrid',
+    cityId: null,
+    gender: 'woman',
+  },
   about: {
     bio: 'Cocino los domingos y paseo por el río siempre que puedo.',
     occupation: 'Diseñadora',

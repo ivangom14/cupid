@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
@@ -11,10 +11,21 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { AppText, ConnectorMark, Icon, Logo, Portrait, Screen, type IconName } from '@/components';
+import {
+  AppText,
+  ConnectorMark,
+  FieldErrorText,
+  Icon,
+  Logo,
+  Portrait,
+  Screen,
+  type IconName,
+} from '@/components';
 import { brand } from '@/config/brand';
 import { colors, MIN_TOUCH, radii, shadows, spacing } from '@/design';
 import type { ModeChoice } from '@/domain';
+import { errorMessage } from '@/domain/auth';
+import { ConsentCard, useSensitiveConsent } from '@/features/profile-editor/consent';
 import { haptic } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/motion';
 import { useSession } from '@/session/SessionProvider';
@@ -153,11 +164,31 @@ export function WelcomeScreen() {
   const { height } = useWindowDimensions();
   const compact = height < 700;
 
+  const consent = useSensitiveConsent();
+  // Cuentas: «Busco pareja» exige el consentimiento de datos sensibles antes de guardar los roles
+  // (el servidor responde 403 sin él). La elección queda pendiente hasta que se acepta.
+  const [pending, setPending] = useState<ModeChoice | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const apply = async (choice: ModeChoice) => {
+    setError(null);
+    try {
+      await setMode(choice);
+      // Primer uso: tras elegir el modo se crea el perfil (el asistente decide el resto del flujo).
+      router.replace('/profile/setup');
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
   const choose = async (choice: ModeChoice) => {
     haptic('light');
-    await setMode(choice);
-    // Primer uso: tras elegir el modo se crea el perfil (el asistente decide el resto del flujo).
-    router.replace('/profile/setup');
+    if (choice !== 'cupid' && !consent.granted) {
+      setPending(choice);
+      return;
+    }
+    setPending(null);
+    await apply(choice);
   };
 
   return (
@@ -177,6 +208,18 @@ export function WelcomeScreen() {
           <ModeCard key={o.choice} option={o} onPress={() => void choose(o.choice)} />
         ))}
       </View>
+      {pending ? (
+        <ConsentCard
+          onGrant={consent.grant}
+          onGranted={() => {
+            const choice = pending;
+            setPending(null);
+            void apply(choice);
+          }}
+          onDismiss={() => setPending(null)}
+        />
+      ) : null}
+      <FieldErrorText message={error} testID="welcome-error" />
       <AppText variant="caption" tone="muted" style={styles.center}>
         Solo para mayores de {brand.minAge} años
       </AppText>

@@ -2,6 +2,7 @@
 // Implementación: `AuthProvider.tsx` (subagente C). Consumo: pantallas (subagente B).
 import { createContext, useContext } from 'react';
 
+import type { ApiTransport } from '@/data/api';
 import type { Account, AuthProvider, AuthStatus, StorageScope } from '@/domain/auth/types';
 import type {
   AuthProviders,
@@ -21,6 +22,8 @@ export interface AuthContextValue {
   providers: AuthProviders;
   /** true si el modo demostración está permitido (nunca en producción). */
   demoAvailable: boolean;
+  /** Transporte autenticado hacia la API para los repositorios de la cuenta (Fase 4). */
+  transport?: ApiTransport;
 
   // --- flujos públicos (lanzan `AuthError`)
   register(input: {
@@ -50,8 +53,11 @@ export interface AuthContextValue {
   revokeOtherSessions(): Promise<void>;
   linkProvider(provider: AuthProvider): Promise<void>;
   unlinkProvider(provider: AuthProvider): Promise<void>;
-  /** Elimina la cuenta en el servidor y borra los datos locales de ese ámbito. */
-  deleteAccount(password: string | null): Promise<void>;
+  /**
+   * Elimina la cuenta en el servidor y borra los datos locales de ese ámbito. `storageCleanupPending`:
+   * las fotos se borran del almacenamiento en unos minutos (aún no han desaparecido).
+   */
+  deleteAccount(password: string | null): Promise<{ storageCleanupPending: boolean }>;
   /** Revoca la sesión en el servidor (si hay red) y borra los tokens locales. Nunca lanza. */
   signOut(): Promise<void>;
 

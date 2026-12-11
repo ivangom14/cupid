@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 import {
   PROFILE_LIMITS,
@@ -51,12 +52,19 @@ export function resolveMimeType(
   return (ext && EXTENSION_MIME[ext]) || '';
 }
 
-const PICKER_OPTIONS = {
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
   allowsMultipleSelection: false,
   exif: false,
   quality: 0.8,
-} satisfies ImagePicker.ImagePickerOptions;
+  // iOS: pide la representación compatible (JPEG) en vez de HEIC, que el servidor no admite.
+  ...(Platform.OS === 'ios' && ImagePicker.UIImagePickerPreferredAssetRepresentationMode
+    ? {
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      }
+    : {}),
+};
 
 function toResult(result: ImagePicker.ImagePickerResult): DevicePickResult {
   const asset = result.canceled ? undefined : result.assets[0];
@@ -120,6 +128,17 @@ export function candidateToPhoto(candidate: DeviceCandidate): MyPhoto {
   };
 }
 
+/** Mensaje al elegir una foto: aclara el caso HEIC (iOS que no convirtió a JPEG). */
+export function photoPickMessage(
+  candidate: DeviceCandidate,
+  errors: readonly FieldError[],
+): string {
+  if (candidate.mimeType === 'image/heic' || candidate.mimeType === 'image/heif') {
+    return 'Esa foto está en formato HEIC, que todavía no admitimos. Elige otra o cambia el formato de la cámara a «Más compatible» en los Ajustes del dispositivo.';
+  }
+  return photoErrorMessage(errors);
+}
+
 /** Mensaje en español para el primer error de validación de una foto. */
 export function photoErrorMessage(errors: readonly FieldError[]): string {
   const first = errors[0];
@@ -127,7 +146,7 @@ export function photoErrorMessage(errors: readonly FieldError[]): string {
   const maxMb = Math.round(PROFILE_LIMITS.photoMaxBytes / (1024 * 1024));
   switch (first.code) {
     case 'unsupported_type':
-      return 'Ese formato no es compatible. Usa una foto JPEG, PNG, WebP o HEIC.';
+      return 'Ese formato no es compatible. Usa una foto JPEG, PNG o WebP.';
     case 'file_too_large':
       return `La foto pesa demasiado: el máximo es ${maxMb} MB.`;
     case 'too_small':

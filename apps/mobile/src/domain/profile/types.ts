@@ -1,5 +1,8 @@
 import type {
+  Eligibility,
+  EligibilityBlocker,
   FieldError,
+  LocalityOption,
   Gender,
   InterestCategoryId,
   InterestId,
@@ -11,17 +14,25 @@ import type {
   PhotoProcessingStatus,
   ProfileCatalog,
   ProfileCompleteness,
+  ProfileErrorCode,
   ProfileLimits,
+  ProfileStatus,
   PromptId,
   RequirementId,
-  SearchPreferences,
+  StoredSearchPreferences,
   TraitId,
   ValidationCode,
 } from '@/contracts/api.generated';
 
+/** Preferencias sin la versión del servidor (el servidor solo publica `StoredSearchPreferences`). */
+export type SearchPreferences = Omit<StoredSearchPreferences, 'version'>;
+
 // Alias de los tipos generados (fuente: apps/api). Nunca se redefinen a mano.
 export type {
+  Eligibility,
+  EligibilityBlocker,
   FieldError,
+  LocalityOption,
   Gender,
   InterestCategoryId,
   InterestId,
@@ -33,10 +44,11 @@ export type {
   PhotoProcessingStatus,
   ProfileCatalog,
   ProfileCompleteness,
+  ProfileErrorCode,
   ProfileLimits,
+  ProfileStatus,
   PromptId,
   RequirementId,
-  SearchPreferences,
   TraitId,
   ValidationCode,
 };
@@ -48,11 +60,14 @@ export interface BirthDateParts {
   year: string;
 }
 
-/** Origen de una foto del perfil propio (lo único que se persiste de ella). */
+/**
+ * Origen de una foto del perfil propio. `sample`/`device`: solo demo (local). `remote`: foto del
+ * servidor (Fase 4): `url` es la variante completa firmada y temporal (nunca se persiste en local).
+ */
 export type MyPhotoRef =
   | { kind: 'sample'; key: string }
   | { kind: 'device'; uri: string }
-  | { kind: 'remote'; url: string };
+  | { kind: 'remote'; url: string; thumbUrl?: string; urlsExpireAt?: string };
 
 export interface MyPhoto {
   id: string;
@@ -75,9 +90,15 @@ export interface MyPhoto {
 
 export interface MyBasics {
   firstName: string;
-  /** Fecha ISO `YYYY-MM-DD`. PRIVADA: nunca se muestra, solo la edad declarada. */
+  /**
+   * Fecha ISO `YYYY-MM-DD`. PRIVADA: nunca se muestra, solo la edad declarada. En cuentas (Fase 4)
+   * sale de la cuenta y es de solo lectura; el servidor no la acepta en el perfil.
+   */
   birthDate: string;
+  /** Nombre visible del municipio (p. ej. «Madrid»). */
   city: string | null;
+  /** Id estable del municipio (código INE) del catálogo de localidades; `null` sin elegir. */
+  cityId: string | null;
   /** PRIVADO y sensible. */
   gender: Gender | null;
 }
@@ -95,7 +116,10 @@ export interface MyPrompt {
   answer: string;
 }
 
-/** Perfil propio. Los roles viven en la sesión; la completitud se calcula. */
+/**
+ * Perfil propio. Demo: roles en la sesión y completitud calculada en el dominio. Cuentas (Fase 4):
+ * todo sale del servidor, incluidos versión, estado y elegibilidad (el cliente nunca los decide).
+ */
 export interface MyProfile {
   basics: MyBasics;
   about: MyAbout;
@@ -104,10 +128,58 @@ export interface MyProfile {
   /** PRIVADAS. */
   preferences: SearchPreferences | null;
   updatedAt: string;
+  /** Versión del perfil (control optimista). Solo en cuentas. */
+  version?: number;
+  /** Versión de las preferencias (control optimista). Solo en cuentas. */
+  preferencesVersion?: number;
+  /** Estado calculado por el servidor. Solo en cuentas. */
+  status?: ProfileStatus;
+  /** Elegibilidad futura calculada por el servidor. Solo en cuentas. */
+  eligibility?: Eligibility;
+  /** Completitud calculada por el servidor. Solo en cuentas. */
+  completeness?: ProfileCompleteness;
 }
 
 /** Entrada de `saveProfile`: las preferencias se guardan con `updatePreferences`. */
-export type MyProfileInput = Omit<MyProfile, 'updatedAt' | 'preferences'>;
+export type MyProfileInput = Omit<
+  MyProfile,
+  | 'updatedAt'
+  | 'preferences'
+  | 'version'
+  | 'preferencesVersion'
+  | 'status'
+  | 'eligibility'
+  | 'completeness'
+>;
+
+/** Opciones de escritura con control optimista de concurrencia (409 `version_conflict`). */
+export interface WriteOptions {
+  expectedVersion?: number;
+}
+
+/** Foto elegida en el dispositivo y encuadrada, lista para subir (Fase 4). */
+export interface PhotoUploadInput {
+  /** Estable por intento: repetir la misma subida nunca crea una foto duplicada. */
+  clientUploadId: string;
+  uri: string;
+  mimeType: PhotoMimeType;
+  byteSize: number | null;
+  width: number;
+  height: number;
+  crop: PhotoCrop | null;
+  /** Sustituir esta foto cuando la nueva esté lista (si falla, la anterior se conserva). */
+  replacesPhotoId: string | null;
+}
+
+/** Fase de una subida en curso, para los estados de la interfaz. */
+export type PhotoUploadPhase = 'reserving' | 'uploading' | 'processing';
+
+export interface PhotoUploadOptions {
+  /** Progreso 0–1 de la transferencia, cuando la plataforma lo informa. */
+  onProgress?: (fraction: number) => void;
+  onPhase?: (phase: PhotoUploadPhase) => void;
+  signal?: AbortSignal;
+}
 
 export type WizardStepId = 'basics' | 'photos' | 'about' | 'preferences' | 'prompts' | 'preview';
 
@@ -115,7 +187,10 @@ export type WizardStepId = 'basics' | 'photos' | 'about' | 'preferences' | 'prom
 export interface ProfileFormValues {
   firstName: string;
   birthDate: BirthDateParts;
+  /** Nombre visible del municipio elegido (o el texto de una versión anterior). */
   city: string;
+  /** Id del municipio elegido en el selector; `null` sin elegir. */
+  cityId: string | null;
   gender: Gender | null;
   photos: MyPhoto[];
   bio: string;
@@ -144,6 +219,7 @@ export interface RawBasics {
   firstName?: string | null;
   birthDate?: string | null;
   city?: string | null;
+  cityId?: string | null;
   gender?: string | null;
 }
 

@@ -10,12 +10,21 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from cupid_api.core.config import get_settings
 from cupid_api.core.db import Base
 from cupid_api.modules.identity.infrastructure import models as _identity_models  # noqa: F401
+from cupid_api.modules.photos.infrastructure import models as _photo_models  # noqa: F401
+from cupid_api.modules.profiles.infrastructure import models as _profiles_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
+
+# Tables owned by extensions (PostGIS' `spatial_ref_sys`) are not part of our metadata.
+_EXTENSION_TABLES = {"spatial_ref_sys"}
+
+
+def _include_object(object_: object, name: str | None, type_: str, *_: object) -> bool:
+    return not (type_ == "table" and name in _EXTENSION_TABLES)
 
 
 def _url() -> str:
@@ -37,7 +46,9 @@ def run_migrations_offline() -> None:
 
 
 def _do_run(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection, target_metadata=target_metadata, include_object=_include_object
+    )
     with context.begin_transaction():
         context.run_migrations()
 

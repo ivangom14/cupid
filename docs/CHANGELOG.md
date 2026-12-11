@@ -2,7 +2,27 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-09 · Fase 3 — Identidad, autenticación y seguridad de acceso (pendiente de validación del propietario)
+## 2026-12-11 · Fase 4 — Persistencia de perfiles, fotos e integración (pendiente de validación del propietario; sin commit)
+
+Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · [ADR 0014](decisions/0014-almacenamiento-de-fotos.md) · [ADR 0015](decisions/0015-persistencia-de-perfiles-y-sincronizacion.md) (sustituye a 0010).
+
+- **Backend:**
+  - `modules/profiles` en PostgreSQL (`0003_profiles`: PostGIS, 8.132 municipios de GeoNames ES, perfiles, listas, preferencias, borrador) con `/me/*` reales, `expectedVersion`, consentimiento `sensitive_profile_data` para «Busco pareja» y elegibilidad calculada.
+  - `modules/photos` (`0004_photos`): reserva idempotente, subida en *streaming*, Pillow → WebP sin metadatos, límite de 6 concurrente, URL firmadas + comprobación en BD, borrado diferido, mantenimiento.
+  - `identity` publica `account_facts` y oyentes de ciclo de vida (eliminación de cuenta con ficheros, retirada del consentimiento). **Sandbox `/me` y `X-Dev-User-Id` retirados.**
+- **App:**
+  - Repositorios `api` por ámbito (las cuentas nunca usan el mock) y roles del servidor.
+  - Bienvenida y asistente con consentimiento, `CityField`, fecha de nacimiento de solo lectura, autoguardado, aviso de conflicto e importación del perfil local previo.
+  - Subida de fotos con progreso y cancelación, elegibilidad en Perfil, estados vacíos en Cupido y «Para ti»; la insignia DEMO solo aparece en la demo.
+- **Seguridad:** revisión D con 10 hallazgos corregidos (consentimiento bajo bloqueo y en el borrador, entradas hostiles ⇒ 422, cuerpos > 256 KiB ⇒ 413, 500 sin datos del usuario en logs, límite de 6 tras sustituciones, sustituciones concurrentes, credenciales solo hacia la API, `dispose()` sin peticiones posteriores). Corregido también en E2E: subida a una foto ajena ⇒ 404 antes de validar cabeceras.
+- **Infra:**
+  - Volumen `cupii_media`; `make photos-check`, `photos-maintenance`, `backup` y `restore DIR=…` (con modo mixto: BD en Docker + fotos de `make api` en disco); `make api-sandbox` retirado.
+  - `infra/e2e/phase4_multidevice.py` y `infra/scripts/{backup,restore}.sh` y `build-localities.py`; `REQUEST_BODY_MAX_BYTES` y ajustes de medios en `.env.example`.
+- **Dependencias:** Pillow 13.0.0 (API); datos GeoNames (CC BY 4.0). Ninguna nueva en la app.
+- **Pruebas:** API 792 → 926, app 769 → 836 (76 suites); E2E real de API con reinicios; Chromium con dos contextos contra la API real; imagen Docker construida. Safari, Expo Go y dispositivo físico pendientes del propietario.
+- **Docs:** phases/04 (+ contrato e informes A–D), README (Fase 4 en Ubuntu, copias, batería P1–P24; la A1–A27 pasa al anexo de phases/03), CLAUDE.md, ARCHITECTURE (§2 Fase 4, §7, §8), PRODUCT §6.2, PROJECT_TREE, ROADMAP, QUALITY, ADR 0014/0015 (+ anexos), `apps/api/README.md`.
+
+## 2026-12-09 · Fase 3 — Identidad, autenticación y seguridad de acceso (aceptada de forma general el 2026-12-10)
 
 - **Backend:** módulo `identity` persistido en PostgreSQL (migración `0002_identity`, 9 tablas): registro, verificación por código, login, refresh rotatorio con detección de reutilización, logout, recuperación, edad declarada, consentimientos versionados, sesiones, vinculación explícita Apple/Google (validación OIDC con JWKS), eliminación de cuenta, límites de frecuencia, eventos de seguridad sin PII, Mailpit en Compose, CLI `identity-*`. [ADR 0013](decisions/0013-identidad-integrada-en-el-backend.md).
 - **App:** acceso, registro, verificación, inicio de sesión, recuperación, requisitos, sesión caducada, cuenta deshabilitada, documentos; «Cuenta y seguridad» (sesiones, contraseña, privacidad, eliminación); `PasswordField`; `Button variant="danger"`; sesión segura (SecureStore / cookie HttpOnly) con renovación *single-flight*; almacenamiento local aislado por cuenta; modo demo separado.

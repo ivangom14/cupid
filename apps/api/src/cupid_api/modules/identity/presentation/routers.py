@@ -392,6 +392,6 @@ async def delete_account(
     service: Service,
     container: Container,
 ) -> s.AccountDeleted:
-    await service.delete_account(auth, body.password)
+    pending = await service.delete_account(auth, body.password)
     _flush_emails(background, service, container)
-    return s.AccountDeleted()
+    return s.AccountDeleted(storage_cleanup_pending=pending)

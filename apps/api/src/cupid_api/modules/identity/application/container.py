@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from cupid_api.core.config import Settings
 from cupid_api.modules.identity.application.crypto import SecretCodec
+from cupid_api.modules.identity.application.lifecycle import AccountLifecycleListener
 from cupid_api.modules.identity.application.ports import (
     BreachedPasswordChecker,
     Clock,
@@ -29,6 +30,8 @@ class IdentityContainer:
     breached: BreachedPasswordChecker
     codec: SecretCodec
     oidc: dict[AuthProvider, OidcVerifier] = field(default_factory=dict)
+    # Other modules' hooks (profiles, photos), registered at start-up (Phase 4).
+    listeners: list[AccountLifecycleListener] = field(default_factory=list)
 
     def client_ids(self, provider: AuthProvider) -> list[str]:
         if provider == AuthProvider.APPLE:

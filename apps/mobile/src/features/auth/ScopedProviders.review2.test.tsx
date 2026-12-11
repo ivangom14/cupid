@@ -70,9 +70,6 @@ describe('aislamiento entre cuentas en el mismo dispositivo', () => {
     await waitFor(() => expect(view.getByTestId('roles').props.children).toBe('cupid'), {
       timeout: 3000,
     });
-    await waitFor(() => expect(view.getByTestId('status').props.children).not.toBe('none'), {
-      timeout: 3000,
-    });
     // Datos de A en la caché (con staleTime infinito, listos para filtrarse).
     client.setQueryData(['recommendations'], [{ id: 'x', status: 'dismissed' }]);
     seen.length = 0;

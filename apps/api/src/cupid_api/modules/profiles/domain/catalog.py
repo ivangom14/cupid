@@ -173,6 +173,54 @@ class ValidationCode(StrEnum):
     TOO_SMALL = "too_small"
     CONFLICT = "conflict"
     INVALID_CROP = "invalid_crop"
+    # Phase 4 (server-side photo validation)
+    INVALID_IMAGE = "invalid_image"
+    DIMENSIONS_TOO_LARGE = "dimensions_too_large"
+    INVALID_ASPECT = "invalid_aspect"
+
+
+class ProfileErrorCode(StrEnum):
+    """`code` of the problem+json errors of /me/* (Phase 4); 422s also carry `errors`."""
+
+    VALIDATION_FAILED = "validation_failed"
+    VERSION_CONFLICT = "version_conflict"
+    CONSENT_REQUIRED = "consent_required"
+    NOT_FOUND = "not_found"
+    PHOTO_LIMIT_REACHED = "photo_limit_reached"
+    FILE_TOO_LARGE = "file_too_large"
+    UNSUPPORTED_MEDIA_TYPE = "unsupported_media_type"
+    UPLOAD_NOT_PENDING = "upload_not_pending"
+    RATE_LIMITED = "rate_limited"
+
+
+class ProfileStatus(StrEnum):
+    NOT_STARTED = "not_started"  # no saved sections yet (a draft may exist)
+    INCOMPLETE = "incomplete"  # saved, missing requirements of the active roles
+    COMPLETE = "complete"  # requirements of the active roles fulfilled
+
+
+class EligibilityBlocker(StrEnum):
+    """Why an account would not be a candidate (future matching, Phase 5)."""
+
+    SEEKING_OFF = "seeking_off"
+    PROFILE_INCOMPLETE = "profile_incomplete"
+    CONSENT_MISSING = "consent_missing"
+    ACCOUNT_INACTIVE = "account_inactive"
+    AGE_UNCONFIRMED = "age_unconfirmed"
+
+
+class WizardStep(StrEnum):
+    BASICS = "basics"
+    PHOTOS = "photos"
+    ABOUT = "about"
+    PREFERENCES = "preferences"
+    PROMPTS = "prompts"
+    PREVIEW = "preview"
+
+
+class PhotoVariant(StrEnum):
+    FULL = "full"
+    THUMB = "thumb"
 
 
 class RequirementId(StrEnum):
@@ -205,10 +253,11 @@ class PhotoModerationStatus(StrEnum):
 
 
 class PhotoMimeType(StrEnum):
+    """Accepted uploads. HEIC/HEIF is converted to JPEG by the clients (ADR 0014)."""
+
     JPEG = "image/jpeg"
     PNG = "image/png"
     WEBP = "image/webp"
-    HEIC = "image/heic"
 
 
 REQUIRED_REQUIREMENTS: tuple[RequirementId, ...] = (
@@ -261,8 +310,14 @@ class ProfileLimits:
         PhotoMimeType.JPEG,
         PhotoMimeType.PNG,
         PhotoMimeType.WEBP,
-        PhotoMimeType.HEIC,
     )
+    # Phase 4: server-side image limits and drafts.
+    photo_max_dimension: int = 8000
+    photo_max_pixels: int = 40_000_000
+    photo_max_aspect_ratio: float = 3.0
+    draft_max_bytes: int = 32_768
+    locality_query_min: int = 2
+    locality_results_max: int = 20
 
 
 PROFILE_LIMITS = ProfileLimits()

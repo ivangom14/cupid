@@ -1,162 +1,179 @@
-"""Profile use cases (contract §4), independent of web framework and storage."""
+"""Profile use cases (Phase 4): transactional, PostgreSQL-backed, identity from the token only.
 
-import asyncio
+One instance per request (it owns the request's `AsyncSession` and therefore the transaction).
+Writes lock the owner's `profiles` row (`SELECT ... FOR UPDATE`), check `expectedVersion`, bump
+`version` and commit. The birth date and the consent come from identity's `account_facts` (the
+only coupling); the number of ready photos comes from the photos module through `PhotoDirectory`.
+"""
+
+import json
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
-from typing import Protocol
-from uuid import UUID, uuid4
+from datetime import date, datetime
+from typing import Any
+from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from cupid_api.modules.identity.application.facts import AccountFacts, account_facts
+from cupid_api.modules.identity.domain.vocabulary import AgeStatus
+from cupid_api.modules.profiles.application.ports import PhotoDirectory
 from cupid_api.modules.profiles.domain.catalog import (
     PROFILE_LIMITS,
-    PhotoMimeType,
     ValidationCode,
+    WizardStep,
 )
 from cupid_api.modules.profiles.domain.errors import (
+    ConsentRequiredError,
     DomainValidationError,
     FieldError,
     ProfileNotFoundError,
+    VersionConflictError,
 )
+from cupid_api.modules.profiles.domain.localities import normalize_search
 from cupid_api.modules.profiles.domain.models import (
-    Completeness,
-    Photo,
+    AccountState,
+    Locality,
+    OwnerView,
+    PhotoCrop,
     Profile,
+    PublicPhotoView,
     PublicProfile,
     Roles,
+    SearchPreferences,
 )
 from cupid_api.modules.profiles.domain.rules import (
     RawAbout,
     RawBasics,
-    RawCrop,
-    RawPhoto,
     RawPreferences,
     RawPrompt,
     build_about,
     build_basics,
-    build_crop,
     build_preferences,
     build_prompts,
-    compute_completeness,
-    declared_age,
-    to_public_view,
+    has_forbidden_controls,
+    to_owner_view,
+    to_preview,
     validate_about,
     validate_basics,
-    validate_crop,
-    validate_photo,
     validate_preferences,
     validate_prompts,
 )
-
-
-class ProfileStore(Protocol):
-    """Persistence port. Implementations must return independent copies."""
-
-    async def get(self, user_id: UUID) -> Profile | None: ...
-
-    async def save(self, user_id: UUID, profile: Profile) -> None: ...
+from cupid_api.modules.profiles.infrastructure.models import (
+    ProfileInterestModel,
+    ProfileLifestyleModel,
+    ProfileModel,
+    ProfileTraitModel,
+)
+from cupid_api.modules.profiles.infrastructure.repository import ProfileRepository
 
 
 @dataclass
 class ProfileUpdateInput:
     """Sections present replace the stored ones entirely."""
 
+    expected_version: int | None = None
     basics: RawBasics | None = None
     about: RawAbout | None = None
     prompts: list[RawPrompt] | None = None
 
 
 @dataclass(frozen=True)
-class ProfileSnapshot:
-    profile: Profile
-    completeness: Completeness
-    declared_age: int | None
+class DraftView:
+    step: WizardStep
+    values: dict[str, Any]
+    revision: int
+    updated_at: datetime
+
+
+def _account_state(facts: AccountFacts) -> AccountState:
+    return AccountState(
+        birth_date=facts.birth_date,
+        # The adult declaration (never `verified` in Phase 4): anything but `undeclared`.
+        age_declared=facts.age_status != AgeStatus.UNDECLARED,
+        active=facts.active,
+        sensitive_consent_granted=facts.sensitive_consent_granted,
+    )
 
 
 class ProfileService:
     def __init__(
         self,
-        store: ProfileStore,
-        clock: Callable[[], datetime] | None = None,
+        session: AsyncSession,
+        now: Callable[[], datetime],
+        photos: PhotoDirectory,
     ) -> None:
-        self._store = store
-        self._clock = clock or (lambda: datetime.now(UTC))
-        self._lock = asyncio.Lock()
+        self.s = session
+        self._now = now
+        self._photos = photos
+        self.repo = ProfileRepository(session)
 
     def today(self) -> date:
-        return self._clock().date()
+        return self._now().date()
 
     # ------------------------------------------------------------------ helpers
-    def _snapshot(self, profile: Profile) -> ProfileSnapshot:
-        today = self.today()
-        born = profile.basics.birth_date
-        return ProfileSnapshot(
-            profile=profile,
-            completeness=compute_completeness(profile, today),
-            declared_age=declared_age(born, today) if born is not None else None,
-        )
-
-    async def _load(self, user_id: UUID) -> Profile:
-        profile = await self._store.get(user_id)
-        if profile is None:
+    async def _facts(self, account_id: UUID) -> AccountFacts:
+        facts = await account_facts(self.s, account_id)
+        if facts is None:  # a valid token for a vanished account: treat as not found
             raise ProfileNotFoundError
-        return profile
+        return facts
 
-    async def _load_or_new(self, user_id: UUID) -> Profile:
-        return await self._store.get(user_id) or Profile(id=user_id)
+    async def _view(self, account_id: UUID, facts: AccountFacts) -> OwnerView:
+        # No row yet: roles are reported as NOT chosen (both false) so clients show «elige cómo
+        # usar cupii»; a stored row always has at least one role (CHECK constraint).
+        profile = await self.repo.load(account_id) or Profile(
+            id=account_id, roles=Roles(cupid=False, seeking=False)
+        )
+        profile.photo_count = await self._photos.count_ready(self.s, account_id)
+        return to_owner_view(profile, _account_state(facts), self.today())
 
-    async def _commit(self, user_id: UUID, profile: Profile) -> ProfileSnapshot:
-        profile.version += 1
-        profile.updated_at = self._clock()
-        await self._store.save(user_id, profile)
-        return self._snapshot(profile)
+    async def _lock_or_create(
+        self, account_id: UUID, expected_version: int | None
+    ) -> tuple[ProfileModel, bool]:
+        """Lock (creating on first write) the profile row and check `expectedVersion`."""
+        created = await self.repo.create_if_missing(account_id, self._now())
+        row = await self.repo.lock_row(account_id)
+        assert row is not None  # noqa: S101 (inserted above or already present)
+        current = 0 if created else row.version
+        if expected_version is not None and expected_version != current:
+            raise VersionConflictError(current)
+        return row, created
 
-    # ------------------------------------------------------------------ use cases
-    async def get_profile(self, user_id: UUID) -> ProfileSnapshot:
-        return self._snapshot(await self._load(user_id))
+    @staticmethod
+    def _require_consent(facts: AccountFacts) -> None:
+        if not facts.sensitive_consent_granted:
+            raise ConsentRequiredError
 
-    async def update_profile(self, user_id: UUID, data: ProfileUpdateInput) -> ProfileSnapshot:
-        today = self.today()
-        errors: list[FieldError] = []
-        if data.basics is not None:
-            errors += validate_basics(data.basics, today)
-        if data.about is not None:
-            errors += validate_about(data.about)
-        if data.prompts is not None:
-            errors += validate_prompts(data.prompts)
-        if errors:
-            raise DomainValidationError(errors)
-        async with self._lock:
-            profile = await self._load_or_new(user_id)
-            if data.basics is not None:
-                profile.basics = build_basics(data.basics)
-            if data.about is not None:
-                profile.about = build_about(data.about)
-            if data.prompts is not None:
-                profile.prompts = build_prompts(data.prompts)
-            return await self._commit(user_id, profile)
+    async def _require_consent_locked(self, account_id: UUID) -> None:
+        """Re-read the consent once the profile row is locked.
 
-    async def set_roles(self, user_id: UUID, cupid: bool, seeking: bool) -> ProfileSnapshot:
-        if not (cupid or seeking):
-            raise DomainValidationError([FieldError("roles", ValidationCode.REQUIRED)])
-        async with self._lock:
-            profile = await self._load_or_new(user_id)
-            profile.roles = Roles(cupid=cupid, seeking=seeking)
-            return await self._commit(user_id, profile)
+        A withdrawal locks that same row before cleaning up, so either it committed before this
+        read (and we refuse) or it waits for our commit and then removes what we wrote.
+        """
+        fresh = await account_facts(self.s, account_id)
+        if fresh is None or not fresh.sensitive_consent_granted:
+            await self.s.rollback()
+            raise ConsentRequiredError
 
-    async def set_preferences(self, user_id: UUID, raw: RawPreferences) -> ProfileSnapshot:
-        errors = validate_preferences(raw)
-        if errors:
-            raise DomainValidationError(errors)
-        async with self._lock:
-            profile = await self._load_or_new(user_id)
-            profile.preferences = build_preferences(raw)
-            return await self._commit(user_id, profile)
+    # ------------------------------------------------------------------ queries
+    async def get_profile(self, account_id: UUID) -> OwnerView:
+        """`not_started` (no row, nothing created) when the user has not saved anything."""
+        facts = await self._facts(account_id)
+        return await self._view(account_id, facts)
 
-    async def completeness(self, user_id: UUID) -> Completeness:
-        return self._snapshot(await self._load(user_id)).completeness
+    async def search_localities(self, query: str, limit: int) -> list[Locality]:
+        normalized = normalize_search(query)
+        if len(normalized) < PROFILE_LIMITS.locality_query_min:
+            raise DomainValidationError([FieldError("q", ValidationCode.TOO_SHORT)])
+        limit = max(1, min(limit, PROFILE_LIMITS.locality_results_max))
+        return await self.repo.search_localities(normalized, limit)
 
-    async def preview(self, user_id: UUID) -> PublicProfile:
-        profile = await self._load(user_id)
+    async def preview(self, account_id: UUID) -> PublicProfile:
+        facts = await self._facts(account_id)
+        view = await self._view(account_id, facts)
+        profile = view.profile
         errors: list[FieldError] = []
         if not profile.basics.first_name:
             errors.append(FieldError("basics.firstName", ValidationCode.REQUIRED))
@@ -164,71 +181,207 @@ class ProfileService:
             errors.append(FieldError("basics.birthDate", ValidationCode.REQUIRED))
         if errors:
             raise DomainValidationError(errors)
-        return to_public_view(profile, self.today())
+        refs = await self._photos.summaries(self.s, account_id, self._now())
+        photos = [
+            PublicPhotoView(
+                ref.id,
+                ref.position,
+                ref.width,
+                ref.height,
+                ref.url,
+                PhotoCrop(*ref.crop) if ref.crop is not None else None,
+            )
+            for ref in refs
+        ]
+        return to_preview(profile, self.today(), photos)
 
-    async def register_photo(self, user_id: UUID, raw: RawPhoto) -> Photo:
-        errors = validate_photo(raw)
+    # ------------------------------------------------------------------ commands
+    async def update_profile(self, account_id: UUID, data: ProfileUpdateInput) -> OwnerView:
+        errors: list[FieldError] = []
+        if data.basics is not None:
+            errors += validate_basics(data.basics)
+        if data.about is not None:
+            errors += validate_about(data.about)
+        if data.prompts is not None:
+            errors += validate_prompts(data.prompts)
         if errors:
             raise DomainValidationError(errors)
-        async with self._lock:
-            profile = await self._load_or_new(user_id)
-            if len(profile.photos) >= PROFILE_LIMITS.photos_max:
-                raise DomainValidationError([FieldError("photos", ValidationCode.TOO_MANY)])
-            photo = Photo(
-                id=uuid4(),
-                position=len(profile.photos),
-                width=raw.width,
-                height=raw.height,
-                mime_type=PhotoMimeType(raw.mime_type),
-                byte_size=raw.byte_size,
-                crop=build_crop(raw.crop) if raw.crop is not None else None,
+        facts = await self._facts(account_id)
+
+        locality: Locality | None = None
+        if data.basics is not None:
+            if data.basics.gender and data.basics.gender.strip():
+                self._require_consent(facts)
+            city_id = (data.basics.city_id or "").strip()
+            if city_id:
+                locality = await self.repo.locality(city_id)
+                if locality is None:
+                    raise DomainValidationError(
+                        [FieldError("basics.cityId", ValidationCode.UNKNOWN_OPTION)]
+                    )
+
+        row, created = await self._lock_or_create(account_id, data.expected_version)
+        if data.basics is not None and data.basics.gender and data.basics.gender.strip():
+            await self._require_consent_locked(account_id)
+        if data.basics is not None:
+            basics = build_basics(data.basics)
+            row.first_name = basics.first_name
+            row.gender = basics.gender.value if basics.gender else None
+            row.locality_id = locality.id if locality else None
+        if data.about is not None:
+            about = build_about(data.about)
+            row.bio = about.bio
+            row.occupation = about.occupation
+            await self.repo.replace_list(
+                ProfileInterestModel, account_id, [i.value for i in about.interests], "interest_id"
             )
-            profile.photos.append(photo)
-            await self._commit(user_id, profile)
-            return photo
+            await self.repo.replace_list(
+                ProfileLifestyleModel,
+                account_id,
+                [i.value for i in about.lifestyle],
+                "lifestyle_id",
+            )
+            await self.repo.replace_list(
+                ProfileTraitModel, account_id, [i.value for i in about.traits], "trait_id"
+            )
+        if data.prompts is not None:
+            await self.repo.replace_prompts(account_id, build_prompts(data.prompts))
+        self._touch(row, created)
+        view = await self._view(account_id, facts)  # still under the row lock: this write's state
+        await self.s.commit()
+        return view
 
-    async def reorder_photos(self, user_id: UUID, photo_ids: list[str]) -> ProfileSnapshot:
-        async with self._lock:
-            profile = await self._load(user_id)
-            by_id = {str(p.id): p for p in profile.photos}
-            errors: list[FieldError] = []
-            seen: set[str] = set()
-            for index, pid in enumerate(photo_ids):
-                if pid not in by_id:
-                    errors.append(FieldError(f"photoIds[{index}]", ValidationCode.UNKNOWN_OPTION))
-                elif pid in seen:
-                    errors.append(FieldError(f"photoIds[{index}]", ValidationCode.DUPLICATE))
-                seen.add(pid)
-            if not errors and len(seen) != len(by_id):
-                errors.append(FieldError("photoIds", ValidationCode.REQUIRED))
-            if errors:
-                raise DomainValidationError(errors)
-            ordered = [by_id[pid] for pid in photo_ids]
-            for position, photo in enumerate(ordered):
-                photo.position = position
-            profile.photos = ordered
-            return await self._commit(user_id, profile)
+    async def set_roles(self, account_id: UUID, cupid: bool, seeking: bool) -> OwnerView:
+        if not (cupid or seeking):
+            raise DomainValidationError([FieldError("roles", ValidationCode.REQUIRED)])
+        facts = await self._facts(account_id)
+        if seeking:
+            self._require_consent(facts)
+        row, created = await self._lock_or_create(account_id, None)
+        if seeking:
+            await self._require_consent_locked(account_id)
+        row.is_cupid = cupid
+        row.is_seeking = seeking
+        self._touch(row, created)
+        view = await self._view(account_id, facts)  # still under the row lock: this write's state
+        await self.s.commit()
+        return view
 
-    async def delete_photo(self, user_id: UUID, photo_id: UUID) -> None:
-        async with self._lock:
-            profile = await self._load(user_id)
-            remaining = [p for p in profile.photos if p.id != photo_id]
-            if len(remaining) == len(profile.photos):
-                raise ProfileNotFoundError
-            for position, photo in enumerate(remaining):
-                photo.position = position
-            profile.photos = remaining
-            await self._commit(user_id, profile)
+    async def set_preferences(
+        self, account_id: UUID, raw: RawPreferences, expected_version: int | None
+    ) -> OwnerView:
+        errors = validate_preferences(raw)
+        if errors:
+            raise DomainValidationError(errors)
+        facts = await self._facts(account_id)
+        self._require_consent(facts)
+        row, _created = await self._lock_or_create(account_id, None)
+        await self._require_consent_locked(account_id)
+        current = await self.repo.preferences_version(account_id)
+        if expected_version is not None and expected_version != current:
+            raise VersionConflictError(current)
+        prefs: SearchPreferences = build_preferences(raw)
+        await self.repo.save_preferences(account_id, prefs, self._now())
+        # Preferences have their own version; the profile row only records the modification.
+        row.updated_at = self._now()
+        view = await self._view(account_id, facts)  # still under the row lock: this write's state
+        await self.s.commit()
+        return view
 
-    async def set_photo_crop(self, user_id: UUID, photo_id: UUID, raw: RawCrop) -> Photo:
-        async with self._lock:
-            profile = await self._load(user_id)
-            photo = next((p for p in profile.photos if p.id == photo_id), None)
-            if photo is None:
-                raise ProfileNotFoundError
-            errors = validate_crop(raw, photo.width, photo.height)
-            if errors:
-                raise DomainValidationError(errors)
-            photo.crop = build_crop(raw)
-            await self._commit(user_id, profile)
-            return photo
+    def _touch(self, row: ProfileModel, created: bool) -> None:
+        """New rows start at version 1; later writes add one."""
+        if not created:
+            row.version = row.version + 1
+        row.updated_at = self._now()
+
+    # ------------------------------------------------------------------ onboarding draft
+    async def get_draft(self, account_id: UUID) -> DraftView | None:
+        row = await self.repo.draft(account_id)
+        return _draft_view(row) if row is not None else None
+
+    async def put_draft(
+        self,
+        account_id: UUID,
+        step: str,
+        values: dict[str, Any],
+        expected_revision: int | None,
+    ) -> DraftView:
+        errors: list[FieldError] = []
+        try:
+            wizard_step = WizardStep(step)
+        except ValueError:
+            wizard_step = None
+            errors.append(FieldError("step", ValidationCode.UNKNOWN_OPTION))
+        shape = draft_shape_error(values)
+        if shape is not None:
+            errors.append(FieldError("values", shape))
+        else:
+            size = len(json.dumps(values, separators=(",", ":"), ensure_ascii=False).encode())
+            if size > PROFILE_LIMITS.draft_max_bytes:
+                errors.append(FieldError("values", ValidationCode.TOO_LONG))
+        if errors or wizard_step is None:
+            raise DomainValidationError(errors)
+        await self._facts(account_id)
+        now = self._now()
+        try:
+            created = await self.repo.create_draft_if_missing(
+                account_id, wizard_step.value, {}, now
+            )
+            row = await self.repo.lock_draft(account_id)
+            assert row is not None  # noqa: S101
+            current = 0 if created else row.revision
+            if expected_revision is not None and expected_revision != current:
+                raise VersionConflictError(current)
+            # Gender and preferences are sensitive: without a valid consent they are never kept,
+            # not even in the draft. Read under the draft lock (a withdrawal cleans this same row).
+            fresh = await account_facts(self.s, account_id)
+            if fresh is None or not fresh.sensitive_consent_granted:
+                values = {k: v for k, v in values.items() if k not in _SENSITIVE_DRAFT_KEYS}
+            row.step = wizard_step.value
+            row.values = values
+            row.revision = 1 if created else row.revision + 1
+            row.updated_at = now
+            await self.s.flush()
+        except IntegrityError as exc:  # the stored (jsonb) form exceeded the size CHECK
+            await self.s.rollback()
+            raise DomainValidationError([FieldError("values", ValidationCode.TOO_LONG)]) from exc
+        await self.s.commit()
+        return _draft_view(row)
+
+    async def delete_draft(self, account_id: UUID) -> None:
+        await self.repo.delete_draft(account_id)
+        await self.s.commit()
+
+
+_SENSITIVE_DRAFT_KEYS = frozenset({"gender", "preferences"})
+_DRAFT_MAX_DEPTH = 8
+_DRAFT_MAX_NODES = 2000
+
+
+def draft_shape_error(values: dict[str, Any]) -> ValidationCode | None:
+    """Drafts are free-form JSON but small and plain: bounded depth and size, finite numbers,
+    no control characters (PostgreSQL `jsonb` cannot store NUL nor NaN)."""
+    nodes = 0
+    stack: list[tuple[Any, int]] = [(values, 1)]
+    while stack:
+        node, depth = stack.pop()
+        nodes += 1
+        if nodes > _DRAFT_MAX_NODES or depth > _DRAFT_MAX_DEPTH:
+            return ValidationCode.TOO_LONG
+        if isinstance(node, dict):
+            for key, child in node.items():
+                if has_forbidden_controls(key):
+                    return ValidationCode.INVALID_FORMAT
+                stack.append((child, depth + 1))
+        elif isinstance(node, list):
+            stack.extend((child, depth + 1) for child in node)
+        elif isinstance(node, str):
+            if has_forbidden_controls(node):
+                return ValidationCode.INVALID_FORMAT
+        elif isinstance(node, float) and not math.isfinite(node):
+            return ValidationCode.INVALID_FORMAT
+    return None
+
+
+def _draft_view(row: Any) -> DraftView:
+    return DraftView(WizardStep(row.step), dict(row.values), row.revision, row.updated_at)

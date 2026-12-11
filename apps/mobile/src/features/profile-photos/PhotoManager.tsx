@@ -1,21 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, IconButton, Icon, PhotoGallery, ProfilePhoto } from '@/components';
 import { colors, CONTENT_MAX_WIDTH, MIN_TOUCH, PHOTO_ASPECT, radii, spacing } from '@/design';
 import { useRepositories } from '@/data/DataSourceProvider';
-import { defaultCrop } from '@/domain/profile';
+import { PROFILE_LIMITS, defaultCrop } from '@/domain/profile';
 import type { MyPhoto, PhotoCrop } from '@/domain';
 
 import { PhotoCropEditor } from './PhotoCropEditor';
+import {
+  newClientUploadId,
+  uploadFailureMessage,
+  usePhotoMutations,
+  useUploadQueue,
+  failureOf,
+  type UploadItem,
+} from './hooks';
 import { addPhoto, canAdd, move, moveToPrimary, removeAt, replaceAt } from './photoOps';
 import { photosAsProfile } from './photoProfile';
 import {
   candidateToPhoto,
   isDemoPhotoSourceEnabled,
-  photoErrorMessage,
+  photoPickMessage,
   pickDevicePhoto,
   validateCandidate,
   type DevicePickSource,
@@ -56,7 +64,18 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 export function PhotoManager({ photos, max, displayName, onChange, testID }: PhotoManagerProps) {
   const t = testID ?? 'photo-manager';
   const { me } = useRepositories();
-  const demo = isDemoPhotoSourceEnabled();
+  // Cuentas (Fase 4): cada operación se confirma en el servidor antes de mostrarse. Demo: local.
+  const server = me.source === 'api';
+  const demo = !server && isDemoPhotoSourceEnabled();
+  const mutations = usePhotoMutations();
+  const photosRef = useRef(photos);
+  useEffect(() => {
+    photosRef.current = photos;
+  });
+  const [busy, setBusy] = useState(false);
+  const queue = useUploadQueue({ onUploaded: (photo, item) => handleUploaded(photo, item) });
+  const newUploads = queue.items.filter((i) => !i.input.replacesPhotoId);
+  const maxMb = Math.round(PROFILE_LIMITS.photoMaxBytes / (1024 * 1024));
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -71,7 +90,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
   });
 
   const gallery = useMemo(() => photosAsProfile(photos, displayName), [photos, displayName]);
-  const full = photos.length >= max;
+  const full = photos.length + newUploads.length >= max;
 
   const say = (text: string, error = false) => setNotice({ text, error });
   const commit = (next: MyPhoto[], message: string) => {
@@ -81,6 +100,10 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
 
   /** Añade o sustituye (según `replaceIndex`) la foto ya encuadrada. */
   const apply = (photo: MyPhoto, replaceIndex: number | null) => {
+    if (server) {
+      startUpload(photo, replaceIndex);
+      return;
+    }
     if (replaceIndex !== null) {
       const next = replaceAt(photos, replaceIndex, photo);
       if (next === photos) {
@@ -103,6 +126,70 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     commit(next, `Foto añadida. Ahora tienes ${next.length} de ${max}.`);
   };
 
+  /** Cuentas: inicia la subida (la foto solo entra en la lista cuando el servidor la confirma). */
+  const startUpload = (photo: MyPhoto, replaceIndex: number | null) => {
+    const replaced = replaceIndex !== null ? photos[replaceIndex] : undefined;
+    if (replaceIndex !== null && !replaced) return;
+    if (replaceIndex === null && photos.length + newUploads.length >= max) {
+      say(`Ya tienes ${max} fotos. Elimina alguna para añadir otra.`, true);
+      return;
+    }
+    if (photo.ref.kind !== 'device') return;
+    const clientUploadId = newClientUploadId();
+    setNotice(null);
+    queue.start({
+      key: clientUploadId,
+      preview: photo,
+      input: {
+        clientUploadId,
+        uri: photo.ref.uri,
+        mimeType: photo.mimeType,
+        byteSize: photo.byteSize,
+        width: photo.width,
+        height: photo.height,
+        crop: photo.crop ?? null,
+        replacesPhotoId: replaced?.id ?? null,
+      },
+    });
+  };
+
+  /** Subida confirmada: la lista pasa a ser la del servidor (con aviso si no guardó el encuadre). */
+  async function handleUploaded(photo: MyPhoto, item: UploadItem) {
+    const apply = (list: MyPhoto[]) => onChange(list);
+    const current = photosRef.current;
+    await me
+      .listPhotos()
+      .then(apply, () =>
+        apply(
+          item.input.replacesPhotoId
+            ? current.map((p) => (p.id === item.input.replacesPhotoId ? photo : p))
+            : [...current.filter((p) => p.id !== photo.id), photo],
+        ),
+      );
+    if (item.input.crop && !photo.crop) {
+      say(
+        'Foto añadida, pero no hemos podido guardar el encuadre. Revísalo en «Ajustar encuadre».',
+      );
+    } else {
+      say(item.input.replacesPhotoId ? 'Foto sustituida.' : 'Foto añadida.');
+    }
+  }
+
+  /** Cuentas: ejecuta una operación en el servidor y cambia la lista solo con su respuesta. */
+  const serverOp = async <T,>(work: () => Promise<T>, done: (result: T) => void, ok: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await work();
+      done(result);
+      say(ok);
+    } catch (error) {
+      say(uploadFailureMessage(failureOf(error), maxMb), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /** Valida lo elegido y abre el editor de encuadre: la foto solo se añade al guardar. */
   const pick = async (source: DevicePickSource, replaceIndex: number | null) => {
     if (picking) return;
@@ -117,10 +204,18 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
       }
       const errors = validateCandidate(result.candidate);
       if (errors.length > 0) {
-        say(photoErrorMessage(errors), true);
+        say(photoPickMessage(result.candidate, errors), true);
         return;
       }
       const photo = candidateToPhoto(result.candidate);
+      if (server) {
+        if (replaceIndex === null && photos.length + newUploads.length >= max) {
+          say(`Ya tienes ${max} fotos. Elimina alguna para añadir otra.`, true);
+          return;
+        }
+        setEditing({ kind: 'new', photo, replaceIndex });
+        return;
+      }
       const duplicate =
         replaceIndex !== null
           ? replaceAt(photos, replaceIndex, photo) === photos
@@ -162,7 +257,16 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
       apply({ ...current.photo, crop }, current.replaceIndex);
       return;
     }
-    if (!photos[current.index]) return;
+    const target = photos[current.index];
+    if (!target) return;
+    if (server) {
+      void serverOp(
+        () => mutations.crop.mutateAsync({ id: target.id, crop }),
+        (saved) => onChange(photos.map((p) => (p.id === saved.id ? saved : p))),
+        'Encuadre actualizado.',
+      );
+      return;
+    }
     commit(
       photos.map((p, i) => (i === current.index ? { ...p, crop } : p)),
       'Encuadre actualizado.',
@@ -177,11 +281,26 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     );
   };
 
+  /** Primera = principal. Cuentas: el orden lo confirma el servidor. */
+  const reorderTo = (next: MyPhoto[], message: string) => {
+    if (next === photos) return;
+    if (!server) {
+      commit(next, message);
+      return;
+    }
+    void serverOp(
+      () => mutations.reorder.mutateAsync(next.map((p) => p.id)),
+      (list) => onChange(list),
+      message,
+    );
+  };
+
   const editorPhoto =
     editing?.kind === 'new' ? editing.photo : editing ? photos[editing.index] : undefined;
 
   const renderThumb = (photo: MyPhoto, index: number) => (
     <View key={photo.id} style={styles.cell}>
+      {renderReplacing(photo.id, index)}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Foto ${index + 1} de ${photos.length}${index === 0 ? ', principal' : ''}. Ver fotografía`}
@@ -218,6 +337,87 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     </View>
   );
 
+  /** Estado de la subida: «Subiendo… N %», «Procesando…» o error con reintento y descarte. */
+  const uploadOverlay = (item: UploadItem, index: number) => (
+    <View style={styles.dim} testID={`${t}-upload-${index}`}>
+      {item.status === 'error' ? (
+        <>
+          <AppText variant="caption" tone="onPrimary" testID={`${t}-upload-status-${index}`}>
+            Error al subir
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reintentar la subida"
+            onPress={() => queue.retry(item.key)}
+            style={styles.uploadAction}
+            testID={`${t}-upload-retry-${index}`}
+          >
+            <AppText variant="label" tone="onPrimary">
+              Reintentar
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Descartar la subida"
+            onPress={() => queue.discard(item.key)}
+            style={styles.uploadAction}
+            testID={`${t}-upload-discard-${index}`}
+          >
+            <AppText variant="label" tone="onPrimary">
+              Descartar
+            </AppText>
+          </Pressable>
+        </>
+      ) : (
+        <>
+          <AppText
+            variant="caption"
+            tone="onPrimary"
+            accessibilityRole="progressbar"
+            accessibilityLiveRegion="polite"
+            testID={`${t}-upload-status-${index}`}
+          >
+            {item.phase === 'processing'
+              ? 'Procesando…'
+              : item.progress !== null
+                ? `Subiendo… ${Math.round(item.progress * 100)} %`
+                : 'Subiendo…'}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancelar la subida"
+            onPress={() => queue.cancel(item.key)}
+            style={styles.uploadAction}
+            testID={`${t}-upload-cancel-${index}`}
+          >
+            <AppText variant="label" tone="onPrimary">
+              Cancelar
+            </AppText>
+          </Pressable>
+        </>
+      )}
+    </View>
+  );
+
+  /** Tarjeta de una foto nueva que se está subiendo (aún no está en la lista del servidor). */
+  const renderUpload = (item: UploadItem, index: number) => (
+    <View key={item.key} style={styles.cell}>
+      <ProfilePhoto
+        profile={photosAsProfile([item.preview], displayName)}
+        crop="full"
+        radius={radii.md}
+        style={StyleSheet.absoluteFill}
+      />
+      {uploadOverlay(item, index)}
+    </View>
+  );
+
+  /** Sustitución en curso: la tarjeta de la foto actual muestra el estado (la anterior se conserva). */
+  const renderReplacing = (photoId: string, index: number) => {
+    const item = queue.items.find((i) => i.input.replacesPhotoId === photoId);
+    return item ? uploadOverlay(item, index) : null;
+  };
+
   const renderEmpty = (index: number) => (
     <Pressable
       key={`empty-${index}`}
@@ -238,8 +438,11 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
 
   const slots = Array.from({ length: max }, (_, i) => {
     const photo = photos[i];
-    return photo ? renderThumb(photo, i) : renderEmpty(i);
+    if (photo) return renderThumb(photo, i);
+    const upload = newUploads[i - photos.length];
+    return upload ? renderUpload(upload, i) : renderEmpty(i);
   });
+  const failed = queue.items.find((i) => i.status === 'error');
 
   const closeOverlay = () => setOverlay(null);
 
@@ -270,6 +473,16 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         </Pressable>
       ) : null}
 
+      {failed ? (
+        <AppText
+          variant="caption"
+          tone="accent"
+          accessibilityRole="alert"
+          testID={`${t}-upload-error`}
+        >
+          {uploadFailureMessage(failed.error ?? 'other', maxMb)}
+        </AppText>
+      ) : null}
       {notice ? (
         <AppText
           variant="caption"
@@ -288,9 +501,11 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         </AppText>
       ) : null}
       <AppText variant="caption" tone="subtle" testID={`${t}-privacy`}>
-        Tus fotos se quedan en este dispositivo (demo)
+        {server
+          ? 'Tus fotos se guardan de forma privada en tu cuenta.'
+          : 'Tus fotos se quedan en este dispositivo (demo)'}
       </AppText>
-      {Platform.OS === 'web' ? (
+      {!server && Platform.OS === 'web' ? (
         // Limitación documentada (fase 2): en la web el selector entrega una URL `blob:` que solo
         // vive mientras la página está abierta; conservarla exigiría almacenamiento que es de la Fase 4.
         <AppText variant="caption" tone="subtle" testID={`${t}-web-note`}>
@@ -333,11 +548,11 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
                   }}
                   onPrimary={() => {
                     setOverlay(null);
-                    commit(moveToPrimary(photos, overlay.index), 'Ahora es tu foto principal.');
+                    reorderTo(moveToPrimary(photos, overlay.index), 'Ahora es tu foto principal.');
                   }}
                   onMove={(delta) => {
                     setOverlay(null);
-                    commit(
+                    reorderTo(
                       move(photos, overlay.index, delta),
                       `Foto movida a la posición ${overlay.index + delta + 1}.`,
                     );
@@ -347,7 +562,16 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
                   onCancelDelete={() => setOverlay({ ...overlay, confirming: false })}
                   onDelete={() => {
                     const next = removeAt(photos, overlay.index);
+                    const target = photos[overlay.index];
                     setOverlay(null);
+                    if (server && target) {
+                      void serverOp(
+                        () => mutations.remove.mutateAsync(target.id),
+                        () => onChange(next),
+                        `Foto eliminada. Ahora tienes ${next.length} de ${max}.`,
+                      );
+                      return;
+                    }
                     commit(next, `Foto eliminada. Ahora tienes ${next.length} de ${max}.`);
                   }}
                   onClose={closeOverlay}
@@ -695,6 +919,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   menu: { gap: spacing.xs },
+  uploadAction: { minHeight: MIN_TOUCH / 2, justifyContent: 'center' },
   menuRow: {
     minHeight: MIN_TOUCH,
     justifyContent: 'center',

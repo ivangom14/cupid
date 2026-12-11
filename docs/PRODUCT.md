@@ -99,7 +99,17 @@ Experiencia, niveles, rankings (semanal/mensual/histórico, local, amigos), insi
 - Eliminación de cuenta real: cierra todas las sesiones y borra los datos de identidad; se conserva un registro sin datos personales (política en [phases/03](phases/03-identity-and-authentication.md)).
 - Modo demostración sin cuenta, separado de las cuentas reales y nunca disponible en producción.
 
-**Pendiente antes de usuarios reales (además de lo de abajo):** textos legales definitivos y su versión, base legal y consentimiento explícito para género/preferencias (art. 9), mecanismo de verificación de edad adecuado (los requisitos de tiendas y de la normativa aplicable, p. ej. guías de verificación de edad), proveedor de correo con dominio propio (SPF/DKIM/DMARC), credenciales de Apple/Google, política de conservación aprobada, CAPTCHA o atestación de app frente a registros automatizados.
+### 6.2 Perfil y fotos en tu cuenta (Fase 4)
+
+- Con una cuenta, el perfil, los modos (Cupido / Busco pareja), las preferencias, los intereses, las preguntas, el borrador del asistente y las fotos se guardan **en el servidor**: se recuperan en cualquier dispositivo y sobreviven a reinicios. La demo sigue siendo local y separada.
+- La fecha de nacimiento es la declarada en la cuenta (solo lectura en el perfil). La ciudad se elige de un catálogo de municipios de España; nunca se usa el GPS ni se muestra la ubicación exacta.
+- «Busco pareja» pide antes el permiso de **datos sensibles** (género y a quién quieres conocer). Sin él puedes ser Cupido. Retirarlo desactiva «Busco pareja» y borra género y preferencias. Texto provisional, pendiente de revisión jurídica.
+- Hasta 6 fotos; se guardan sin datos de ubicación ni de la cámara, con el encuadre como ajuste (la foto original no se recorta); solo se ven a través de enlaces temporales comprobados por el servidor.
+- Si editas en dos dispositivos a la vez, el segundo guardado avisa del conflicto en lugar de pisar los cambios. Si tenías un perfil de prueba local de antes, la app ofrece usarlo para rellenar el asistente (sin fotos).
+- Eliminar la cuenta borra también el perfil, las preferencias, el borrador y los ficheros de las fotos.
+- Cupido y «Para ti» muestran estados vacíos en cuentas reales hasta las Fases 5–7 (no hay parejas reales todavía).
+
+**Pendiente antes de usuarios reales (además de lo de abajo):** exportación de datos (RGPD), moderación de fotos,  textos legales definitivos y su versión, base legal y consentimiento explícito para género/preferencias (art. 9), mecanismo de verificación de edad adecuado (los requisitos de tiendas y de la normativa aplicable, p. ej. guías de verificación de edad), proveedor de correo con dominio propio (SPF/DKIM/DMARC), credenciales de Apple/Google, política de conservación aprobada, CAPTCHA o atestación de app frente a registros automatizados.
 
 **Requiere asesoramiento jurídico profesional** (no resuelto por el equipo técnico): base legal y consentimiento para datos de categoría especial (art. 9 RGPD: orientación sexual), verificación de edad, términos y política de privacidad, evaluación de impacto (EIPD/DPIA), transferencias internacionales según proveedor cloud, conservación de datos, obligaciones de moderación (DSA), normativa de consumo si se monetiza, y requisitos específicos de App Store / Google Play para apps de citas y contenido generado por usuarios.
 

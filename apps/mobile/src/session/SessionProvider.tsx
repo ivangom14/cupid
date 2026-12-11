@@ -45,8 +45,11 @@ interface Ledger {
 const EMPTY_LEDGER: Ledger = { verdicts: {} };
 
 interface SessionValue {
-  /** false hasta que se han leído todas las claves persistidas. */
+  /** false hasta que se han leído todas las claves persistidas (y, en cuentas, los roles del servidor). */
   ready: boolean;
+  /** Cuentas: los roles del servidor no se han podido leer (hay «Reintentar» con `reloadRoles`). */
+  rolesError: boolean;
+  reloadRoles: () => void;
   roles: Role[];
   mode: ModeChoice | null;
   activity: Activity;
@@ -64,6 +67,11 @@ interface SessionValue {
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
+
+const rolesFromFlagsLocal = (flags: { cupid: boolean; seeking: boolean }): Role[] => [
+  ...(flags.cupid ? (['cupid'] as const) : []),
+  ...(flags.seeking ? (['candidate'] as const) : []),
+];
 
 const isVerdict = (v: unknown): v is EvaluationVerdict => v === 'fit' || v === 'no_fit';
 
@@ -125,6 +133,11 @@ export function SessionProvider({
   // Id del ámbito para el que ya se leyó el almacenamiento (evita mostrar datos del anterior).
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [storedRoles, setRolesState] = useState<Role[]>([]);
+  // Roles en el servidor (cuentas): id del ámbito para el que ya se leyeron y fallo de lectura.
+  const [rolesLoadedFor, setRolesLoadedFor] = useState<string | null>(null);
+  const [rolesFailedFor, setRolesFailedFor] = useState<string | null>(null);
+  const [rolesNonce, setRolesNonce] = useState(0);
+  const serverRoles = repositories.me.roles;
   const [storedLedger, setLedger] = useState<Ledger>(EMPTY_LEDGER);
   const [storedSeen, setOnboardingSeen] = useState(false);
   // Espejo síncrono para que llamadas seguidas no pierdan actualizaciones.
@@ -141,21 +154,24 @@ export function SessionProvider({
     [currentId],
   );
   // Sin ámbito, o mientras se lee el nuevo, no se muestra ni se escribe nada del anterior.
-  const ready = currentId !== null && loadedFor === currentId;
+  const rolesReady = !serverRoles || rolesLoadedFor === currentId;
+  const ready = currentId !== null && loadedFor === currentId && rolesReady;
+  const rolesError = !!serverRoles && currentId !== null && rolesFailedFor === currentId;
 
   useEffect(() => {
     // Cambio de ámbito: lo del anterior queda oculto (`ready` es false hasta leer lo nuevo).
     ledgerRef.current = EMPTY_LEDGER;
     if (!currentScope) return;
     let active = true;
+    // Cuentas: los roles son del servidor (fuente de verdad), no del almacenamiento local.
     void Promise.all([
-      loadRoles(currentScope),
+      serverRoles ? Promise.resolve<Role[]>([]) : loadRoles(currentScope),
       loadLedger(currentScope),
       loadOnboarding(currentScope),
     ]).then(([loadedRoles, loadedLedger, seen]) => {
       if (!active) return;
       ledgerRef.current = loadedLedger;
-      setRolesState(loadedRoles);
+      if (!serverRoles) setRolesState(loadedRoles);
       setLedger(loadedLedger);
       setOnboardingSeen(seen);
       setLoadedFor(scopeId(currentScope));
@@ -165,7 +181,34 @@ export function SessionProvider({
       // El ámbito deja de estar cargado (evita escribir sobre datos que se van a releer).
       setLoadedFor(null);
     };
-  }, [currentScope]);
+  }, [currentScope, serverRoles]);
+
+  // Roles del servidor: se leen al entrar en la cuenta; una respuesta tardía de otro ámbito se ignora.
+  useEffect(() => {
+    if (!currentScope || !serverRoles) return;
+    let active = true;
+    const id = scopeId(currentScope);
+    serverRoles
+      .get()
+      .then((flags) => {
+        if (!active) return;
+        setRolesState(rolesFromFlagsLocal(flags));
+        setRolesFailedFor(null);
+        setRolesLoadedFor(id);
+      })
+      .catch(() => {
+        if (active) setRolesFailedFor(id);
+      });
+    return () => {
+      active = false;
+      setRolesLoadedFor(null);
+    };
+  }, [currentScope, serverRoles, rolesNonce]);
+
+  const reloadRoles = useCallback(() => {
+    setRolesFailedFor(null);
+    setRolesNonce((n) => n + 1);
+  }, []);
 
   const persist = useCallback(
     async (key: string, value: string): Promise<void> => {
@@ -187,10 +230,19 @@ export function SessionProvider({
   const applyRoles = useCallback(
     async (next: Role[]) => {
       if (!currentScope || !ready) return;
+      if (serverRoles) {
+        // El servidor decide: solo cambia lo que él confirma (y los errores llegan a quien llama).
+        const saved = await serverRoles.set({
+          cupid: next.includes('cupid'),
+          seeking: next.includes('candidate'),
+        });
+        setRolesState(rolesFromFlagsLocal(saved));
+        return;
+      }
       setRolesState(next);
       await persist(ROLES_STORAGE_KEY, JSON.stringify(next));
     },
-    [currentScope, ready, persist],
+    [currentScope, ready, persist, serverRoles],
   );
 
   const setMode = useCallback(
@@ -244,6 +296,8 @@ export function SessionProvider({
   const value = useMemo<SessionValue>(
     () => ({
       ready,
+      rolesError,
+      reloadRoles,
       roles,
       mode: choiceFromRoles(roles),
       activity,
@@ -258,6 +312,8 @@ export function SessionProvider({
     }),
     [
       ready,
+      rolesError,
+      reloadRoles,
       roles,
       activity,
       ledger.verdicts,

@@ -1,4 +1,5 @@
 // Utilidades de prueba de las pantallas de acceso y cuenta (solo tests).
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Text } from 'react-native';
@@ -108,7 +109,7 @@ export function authValue(overrides: Partial<AuthContextValue> = {}): AuthContex
     revokeOtherSessions: ok(),
     linkProvider: ok(),
     unlinkProvider: ok(),
-    deleteAccount: ok(),
+    deleteAccount: jest.fn(() => Promise.resolve({ storageCleanupPending: false })),
     signOut: ok(),
     enterDemo: ok(),
     leaveDemo: ok(),
@@ -125,7 +126,11 @@ export async function renderAuth(ui: ReactElement, overrides: Partial<AuthContex
         insets: { top: 0, left: 0, right: 0, bottom: 0 },
       }}
     >
-      <AuthContext.Provider value={auth}>{ui}</AuthContext.Provider>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <AuthContext.Provider value={auth}>{ui}</AuthContext.Provider>
+      </QueryClientProvider>
     </SafeAreaProvider>,
   );
   return { auth, ...utils };

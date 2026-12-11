@@ -10,8 +10,8 @@
 | 1B | Rediseño UX/UI e interacciones locales | ✅ (validada por el propietario en Safari de iPhone) |
 | 1C | Refinamiento visual y funcional; perfiles sintéticos | ✅ (aceptada como base el 2026-12-08) |
 | 2 | Perfiles, roles y preferencias (UI + dominio, aún local; incluye 2E) | ✅ (validada por el propietario el 2026-12-09 al autorizar la Fase 3) |
-| 3 | Identidad, autenticación y seguridad de acceso | 🧪 |
-| 4 | Persistencia e integración de perfiles con el backend | ⏳ |
+| 3 | Identidad, autenticación y seguridad de acceso | ✅ (aceptada de forma general por el propietario al autorizar la Fase 4, 2026-12-10) |
+| 4 | Persistencia e integración de perfiles con el backend | 🧪 |
 | 5 | Generación de parejas candidatas | ⏳ |
 | 6 | Evaluaciones comunitarias (modalidad A real) | ⏳ |
 | 7 | Recomendaciones y aceptación mutua | ⏳ |
@@ -94,13 +94,26 @@ El detalle (alcance, tareas, criterios, pruebas y limitaciones) está en el hist
 - Sin tokens en AsyncStorage/localStorage; sin enumeración; BOLA probado; demo separado de cuentas reales.
 - **Validación:** el propietario ejecuta la batería Fase 3 del README en Safari (HTTPS por Tailscale) y Expo Go. **No empezar la Fase 4 antes.**
 
-## Fase 4 — Persistencia e integración de perfiles ⏳
-Además (heredado de la Fase 3): rutas `/me/*` reales con `require_ready_account` (sustituyen al sandbox), migración de los datos locales por ámbito a la API, consentimiento `sensitive_profile_data` exigido para activar «Busco pareja», borrado en cascada de perfil/fotos/preferencias al eliminar la cuenta, límites de frecuencia en PostgreSQL si hay varias réplicas.
-Implementar el puerto `ProfileStore` del módulo `profiles` con SQLAlchemy y migraciones según ARCHITECTURE §8 (restricciones e índices), roles en el servidor (`PUT /me/roles`) y `SessionProvider` delegando en el repositorio; repositorio `api` de `me` que traduce `saveProfile` a los endpoints por sección; repositorios `api` en la app (sustituyen `mock` sin tocar pantallas); subida de fotos a almacenamiento S3 compatible local (MinIO en Compose) con validación de tipo/tamaño, eliminación de EXIF y redimensionado; exportación de datos (RGPD).
+## Fase 4 — Persistencia e integración de perfiles 🧪
+**Objetivo:** perfil, roles, preferencias, intereses, preguntas, borrador y fotos con su encuadre en el servidor (PostgreSQL + ficheros), recuperables desde cualquier dispositivo, persistentes tras reinicios y eliminados con la cuenta; demo separada. Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · contrato [04](phases/contracts/04-contract.md) · [ADR 0014](decisions/0014-almacenamiento-de-fotos.md) · [ADR 0015](decisions/0015-persistencia-de-perfiles-y-sincronizacion.md).
 **Dependencias:** Fase 3.
 
+| ID | Tarea | Estado |
+|---|---|---|
+| F4-A | ADR 0014/0015, contratos Python → TS, interfaz de repositorios móvil, oyentes de ciclo de vida de la cuenta, retirada del sandbox | ✅ |
+| F4-B | Perfiles en PostgreSQL (`0003_profiles`): municipios (GeoNames ES), `/me/*` reales, `expectedVersion`, borrador, consentimiento, elegibilidad calculada, proyecciones | 🧪 |
+| F4-C | Fotos (`0004_photos`): reserva idempotente + subida, Pillow → WebP sin metadatos, límite 6 concurrente, URL firmadas + BD, mantenimiento, copia/restauración | 🧪 |
+| F4-D | App: repositorios `api` por ámbito, roles del servidor, subida con progreso, `CityField`, consentimiento, autoguardado, conflictos, importación local, estados vacíos | 🧪 (Chromium emulado) |
+| F4-E | Revisión de seguridad D (10 hallazgos corregidos), E2E real API + navegador con dos contextos, imagen Docker, documentación | 🧪 |
+
+**Criterios de aceptación**
+- `make check` verde; migraciones reproducibles (base ↔ head); E2E real: dos cuentas, reinicio de API y PostgreSQL, eliminación sin restos.
+- Sin mock en cuentas; BOLA en perfiles y fotos; fotos sin EXIF; límite de 6 con concurrencia; URL firmadas revocadas al borrar.
+- **Validación:** el propietario ejecuta la batería Fase 4 del README en Safari (HTTPS por Tailscale) y Expo Go. **No empezar la Fase 5 antes.**
+- Fuera de alcance (pendiente antes de la beta): exportación de datos (RGPD), moderación de fotos, S3 real, límites de frecuencia compartidos entre réplicas.
+
 ## Fase 5 — Generación de parejas candidatas ⏳
-PostGIS (ubicación aproximada), consultas de elegibilidad acotadas e indexadas, procesamiento incremental, reevaluación por cambios, par canónico único. Pruebas de concurrencia y de exclusión (bloqueos, preferencias, roles).
+Sobre el esquema de la Fase 4 (municipios con GiST, preferencias con GIN, elegibilidad calculada): consultas de elegibilidad acotadas e indexadas, procesamiento incremental, reevaluación por cambios, par canónico único. Pruebas de concurrencia y de exclusión (bloqueos, preferencias, roles).
 
 ## Fase 6 — Evaluaciones comunitarias ⏳
 Asignación equilibrada a Cupidos, envío idempotente de evaluaciones, `UNIQUE(pair, cupid)`, conflictos de interés, primeras señales antiabuso (tiempos mínimos, rate limiting).

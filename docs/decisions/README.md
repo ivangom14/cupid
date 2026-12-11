@@ -13,7 +13,9 @@ Formato breve: contexto, decisión, consecuencias. Un archivo por decisión, num
 | [0007](0007-perfiles-sinteticos-e-imagenes.md) | Perfiles sintéticos, fotos de demostración con respaldo ilustrado y decisión binaria | Aceptada |
 | [0008](0008-contratos-openapi-y-tipos-generados.md) | Contratos: Python como fuente de verdad, OpenAPI y tipos TS generados | Aceptada (Fase 2); anexo de revisión 2026-12-08; nota 2E (132 casos) |
 | [0009](0009-modelo-de-perfil-privacidad-y-sandbox.md) | Modelo de perfil, separación pública/privada y sandbox de desarrollo | Aceptada (Fase 2); activación del sandbox sustituida por 0010; intenciones y `strict` sustituidos por 0011 |
-| [0010](0010-sandbox-con-doble-activacion-explicita.md) | Sandbox de desarrollo con doble activación explícita (corrige D-3) | Aceptada (Fase 2, revisión final) |
+| [0010](0010-sandbox-con-doble-activacion-explicita.md) | Sandbox de desarrollo con doble activación explícita (corrige D-3) | Aceptada (Fase 2); sustituida por 0015 (sandbox retirado en la Fase 4) |
 | [0011](0011-sin-intenciones-y-preferencias-como-limites.md) | Sin intenciones sentimentales y preferencias como límites estrictos | Aceptada (Fase 2E) |
 | [0012](0012-recorte-como-metadatos-y-parche-de-react-native-web.md) | Encuadre de fotos como metadatos y parche de react-native-web | Aceptada (Fase 2E) |
 | [0013](0013-identidad-integrada-en-el-backend.md) | Identidad y autenticación integradas en el backend (Argon2id, JWT corto + refresh rotatorio, OIDC Apple/Google) | Aceptada (Fase 3) |
+| [0014](0014-almacenamiento-de-fotos.md) | Fotos: ficheros locales tras un puerto (S3 después), Pillow sin metadatos, URL firmadas + comprobación en BD, mantenimiento | Aceptada (Fase 4) |
+| [0015](0015-persistencia-de-perfiles-y-sincronizacion.md) | Perfiles en PostgreSQL, sandbox retirado, consentimiento para «Busco pareja», municipios locales, sincronización por secciones | Aceptada (Fase 4); sustituye a 0010 |

@@ -1,7 +1,7 @@
 """Export/check the generated contracts: `python -m cupid_api.contracts export|check`.
 
 Writes `contracts/openapi.json` and `contracts/profile-catalog.json` at the repository root,
-built from the app in development-sandbox mode. The mobile app generates its types from them.
+built from the app in development mode. The mobile app generates its types from them.
 """
 
 import json
@@ -21,7 +21,7 @@ def _dump(data: Any) -> str:
 
 
 def build_contracts() -> dict[str, str]:
-    app = create_app(Settings(app_env="development", dev_sandbox_enabled=True))
+    app = create_app(Settings(app_env="development"))
     return {
         "openapi.json": _dump(app.openapi()),
         "profile-catalog.json": _dump(build_catalog().model_dump(mode="json", by_alias=True)),

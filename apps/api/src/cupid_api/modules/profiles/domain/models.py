@@ -5,12 +5,14 @@ from datetime import date, datetime
 from uuid import UUID
 
 from cupid_api.modules.profiles.domain.catalog import (
+    EligibilityBlocker,
     Gender,
     InterestId,
     LifestyleId,
     PhotoMimeType,
     PhotoModerationStatus,
     PhotoProcessingStatus,
+    ProfileStatus,
     PromptId,
     RequirementId,
     TraitId,
@@ -23,11 +25,21 @@ class Roles:
     seeking: bool = False
 
 
+@dataclass(frozen=True)
+class Locality:
+    """A Spanish municipality (approximate centre; never a user's exact position)."""
+
+    id: str  # INE code
+    name: str
+    province: str
+
+
 @dataclass
 class Basics:
     first_name: str | None = None
-    birth_date: date | None = None  # PRIVATE
-    city: str | None = None
+    # PRIVATE. Never stored in profiles: filled at read time from the account (single source).
+    birth_date: date | None = None
+    city: Locality | None = None
     gender: Gender | None = None  # PRIVATE, sensitive
 
 
@@ -53,6 +65,7 @@ class SearchPreferences:  # PRIVATE
     age_max: int
     max_distance_km: int
     any_gender: bool = False
+    version: int = 0  # 0 = not stored yet
 
 
 @dataclass(frozen=True)
@@ -86,10 +99,11 @@ class Profile:
     basics: Basics = field(default_factory=Basics)
     about: About = field(default_factory=About)
     prompts: list[PromptAnswer] = field(default_factory=list)
-    photos: list[Photo] = field(default_factory=list)
+    photos: list[Photo] = field(default_factory=list)  # legacy (not used by the Phase 4 service)
+    photo_count: int = 0  # `ready` photos, supplied by the photos module
     preferences: SearchPreferences | None = None
     updated_at: datetime | None = None
-    version: int = 0
+    version: int = 0  # 0 = no row stored yet (`not_started`)
 
 
 @dataclass(frozen=True)
@@ -124,3 +138,46 @@ class PublicProfile:
     traits: list[TraitId]
     prompts: list[PromptAnswer]
     photos: list[PublicPhotoView]
+
+
+@dataclass(frozen=True)
+class AccountState:
+    """What profiles needs to know about the account (from identity's `account_facts`)."""
+
+    birth_date: date | None
+    age_declared: bool  # the adult declaration exists (never `verified` in Phase 4)
+    active: bool
+    sensitive_consent_granted: bool
+
+
+@dataclass(frozen=True)
+class Eligibility:
+    seeking_requested: bool
+    profile_complete: bool
+    consent_granted: bool
+    account_active: bool
+    age_confirmed: bool
+    eligible: bool
+    visible: bool
+    blockers: list[EligibilityBlocker]
+
+
+@dataclass(frozen=True)
+class OwnerView:
+    """Owner projection (PRIVATE: includes birth date, gender, preferences, eligibility)."""
+
+    status: ProfileStatus
+    profile: Profile
+    completeness: Completeness
+    eligibility: Eligibility
+    declared_age: int | None
+    age_verified: bool
+    photo_count: int
+
+
+@dataclass(frozen=True)
+class RecipientProfile:
+    """Public profile plus the approximate distance to the viewer (Phase 5 recipients)."""
+
+    profile: PublicProfile
+    approx_distance_km: int  # rounded, never the exact distance

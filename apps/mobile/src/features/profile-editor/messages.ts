@@ -45,6 +45,7 @@ export function errorMessage(code: ValidationCode, field = ''): string {
     case 'too_old':
       return `Revisa la fecha: la edad máxima admitida es ${L.maxAge} años`;
     case 'unknown_option':
+      if (is('basics.city')) return 'Elige tu ciudad de la lista de municipios';
       return 'Esa opción no está disponible';
     case 'duplicate':
       return 'Esa opción está repetida';
@@ -70,7 +71,7 @@ export function errorMessage(code: ValidationCode, field = ''): string {
       }
       return 'El valor está fuera del rango permitido';
     case 'unsupported_type':
-      return 'Ese tipo de imagen no se admite. Usa JPG, PNG, WebP o HEIC';
+      return 'Ese tipo de imagen no se admite. Usa JPG, PNG o WebP';
     case 'file_too_large':
       return `La foto pesa demasiado (máximo ${Math.round(L.photoMaxBytes / 1024 / 1024)} MB)`;
     case 'too_small':
@@ -79,6 +80,12 @@ export function errorMessage(code: ValidationCode, field = ''): string {
       return 'Elige géneros concretos o “Cualquier género”, no ambos';
     case 'invalid_crop':
       return 'El encuadre de la foto no es válido';
+    case 'invalid_image':
+      return 'No hemos podido leer esa foto. Prueba con otra imagen JPG, PNG o WebP';
+    case 'dimensions_too_large':
+      return 'La foto es demasiado grande (más de 8000 px de lado o de 40 megapíxeles)';
+    case 'invalid_aspect':
+      return 'La proporción de la foto es demasiado extrema. Prueba con otra';
     default: {
       const unreachable: never = code;
       return unreachable;

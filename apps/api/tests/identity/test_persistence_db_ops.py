@@ -162,6 +162,8 @@ def _tables() -> set[str]:
         engine.dispose()
 
 
+# PostGIS (installed by 0003, kept on downgrade) owns `spatial_ref_sys`.
+BASE_TABLES = {"alembic_version", "spatial_ref_sys"}
 IDENTITY_TABLES = {
     "accounts",
     "password_credentials",
@@ -193,10 +195,10 @@ def test_migration_base_head_base_head_is_reproducible() -> None:
     cfg = _cfg()
     try:
         command.downgrade(cfg, "base")
-        assert _tables() <= {"alembic_version"}
+        assert _tables() <= BASE_TABLES
         command.upgrade(cfg, "head")
         command.downgrade(cfg, "base")
-        assert _tables() <= {"alembic_version"}
+        assert _tables() <= BASE_TABLES
     finally:
         command.upgrade(cfg, "head")
     assert _tables() >= IDENTITY_TABLES
@@ -206,7 +208,13 @@ def test_models_match_the_migration() -> None:
     engine = create_engine(TEST_DB)
     try:
         with engine.connect() as conn:
-            context = MigrationContext.configure(conn, opts={"compare_type": True})
+            context = MigrationContext.configure(
+                conn,
+                opts={
+                    "compare_type": True,
+                    "include_object": lambda obj, name, type_, *rest: name != "spatial_ref_sys",
+                },
+            )
             diff = compare_metadata(context, Base.metadata)
     finally:
         engine.dispose()

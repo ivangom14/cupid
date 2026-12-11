@@ -451,7 +451,7 @@ async def test_delete_account_with_password(h: Harness) -> None:
         f"{A}/deletion", {"password": PASSWORD, "confirm": "DELETE"}, token=t["accessToken"]
     )
     assert r.status_code == 202
-    assert r.json() == {"status": "deleted"}
+    assert r.json() == {"status": "deleted", "storageCleanupPending": False}
     # Sessions are gone, sign-in is impossible.
     for token in (t["accessToken"], t2["accessToken"]):
         assert (await h.get(A, token=token)).status_code == 401

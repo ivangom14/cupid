@@ -1,13 +1,17 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { getEnv } from '@/config/env';
 import type { StorageScope } from '@/domain/auth/types';
+import { AuthContext } from '@/session/authContext';
 
+import type { ApiTransport } from './api';
 import { createRepositories } from './createRepositories';
 import type { Repositories } from './repositories';
 import { scopeId } from './storageScope';
 
 const DataSourceContext = createContext<Repositories | null>(null);
+
+type Disposable = Repositories & { dispose?: () => void };
 
 /** Repositorios inertes para cuando no hay ámbito: ninguna lectura ni escritura llega a datos de usuario. */
 function createInertRepositories(): Repositories {
@@ -17,6 +21,7 @@ function createInertRepositories(): Repositories {
     recommendations: { list: fail, respond: fail },
     profile: { getMe: fail },
     me: {
+      source: 'mock',
       getCatalog: fail,
       getMyProfile: fail,
       saveProfile: fail,
@@ -25,6 +30,12 @@ function createInertRepositories(): Repositories {
       saveDraft: fail,
       discardDraft: fail,
       listSamplePhotos: fail,
+      searchLocalities: fail,
+      listPhotos: fail,
+      uploadPhoto: fail,
+      updatePhotoCrop: fail,
+      reorderPhotos: fail,
+      deletePhoto: fail,
     },
   };
 }
@@ -41,18 +52,50 @@ export function DataSourceProvider({
   scope: StorageScope | null;
 }) {
   const id = scope ? scopeId(scope) : null;
-  const value = useMemo(() => {
-    if (repositories) return repositories;
-    if (id === null) return createInertRepositories();
-    const scoped: StorageScope =
-      id === 'demo' ? { kind: 'demo' } : { kind: 'account', accountId: id };
-    return createRepositories(getEnv(), { scope: scoped });
-  }, [repositories, id]);
-  return <DataSourceContext.Provider value={value}>{children}</DataSourceContext.Provider>;
+  // Opcional a propósito: sin proveedor de autenticación (pruebas aisladas) no hay transporte.
+  const transport = useContext(AuthContext)?.transport;
+  const [held, setHeld] = useState(() => build(id, transport));
+  let current = held;
+  if (held.id !== id || held.transport !== transport) {
+    // Al cambiar de ámbito (o cerrar sesión) se cancela lo que la fuente anterior tuviera en
+    // vuelo: una respuesta tardía de la cuenta anterior nunca llega a pintarse en la nueva.
+    held.value.dispose?.();
+    current = build(id, transport);
+    setHeld(current);
+  }
+  return (
+    <DataSourceContext.Provider value={repositories ?? current.value}>
+      {children}
+    </DataSourceContext.Provider>
+  );
+}
+
+interface Held {
+  id: string | null;
+  transport: ApiTransport | undefined;
+  value: Disposable;
+}
+
+function build(id: string | null, transport: ApiTransport | undefined): Held {
+  if (id === null) return { id, transport, value: createInertRepositories() };
+  const scoped: StorageScope =
+    id === 'demo' ? { kind: 'demo' } : { kind: 'account', accountId: id };
+  if (scoped.kind === 'account' && !transport) {
+    return { id, transport, value: createInertRepositories() };
+  }
+  return { id, transport, value: createRepositories(getEnv(), { scope: scoped, transport }) };
 }
 
 export function useRepositories(): Repositories {
   const ctx = useContext(DataSourceContext);
   if (!ctx) throw new Error('useRepositories must be used inside <DataSourceProvider>');
   return ctx;
+}
+
+/**
+ * Fuente del perfil propio sin lanzar fuera del proveedor: `api` (cuenta real), `mock` (demo) o
+ * `null` (sin proveedor, p. ej. en pruebas de componentes). Sirve para ocultar la insignia «Demo».
+ */
+export function useDataSourceKind(): 'mock' | 'api' | null {
+  return useContext(DataSourceContext)?.me.source ?? null;
 }

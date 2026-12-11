@@ -14,7 +14,6 @@ import {
 } from '@/components';
 import { spacing } from '@/design';
 import {
-  ProfileValidationError,
   profileToFormValues,
   roleFlags,
   type FieldError,
@@ -24,15 +23,19 @@ import {
 } from '@/domain/profile';
 import { useSession } from '@/session/SessionProvider';
 
+import { ConsentCard, useSensitiveConsent } from './consent';
+import { classifySaveError } from './saveErrors';
 import {
+  CONNECTION_ERROR_MESSAGE,
   DEMO_PROFILE_NOTE,
   SAVE_ERROR_MESSAGE,
+  VERSION_CONFLICT_MESSAGE,
   STEP_TITLES,
   ensurePreferences,
   toProfileInput,
   validateStep,
 } from './formModel';
-import { useMyProfile, useSaveProfile, useUpdatePreferences } from './hooks';
+import { useIsServerSource, useMyProfile, useSaveProfile, useUpdatePreferences } from './hooks';
 import { confirmDiscardNative, leave } from './navigation';
 import { StepContent } from './steps/StepContent';
 
@@ -97,8 +100,23 @@ export function ProfileSectionEditor({ section }: { section: string | undefined 
 function SectionBody({ section, profile }: { section: EditableSection; profile: MyProfile }) {
   const router = useRouter();
   const { roles } = useSession();
-  const saveProfile = useSaveProfile();
-  const updatePreferences = useUpdatePreferences();
+  const server = useIsServerSource();
+  const profileQuery = useMyProfile();
+  // Control optimista (cuentas): versión vista por última vez; se actualiza ante un conflicto.
+  const [versions, setVersions] = useState({
+    profile: profile.version,
+    preferences: profile.preferencesVersion,
+  });
+  const saveProfile = useSaveProfile(
+    server && versions.profile !== undefined ? { expectedVersion: versions.profile } : undefined,
+  );
+  const updatePreferences = useUpdatePreferences(
+    server && versions.preferences !== undefined
+      ? { expectedVersion: versions.preferences }
+      : undefined,
+  );
+  const consent = useSensitiveConsent();
+  const [consentOpen, setConsentOpen] = useState(false);
   const today = useMemo(() => new Date(), []);
   const seeking = roleFlags(roles).seeking;
 
@@ -112,8 +130,10 @@ function SectionBody({ section, profile }: { section: EditableSection; profile: 
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  const dirty = JSON.stringify(values) !== JSON.stringify(initial);
-  const ctx = { seeking, today };
+  // En cuentas las fotos se guardan al momento en el servidor: no cuentan como cambios pendientes.
+  const comparable = (v: ProfileFormValues) => JSON.stringify(server ? { ...v, photos: [] } : v);
+  const dirty = comparable(values) !== comparable(initial);
+  const ctx = { seeking, today, requireCityId: server };
 
   const onChange = (patch: Partial<ProfileFormValues>) => {
     const next = { ...values, ...patch };
@@ -131,6 +151,8 @@ function SectionBody({ section, profile }: { section: EditableSection; profile: 
     const found = validateStep(section, values, ctx);
     setErrors(found);
     if (found.length > 0) return;
+    // Cuentas: las fotos ya están guardadas en el servidor; no hay nada más que enviar.
+    if (server && section === 'photos') return leave(router);
     setSaving(true);
     setSaveError(null);
     try {
@@ -142,8 +164,30 @@ function SectionBody({ section, profile }: { section: EditableSection; profile: 
       }
       leave(router);
     } catch (error) {
-      if (error instanceof ProfileValidationError) setErrors(error.errors);
-      else setSaveError(SAVE_ERROR_MESSAGE);
+      const failure = classifySaveError(error);
+      switch (failure.kind) {
+        case 'validation':
+          setErrors(failure.errors);
+          break;
+        case 'conflict': {
+          setSaveError(VERSION_CONFLICT_MESSAGE);
+          // Recarga la versión más reciente; lo escrito se conserva para que decida guardar de nuevo.
+          const fresh = await profileQuery.refetch().catch(() => null);
+          setVersions({
+            profile: fresh?.data?.version ?? failure.currentVersion ?? undefined,
+            preferences: fresh?.data?.preferencesVersion,
+          });
+          break;
+        }
+        case 'consent':
+          setConsentOpen(true);
+          break;
+        case 'connection':
+          setSaveError(CONNECTION_ERROR_MESSAGE);
+          break;
+        default:
+          setSaveError(SAVE_ERROR_MESSAGE);
+      }
     } finally {
       setSaving(false);
     }
@@ -218,10 +262,21 @@ function SectionBody({ section, profile }: { section: EditableSection; profile: 
         errors={errors}
         today={today}
         seeking={seeking}
+        birthDateReadOnly={server}
+        showGender={!server || seeking}
       />
-      <AppText variant="caption" tone="subtle" style={styles.note}>
-        {DEMO_PROFILE_NOTE}
-      </AppText>
+      {consentOpen ? (
+        <ConsentCard
+          onGrant={consent.grant}
+          onGranted={() => setConsentOpen(false)}
+          onDismiss={() => setConsentOpen(false)}
+        />
+      ) : null}
+      {server ? null : (
+        <AppText variant="caption" tone="subtle" style={styles.note}>
+          {DEMO_PROFILE_NOTE}
+        </AppText>
+      )}
     </Screen>
   );
 }

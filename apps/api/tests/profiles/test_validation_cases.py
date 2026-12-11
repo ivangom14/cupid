@@ -12,16 +12,13 @@ from cupid_api.modules.profiles.domain.catalog import (
     Gender,
     InterestId,
     LifestyleId,
-    PhotoMimeType,
-    PhotoModerationStatus,
-    PhotoProcessingStatus,
     PromptId,
     TraitId,
 )
 from cupid_api.modules.profiles.domain.models import (
     About,
     Basics,
-    Photo,
+    Locality,
     Profile,
     PromptAnswer,
     Roles,
@@ -55,9 +52,7 @@ CASES: list[dict[str, Any]] = DOC["cases"]
 def _errors(case: dict[str, Any]) -> list[dict[str, str]]:
     section, data = case["section"], case["input"]
     if section == "basics":
-        found = validate_basics(
-            RawBasics(data["firstName"], data["birthDate"], data["city"], data["gender"]), TODAY
-        )
+        found = validate_basics(RawBasics(data["firstName"], data["cityId"], data["gender"]))
     elif section == "about":
         found = validate_about(
             RawAbout(
@@ -109,7 +104,7 @@ def _profile(case: dict[str, Any]) -> Profile:
         basics=Basics(
             b.get("firstName"),
             born,
-            b.get("city"),
+            Locality(b["cityId"], "Municipio", "Provincia") if b.get("cityId") else None,
             Gender(b["gender"]) if b.get("gender") else None,
         ),
         about=About(
@@ -120,19 +115,7 @@ def _profile(case: dict[str, Any]) -> Profile:
             [TraitId(i) for i in a["traits"]],
         ),
         prompts=[PromptAnswer(PromptId(p["questionId"]), p["answer"]) for p in data["prompts"]],
-        photos=[
-            Photo(
-                uuid4(),
-                i,
-                800,
-                800,
-                PhotoMimeType.JPEG,
-                1,
-                PhotoProcessingStatus(p["processingStatus"]),
-                PhotoModerationStatus(p["moderationStatus"]),
-            )
-            for i, p in enumerate(data["photos"])
-        ],
+        photo_count=data["photoCount"],
         preferences=(
             SearchPreferences(
                 [Gender(g) for g in prefs["genders"]], 18, 99, 50, prefs.get("anyGender", False)

@@ -218,3 +218,39 @@ Clasificada por momento en «Pendientes clasificados». Detalle de la exclusión
 
 - `01845cf` — Fase 3 completa (código, migración `0002_identity`, pruebas, entorno del servidor y documentación), autorizado por el propietario el 2026-12-09. **GitHub Actions ✅** (ejecución 48423579434: API, app y Docker en verde). Sin PR ni merge.
 - Commit siguiente: solo registra este hash y el resultado de la CI.
+
+## Anexo — Batería manual Fase 3 (trasladada desde el README al abrir la Fase 4)
+
+S = Safari (`https://<TS_HOST>`), E = Expo Go; si no se indica, ambos. Usa correos inventados de tu dominio de pruebas o `+alias` de tu correo (los correos se quedan en Mailpit).
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| A1 | Abrir cupii sin sesión | Pantalla de acceso: logo, eslogan, aviso 18+, enlace a documentos, «Probar la demo sin cuenta» (Demo), «Continuar con correo», «Ya tengo cuenta». **Sin** botones de Apple/Google |
+| A2 | Documentos (enlace) | Condiciones, privacidad, mayoría de edad y opcionales con la marca «Borrador — pendiente de revisión jurídica» |
+| A3 | Continuar con correo → correo inválido / contraseña de 9 caracteres / sin aceptar casillas | Errores claros en español; «Crear cuenta» no envía |
+| A4 | Contraseña «contraseña123» o que contenga tu correo | Rechazada con un mensaje comprensible |
+| A5 | Registro válido (casillas de condiciones y privacidad marcadas; «novedades» opcional desmarcada) | Pantalla «Verifica tu correo»; llega un correo a Mailpit con un código de 6 dígitos; S: el gestor de contraseñas ofrece guardar/generar |
+| A6 | Código incorrecto 1 vez; luego el correcto | Error genérico; con el correcto → «Un último paso» |
+| A7 | Reenviar código | Desactivado 60 s; luego envía otro (el anterior deja de valer) |
+| A8 | Requisitos: fecha de alguien con 17 años; 29/02 en año no bisiesto; sin la casilla 18+ | No continúa; mensajes claros |
+| A9 | Fecha válida + casilla 18+ | Texto «edad declarada» (no verificada) → «Elige cómo usar cupii» |
+| A10 | Elegir modo → asistente | La fecha de nacimiento aparece **precargada**; el resto del onboarding es el de la 2E |
+| A11 | Cerrar y volver a abrir (S: recargar; E: cerrar Expo Go) | Sigue la sesión, en la misma pantalla lógica |
+| A12 | Perfil → Cuenta y seguridad | Correo «Verificado», métodos «Correo y contraseña», sesiones, privacidad, cerrar sesión, eliminar cuenta |
+| A13 | Sesiones activas con S y E abiertas a la vez | Aparecen ambas; «Cerrar esta sesión» en la otra → esa app vuelve a «Sesión caducada»/acceso en su siguiente acción |
+| A14 | Privacidad: activar y retirar «Datos sensibles del perfil» | Se guarda; los obligatorios no se pueden retirar |
+| A15 | Cambiar contraseña (la actual mal; luego bien) | Error genérico; con la buena → hecho; las otras sesiones se cierran |
+| A16 | Cerrar sesión | Vuelve al acceso; al recargar sigue fuera |
+| A17 | «Ya tengo cuenta» con contraseña mal 3 veces; luego bien | «El correo o la contraseña no son correctos» (igual exista o no el correo); luego entra |
+| A18 | Registrarse con un correo **ya registrado** | Misma pantalla «Verifica tu correo» (no revela nada); en Mailpit llega un aviso «ya tienes cuenta», no un código válido |
+| A19 | Registrarse, **no** verificar, cerrar; luego «Ya tengo cuenta» | Lleva a verificar con «Tu correo aún no está verificado. Te hemos enviado un código nuevo.» |
+| A20 | ¿Olvidaste tu contraseña? → código de Mailpit + nueva contraseña | Hecho; la contraseña antigua ya no sirve; todas las sesiones se cierran |
+| A21 | Cuenta B en el mismo dispositivo tras cerrar sesión con A | B empieza limpia (sin borrador, roles ni actividad de A); al volver a A, sus datos siguen |
+| A22 | Probar la demo sin cuenta | Etiquetada Demo; funciona sin API; «Reiniciar demo» solo aquí; Perfil → «Salir de la demo» vuelve a la pantalla de acceso (desde el asistente: «Guardar y seguir luego» → Perfil) |
+| A23 | `make identity-disable ID=<uuid>` con la sesión abierta | En la siguiente acción: pantalla «Cuenta deshabilitada»; no puede iniciar sesión |
+| A24 | Detener la API (Ctrl+C) e intentar iniciar sesión | «No podemos conectar con cupii…» (sin textos técnicos); al arrancarla, funciona |
+| A25 | Muchos intentos seguidos (≥ 10) de login con un correo | Mensaje de espera con tiempo; luego vuelve a permitirlo |
+| A26 | Eliminar cuenta (contraseña) | Texto de qué se borra y qué se conserva; botón rojo; vuelve al acceso; ese correo/contraseña ya no entra; el correo puede registrarse de nuevo como cuenta nueva |
+| A27 | S: tocar campos, doble toque y pellizco en las pantallas de acceso | Sin zoom al enfocar (≥ 16 px), sin desplazamiento lateral, el pie con la acción principal visible con teclado; el zoom de accesibilidad sigue funcionando |
+
+Regresión: repetir M1–M21 de la 2E ([phases/02E, anexo](02E-ux-refinement.md)) y C1–C18 de la 1C ([phases/01C](01C-realistic-demo.md)) en una cuenta real o en la demo. Anota número, dispositivo (modelo, iOS) y navegador si algo falla.
