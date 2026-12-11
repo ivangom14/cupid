@@ -124,10 +124,16 @@ function deriveActivity(ledger: Ledger): Activity {
 export function SessionProvider({
   children,
   scope,
+  accountReady = true,
 }: {
   children: ReactNode;
   /** Ámbito local (cuenta o demo). `null`: sin sesión; no se carga ni se muestra nada. */
   scope: StorageScope | null;
+  /**
+   * La cuenta ya puede usar la app (sin requisitos pendientes). Mientras no lo esté, los roles del
+   * servidor no se piden: la API respondería 403 y el error quedaría fijado al terminar el registro.
+   */
+  accountReady?: boolean;
 }) {
   const repositories = useRepositories();
   // Id del ámbito para el que ya se leyó el almacenamiento (evita mostrar datos del anterior).
@@ -185,7 +191,7 @@ export function SessionProvider({
 
   // Roles del servidor: se leen al entrar en la cuenta; una respuesta tardía de otro ámbito se ignora.
   useEffect(() => {
-    if (!currentScope || !serverRoles) return;
+    if (!currentScope || !serverRoles || !accountReady) return;
     let active = true;
     const id = scopeId(currentScope);
     serverRoles
@@ -203,7 +209,7 @@ export function SessionProvider({
       active = false;
       setRolesLoadedFor(null);
     };
-  }, [currentScope, serverRoles, rolesNonce]);
+  }, [currentScope, serverRoles, rolesNonce, accountReady]);
 
   const reloadRoles = useCallback(() => {
     setRolesFailedFor(null);

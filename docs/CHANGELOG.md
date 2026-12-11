@@ -20,6 +20,7 @@ Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · [ADR 0014]
   - `infra/e2e/phase4_multidevice.py` y `infra/scripts/{backup,restore}.sh` y `build-localities.py`; `REQUEST_BODY_MAX_BYTES` y ajustes de medios en `.env.example`.
 - **Dependencias:** Pillow 13.0.0 (API); datos GeoNames (CC BY 4.0). Ninguna nueva en la app.
 - **Pruebas:** API 792 → 926, app 769 → 836 (76 suites); E2E real de API con reinicios; Chromium con dos contextos contra la API real; imagen Docker construida. Safari, Expo Go y dispositivo físico pendientes del propietario.
+- **Corrección tras la primera prueba en iPhone:** el registro ya no muestra «No hemos podido cargar tu cuenta.» tras la fecha de nacimiento (los roles del servidor solo se piden con la cuenta sin requisitos pendientes).
 - **Docs:** phases/04 (+ contrato e informes A–D), README (Fase 4 en Ubuntu, copias, batería P1–P24; la A1–A27 pasa al anexo de phases/03), CLAUDE.md, ARCHITECTURE (§2 Fase 4, §7, §8), PRODUCT §6.2, PROJECT_TREE, ROADMAP, QUALITY, ADR 0014/0015 (+ anexos), `apps/api/README.md`.
 
 ## 2026-12-09 · Fase 3 — Identidad, autenticación y seguridad de acceso (aceptada de forma general el 2026-12-10)

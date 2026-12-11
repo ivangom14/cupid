@@ -54,6 +54,30 @@ describe('SessionProvider with server roles', () => {
     expect(hook.result.current.roles).toEqual(['cupid']);
   });
 
+  it('does not ask for the roles while the account has pending requirements (no sticky error)', async () => {
+    const api = createFakeApi();
+    const repositories = createApiRepositories(api.transport);
+    let accountReady = false;
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <DataSourceProvider repositories={repositories} scope={A}>
+        <SessionProvider scope={A} accountReady={accountReady}>
+          {children}
+        </SessionProvider>
+      </DataSourceProvider>
+    );
+    // Con requisitos pendientes la API respondería 403: no debe llegar a pedirse.
+    const hook = await renderHook(() => useSession(), { wrapper });
+    await act(async () => undefined);
+    expect(api.calls.filter((c) => c.path === '/me/profile')).toHaveLength(0);
+    expect(hook.result.current.ready).toBe(false);
+    expect(hook.result.current.rolesError).toBe(false);
+    // Se completa la fecha de nacimiento: ahora sí se leen los roles.
+    accountReady = true;
+    await hook.rerender({});
+    await waitFor(() => expect(hook.result.current.ready).toBe(true));
+    expect(hook.result.current.rolesError).toBe(false);
+  });
+
   it('setRoles changes only what the server confirms and never writes roles locally', async () => {
     const { api, wrapper } = setup();
     const hook = await renderHook(() => useSession(), { wrapper });

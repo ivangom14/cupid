@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { DataSourceProvider } from '@/data/DataSourceProvider';
+import { resolveAuthRoute } from '@/domain/auth';
 import { useAuth } from '@/session/authContext';
 import { SessionProvider } from '@/session/SessionProvider';
 
@@ -11,7 +12,9 @@ import { SessionProvider } from '@/session/SessionProvider';
  * de ámbito se vacía la caché global de TanStack Query: nada de otra cuenta puede quedar visible.
  */
 export function ScopedProviders({ children }: { children: ReactNode }) {
-  const { scope } = useAuth();
+  const { scope, status, account } = useAuth();
+  // Con requisitos pendientes (correo, documentos, edad) la API aún rechaza `/me/*`.
+  const accountReady = resolveAuthRoute(status, account) === 'app';
   const queryClient = useQueryClient();
   const scopeKey = scope ? (scope.kind === 'account' ? scope.accountId : 'demo') : null;
   const previous = useRef(scopeKey);
@@ -35,7 +38,9 @@ export function ScopedProviders({ children }: { children: ReactNode }) {
   }, []);
   return (
     <DataSourceProvider scope={scope}>
-      <SessionProvider scope={scope}>{children}</SessionProvider>
+      <SessionProvider scope={scope} accountReady={accountReady}>
+        {children}
+      </SessionProvider>
     </DataSourceProvider>
   );
 }
