@@ -25,7 +25,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 2 | [Perfiles, roles y preferencias](02-profiles-and-preferences.md) | ✅ 🧪 👤 ☁️ (validada al autorizar la Fase 3, 2026-12-09) | `6dc5f31` (+ registro del hash) |
 | 2E | [Refinamiento de la experiencia y cierre de la Fase 2](02E-ux-refinement.md) | ✅ 🧪 👤 ☁️ (validada al autorizar la Fase 3) | `fb49451` |
 | 3 | [Identidad, autenticación y seguridad de acceso](03-identity-and-authentication.md) | ✅ 🧪 👤 ☁️ (aceptada de forma general por el propietario al autorizar la Fase 4, 2026-12-10; sin registro individual de A1–A27) | `01845cf` (+ `458b7d7`, `7542fb6`) |
-| 4 | [Persistencia de perfiles, fotos e integración](04-profile-persistence-and-storage.md) | 🧪 ☁️ (pendiente de la validación del propietario: batería P1–P24) | — (sin autorización todavía) |
+| 4 | [Persistencia de perfiles, fotos e integración](04-profile-persistence-and-storage.md) | 🧪 ☁️ (pendiente de la validación del propietario: batería P1–P24) | `3e98ecc` |
 | 5–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

@@ -1,7 +1,7 @@
 # Fase 4 — Persistencia real de perfiles, fotos e integración frontend-backend
 
 Estado: 🧪 implementada, pendiente de validación del propietario (Safari por HTTPS y Expo Go)
-Fechas: 2026-12-10 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `7542fb6`) · Commits: — (sin autorización todavía)
+Fechas: 2026-12-10 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `7542fb6`) · Commits: `3e98ecc` (autorizado por el propietario el 2026-12-11)
 Contrato de trabajo: [contracts/04](contracts/04-contract.md) · Decisiones: [ADR 0014](../decisions/0014-almacenamiento-de-fotos.md) (fotos) · [ADR 0015](../decisions/0015-persistencia-de-perfiles-y-sincronizacion.md) (perfiles, sandbox, consentimiento, sincronización)
 
 ## Objetivo

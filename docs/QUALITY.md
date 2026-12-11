@@ -22,7 +22,7 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-11, Fase 4: cierre** (entorno cloud; `make check` con salida 0; **sin commit**, pendiente de autorización). Detalle en [phases/04](phases/04-profile-persistence-and-storage.md).
+Última ejecución: **2026-12-11, Fase 4: cierre** (entorno cloud; `make check` con salida 0; commit `3e98ecc`). Detalle en [phases/04](phases/04-profile-persistence-and-storage.md).
 
 | Comprobación | Resultado |
 |---|---|
@@ -37,7 +37,7 @@
 | **Docker real** | ✅ Mailpit en Compose; imagen de la API construida (con la CA del proxy inyectada en una copia temporal) y arrancada; copia y restauración en modo mixto (BD en Docker + fotos en disco) probadas en un proyecto Compose aparte |
 | Rendimiento | Medido solo el procesado de fotos (~730 ms y ~340 MB por JPEG de 12 MP). **Sin pruebas de carga** |
 | **WebKit / Safari real** · Expo Go · selector nativo (HEIC) · SecureStore real · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | ⏳ pendiente (sin commit) |
+| CI de GitHub | ⏳ pendiente de resultado para `3e98ecc` |
 | **Dispositivo físico** | ⏳ pendiente: batería P1–P24 del README (y A1–A27) |
 
 Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926.

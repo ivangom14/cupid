@@ -8,8 +8,8 @@
 | | |
 |---|---|
 | **Fase actual** | **4 — Persistencia de perfiles, fotos e integración** · 🧪 implementada, **pendiente de tu validación** (Safari por HTTPS y Expo Go) · detalle: [phases/04](docs/phases/04-profile-persistence-and-storage.md) |
-| **Último punto de control** | 2026-12-11 · `make check` salida 0 → API **926 passed**, app **836/836** (76 suites). E2E real de API (49 + 4 tras reiniciar API y PostgreSQL + 10 de eliminación) y recorrido en Chromium con dos contextos contra la API real. Revisión de seguridad D: 10 hallazgos corregidos. **Sin commit** (pendiente de tu autorización). |
-| **Próxima tarea concreta** | Tú: «Probar la Fase 4 en tu servidor Ubuntu» y la batería P1–P24 (abajo). Después, autorizar commit/push. **No empezar la Fase 5** hasta tu validación. |
+| **Último punto de control** | 2026-12-11 · `make check` salida 0 → API **926 passed**, app **836/836** (76 suites). E2E real de API (49 + 4 tras reiniciar API y PostgreSQL + 10 de eliminación) y recorrido en Chromium con dos contextos contra la API real. Revisión de seguridad D: 10 hallazgos corregidos. Commit `3e98ecc` publicado en la rama. |
+| **Próxima tarea concreta** | Tú: «Probar la Fase 4 en tu servidor Ubuntu» y la batería P1–P24 (abajo). **No empezar la Fase 5** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**

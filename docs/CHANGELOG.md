@@ -2,7 +2,7 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-11 · Fase 4 — Persistencia de perfiles, fotos e integración (pendiente de validación del propietario; sin commit)
+## 2026-12-11 · Fase 4 — Persistencia de perfiles, fotos e integración (pendiente de validación del propietario; commit `3e98ecc`)
 
 Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · [ADR 0014](decisions/0014-almacenamiento-de-fotos.md) · [ADR 0015](decisions/0015-persistencia-de-perfiles-y-sincronizacion.md) (sustituye a 0010).
 
