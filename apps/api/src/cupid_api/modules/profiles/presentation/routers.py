@@ -48,7 +48,12 @@ async def get_profile_service(
     request: Request, session: Annotated[AsyncSession, Depends(get_session)]
 ) -> ProfileService:
     identity = request.app.state.identity
-    return ProfileService(session, lambda: identity.clock.now(), request.app.state.profile_photos)
+    return ProfileService(
+        session,
+        lambda: identity.clock.now(),
+        request.app.state.profile_photos,
+        getattr(request.app.state, "account_changes", None),
+    )
 
 
 Service = Annotated[ProfileService, Depends(get_profile_service)]

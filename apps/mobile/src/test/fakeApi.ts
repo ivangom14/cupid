@@ -1,7 +1,10 @@
 // API falsa en memoria para las pruebas de los repositorios `api` (Fase 4): implementa lo justo de
 // `/me/*` y `/catalog/localities` con el mismo contrato (tipos generados). Permite inyectar fallos.
 import type {
+  CupidAssignment,
+  CupidAssignmentBatch,
   LocalityOption,
+  PairMember,
   MyProfile,
   OnboardingDraft,
   PhotoMeta,
@@ -72,6 +75,69 @@ export function photoMeta(id: string, position: number, over: Partial<PhotoMeta>
 export const apiError = (status: number, code: string, extra: Record<string, unknown> = {}) =>
   new AuthError({ kind: 'api', status, code: code as never, ...extra });
 
+/** Miembro de pareja de la API falsa (Fase 5): sin identificadores, solo lo que el contrato permite. */
+export function pairMember(
+  slot: 'first' | 'second',
+  firstName: string,
+  over: Partial<PairMember> = {},
+  photoCount = 1,
+  tag = 'x',
+): PairMember {
+  return {
+    age: 30,
+    bio: `Bio de ${firstName}.`,
+    city: 'Madrid',
+    firstName,
+    interests: ['hiking'] as PairMember['interests'],
+    lifestyle: [],
+    occupation: 'Diseñadora',
+    photos: Array.from({ length: photoCount }, (_, position) => ({
+      crop: null,
+      height: 1280,
+      position,
+      urls: {
+        full: `/api/v1/media/assignments/${tag}/${slot}/${position}/full?exp=1&sig=a`,
+        thumb: `/api/v1/media/assignments/${tag}/${slot}/${position}/thumb?exp=1&sig=a`,
+      },
+      width: 960,
+    })),
+    prompts: [],
+    slot,
+    traits: [],
+    ...over,
+  };
+}
+
+/** Asignación de la API falsa; vence en 30 min respecto al reloj real. */
+export function assignment(
+  id: string,
+  names: [string, string] = ['Ana', 'Beto'],
+  over: Partial<CupidAssignment> = {},
+): CupidAssignment {
+  return {
+    assignedAt: NOW,
+    expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    first: pairMember('first', names[0], {}, 1, id),
+    id,
+    mediaExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+    second: pairMember('second', names[1], {}, 1, id),
+    sparks: [{ id: 'hiking', kind: 'interest', label: 'Senderismo' }],
+    status: 'assigned',
+    viewedAt: null,
+    ...over,
+  };
+}
+
+export interface FakeCupid {
+  /** Asignaciones aún no entregadas (el servidor las irá abriendo). */
+  pool: CupidAssignment[];
+  open: CupidAssignment[];
+  maxOpen: number;
+  previewNavigation: boolean;
+  /** Ids que el servidor responde con 410 al tocarlos (y cierra): como un servidor real. */
+  gone: Record<string, 'assignment_expired' | 'assignment_unavailable'>;
+}
+
 export interface Call {
   method: string;
   path: string;
@@ -86,6 +152,7 @@ export interface FakeApi {
   photos: PhotoMeta[];
   draft: OnboardingDraft | null;
   localities: LocalityOption[];
+  cupid: FakeCupid;
   /** Falla la próxima petición cuyo `METHOD ruta` empiece por `match`. */
   failNext(match: string, error: unknown): void;
   /** Retiene la respuesta de las peticiones que empiecen por `match` hasta llamar a `release`. */
@@ -110,6 +177,7 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       { id: '28079', name: 'Madrid', province: 'Madrid' },
       { id: '08019', name: 'Barcelona', province: 'Barcelona' },
     ],
+    cupid: { pool: [], open: [], maxOpen: 3, previewNavigation: true, gone: {} },
     uploadProgress: [0.5, 1],
     uploadHangs: false,
     failNext: (match, error) => void failures.push({ match, error }),
@@ -130,6 +198,43 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       version: api.profile.version + 1,
       updatedAt: NOW,
     };
+  };
+
+  const batch = (exhausted: boolean): CupidAssignmentBatch => ({
+    exhausted,
+    items: api.cupid.open,
+    maxOpen: api.cupid.maxOpen,
+    previewNavigation: api.cupid.previewNavigation,
+  });
+  const handleCupid = (method: string, path: string, body: unknown): unknown => {
+    const c = api.cupid;
+    // Como el servidor real: las vencidas se cierran al consultar.
+    c.open = c.open.filter((a) => Date.parse(a.expiresAt) > Date.now());
+    if (method === 'GET' && path === '/cupid/assignments') return batch(false);
+    if (method === 'POST' && path === '/cupid/assignments') {
+      const want = Math.min((body as { want?: number }).want ?? 1, c.maxOpen);
+      while (c.open.length < want && c.pool.length > 0) c.open.push(c.pool.shift()!);
+      return batch(c.open.length < want);
+    }
+    const m = /^\/cupid\/assignments\/([^/]+)(\/view|\/preview-skip)?$/.exec(path);
+    const found = c.open.find((a) => a.id === decodeURIComponent(m?.[1] ?? ''));
+    if (!m || !found) throw apiError(404, 'assignment_not_found');
+    const gone = c.gone[found.id];
+    if (gone) {
+      c.open = c.open.filter((a) => a !== found);
+      throw apiError(410, gone);
+    }
+    if (method === 'GET' && !m[2]) return found;
+    if (method === 'POST' && m[2] === '/view') {
+      found.viewedAt = found.viewedAt ?? NOW;
+      found.status = 'viewed';
+      return found;
+    }
+    if (method === 'POST' && m[2] === '/preview-skip') {
+      c.open = c.open.filter((a) => a !== found);
+      return undefined;
+    }
+    throw new Error(`fakeApi: unhandled ${method} ${path}`);
   };
 
   const handle = (method: string, path: string, body: unknown): unknown => {
@@ -239,6 +344,7 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       }));
       return api.photos;
     }
+    if (path.startsWith('/cupid/assignments')) return handleCupid(method, path, body);
     if (method === 'GET' && path.startsWith('/catalog/localities')) {
       const q = new URL(`http://x${path}`).searchParams.get('q')?.toLowerCase() ?? '';
       return api.localities.filter((l) => l.name.toLowerCase().startsWith(q));

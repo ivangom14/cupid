@@ -1,7 +1,7 @@
 # Fase 4 — Persistencia real de perfiles, fotos e integración frontend-backend
 
-Estado: 🧪 implementada, pendiente de validación del propietario (Safari por HTTPS y Expo Go)
-Fechas: 2026-12-10 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `7542fb6`) · Commits: `3e98ecc` (autorizado por el propietario el 2026-12-11)
+Estado: ✅ validada de forma suficiente por el propietario al autorizar la Fase 5 (2026-12-11; sin registro individual de P1–P24)
+Fechas: 2026-12-10 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `7542fb6`) · Commits: `3e98ecc` (autorizado por el propietario el 2026-12-11), `8b4d865` (corrección tras la primera prueba en iPhone)
 Contrato de trabajo: [contracts/04](contracts/04-contract.md) · Decisiones: [ADR 0014](../decisions/0014-almacenamiento-de-fotos.md) (fotos) · [ADR 0015](../decisions/0015-persistencia-de-perfiles-y-sincronizacion.md) (perfiles, sandbox, consentimiento, sincronización)
 
 ## Objetivo
@@ -168,7 +168,7 @@ Las correcciones de F-05 y F-06 tienen además pruebas propias en `apps/api/test
 
 ## Instrucciones de validación
 
-Batería manual P1–P24 y comandos de Ubuntu + Tailscale en el [README](../../README.md) («Probar la Fase 4»). Consultas de soporte abajo.
+Batería manual P1–P24 en el [anexo](#anexo-batería-manual-p1p24-safari-iphone-por-https-y-expo-go); comandos de Ubuntu + Tailscale en el [README](../../README.md) («Probar en tu servidor Ubuntu»). Consultas de soporte abajo.
 
 ### Consultas de soporte (solo lectura, sin datos personales en pantalla)
 
@@ -233,7 +233,7 @@ Coherencia BD ↔ ficheros sin cambiar nada: `make photos-check` (sale con 1 si 
 
 ## Tareas pendientes
 
-- Validación del propietario: batería P1–P24 del README (Safari por HTTPS y Expo Go) y regresión A1–A27 de la Fase 3.
+- Validación del propietario: batería P1–P24 del anexo (Safari por HTTPS y Expo Go) y regresión A1–A27 de la Fase 3.
 - Antes de la beta:
   - exportación de datos (RGPD) y moderación de fotos;
   - adaptador S3 (o equivalente) con copias cifradas fuera del servidor;
@@ -248,3 +248,36 @@ Coherencia BD ↔ ficheros sin cambiar nada: `make photos-check` (sale con 1 si 
   - vistas con `to_cupid_view` / `to_recipient_view` y fotos por `photos.application.queries`;
   - nunca leer las tablas de otro módulo.
 - **Fases 6–8:** el `account_id` es estable; el oyente de ciclo de vida debe extenderse a evaluaciones, matches y chat (borrado y retirada del consentimiento).
+
+## Anexo: batería manual P1–P24 (Safari iPhone por HTTPS y Expo Go)
+
+S = Safari (`https://<TS_HOST>`), E = Expo Go; si no se indica, en ambos. Usa dos cuentas inventadas (p. ej. `ana@example.com`, `beto@example.com`) y fotos que no sean de personas reales (paisajes, objetos). Los datos ahora viven en el servidor.
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| P1 | Cuenta nueva (o de la Fase 3) → iniciar sesión | «Elige cómo usar cupii» (sin insignia DEMO) |
+| P2 | Elegir «Ser Cupido» | Va al asistente sin pedir consentimiento; no pide género ni preferencias |
+| P3 | Con otra cuenta: «Ambas cosas» o «Encontrar pareja» | Tarjeta «Para buscar pareja necesitamos tu permiso» con enlace a documentos (borrador). «Ahora no» la cierra sin elegir modo; marcar la casilla continúa al asistente |
+| P4 | Lo básico: fecha de nacimiento | Solo lectura, «Declarada en tu cuenta» (la de los requisitos) |
+| P5 | Ciudad: escribir «Sant», «Málaga», «a Coruña» | Sugerencias de municipios reales (con provincia); solo se acepta uno de la lista; nunca pide ubicación del GPS |
+| P6 | Fotos: añadir 2 (S: archivo o cámara; E: galería, incluida una foto HEIC del iPhone) | Editor de encuadre 4:5 → fases «subiendo/procesando» → la foto aparece; contador «2 de 6» |
+| P7 | Foto: menú «⋯» → reencuadrar, hacer principal, sustituir, eliminar | Cada cambio se refleja; la principal pasa a la primera posición |
+| P8 | Intentar una 7.ª foto (con 6) | No se permite; mensaje claro |
+| P9 | A mitad del asistente: cerrar Safari/Expo Go y volver a entrar | Retoma en el mismo paso con lo escrito («Cambios guardados») |
+| P10 | Completar y «Guardar perfil» | Tutorial; luego Perfil con «Visible para buscar pareja» o «Te falta: …» y el % de completitud |
+| P11 | Cupido y «Para ti» con la cuenta real | Estados vacíos («Todavía no hay parejas…»), sin perfiles de demo |
+| P12 | **Mismo usuario en S y en E**: editar la bio en S; abrir Perfil en E (volver a la app o recargar) | E muestra la bio nueva y las mismas fotos |
+| P13 | Editar la misma sección en S y en E sin recargar; guardar en ambos | El segundo muestra «Este perfil se ha actualizado desde otro dispositivo…» y carga la versión más reciente para revisar y volver a guardar; nada se pisa en silencio |
+| P14 | En el servidor: Ctrl+C a la API y `docker compose restart db`; volver a arrancar `make api`; recargar en S y E | Perfil, preferencias y fotos intactos |
+| P15 | Perfil → Preferencias: cambiar edad y distancia | Se guarda; las preferencias siguen siendo privadas (no salen en «Ver como me ven») |
+| P16 | «Ver como me ven» | Nombre, edad, ciudad, fotos con su encuadre; sin fecha exacta, género, preferencias ni correo |
+| P17 | Cuenta y seguridad → Privacidad → retirar «Datos sensibles del perfil» | Aviso previo; al confirmar, «Busco pareja» se desactiva y desaparecen género y preferencias |
+| P18 | Volver a activar «Busco pareja» | Vuelve a pedir el consentimiento; el género y las preferencias hay que darlos de nuevo |
+| P19 | Cerrar sesión con Ana y entrar con Beto en el mismo dispositivo | Beto no ve nada de Ana (ni fotos ni borrador) |
+| P20 | Copiar en otra pestaña la dirección de una foto (S: mantener pulsada → abrir en pestaña nueva) y borrar después esa foto | Tras borrarla, la dirección deja de funcionar (puede seguir en la caché de esa pestaña unos minutos) |
+| P21 | «Probar la demo sin cuenta» | Etiquetada DEMO, datos ficticios, fecha editable, sin consentimiento; no afecta a ninguna cuenta |
+| P22 | Eliminar la cuenta de Beto | Vuelve al acceso; con `make photos-check` en el servidor no queda ningún fichero huérfano |
+| P23 | En el servidor: `make backup` y `ls backups/` | Carpeta con `db.dump`, `media.tar` y `manifest.txt` |
+| P24 | S: zoom al tocar campos (ciudad, bio) y teclado en el asistente | Sin zoom al enfocar, el pie con «Siguiente» visible, el zoom de accesibilidad sigue funcionando |
+
+Regresión: batería A1–A27 de la Fase 3 ([phases/03, anexo](03-identity-and-authentication.md)), M1–M21 de la 2E y C1–C18 de la 1C. Anota número, dispositivo (modelo, iOS) y navegador si algo falla.

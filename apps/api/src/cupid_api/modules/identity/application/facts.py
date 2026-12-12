@@ -4,9 +4,12 @@ The only way other modules learn about an account: no access to identity tables 
 """
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.identity.domain import documents
@@ -16,6 +19,7 @@ from cupid_api.modules.identity.domain.vocabulary import (
     ConsentKind,
     ConsentStatus,
 )
+from cupid_api.modules.identity.infrastructure.models import AccountModel, ConsentRecordModel
 from cupid_api.modules.identity.infrastructure.repository import IdentityRepository
 
 
@@ -50,3 +54,40 @@ async def account_facts(session: AsyncSession, account_id: uuid.UUID) -> Account
         status=AccountStatus(account.status),
         sensitive_consent_granted=granted,
     )
+
+
+async def account_facts_many(
+    session: AsyncSession, account_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, AccountFacts]:
+    """Batch form of `account_facts` (two queries for any number of accounts)."""
+    ids = list(set(account_ids))
+    if not ids:
+        return {}
+    accounts = (
+        await session.execute(select(AccountModel).where(AccountModel.id.in_(ids)))
+    ).scalars()
+    by_id = {a.id: a for a in accounts}
+    current = documents.BY_KIND[ConsentKind.SENSITIVE_PROFILE_DATA].version
+    latest = (
+        select(ConsentRecordModel.account_id, ConsentRecordModel.status, ConsentRecordModel.version)
+        .where(
+            ConsentRecordModel.account_id.in_(list(by_id)),
+            ConsentRecordModel.kind == ConsentKind.SENSITIVE_PROFILE_DATA.value,
+        )
+        .ext(distinct_on(ConsentRecordModel.account_id))
+        .order_by(ConsentRecordModel.account_id, ConsentRecordModel.id.desc())
+    )
+    granted = {
+        row.account_id: row.status == ConsentStatus.ACCEPTED.value and row.version == current
+        for row in (await session.execute(latest)).all()
+    }
+    return {
+        account_id: AccountFacts(
+            account_id=account.id,
+            birth_date=account.birth_date,
+            age_status=AgeStatus(account.age_status),
+            status=AccountStatus(account.status),
+            sensitive_consent_granted=granted.get(account_id, False),
+        )
+        for account_id, account in by_id.items()
+    }

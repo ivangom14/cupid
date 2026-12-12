@@ -12,6 +12,8 @@ const common = (a: readonly string[], b: readonly string[]): string[] =>
  * muestran distancias: la cercanía es un «Viven cerca» genérico).
  */
 export function sparksForPair(pair: CandidatePair): AffinitySpark[] {
+  // Cuentas: las chispas las calcula el servidor; el cliente no las recalcula.
+  if (pair.sparks) return pair.sparks.slice(0, MAX_SPARKS);
   const { first, second } = pair;
   const candidates: AffinitySpark[] = [];
 
@@ -23,7 +25,7 @@ export function sparksForPair(pair: CandidatePair): AffinitySpark[] {
   if (lifestyle) candidates.push({ kind: 'lifestyle', label: lifestyle });
   const goal = common(first.goals, second.goals)[0];
   if (goal) candidates.push({ kind: 'goal', label: goal });
-  if (pair.distanceBetweenKm <= NEARBY_KM)
+  if (pair.distanceBetweenKm !== undefined && pair.distanceBetweenKm <= NEARBY_KM)
     candidates.push({ kind: 'nearby', label: 'Viven cerca' });
 
   const seen = new Set<string>();

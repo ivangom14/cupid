@@ -1,12 +1,15 @@
 """Read interface for other modules (profiles) — contract §7."""
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 
+import anyio
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cupid_api.modules.photos.application.ports import ObjectStorage
 from cupid_api.modules.photos.application.signing import MediaUrlSigner
 from cupid_api.modules.photos.infrastructure.models import ProfilePhotoModel as P
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
@@ -28,6 +31,96 @@ async def count_ready_photos(session: AsyncSession, account_id: uuid.UUID) -> in
         select(func.count()).select_from(P).where(P.account_id == account_id, P.status == "ready")
     )
     return int(result.scalar_one())
+
+
+@dataclass(frozen=True, slots=True)
+class PhotoRefLite:
+    """A ready photo as another module may know it: NO storage key, no URL (Phase 5 §3.1)."""
+
+    id: uuid.UUID
+    position: int
+    width: int
+    height: int
+    crop: tuple[float, float, float, float] | None
+
+
+def _crop_tuple(row: P) -> tuple[float, float, float, float] | None:
+    if (
+        row.crop_x is None
+        or row.crop_y is None
+        or row.crop_width is None
+        or row.crop_height is None
+    ):
+        return None
+    return (row.crop_x, row.crop_y, row.crop_width, row.crop_height)
+
+
+async def count_ready_photos_many(
+    session: AsyncSession, account_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Ready photos per account (one query); accounts without photos are absent."""
+    ids = list(set(account_ids))
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(P.account_id, func.count())
+        .where(P.account_id.in_(ids), P.status == "ready")
+        .group_by(P.account_id)
+    )
+    return {row[0]: int(row[1]) for row in rows.all()}
+
+
+async def ready_photo_refs_many(
+    session: AsyncSession, account_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[PhotoRefLite]]:
+    """Ready photos of many accounts in position order (one query, no N+1)."""
+    ids = list(set(account_ids))
+    if not ids:
+        return {}
+    rows = await session.scalars(
+        select(P)
+        .where(P.account_id.in_(ids), P.status == "ready")
+        .order_by(P.account_id, P.position)
+        .execution_options(populate_existing=True)
+    )
+    out: dict[uuid.UUID, list[PhotoRefLite]] = {}
+    for row in rows.all():
+        out.setdefault(row.account_id, []).append(
+            PhotoRefLite(
+                row.id, row.position or 0, row.width or 0, row.height or 0, _crop_tuple(row)
+            )
+        )
+    return out
+
+
+async def read_ready_variant(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    account_id: uuid.UUID,
+    position: int,
+    variant: PhotoVariant,
+) -> tuple[uuid.UUID, bytes] | None:
+    """The bytes of the READY photo at `position` of `account_id`, or None (any failure)."""
+    row = (
+        await session.execute(
+            select(P.id, P.storage_key).where(
+                P.account_id == account_id, P.status == "ready", P.position == position
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    data = await anyio.to_thread.run_sync(storage.open, row.storage_key, variant)
+    return (row.id, data) if data is not None else None
+
+
+async def ready_photo_id_at(
+    session: AsyncSession, account_id: uuid.UUID, position: int
+) -> uuid.UUID | None:
+    """Id of the ready photo at `position` (used to bind a signature; never sent to clients)."""
+    return await session.scalar(
+        select(P.id).where(P.account_id == account_id, P.status == "ready", P.position == position)
+    )
 
 
 async def photo_summaries(

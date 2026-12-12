@@ -124,6 +124,23 @@ Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · [ADR 0014]
 - **Endurecimiento (revisión D):** texto con caracteres de control ⇒ 422; borrador validado en profundidad, nodos y números finitos; cuerpos JSON > 256 KiB ⇒ 413 (`BodySizeLimitMiddleware`; la subida de fotos tiene su propio límite); el motor SQL oculta parámetros y los 500 de BD solo registran tipo, SQLSTATE y pila.
 - **App:** `data/api` (repositorio de perfil, transporte autenticado, mapeadores, errores tipados), `createRepositories` por ámbito; `dispose()` al cambiar de cuenta cancela y descarta todo lo posterior. Roles desde el servidor (sin fila ⇒ «elige cómo usar cupii»), subida con progreso y cancelación, `CityField` sobre el catálogo, tarjeta de consentimiento (bienvenida, asistente, perfil), indicador de autoguardado, aviso de conflicto de versión, elegibilidad en Perfil, estados vacíos en Cupido/«Para ti», importación explícita de datos locales previos y refresco de URL firmadas antes de caducar.
 
+### Fase 5 — Motor de emparejamiento 🧪
+
+Detalle: [phases/05](phases/05-matchmaking-engine.md) · [ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md) · contrato [05](phases/contracts/05-contract.md).
+
+- **`modules/matchmaking`** (migración `0005_matchmaking`), etapas desacopladas e idempotentes:
+  1. *Elegibilidad*: la regla sigue en `profiles.domain.rules.compute_eligibility`; el motor la consume por `profiles.application.matchmaking_facts` (persona **visible** ⇒ `CandidateFacts`).
+  2. *Índice de candidatos* `matchmaking_candidates` (una fila por persona visible; datos sensibles, solo servidor): se sincroniza en la **misma transacción** que el cambio de origen (hub `core.account_changes` publicado por `ProfileService` y `PhotoService`; oyentes de `identity` para eliminación y consentimiento) y se reconcilia por lotes.
+  3. *Búsqueda por semilla*: una consulta con el predicado recíproco único (`infrastructure/search.py`): géneros en ambos sentidos (lista vacía ≠ cualquiera), ventanas de fecha de nacimiento calculadas en Python (`birth_date_window`, misma regla de cumpleaños y 29-feb), `ST_DWithin` + `ST_Distance` ≤ menor de los dos máximos, anti-join con parejas existentes, tope de parejas activas, **presupuesto de filas** y **cursor rotatorio** por semilla. Equivalencia SQL ≡ dominio probada.
+  4. *Generación* (`run_generation`): semillas por menos parejas activas y antigüedad; `choose_partners` reparte entre cubos (afinidad, moderada, exploración determinista por hash, exposición); `INSERT … ON CONFLICT` sobre el par canónico; un generador a la vez (`pg_try_advisory_xact_lock`). La llaman el bucle de la API, la CLI y la reposición bajo demanda acotada.
+  5. *Afinidad* `aff-1` (0–1000, interna): media ponderada solo de los componentes conocidos para ambos (intereses, estilo, rasgos, proximidad).
+  6. *Exposición* `matchmaking_exposure` por persona y periodo (asignadas y vistas por separado).
+  7. *Asignación*: reservas con caducidad por Cupido (actual + precarga), `UNIQUE (pareja, Cupido)`, topes estrictos por pareja y por persona/periodo, `rank_for_cupid`, **revalidación en vivo** antes de entregar, al leer y al confirmar la visualización; `authorize_assignment` para la Fase 6.
+  8. *Invalidación* dirigida: O(parejas de la persona que cambia); pareja `invalidated` (nunca borrada) y reactivable con `revision + 1`; sus asignaciones abiertas se cierran.
+- **API** `/api/v1/cupid/assignments` (listar, reponer, obtener, `view`, `preview-skip` solo en desarrollo) y `/api/v1/media/assignments/{id}/{slot}/{position}/{variant}` (HMAC con clave propia ligado a la asignación + comprobación en BD por petición). Proyección mínima: sin ids de cuenta ni de foto, fecha, género, preferencias, distancia ni puntuaciones.
+- **App:** `data/api/apiCupidRepository` + `features/cupid/AssignmentScreen` y `useAssignmentDeck` (cuentas); la baraja demo no cambia. En cuentas no se registran votos hasta la Fase 6.
+- **Herramientas de desarrollo** `devtools/matchmaking` (fuera del producto; pueden escribir en tablas de varios módulos y se niegan en staging/producción): población y simulador en memoria, generador de cuentas sintéticas marcadas en `dev_synthetic_accounts`, escenario de aceptación y benchmark.
+
 ### Backend — `apps/api`
 - FastAPI + Pydantic v2 + pydantic-settings; SQLAlchemy 2 asíncrono con psycopg 3; Alembic.
 - `create_app()` factory; configuración por entorno (`APP_ENV`: development, test, staging, production) validada al arrancar.
@@ -157,7 +174,9 @@ Reglas: un módulo solo usa a otro a través de su capa `application` (interfaz 
 
 Módulos previstos (orden aproximado de aparición): identity, users, profiles, preferences, location, matchmaking, evaluations, recommendations, matches, messaging, gamification, reputation, rankings, notifications, moderation, admin.
 
-## 4. Diseño futuro del emparejamiento 🔜
+## 4. Pipeline de emparejamiento (etapas 1–2 implementadas en la Fase 5 ✅; resto 🔜)
+
+> Implementación real de la generación y la asignación: «Fase 5 — Motor de emparejamiento» (arriba) y §9. La asignación usa **reservas temporales por Cupido**, no una cola con `SKIP LOCKED`, porque varios Cupidos deben poder evaluar la misma pareja.
 
 Pipeline con etapas desacopladas (cada una con su tabla/estado e idempotente):
 
@@ -203,7 +222,7 @@ Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; *
 | **Público** | Nombre de pila, edad, ciudad, profesión, bio, intereses, estilo de vida, rasgos, preguntas, fotos (original + encuadre `crop`) | Propietario, Cupidos que evalúan, quien recibe la recomendación, match futuro | Sin apellidos. A Cupidos nunca se muestra distancia |
 | **Privado** | Fecha de nacimiento exacta, preferencias de búsqueda (géneros, edad, distancia: límites estrictos), completitud, roles | Solo el propietario (y el servidor para elegibilidad) | La edad se deriva; nunca se presenta como verificada (Fase 3) |
 | **Sensible** (art. 9 RGPD) | Género y géneros buscados (revelan orientación) | Solo el propietario y el servidor | Requiere consentimiento explícito y revisión jurídica antes de usuarios reales |
-| **Interno** | Coordenadas aproximadas del municipio (PostGIS), claves de almacenamiento y rutas de fichero de las fotos, estados de moderación/procesamiento, versiones, métricas, señales antiabuso | Solo el servidor | A otras personas solo distancia aproximada (redondeada a 5 km) en «Para ti»; las fotos solo por URL firmadas |
+| **Interno** | Índice de candidatos del motor [5] (copia mínima de género, preferencias, fecha de nacimiento y municipio: se borra con la cuenta y al retirar el consentimiento), parejas, puntuaciones, cubos, asignaciones y exposición [5], coordenadas aproximadas del municipio (PostGIS), claves de almacenamiento y rutas de fichero de las fotos, estados de moderación/procesamiento, versiones, métricas, señales antiabuso | Solo el servidor | A otras personas solo distancia aproximada (redondeada a 5 km) en «Para ti»; las fotos solo por URL firmadas |
 | **Cuenta (privado)** [3] | Correo, estado de verificación, fecha de nacimiento declarada, consentimientos, métodos de acceso (correo del proveedor solo enmascarado), sesiones | Solo el propietario (`GET /account`) | Nunca en vistas públicas ni en logs |
 | **Secreto** [3] | Hash de contraseña, hashes de tokens y códigos, secreto de firma | Nadie (solo el servidor los verifica) | Nunca en respuestas, logs ni `repr` |
 
@@ -220,3 +239,15 @@ Proyecciones (todas probadas sin datos privados): `to_owner_view` (propietario),
 - `onboarding_drafts(account_id PK, step, values jsonb ≤ 32 KiB, revision, updated_at)`.
 - `profile_photos(id uuid PK, account_id, client_upload_id, status, position, replaces_photo_id, storage_key, width, height, byte_size, mime_type, crop_x/y/width/height, moderation_status, failure_code, timestamps)` — `UNIQUE(account_id, position) DEFERRABLE`, posición solo en `ready`, `storage_key ~ '^[0-9a-f]{32}$'`, encuadre todo-o-nada.
 - **Elegibilidad (Fase 5):** se recalcula con `compute_eligibility` (perfil completo ∧ consentimiento vigente ∧ cuenta activa ∧ edad declarada 18–99); filtro mutuo de género (`any_gender` explícito; lista vacía ≠ cualquiera), edades dentro de los límites del otro y `ST_DWithin` con la menor distancia máxima. Nunca todos contra todos.
+
+## 9. Esquema del motor de emparejamiento (Fase 5) ✅
+
+Migración `0005_matchmaking`. Todas las claves de cuenta con `ON DELETE CASCADE`; además, los oyentes borran o invalidan en la transacción de eliminación o de retirada del consentimiento.
+
+- `matchmaking_candidates(account_id PK, gender, birth_date, any_gender, accepted_genders text[], age_min, age_max, max_distance_km, locality_id, location geography, interests/lifestyle/traits text[], profile_version, preferences_version, active_pair_count, last_found_count, scan_cursor, joined_at, last_seeded_at, refreshed_at)` — GiST `location`, `(gender, birth_date)`, GIN `accepted_genders`, `(active_pair_count, last_seeded_at)`, `(refreshed_at)`; mismos CHECK que las preferencias.
+- `matchmaking_pairs(id, account_low, account_high, status active|invalidated, invalid_reason, bucket, score 0–1000, score_components, engine_version, revision, versiones de perfil y preferencias de ambos, assigned_count, viewed_count, timestamps)` — `CHECK (account_low < account_high)` y `UNIQUE (account_low, account_high)`: un par no ordenado único y sin autoemparejamientos (base de «un solo match» en la Fase 7); índice parcial de selección sobre las activas.
+- `matchmaking_assignments(id, pair_id, cupid_account_id, status assigned|viewed|expired|invalidated|released|withdrawn|completed, pair_revision, engine_version, assigned_at, expires_at, delivered_at, viewed_at, closed_at, close_reason)` — `UNIQUE (pair_id, cupid_account_id)`; `completed` reservado a la Fase 6.
+- `matchmaking_exposure(account_id, period_start, assigned, viewed, last_assigned_at, last_viewed_at)` — PK compuesta.
+- `dev_synthetic_accounts(account_id, dataset, seed, created_at)` — marca de cuentas de pruebas; el índice las excluye en producción.
+- Configuración del motor: en código (`EngineConfig`, versión en cada pareja y asignación) + JSON opcional (`MATCHMAKING_CONFIG_PATH`); sin tabla hasta que exista un panel de administración.
+

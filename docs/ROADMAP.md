@@ -11,8 +11,8 @@
 | 1C | Refinamiento visual y funcional; perfiles sintéticos | ✅ (aceptada como base el 2026-12-08) |
 | 2 | Perfiles, roles y preferencias (UI + dominio, aún local; incluye 2E) | ✅ (validada por el propietario el 2026-12-09 al autorizar la Fase 3) |
 | 3 | Identidad, autenticación y seguridad de acceso | ✅ (aceptada de forma general por el propietario al autorizar la Fase 4, 2026-12-10) |
-| 4 | Persistencia e integración de perfiles con el backend | 🧪 |
-| 5 | Generación de parejas candidatas | ⏳ |
+| 4 | Persistencia e integración de perfiles con el backend | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 5, 2026-12-11) |
+| 5 | Motor de emparejamiento y asignación a Cupidos | 🧪 |
 | 6 | Evaluaciones comunitarias (modalidad A real) | ⏳ |
 | 7 | Recomendaciones y aceptación mutua | ⏳ |
 | 8 | Matches y chat | ⏳ |
@@ -112,11 +112,25 @@ El detalle (alcance, tareas, criterios, pruebas y limitaciones) está en el hist
 - **Validación:** el propietario ejecuta la batería Fase 4 del README en Safari (HTTPS por Tailscale) y Expo Go. **No empezar la Fase 5 antes.**
 - Fuera de alcance (pendiente antes de la beta): exportación de datos (RGPD), moderación de fotos, S3 real, límites de frecuencia compartidos entre réplicas.
 
-## Fase 5 — Generación de parejas candidatas ⏳
-Sobre el esquema de la Fase 4 (municipios con GiST, preferencias con GIN, elegibilidad calculada): consultas de elegibilidad acotadas e indexadas, procesamiento incremental, reevaluación por cambios, par canónico único. Pruebas de concurrencia y de exclusión (bloqueos, preferencias, roles).
+## Fase 5 — Motor de emparejamiento y asignación a Cupidos 🧪
+Detalle: [phases/05](phases/05-matchmaking-engine.md) · [ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F5-A | Diseño: ADR 0016 (híbrido acotado), contrato, esquemas y rutas → OpenAPI → TS, dominio puro (compatibilidad recíproca, afinidad `aff-1`, cubos, exposición, chispas) | ✅ |
+| F5-B | Generación: `0005_matchmaking`, índice de candidatos sincronizado en la transacción, búsqueda acotada PostGIS con cursor, invalidación dirigida, concurrencia | 🧪 |
+| F5-C | Asignación: reservas temporales, topes por Cupido/pareja/persona, exposición, revalidación en vivo, API `/cupid/*`, fotos ligadas a la asignación | 🧪 |
+| F5-D | App: repositorio real, `AssignmentScreen`, precarga, estados, sin votos en cuentas, navegación de prueba | 🧪 |
+| F5-E | Simulaciones A/B/C, generador sintético, escenario de aceptación, benchmark, revisión de seguridad, documentación | 🧪 |
+
+**Criterios de aceptación**
+- Ninguna pareja incumple la compatibilidad recíproca (pruebas de dominio, equivalencia SQL ≡ dominio y simulación); sin duplicados ni autoemparejamientos.
+- Un Cupido nunca recibe una pareja de la que forma parte ni la misma dos veces; los cambios de perfil invalidan solo las parejas afectadas.
+- Sin votos reales en cuentas; demo intacta; `make check` verde; benchmark medido (sin afirmar capacidad no medida).
+- **Validación:** escenario de aceptación en el iPhone (README). **No empezar la Fase 6 antes.**
 
 ## Fase 6 — Evaluaciones comunitarias ⏳
-Asignación equilibrada a Cupidos, envío idempotente de evaluaciones, `UNIQUE(pair, cupid)`, conflictos de interés, primeras señales antiabuso (tiempos mínimos, rate limiting).
+Votos reales sobre una asignación autorizada (`authorize_assignment` de la Fase 5, estado `completed`), envío idempotente de evaluaciones, `UNIQUE(pair, cupid)`, conflictos de interés, primeras señales antiabuso (tiempos mínimos, rate limiting).
 
 ## Fase 7 — Recomendaciones y aceptación mutua ⏳
 Agregación de votos, umbrales configurables, equilibrio y exposición mínima, aceptación individual, creación de match única y transaccional.

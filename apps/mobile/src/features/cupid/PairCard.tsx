@@ -26,6 +26,7 @@ import {
 /** Cada tipo de chispa: icono + color (nunca solo color) y nombre para lectores de pantalla. */
 const SPARK_STYLES: Record<SparkKind, { icon: IconName; bg: string; fg: string; kind: string }> = {
   interest: { icon: 'sparkles-outline', bg: colors.lime, fg: colors.onLime, kind: 'Afición' },
+  trait: { icon: 'person-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Rasgo' },
   lifestyle: { icon: 'leaf-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Hábito' },
   goal: { icon: 'flag-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Objetivo' },
   plan: { icon: 'arrow-forward', bg: colors.primarySoft, fg: colors.primary, kind: 'Plan' },
@@ -65,16 +66,20 @@ interface Props {
   noFitStampStyle?: object;
   /** Capa decorativa sobre las dos fotos (animación de ¡Flechazo!). */
   overlay?: ReactNode;
+  /** false en cuentas (Fase 5): el gesto aún no valora, así que la ayuda no lo promete. */
+  voting?: boolean;
 }
 
 function PersonPhoto({
   profile,
   height,
   onOpen,
+  voting,
 }: {
   profile: PublicProfile;
   height: number;
   onOpen?: (profile: PublicProfile) => void;
+  voting: boolean;
 }) {
   const count = mediaCount(profile);
   const content = (
@@ -114,7 +119,11 @@ function PersonPhoto({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Ver perfil de ${profile.displayName}`}
-          accessibilityHint={`${count === 1 ? '1 foto' : `${count} fotos`}. Desliza la tarjeta a la derecha para ¡Flechazo! o a la izquierda para No encajan; abrir el perfil no cuenta como voto.`}
+          accessibilityHint={`${count === 1 ? '1 foto' : `${count} fotos`}. ${
+            voting
+              ? 'Desliza la tarjeta a la derecha para ¡Flechazo! o a la izquierda para No encajan; abrir el perfil no cuenta como voto.'
+              : 'Abrir el perfil no cuenta como valoración.'
+          }`}
           onPress={() => onOpen(profile)}
           testID={`portrait-${profile.id}`}
         >
@@ -157,6 +166,7 @@ export function PairCard({
   fitStampStyle,
   noFitStampStyle,
   overlay,
+  voting = true,
 }: Props) {
   const [sparksH, setSparksH] = useState(0);
   const sparks = sparksForPair(pair);
@@ -180,8 +190,8 @@ export function PairCard({
       testID={onOpenProfile ? 'pair-card' : undefined}
     >
       <View style={styles.people}>
-        <PersonPhoto profile={first} height={photoH} onOpen={onOpenProfile} />
-        <PersonPhoto profile={second} height={photoH} onOpen={onOpenProfile} />
+        <PersonPhoto profile={first} height={photoH} onOpen={onOpenProfile} voting={voting} />
+        <PersonPhoto profile={second} height={photoH} onOpen={onOpenProfile} voting={voting} />
         <View
           style={[styles.connector, { top: photoH / 2 - CONNECTOR_WIDTH / 3 }]}
           pointerEvents="none"
@@ -219,7 +229,9 @@ export function PairCard({
           <View style={styles.chips}>
             {sparks.length === 0 ? (
               <AppText variant="caption" tone="muted">
-                Sin puntos en común evidentes: decide con tu intuición.
+                {pair.assignmentId
+                  ? 'Dos formas diferentes de ver la vida. ¿Crees que podrían encajar?'
+                  : 'Sin puntos en común evidentes: decide con tu intuición.'}
               </AppText>
             ) : (
               sparks.map((s) => <SparkChip key={`${s.kind}-${s.label}`} spark={s} />)

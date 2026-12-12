@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.core.config import Settings
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.photos.application.container import PhotosContainer
@@ -26,19 +27,24 @@ from cupid_api.modules.photos.presentation.errors import register_photo_exceptio
 logger = logging.getLogger("cupid_api.photos")
 
 
-def build_photos_container(settings: Settings, identity: IdentityContainer) -> PhotosContainer:
+def build_photos_container(
+    settings: Settings, identity: IdentityContainer, changes: AccountChangeHub | None = None
+) -> PhotosContainer:
     return PhotosContainer(
         settings=settings,
         identity=identity,
         storage=LocalFileStorage(settings.media_root),
         processor=PillowProcessor(settings.photo_processing_concurrency),
         signer=MediaUrlSigner(settings.media_signing_key(), settings.media_url_ttl_seconds),
+        changes=changes,
     )
 
 
 def install_photos(app: FastAPI, settings: Settings, identity: IdentityContainer) -> None:
     """Register the photos container, handlers and listeners (once per app instance)."""
-    container = build_photos_container(settings, identity)
+    container = build_photos_container(
+        settings, identity, getattr(app.state, "account_changes", None)
+    )
     app.state.photos = container
     register_photo_exception_handlers(app)
     identity.listeners.append(PhotosLifecycle(container))

@@ -87,4 +87,11 @@ class ProfilePhotoModel(Base):
             "deleted_at",
             postgresql_where=sa.text("status = 'deleted'"),
         ),
+        # FK index (migration 0005): without it every deleted photo scans the table for
+        # `ON DELETE SET NULL`, making account deletion O(photos²) (found by the Phase 5 bench).
+        sa.Index(
+            "ix_profile_photos_replaces_photo_id",
+            "replaces_photo_id",
+            postgresql_where=sa.text("replaces_photo_id IS NOT NULL"),
+        ),
     )

@@ -65,6 +65,8 @@ export interface PublicProfile {
   bio: string;
   interests: string[];
   lifestyle: string[];
+  /** Rasgos de personalidad (etiquetas del catálogo). Solo perfiles servidos por la API. */
+  traits?: string[];
   goals: string[];
   idealPlan?: string;
   prompts: ProfilePrompt[];
@@ -78,7 +80,7 @@ export interface PublicProfile {
   isSynthetic: boolean;
 }
 
-export type SparkKind = 'interest' | 'lifestyle' | 'goal' | 'plan' | 'nearby';
+export type SparkKind = 'interest' | 'lifestyle' | 'trait' | 'goal' | 'plan' | 'nearby';
 
 /** Punto de afinidad entre dos personas («Chispas en común»), derivado de sus datos. */
 export interface AffinitySpark {
@@ -90,8 +92,12 @@ export interface CandidatePair {
   id: string;
   first: PublicProfile;
   second: PublicProfile;
-  /** Distancia aproximada entre ambas personas (km). Coherente con sus preferencias. */
-  distanceBetweenKm: number;
+  /** Distancia aproximada entre ambas personas (km). Solo demo: la API nunca la expone. */
+  distanceBetweenKm?: number;
+  /** Cuentas (Fase 5): id de la asignación del servidor (única referencia que el cliente necesita). */
+  assignmentId?: string;
+  /** Cuentas (Fase 5): chispas calculadas por el servidor (solo coincidencias reales de ambas). */
+  sparks?: AffinitySpark[];
   sharedInterests: string[];
   affinityHints: string[];
 }

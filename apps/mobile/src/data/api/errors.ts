@@ -1,4 +1,5 @@
 // Traducción de errores de la API (`AuthError`) a errores tipados del perfil.
+import { AssignmentError, type AssignmentFailureCode } from '@/domain/assignments';
 import { AuthError } from '@/domain/auth/types';
 import {
   ConnectionError,
@@ -54,5 +55,25 @@ export function translatePhotoError(error: unknown): unknown {
   const named = PHOTO_CODES.find((c) => c === (f.code as string));
   if (named) return new PhotoOperationError(named);
   if (f.status === 404) return new PhotoOperationError('not_found');
+  return error;
+}
+
+const ASSIGNMENT_CODES: readonly AssignmentFailureCode[] = [
+  'cupid_role_required',
+  'assignment_not_found',
+  'assignment_expired',
+  'assignment_unavailable',
+  'preview_navigation_disabled',
+  'rate_limited',
+];
+
+/** Errores de `/cupid/*`: por `code` (o 429 sin código); red/timeout ⇒ `ConnectionError`. */
+export function translateAssignmentError(error: unknown): unknown {
+  if (!(error instanceof AuthError)) return error;
+  const f = error.failure;
+  if (f.kind !== 'api') return new ConnectionError(f.kind);
+  const code = ASSIGNMENT_CODES.find((c) => c === (f.code as string));
+  if (code) return new AssignmentError(code, f.retryAfterSeconds ?? null);
+  if (f.status === 429) return new AssignmentError('rate_limited', f.retryAfterSeconds ?? null);
   return error;
 }

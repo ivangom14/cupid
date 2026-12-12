@@ -3,3 +3,4 @@ export * from './roles';
 export * from './labels';
 export * from './affinity';
 export * from './profile';
+export * from './assignments';

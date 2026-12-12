@@ -205,9 +205,21 @@ function SheetBody({
               </Section>
             ) : null}
 
-            <AppText variant="caption" tone="subtle">
-              Perfil ficticio para la demo
-            </AppText>
+            {profile.traits && profile.traits.length > 0 ? (
+              <Section title="Personalidad">
+                <View style={styles.chips}>
+                  {profile.traits.map((i) => (
+                    <Chip key={i} label={i} />
+                  ))}
+                </View>
+              </Section>
+            ) : null}
+
+            {profile.isSynthetic ? (
+              <AppText variant="caption" tone="subtle">
+                Perfil ficticio para la demo
+              </AppText>
+            ) : null}
           </View>
         </View>
       </ScrollView>

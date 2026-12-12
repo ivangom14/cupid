@@ -60,6 +60,8 @@ La evaluación se centra en la **afinidad entre personas**, nunca en el atractiv
 
 Señales de recomendación: preferencias recíprocas, edad, ubicación/distancia, orientación y tipo de relación, intereses, estilo de vida, objetivos, número de evaluaciones, apoyo comunitario, reputación de los Cupidos y equilibrio de exposición.
 
+Señales del motor de la Fase 5 (solo para **priorizar** qué parejas se generan y asignan; las preferencias recíprocas de género, edad y distancia son **filtros estrictos**, nunca señales): intereses, estilo de vida y rasgos declarados por ambas personas, cercanía aproximada entre municipios, exploración determinista y equilibrio de exposición. Nunca fotos, nombres, apariencia ni características protegidas; nunca porcentajes en la interfaz ([ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)). Con poca masa crítica el motor no inventa parejas ni amplía preferencias: muestra un estado vacío natural y genera más cuando llegan personas nuevas.
+
 Reglas invariantes (se validan siempre en el servidor):
 
 1. **R-MATCH-1** Un match solo se crea cuando ambas personas aceptan voluntariamente la misma propuesta.
@@ -71,7 +73,9 @@ Reglas invariantes (se validan siempre en el servidor):
 7. **R-EVAL-2** Un único voto válido por Cupido y pareja (idempotente).
 8. **R-PRIV-1** El apoyo comunitario se presenta como opinión de la comunidad, **nunca como probabilidad de compatibilidad**.
 9. **R-PRIV-2** No se exponen rechazos individuales ni rankings públicos de atractivo.
-10. **R-PRIV-3** Las personas emparejadas pueden consultar las recomendaciones con mayor respaldo comunitario (agregado, sin identificar votantes).
+10. **R-PAIR-3** [5] La compatibilidad es **recíproca**: cada persona acepta el género, la edad y la distancia de la otra; nunca se relaja para tener más parejas ni para cumplir objetivos de exposición.
+11. **R-EXPO-1** [5] La exposición se mide por persona y periodo (asignada ≠ entregada ≠ vista ≠ evaluada); los objetivos mínimos priorizan, nunca garantizan una pareja inexistente.
+12. **R-PRIV-3** Las personas emparejadas pueden consultar las recomendaciones con mayor respaldo comunitario (agregado, sin identificar votantes).
 
 ## 5. Gamificación (progresiva, no en las primeras fases)
 

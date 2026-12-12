@@ -238,6 +238,87 @@
         "title": "AgeStatus",
         "type": "string"
       },
+      "AssignmentPhoto": {
+        "properties": {
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCrop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "urls": {
+            "$ref": "#/components/schemas/AssignmentPhotoUrls"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "width",
+          "height",
+          "crop",
+          "urls"
+        ],
+        "title": "AssignmentPhoto",
+        "type": "object"
+      },
+      "AssignmentPhotoUrls": {
+        "description": "Relative, assignment-bound signed URLs (valid until `mediaExpiresAt`).",
+        "properties": {
+          "full": {
+            "title": "Full",
+            "type": "string"
+          },
+          "thumb": {
+            "title": "Thumb",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full",
+          "thumb"
+        ],
+        "title": "AssignmentPhotoUrls",
+        "type": "object"
+      },
+      "AssignmentRequest": {
+        "additionalProperties": false,
+        "description": "Body of `POST /cupid/assignments` (top-up). Unknown fields ⇒ 422.",
+        "properties": {
+          "want": {
+            "default": 2,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Want",
+            "type": "integer"
+          }
+        },
+        "title": "AssignmentRequest",
+        "type": "object"
+      },
+      "AssignmentStatus": {
+        "description": "Public subset: only OPEN assignments are ever returned to their Cupid.",
+        "enum": [
+          "assigned",
+          "viewed"
+        ],
+        "title": "AssignmentStatus",
+        "type": "string"
+      },
       "AuthErrorCode": {
         "enum": [
           "invalid_request",
@@ -655,6 +736,104 @@
           "decisions"
         ],
         "title": "ConsentsUpdate",
+        "type": "object"
+      },
+      "CupidAssignment": {
+        "description": "One pair authorised for this Cupid. `id` is the only handle the client ever needs.",
+        "properties": {
+          "assignedAt": {
+            "format": "date-time",
+            "title": "Assignedat",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "first": {
+            "$ref": "#/components/schemas/PairMember"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mediaExpiresAt": {
+            "format": "date-time",
+            "title": "Mediaexpiresat",
+            "type": "string"
+          },
+          "second": {
+            "$ref": "#/components/schemas/PairMember"
+          },
+          "sparks": {
+            "items": {
+              "$ref": "#/components/schemas/Spark"
+            },
+            "title": "Sparks",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssignmentStatus"
+          },
+          "viewedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewedat"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "assignedAt",
+          "expiresAt",
+          "viewedAt",
+          "first",
+          "second",
+          "sparks",
+          "mediaExpiresAt"
+        ],
+        "title": "CupidAssignment",
+        "type": "object"
+      },
+      "CupidAssignmentBatch": {
+        "description": "The Cupid's open assignments, oldest first (the first one is the one to show).",
+        "properties": {
+          "exhausted": {
+            "title": "Exhausted",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CupidAssignment"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "maxOpen": {
+            "title": "Maxopen",
+            "type": "integer"
+          },
+          "previewNavigation": {
+            "title": "Previewnavigation",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "exhausted",
+          "previewNavigation",
+          "maxOpen"
+        ],
+        "title": "CupidAssignmentBatch",
         "type": "object"
       },
       "DeclareAgeRequest": {
@@ -1229,6 +1408,103 @@
         "title": "LogoutRequest",
         "type": "object"
       },
+      "MatchmakingErrorCode": {
+        "description": "`code` of the problem+json errors of /cupid/* (Phase 5).",
+        "enum": [
+          "cupid_role_required",
+          "assignment_not_found",
+          "assignment_expired",
+          "assignment_unavailable",
+          "preview_navigation_disabled",
+          "rate_limited"
+        ],
+        "title": "MatchmakingErrorCode",
+        "type": "string"
+      },
+      "MatchmakingProblem": {
+        "description": "RFC 9457 problem of the matchmaking routes.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchmakingErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryafterseconds"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "title": "MatchmakingProblem",
+        "type": "object"
+      },
+      "MemberPrompt": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "questionId": {
+            "$ref": "#/components/schemas/PromptId"
+          }
+        },
+        "required": [
+          "questionId",
+          "answer"
+        ],
+        "title": "MemberPrompt",
+        "type": "object"
+      },
       "MyProfile": {
         "description": "Owner projection (private). Photos are listed by GET /me/photos.",
         "properties": {
@@ -1472,6 +1748,106 @@
         ],
         "title": "OnboardingDraftInput",
         "type": "object"
+      },
+      "PairMember": {
+        "description": "Public profile of one person of the pair (no surname, no distance, no identifiers).",
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "bio": {
+            "title": "Bio",
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/InterestId"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "lifestyle": {
+            "items": {
+              "$ref": "#/components/schemas/LifestyleId"
+            },
+            "title": "Lifestyle",
+            "type": "array"
+          },
+          "occupation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupation"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentPhoto"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/MemberPrompt"
+            },
+            "title": "Prompts",
+            "type": "array"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/PairSlot"
+          },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/TraitId"
+            },
+            "title": "Traits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slot",
+          "firstName",
+          "age",
+          "city",
+          "occupation",
+          "bio",
+          "interests",
+          "lifestyle",
+          "traits",
+          "prompts",
+          "photos"
+        ],
+        "title": "PairMember",
+        "type": "object"
+      },
+      "PairSlot": {
+        "enum": [
+          "first",
+          "second"
+        ],
+        "title": "PairSlot",
+        "type": "string"
       },
       "PhotoCrop": {
         "description": "Normalised rectangle (fractions 0-1 of the full image); aspect 4:5 in pixels.",
@@ -2715,6 +3091,46 @@
         ],
         "title": "SignInMethods",
         "type": "object"
+      },
+      "Spark": {
+        "description": "A real coincidence declared by BOTH people. `id` = catalog id (null for `nearby`).",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SparkKind"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "label"
+        ],
+        "title": "Spark",
+        "type": "object"
+      },
+      "SparkKind": {
+        "enum": [
+          "interest",
+          "lifestyle",
+          "trait",
+          "nearby"
+        ],
+        "title": "SparkKind",
+        "type": "string"
       },
       "StoredSearchPreferences": {
         "properties": {
@@ -4501,6 +4917,473 @@
         ]
       }
     },
+    "/api/v1/cupid/assignments": {
+      "get": {
+        "operationId": "list_assignments_api_v1_cupid_assignments_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CupidAssignmentBatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment not found (or not yours)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment expired or pair no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My open assignments (no side effects but expiry)",
+        "tags": [
+          "cupid"
+        ]
+      },
+      "post": {
+        "operationId": "request_assignments_api_v1_cupid_assignments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CupidAssignmentBatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment not found (or not yours)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment expired or pair no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Top up my open assignments to `want` (bounded) and return them",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/assignments/{assignment_id}": {
+      "get": {
+        "operationId": "get_assignment_api_v1_cupid_assignments__assignment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CupidAssignment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment not found (or not yours)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment expired or pair no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One of my open assignments",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/assignments/{assignment_id}/preview-skip": {
+      "post": {
+        "operationId": "preview_skip_api_v1_cupid_assignments__assignment_id__preview_skip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment not found (or not yours)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment expired or pair no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "TEST ONLY: close without evaluating (never a vote; refused in production)",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/assignments/{assignment_id}/view": {
+      "post": {
+        "operationId": "confirm_view_api_v1_cupid_assignments__assignment_id__view_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CupidAssignment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment not found (or not yours)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment expired or pair no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm the pair was actually shown on screen (idempotent)",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "liveness_api_v1_health_get",
@@ -5790,6 +6673,94 @@
         "summary": "Set roles (at least one; seeking requires consent)",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/v1/media/assignments/{assignment_id}/{slot}/{position}/{variant}": {
+      "get": {
+        "operationId": "get_assignment_media_api_v1_media_assignments__assignment_id___slot___position___variant__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slot",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PairSlot"
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "maximum": 5,
+              "minimum": 0,
+              "title": "Position",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PhotoVariant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "required": true,
+            "schema": {
+              "title": "Exp",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sig",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Sig",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Invalid query."
+          }
+        },
+        "summary": "A pair member's photo through an assignment-bound, short-lived signed URL",
+        "tags": [
+          "media"
         ]
       }
     },

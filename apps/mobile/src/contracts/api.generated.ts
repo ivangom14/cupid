@@ -46,6 +46,28 @@ export type AccountStatus = 'active' | 'disabled' | 'deleted';
 
 export type AgeStatus = 'undeclared' | 'declared' | 'verified';
 
+export interface AssignmentPhoto {
+  crop: PhotoCrop | null;
+  height: number;
+  position: number;
+  urls: AssignmentPhotoUrls;
+  width: number;
+}
+
+/** Relative, assignment-bound signed URLs (valid until `mediaExpiresAt`). */
+export interface AssignmentPhotoUrls {
+  full: string;
+  thumb: string;
+}
+
+/** Body of `POST /cupid/assignments` (top-up). Unknown fields ⇒ 422. */
+export interface AssignmentRequest {
+  want?: number;
+}
+
+/** Public subset: only OPEN assignments are ever returned to their Cupid. */
+export type AssignmentStatus = 'assigned' | 'viewed';
+
 export type AuthErrorCode =
   | 'invalid_request'
   | 'email_invalid'
@@ -163,6 +185,27 @@ export type ConsentStatus = 'accepted' | 'withdrawn';
 
 export interface ConsentsUpdate {
   decisions: ConsentDecision[];
+}
+
+/** One pair authorised for this Cupid. `id` is the only handle the client ever needs. */
+export interface CupidAssignment {
+  assignedAt: string;
+  expiresAt: string;
+  first: PairMember;
+  id: string;
+  mediaExpiresAt: string;
+  second: PairMember;
+  sparks: Spark[];
+  status: AssignmentStatus;
+  viewedAt: string | null;
+}
+
+/** The Cupid's open assignments, oldest first (the first one is the one to show). */
+export interface CupidAssignmentBatch {
+  exhausted: boolean;
+  items: CupidAssignment[];
+  maxOpen: number;
+  previewNavigation: boolean;
 }
 
 export interface DeclareAgeRequest {
@@ -372,6 +415,32 @@ export interface LogoutRequest {
   refreshToken?: string | null;
 }
 
+/** `code` of the problem+json errors of /cupid/* (Phase 5). */
+export type MatchmakingErrorCode =
+  | 'cupid_role_required'
+  | 'assignment_not_found'
+  | 'assignment_expired'
+  | 'assignment_unavailable'
+  | 'preview_navigation_disabled'
+  | 'rate_limited';
+
+/** RFC 9457 problem of the matchmaking routes. */
+export interface MatchmakingProblem {
+  code?: MatchmakingErrorCode | null;
+  detail: string;
+  instance: string;
+  requestId: string | null;
+  retryAfterSeconds?: number | null;
+  status: number;
+  title: string;
+  type: string;
+}
+
+export interface MemberPrompt {
+  answer: string;
+  questionId: PromptId;
+}
+
 /** Owner projection (private). Photos are listed by GET /me/photos. */
 export interface MyProfile {
   about: About;
@@ -426,6 +495,23 @@ export interface OnboardingDraftInput {
     [key: string]: unknown;
   };
 }
+
+/** Public profile of one person of the pair (no surname, no distance, no identifiers). */
+export interface PairMember {
+  age: number;
+  bio: string;
+  city: string | null;
+  firstName: string;
+  interests: InterestId[];
+  lifestyle: LifestyleId[];
+  occupation: string | null;
+  photos: AssignmentPhoto[];
+  prompts: MemberPrompt[];
+  slot: PairSlot;
+  traits: TraitId[];
+}
+
+export type PairSlot = 'first' | 'second';
 
 /** Normalised rectangle (fractions 0-1 of the full image); aspect 4:5 in pixels. */
 export interface PhotoCrop {
@@ -697,6 +783,15 @@ export interface SignInMethods {
   identities: LinkedIdentity[];
   password: boolean;
 }
+
+/** A real coincidence declared by BOTH people. `id` = catalog id (null for `nearby`). */
+export interface Spark {
+  id: string | null;
+  kind: SparkKind;
+  label: string;
+}
+
+export type SparkKind = 'interest' | 'lifestyle' | 'trait' | 'nearby';
 
 export interface StoredSearchPreferences {
   ageMax: number;

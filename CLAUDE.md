@@ -60,6 +60,11 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Guardas de configuración (secreto de tokens, cookie `Secure`, backend de correo) no se relajan para demos: en local se usa HTTPS con `tailscale serve` (`make env TS_HOST=…`, `make tailnet`); todos los servicios escuchan solo en `127.0.0.1` y nunca se usa `tailscale funnel`.
   - Datos locales de la app siempre por ámbito (`cupii.scope.<accountId|demo>.*`, `data/storageScope.ts`); al cambiar de cuenta se vacía la caché de TanStack Query.
   - Textos legales provisionales: marcados como borrador; no redactar textos definitivos sin revisión jurídica.
+- **Motor de emparejamiento (Fase 5, [ADR 0016](docs/decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)):** la elegibilidad sigue centralizada en `compute_eligibility`; `matchmaking` solo lee otros módulos por su `application` (`matchmaking_facts`, `account_facts_many`, consultas de fotos) y nadie importa `matchmaking`.
+  - Compatibilidad **recíproca y estricta** con un único predicado SQL (`infrastructure/search.py`) equivalente al dominio (`check_pair`, `birth_date_window`); nunca relajar restricciones, nunca todos contra todos, siempre presupuestos y cursor.
+  - Toda entrega revalida en vivo; el índice `matchmaking_candidates` es interno (datos sensibles) y se borra con la cuenta y con la retirada del consentimiento. Cambios de perfil/fotos se publican en `core.account_changes` antes del commit.
+  - La afinidad es interna (nunca porcentajes en la UI) y no usa fotos, nombres ni características protegidas. Fotos de terceros solo por `/media/assignments/…` ligadas a una asignación abierta.
+  - En cuentas no se registran votos hasta la Fase 6; `preview-skip` es solo de prueba e imposible en producción. Cuentas sintéticas solo con `devtools/matchmaking` (marcadas en `dev_synthetic_accounts`, nunca en staging/producción).
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
 - Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
 - Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).

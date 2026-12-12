@@ -2,6 +2,51 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-12 · Fase 5 — Motor de emparejamiento y parejas candidatas (pendiente de validación del propietario; sin commit)
+
+Detalle: [phases/05](phases/05-matchmaking-engine.md) · [ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md) · [simulaciones](matchmaking/simulations.md) · [rendimiento](matchmaking/performance.md).
+
+- **Backend (`modules/matchmaking`, migración `0005_matchmaking`):**
+  - Índice interno de candidatos sincronizado en la misma transacción (hub `core.account_changes`, oyentes de identity, `reconcile`).
+  - Búsqueda recíproca y estricta en una sola consulta PostGIS acotada, con cursor.
+  - Generación híbrida acotada: bucle cada 60 s, CLI y reposición bajo demanda, con un solo generador (*advisory lock*).
+  - Parejas canónicas `UNIQUE` con invalidación dirigida y reactivación.
+  - Asignaciones temporales a Cupidos con topes y exposición por periodo.
+  - Revalidación en vivo en cada entrega; fotos solo por URL firmadas ligadas a la asignación.
+  - Afinidad interna `aff-1` (nunca en la UI) y chispas solo con datos reales.
+  - Rutas `/cupid/assignments*` y `/media/assignments/*`; `preview-skip` es solo de pruebas e imposible en producción.
+- **App:**
+  - La pestaña Cupido en cuentas muestra parejas reales (`AssignmentScreen`, `apiCupidRepository`, `useAssignmentDeck`), con precarga, renovación de URL y todos los estados.
+  - Sin votos en cuentas: «Las valoraciones llegarán pronto» y «Ver otra pareja · prueba, no cuenta».
+  - La demo sigue intacta.
+- **Herramientas de desarrollo (`devtools/matchmaking`):**
+  - Simulador de estrategias A/B/C.
+  - Generador sintético con *dry-run*, confirmación, idempotencia, limpieza selectiva por dataset y protección de producción.
+  - Escenario de aceptación del iPhone y benchmark sobre PostgreSQL real.
+  - Objetivos `make matchmaking-*`, E2E `infra/e2e/phase5_matchmaking.py` y bases `cupid_bench`/`cupid_e2e5` (`infra/postgres/init/02`).
+- **Seguridad:** revisión D3 con 4 hallazgos corregidos:
+  - limpieza completa al eliminar la cuenta;
+  - rechazo de firmas basura sin consultar la BD;
+  - la cuenta del Cupido también debe estar activa para servir medios;
+  - renovación de URL en la app.
+
+  Además, 16 pruebas adversariales.
+- **Rendimiento:**
+  - Medido de 100 a 10.000 registrados (y la tanda de 100.000).
+  - Corregida una clave foránea sin índice de la Fase 4 (`profile_photos.replaces_photo_id`) que hacía O(fotos²) el borrado de cuentas.
+  - No se afirma capacidad no medida.
+- **Configuración:** `selection_window` pasa de 60 a 200 y la exploración queda en 0,25, ambas por la simulación. Variables `MATCHMAKING_*` en `.env.example`.
+- **Dependencias:** ninguna nueva.
+- **Pruebas:**
+  - API: de 926 a 1161; app: de 837 a 869 (78 suites).
+  - E2E real 33/33 (con reinicio de la API) y Chromium emulado contra la API real.
+  - Corregido en la validación: orden estable de las asignaciones abiertas (la pareja visible ya no cambia al recargar).
+  - Safari, Expo Go y iPhone pendientes del propietario.
+- **Docs:**
+  - phases/05, con contrato e informes A, B, C, D1, D2 y D3; ADR 0016; `docs/matchmaking/`.
+  - README: Fase 5 en Ubuntu y batería Q1–Q21. La batería P1–P24 pasa al anexo de phases/04.
+  - CLAUDE.md, ARCHITECTURE (Fase 5 y §9), PRODUCT, PROJECT_TREE, ROADMAP (Fase 4 ✅), QUALITY e INDEX.
+
 ## 2026-12-11 · Fase 4 — Persistencia de perfiles, fotos e integración (pendiente de validación del propietario; commit `3e98ecc`)
 
 Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · [ADR 0014](decisions/0014-almacenamiento-de-fotos.md) · [ADR 0015](decisions/0015-persistencia-de-perfiles-y-sincronizacion.md) (sustituye a 0010).

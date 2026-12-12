@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from cupid_api.api.v1.router import build_api_router
+from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.core.config import Settings, get_settings
 from cupid_api.core.db import create_engine, create_sessionmaker
 from cupid_api.core.errors import register_exception_handlers
@@ -20,6 +21,7 @@ from cupid_api.core.middleware import (
 from cupid_api.modules.identity.bootstrap import build_identity_container
 from cupid_api.modules.identity.presentation.cookies import CLIENT_HEADER
 from cupid_api.modules.identity.presentation.errors import register_identity_exception_handlers
+from cupid_api.modules.matchmaking.bootstrap import install_matchmaking, matchmaking_lifespan
 from cupid_api.modules.photos.bootstrap import install_photos, photos_lifespan
 from cupid_api.modules.profiles.bootstrap import install_profiles
 
@@ -31,7 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with photos_lifespan(app):
+        async with photos_lifespan(app), matchmaking_lifespan(app):
             yield
         await engine.dispose()
 
@@ -48,6 +50,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.identity = build_identity_container(settings)
+    # Phase 5: profiles/photos publish changes here (before commit); matchmaking listens.
+    app.state.account_changes = AccountChangeHub()
 
     # Last added = outermost.
     app.add_middleware(
@@ -78,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_identity_exception_handlers(app)
     install_profiles(app, settings, app.state.identity)
     install_photos(app, settings, app.state.identity)
+    install_matchmaking(app, settings, app.state.identity)  # after profiles/photos (listener order)
     app.include_router(build_api_router(settings))
     return app
 

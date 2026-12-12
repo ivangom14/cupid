@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.modules.identity.application.facts import AccountFacts, account_facts
 from cupid_api.modules.identity.domain.vocabulary import AgeStatus
 from cupid_api.modules.profiles.application.ports import PhotoDirectory
@@ -88,7 +89,7 @@ class DraftView:
     updated_at: datetime
 
 
-def _account_state(facts: AccountFacts) -> AccountState:
+def account_state(facts: AccountFacts) -> AccountState:
     return AccountState(
         birth_date=facts.birth_date,
         # The adult declaration (never `verified` in Phase 4): anything but `undeclared`.
@@ -98,17 +99,27 @@ def _account_state(facts: AccountFacts) -> AccountState:
     )
 
 
+_account_state = account_state  # backwards-compatible alias
+
+
 class ProfileService:
     def __init__(
         self,
         session: AsyncSession,
         now: Callable[[], datetime],
         photos: PhotoDirectory,
+        changes: AccountChangeHub | None = None,
     ) -> None:
         self.s = session
         self._now = now
         self._photos = photos
+        self._changes = changes
         self.repo = ProfileRepository(session)
+
+    async def _publish(self, account_id: UUID, reason: str) -> None:
+        """Phase 5 §3.3: tell the hub (matchmaking index) after writing, before committing."""
+        if self._changes is not None:
+            await self._changes.publish(self.s, account_id, reason)
 
     def today(self) -> date:
         return self._now().date()
@@ -248,6 +259,7 @@ class ProfileService:
             await self.repo.replace_prompts(account_id, build_prompts(data.prompts))
         self._touch(row, created)
         view = await self._view(account_id, facts)  # still under the row lock: this write's state
+        await self._publish(account_id, "profile")
         await self.s.commit()
         return view
 
@@ -264,6 +276,7 @@ class ProfileService:
         row.is_seeking = seeking
         self._touch(row, created)
         view = await self._view(account_id, facts)  # still under the row lock: this write's state
+        await self._publish(account_id, "roles")
         await self.s.commit()
         return view
 
@@ -285,6 +298,7 @@ class ProfileService:
         # Preferences have their own version; the profile row only records the modification.
         row.updated_at = self._now()
         view = await self._view(account_id, facts)  # still under the row lock: this write's state
+        await self._publish(account_id, "preferences")
         await self.s.commit()
         return view
 

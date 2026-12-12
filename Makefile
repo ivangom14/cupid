@@ -17,7 +17,12 @@ export TS_HOST
         tailnet tailnet-off status stop up \
         api-test api-lint api-typecheck api-format mobile-test mobile-lint mobile-typecheck \
         mobile-export-web check check-api check-mobile contracts contracts-check \
-        identity-purge identity-disable identity-enable photos-maintenance photos-check backup restore
+        identity-purge identity-disable identity-enable photos-maintenance photos-check backup restore \
+        matchmaking-seed matchmaking-generate matchmaking-stats matchmaking-reconcile matchmaking-clean \
+        matchmaking-simulate matchmaking-bench matchmaking-bench-db matchmaking-scenario \
+        matchmaking-scenario-reset matchmaking-scenario-show matchmaking-scenario-prefs \
+        matchmaking-scenario-seeking-off matchmaking-scenario-seeking-on matchmaking-scenario-add \
+        matchmaking-scenario-regenerate matchmaking-e2e
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -90,6 +95,79 @@ photos-maintenance: ## Caduca subidas, borra ficheros pendientes y huérfanos, r
 
 photos-check: ## Informe de coherencia BD ↔ ficheros sin cambiar nada (sale con 1 si faltan ficheros)
 	$(PHOTOS_CLI) check
+
+# ---------- Emparejamiento (Fase 5): datos sintéticos, motor y rendimiento ----------
+# Solo desarrollo/pruebas (se niegan con APP_ENV staging/production o una BD que no parezca de desarrollo).
+# Usan DATABASE_URL (apps/api/.env). Cuentas sintéticas: mm-<DATASET>-<n>@example.com; contraseña aleatoria
+# mostrada una vez o la de SYNTHETIC_PASSWORD. Detalle y cifras: docs/matchmaking/performance.md.
+MM_CLI := cd $(API) && uv run python -m cupid_api.modules.matchmaking.cli
+MM_DEV := cd $(API) && uv run python -m cupid_api.devtools.matchmaking
+USERS ?= 1000
+SEED ?= 1
+DATASET ?= dev
+PHOTOS ?= 0
+BENCH_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_bench
+E2E_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_e2e5
+
+matchmaking-seed: ## Siembra cuentas sintéticas: USERS=1000 SEED=1 DATASET=dev PHOTOS=1 (ficheros reales; 0 = filas sin fichero) DRY_RUN=1 SEED_ARGS="--dense-madrid"
+	$(MM_DEV).seed --users $(USERS) --seed $(SEED) --dataset $(DATASET) \
+		$(if $(filter 1,$(PHOTOS)),--with-photos,--no-photo-files) $(if $(DRY_RUN),--dry-run,--yes) $(SEED_ARGS)
+
+matchmaking-generate: ## Una pasada de generación de parejas (ARGS="--max-seeds 200")
+	$(MM_CLI) generate $(ARGS)
+
+matchmaking-stats: ## Contadores agregados del motor (nunca datos de personas)
+	$(MM_CLI) stats $(ARGS)
+
+matchmaking-reconcile: ## Relee de perfiles/cuentas el índice de candidatos hasta terminar
+	$(MM_CLI) reconcile
+
+matchmaking-clean: ## Borra SOLO el dataset sintético DATASET=… (sin CONFIRM=yes solo muestra qué borraría)
+	@test "$(DATASET)" != "" || (echo "Indica DATASET=<nombre>" && exit 1)
+	$(MM_DEV).clean --dataset $(DATASET) $(if $(filter yes,$(CONFIRM)),--yes,--dry-run)
+
+matchmaking-simulate: ## Simulaciones en memoria de estrategias y parámetros (SIM_ARGS="--scenario all")
+	$(MM_DEV).simulate $(SIM_ARGS)
+
+matchmaking-bench-db: ## Crea y migra las BD cupid_bench y cupid_e2e5 (Docker; en volúmenes nuevos ya las crea infra/postgres/init/02)
+	for db in cupid_bench cupid_e2e5; do \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d postgres -c "CREATE DATABASE $$db" || true; \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d $$db -c "CREATE EXTENSION IF NOT EXISTS postgis"; \
+	done
+	cd $(API) && DATABASE_URL=$(BENCH_DATABASE_URL) uv run alembic upgrade head
+	cd $(API) && DATABASE_URL=$(E2E_DATABASE_URL) uv run alembic upgrade head
+
+matchmaking-bench: ## Rendimiento en PostgreSQL real (cupid_bench): SIZES=100,1000,10000 SCENARIOS=dense,sparse,restrictive; borra el dataset `bench`
+	cd $(API) && DATABASE_URL=$(BENCH_DATABASE_URL) uv run python -m cupid_api.devtools.matchmaking.bench \
+		--sizes $(or $(SIZES),100,1000,10000) --scenarios $(or $(SCENARIOS),dense,sparse,restrictive) --yes $(BENCH_ARGS)
+
+matchmaking-scenario: ## Escenario de aceptación del iPhone (dataset `escenario`, fotos de la demo). Fija SYNTHETIC_PASSWORD para una clave conocida
+	$(MM_DEV).scenario setup --yes
+
+matchmaking-scenario-reset: ## Borra y rehace el escenario
+	$(MM_DEV).scenario reset --yes
+
+matchmaking-scenario-show: ## Cuentas, quién es visible y parejas activas del escenario
+	$(MM_DEV).scenario show
+
+matchmaking-scenario-prefs: ## Paso: cambia preferencias de un candidato (ProfileService): WHO=Nuria ARGS="--age-min 40 --age-max 50"
+	$(MM_DEV).scenario change-prefs --who $(WHO) $(ARGS) --yes
+
+matchmaking-scenario-seeking-off: ## Paso: desactiva «Busco pareja» de WHO=Lucía
+	$(MM_DEV).scenario seeking-off --who $(WHO) --yes
+
+matchmaking-scenario-seeking-on: ## Paso: reactiva «Busco pareja» de WHO=Lucía
+	$(MM_DEV).scenario seeking-on --who $(WHO) --yes
+
+matchmaking-scenario-add: ## Paso: añade COUNT=4 candidatos nuevos (luego matchmaking-scenario-regenerate)
+	$(MM_DEV).scenario add-candidates --count $(or $(COUNT),4) --yes
+
+matchmaking-scenario-regenerate: ## Paso: genera las parejas de los candidatos nuevos
+	$(MM_DEV).scenario regenerate --yes
+
+matchmaking-e2e: ## E2E real (uvicorn + PostgreSQL cupid_e2e5 propia; antes make matchmaking-bench-db): siembra, asigna, invalida, reinicia
+	cd $(API) && DATABASE_URL=$(E2E_DATABASE_URL) uv run alembic upgrade head
+	cd $(API) && DATABASE_URL=$(E2E_DATABASE_URL) uv run python ../../infra/e2e/phase5_matchmaking.py
 
 backup: ## Copia BD (pg_dump -Fc) y después fotos + manifiesto en backups/<fecha>/ (Docker o CUPII_DB_URL)
 	$(BACKUP_MEDIA) infra/scripts/backup.sh $(BACKUP_DIR)

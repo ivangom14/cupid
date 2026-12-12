@@ -1,4 +1,6 @@
 import type {
+  AssignedPair,
+  AssignmentBatch,
   CandidatePair,
   EvaluationInput,
   LocalityOption,
@@ -22,6 +24,22 @@ export interface CupidRepository {
   getPairs(cursor?: string | null): Promise<Page<CandidatePair>>;
   /** Idempotente por pairId: una nueva valoración sustituye a la anterior. */
   submitEvaluation(input: EvaluationInput): Promise<{ accepted: boolean }>;
+}
+
+/**
+ * Parejas asignadas a la persona como Cupido (Fase 5, solo fuente `api`). NO registra votos: la
+ * valoración llega en la Fase 6. `dispose` (en el repositorio de cuentas) cancela lo que esté en vuelo.
+ */
+export interface CupidAssignmentsRepository {
+  /** Asignaciones abiertas (sin efectos). */
+  listAssignments(): Promise<AssignmentBatch>;
+  /** Repone hasta `want` abiertas (idempotente: nunca más que el tope del servidor). */
+  requestAssignments(want: number): Promise<AssignmentBatch>;
+  getAssignment(id: string): Promise<AssignedPair>;
+  /** Confirma que la pareja se mostró de verdad (idempotente en el servidor). */
+  confirmView(id: string): Promise<AssignedPair>;
+  /** Solo prueba (si `previewNavigation`): cierra la asignación sin votar y sin contar. */
+  previewSkip(id: string): Promise<void>;
 }
 
 export interface RecommendationRepository {
@@ -74,6 +92,8 @@ export interface MyProfileRepository {
 
 export interface Repositories {
   cupid: CupidRepository;
+  /** Solo en la fuente `api` (cuentas); en la demo no existe. */
+  cupidAssignments?: CupidAssignmentsRepository;
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;

@@ -7,6 +7,10 @@ from cupid_api.modules.identity.presentation.routers import (
     auth_router,
     legal_router,
 )
+from cupid_api.modules.matchmaking.presentation.routers import (
+    assignment_media_router,
+    cupid_router,
+)
 from cupid_api.modules.photos.presentation.routers import media_router, photos_router
 from cupid_api.modules.profiles.presentation.routers import catalog_router, me_router
 
@@ -22,4 +26,6 @@ def build_api_router(settings: Settings) -> APIRouter:
     api_router.include_router(me_router)
     api_router.include_router(photos_router)
     api_router.include_router(media_router)
+    api_router.include_router(cupid_router)
+    api_router.include_router(assignment_media_router)
     return api_router

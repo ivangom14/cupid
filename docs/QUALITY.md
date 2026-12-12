@@ -13,7 +13,8 @@
 | Dependencias Expo | `cd apps/mobile && npx expo-doctor` | local |
 | Fotos de demo | `cd apps/mobile && npm run demo-photos:sync -- --check` | Jest |
 | Navegador | Playwright (Chromium emulado con UA de iPhone); desde la Fase 3 también contra la API real; desde la Fase 4 con dos contextos (dos «dispositivos») | local / cloud, por fase |
-| E2E de API | `infra/e2e/phase4_multidevice.py --phase setup|after-restart|delete` (API real + Mailpit; dos cuentas, reinicios, eliminación) | local / cloud |
+| E2E de API | `infra/e2e/phase4_multidevice.py --phase setup|after-restart|delete` (API real + Mailpit; dos cuentas, reinicios, eliminación) · `make matchmaking-e2e` (Fase 5: motor, asignaciones, invalidación, reinicio) | local / cloud |
+| Motor de emparejamiento | `make matchmaking-simulate` (estrategias A/B/C, en memoria) · `make matchmaking-bench` (PostgreSQL real, `cupid_bench`) → [docs/matchmaking/](matchmaking/) | local / cloud, por fase |
 | Copias | `make backup` / `make restore DIR=…` + `make photos-check` | local, por fase |
 | Seguridad | Pruebas adversariales `apps/api/tests/security/` (en `make check-api`) + revisión por fase | CI + local |
 | Dispositivo físico | Batería manual del README (iPhone del propietario) | propietario |
@@ -22,31 +23,33 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-11, Fase 4: cierre** (entorno cloud; `make check` con salida 0; commit `3e98ecc`). Detalle en [phases/04](phases/04-profile-persistence-and-storage.md).
+Última ejecución: **2026-12-12, Fase 5: cierre** (entorno cloud; `make check` con salida 0; **sin commit**, pendiente de autorización). Detalle en [phases/05](phases/05-matchmaking-engine.md).
 
 | Comprobación | Resultado |
 |---|---|
-| `make check-api` | ✅ Ruff, mypy estricto (`src` + `tests`), pytest **926 passed, 0 skipped**. PostgreSQL 16 + PostGIS reales; incluye `tests/profiles/`, `tests/photos/`, `tests/security/phase4/` (revisión D) y `test_request_hardening.py` |
-| `make contracts-check` | ✅ OpenAPI (con `/me/*`, `/catalog/localities`, `/media`) y tipos TS al día; 109 casos de validación compartidos |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **836/836** (76 suites) |
-| Export web | ✅ (`EXPO_PUBLIC_API_URL=http://localhost:8000`) |
-| Migraciones | ✅ `base→head→base→head`, `0002→0003→0002`, subida desde 0002 con datos, `alembic check` sin deriva |
-| Revisión de seguridad D (Fase 4) | 10 hallazgos (F-01…F-10), todos corregidos y convertidos en pruebas de regresión |
-| **E2E real de API** (uvicorn + PostgreSQL + Mailpit) | ✅ `setup` 49/49 → reinicio de API y PostgreSQL → `after-restart` 4/4 → `delete` 10/10 (repetido tras las correcciones de D) |
-| **Emulado** · Playwright Chromium contra la API real | ✅ asistente completo con consentimiento, municipio y 2 fotos con encuadre; reanudación del borrador; segundo contexto (iPhone 13) ve los mismos datos; recarga; demo sin llamadas a `/me` |
-| **Docker real** | ✅ Mailpit en Compose; imagen de la API construida (con la CA del proxy inyectada en una copia temporal) y arrancada; copia y restauración en modo mixto (BD en Docker + fotos en disco) probadas en un proyecto Compose aparte |
-| Rendimiento | Medido solo el procesado de fotos (~730 ms y ~340 MB por JPEG de 12 MP). **Sin pruebas de carga** |
-| **WebKit / Safari real** · Expo Go · selector nativo (HEIC) · SecureStore real · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | ⏳ pendiente de resultado para `3e98ecc` |
-| **Dispositivo físico** | ⏳ pendiente: batería P1–P24 del README (y A1–A27) |
+| `make check-api` | ✅ Ruff, mypy estricto (`src` + `tests`, 227 ficheros), pytest **1161 passed, 0 skipped**. PostgreSQL 16 + PostGIS reales; incluye `tests/matchmaking/` (dominio, equivalencia SQL ≡ dominio, concurrencia), `tests/security/phase5/` (revisión D3) y `tests/devtools/` |
+| `make contracts-check` | ✅ OpenAPI (con `/cupid/assignments*` y `/media/assignments/*`) y tipos TS al día |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **869/869** (78 suites) |
+| Export web | ✅ |
+| `npx expo-doctor` | ⚠️ 19/20: `expo-router` y `expo` con un parche o menor por detrás de lo que espera el SDK (publicados después; sin cambios de dependencias en la Fase 5) |
+| Migraciones | ✅ `base→head→base→head`, subida desde 0004 con datos, `alembic check` sin deriva |
+| Revisión de seguridad D3 (Fase 5) | 4 hallazgos (D3-01…D3-04) corregidos con pruebas; riesgos residuales documentados en phases/05 |
+| **E2E real de la Fase 5** (uvicorn + PostgreSQL) | ✅ 33/33, incluido el reinicio de la API |
+| **Emulado** · Playwright Chromium contra la API real | ✅ Cupido con parejas reales, fotos por asignación, sin votos ni porcentajes; cuenta sin rol de Cupido; demo sin llamadas a `/cupid` |
+| Simulaciones | ✅ 0 duplicados, 0 autoemparejamientos y 0 violaciones (de 10 a 5.000 candidatos) |
+| Rendimiento | ✅ medido de 100 a 10.000 registrados (3 escenarios) y 100.000 (denso), en un contenedor de 4 vCPU. **Sin cifras de capacidad** ([performance.md](matchmaking/performance.md)) |
+| **WebKit / Safari real** · Expo Go · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
+| CI de GitHub | ⏳ sin commit todavía |
+| **Dispositivo físico** | ⏳ pendiente: batería Q1–Q21 del README |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 
 - Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil frente a scroll (todas las fases).
 - `docker build apps/api` con el `Dockerfile` original fuera del entorno cloud (lo cubre la CI).
-- Batería manual de la fase activa (README, «Batería manual Fase 4») y regresión A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Batería manual de la fase activa (README, «Batería manual Fase 5», Q1–Q21) y regresión P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Motor: rendimiento en el hardware de destino, detrás de HTTP y con varios *workers*, antes de abrir a usuarios externos.
 - Fotos: selector nativo en iOS/Android (HEIC entregado como JPEG), subida por red móvil, cancelación real.
 - Identidad: Safari con cookie `Secure` por HTTPS (Tailscale), Keychain real (SecureStore) en Expo Go, Apple/Google con credenciales reales.
 

@@ -28,6 +28,7 @@ import { useIsServerSource } from '@/features/profile-editor/hooks';
 import { useSession } from '@/session/SessionProvider';
 
 import { ActionBar } from './ActionBar';
+import { AssignmentScreen } from './AssignmentScreen';
 import { DeckSummary } from './DeckSummary';
 import { FlechazoMoment, type MomentRequest } from './FlechazoMoment';
 import { PairCard } from './PairCard';
@@ -61,7 +62,13 @@ interface Props {
   active?: boolean;
 }
 
+/** Cuentas ⇒ asignaciones del servidor (sin votos todavía); demo ⇒ baraja local de siempre. */
 export function CupidScreen({ active = true }: Props) {
+  const server = useIsServerSource();
+  return server ? <AssignmentScreen active={active} /> : <DemoCupidScreen active={active} />;
+}
+
+function DemoCupidScreen({ active = true }: Props) {
   const deck = useEvaluationDeck();
   const server = useIsServerSource();
   const { activity } = useSession();

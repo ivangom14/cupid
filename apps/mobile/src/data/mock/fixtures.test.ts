@@ -120,7 +120,7 @@ describe('pair scenarios', () => {
   it('makes every pair mutually eligible (gender, age, distance)', () => {
     for (const pair of pairs) {
       const [a, b] = pairIdentities(pair);
-      const km = pair.distanceBetweenKm;
+      const km = pair.distanceBetweenKm ?? Infinity;
       expect(eligible(a.eligibility, b.eligibility.gender, b.age, km)).toBe(true);
       expect(eligible(b.eligibility, a.eligibility.gender, a.age, km)).toBe(true);
     }

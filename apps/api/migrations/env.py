@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from cupid_api.core.config import get_settings
 from cupid_api.core.db import Base
 from cupid_api.modules.identity.infrastructure import models as _identity_models  # noqa: F401
+from cupid_api.modules.matchmaking.infrastructure import models as _matchmaking_models  # noqa: F401
 from cupid_api.modules.photos.infrastructure import models as _photo_models  # noqa: F401
 from cupid_api.modules.profiles.infrastructure import models as _profiles_models  # noqa: F401
 

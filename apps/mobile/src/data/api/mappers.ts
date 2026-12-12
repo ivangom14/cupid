@@ -1,9 +1,13 @@
 // Mapeos entre los tipos de la API (generados) y los de dominio de la app.
 import type {
+  CupidAssignment,
   MyProfile as ApiMyProfile,
   OnboardingDraft,
+  PairMember,
   PhotoMeta,
 } from '@/contracts/api.generated';
+import type { AssignedPair } from '@/domain/assignments';
+import type { PortraitSpec, ProfilePhoto, PublicProfile } from '@/domain/types';
 import {
   GENDER_IDS,
   INTEREST_IDS,
@@ -12,6 +16,10 @@ import {
   PROMPT_IDS,
   TRAIT_IDS,
   emptyFormValues,
+  interestLabel,
+  lifestyleLabel,
+  promptLabel,
+  traitLabel,
   type Gender,
   type InterestId,
   type LifestyleId,
@@ -165,5 +173,104 @@ export function formToDraftValues(values: ProfileFormValues): Record<string, unk
     traits: values.traits,
     prompts: values.prompts,
     preferences: values.preferences,
+  };
+}
+
+// --- Cupido (Fase 5): pareja asignada → dominio ------------------------------------------------
+
+const TAGLINE_MAX = 70;
+const PORTRAIT_VARIANTS = 6; // longitud de las paletas `portrait.*` de los tokens
+
+/** Hash FNV-1a de 32 bits: determinista, sin dependencias (solo para variar el respaldo ilustrado). */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** Retrato ilustrado de respaldo: neutro y determinista; no representa a la persona. */
+function fallbackPortrait(seedText: string, index: number): PortraitSpec {
+  const h = hash(`${seedText}:${index}`);
+  return {
+    seed: h % 1000,
+    skin: 2,
+    hair: 'short',
+    hairColor: 1,
+    outfit: h % PORTRAIT_VARIANTS,
+    accessory: 'none',
+    backdrop: (h >>> 3) % PORTRAIT_VARIANTS,
+  };
+}
+
+function shortLine(bio: string): string {
+  const text = bio.trim().replace(/\s+/g, ' ');
+  return text.length <= TAGLINE_MAX ? text : `${text.slice(0, TAGLINE_MAX - 1).trimEnd()}…`;
+}
+
+/**
+ * Miembro de la pareja → perfil público de dominio. Solo copia los campos previstos (lista blanca):
+ * ningún dato extra de la respuesta llega al dominio. El id es opaco (`<asignación>:<puesto>`).
+ */
+export function toAssignedProfile(
+  assignmentId: string,
+  member: PairMember,
+  absoluteUrl: (path: string) => string,
+): PublicProfile {
+  const id = `${assignmentId}:${member.slot}`;
+  const photos: ProfilePhoto[] = [...member.photos]
+    .sort((a, b) => a.position - b.position)
+    .map((p, i) => ({
+      id: `${id}:${p.position}`,
+      source: { uri: absoluteUrl(p.urls.full) },
+      alt: `Foto ${i + 1} de ${member.firstName}`,
+      width: p.width,
+      height: p.height,
+      ...(p.crop ? { crop: { ...p.crop } } : {}),
+    }));
+  return {
+    id,
+    displayName: member.firstName,
+    age: member.age,
+    city: member.city ?? '',
+    ...(member.occupation ? { occupation: member.occupation } : {}),
+    tagline: shortLine(member.bio),
+    bio: member.bio,
+    interests: member.interests.map(interestLabel),
+    lifestyle: member.lifestyle.map(lifestyleLabel),
+    traits: member.traits.map(traitLabel),
+    goals: [],
+    prompts: member.prompts.map((p, i) => ({
+      id: `${id}:q${i + 1}`,
+      question: promptLabel(p.questionId),
+      answer: p.answer,
+    })),
+    photos,
+    portraits: Array.from({ length: Math.max(1, photos.length) }, (_, i) =>
+      fallbackPortrait(id, i),
+    ),
+    avatarSeed: hash(id) % 1000,
+    isSynthetic: false,
+  };
+}
+
+export function toAssignedPair(
+  a: CupidAssignment,
+  absoluteUrl: (path: string) => string,
+): AssignedPair {
+  const first = toAssignedProfile(a.id, a.first, absoluteUrl);
+  const second = toAssignedProfile(a.id, a.second, absoluteUrl);
+  return {
+    id: a.id,
+    assignmentId: a.id,
+    first,
+    second,
+    sharedInterests: [],
+    affinityHints: [],
+    sparks: a.sparks.map((s) => ({ kind: s.kind, label: s.label })),
+    expiresAt: a.expiresAt,
+    mediaExpiresAt: a.mediaExpiresAt,
+    viewed: a.viewedAt !== null,
   };
 }

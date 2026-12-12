@@ -407,8 +407,14 @@ class PhotoService:
             else None,
         )
         await self.s.flush()
+        await self._publish(account_id, "photos")
         await self.s.commit()
         return row
+
+    async def _publish(self, account_id: uuid.UUID, reason: str) -> None:
+        """Tell the account-change hub (matchmaking index) before committing (Phase 5 §3.3)."""
+        if self.c.changes is not None:
+            await self.c.changes.publish(self.s, account_id, reason)
 
     # ------------------------------------------------------------------ crop / order / delete
     async def update_crop(self, account_id: uuid.UUID, photo_id: uuid.UUID, crop: Crop) -> P:
@@ -463,6 +469,7 @@ class PhotoService:
         await self.s.flush()
         if was_ready:
             await compact_positions(self.s, account_id)
+            await self._publish(account_id, "photos")
         await self.s.commit()
 
 

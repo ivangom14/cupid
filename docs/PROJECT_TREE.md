@@ -17,8 +17,10 @@ cupii
 ├── Preferencias ................... ✅ [2→4] géneros / «cualquier género», edad 18–99, distancia 5–300 km, todo límite estricto; sin intenciones [2E]; privadas, en servidor con versión propia [4]
 ├── Roles de usuario ............... ✅ [1→4] Cupido / Busco pareja independientes; en cuentas, `PUT /me/roles` en el servidor [4]
 ├── Fotografías .................... ✅ [1C→4] galería y recorte [1C]; gestor y editor de encuadre 4:5 [2→2E]; subida real con progreso, WebP sin metadatos, máx. 6, URL firmadas, mantenimiento y copias [4]; S3 🔜
-├── Generación de parejas .......... 🔜 [5]  (en cuentas: estado vacío; demo: catálogo sintético [1C])
-├── Evaluaciones de Cupidos ........ 🟡 [1C] binaria y definitiva, solo en el dispositivo; real [6]
+├── Generación de parejas .......... ✅ [5]  REAL: índice de candidatos visibles, compatibilidad recíproca estricta (género, edad, distancia), búsqueda acotada PostGIS, cubos afinidad/exploración/exposición, invalidación dirigida (demo: catálogo sintético [1C])
+├── Asignación a Cupidos ........... ✅ [5]  reservas temporales (actual + precarga), sin duplicados ni autoevaluación, topes por pareja/persona, exposición por periodo, fotos solo por URL ligadas a la asignación; navegación de prueba (`preview-skip`) solo en desarrollo
+├── Datos sintéticos y simulación .. 🟡 [5]  solo desarrollo/pruebas: generador de cuentas (`dev_synthetic_accounts`), escenario de aceptación, simulador y benchmark
+├── Evaluaciones de Cupidos ........ 🟡 [1C] binaria y definitiva, solo en la demo; en cuentas los botones no registran nada hasta la Fase 6 (contrato `authorize_assignment` preparado [5])
 ├── Recomendaciones («Para ti») .... 🟡 [1C] demo con apoyo comunitario simulado; real [7]
 ├── Matches ........................ 🔜 [7–8]
 ├── Chat ........................... 🔜 [8]
@@ -34,14 +36,14 @@ cupii
 cupid/
 ├── README.md · CLAUDE.md · Makefile (`make help`)            punto de entrada, reglas, comandos
 ├── contracts/                                              [2] contratos generados desde Python (no editar a mano salvo validation-cases)
-│   ├── openapi.json            OpenAPI completo (/auth, /account, /me/*, /catalog, /media)
+│   ├── openapi.json            OpenAPI completo (/auth, /account, /me/*, /catalog, /media, /cupid/* [5])
 │   ├── profile-catalog.json    vocabulario con ids estables + límites
 │   └── validation-cases.json   casos compartidos pytest/Jest
 ├── apps/api/                                               FastAPI (monolito modular)
 │   ├── src/cupid_api/
 │   │   ├── main.py             create_app (factory) ← punto de entrada (uvicorn cupid_api.main:app)
-│   │   ├── core/               [1] config (entornos, guardas, ajustes de medios [4]), db (`hide_parameters` [4]), errores RFC 9457, logs, middleware (request id, cabeceras, límite de cuerpo 413 [4])
-│   │   ├── api/v1/router.py    build_api_router(settings): health + catálogo + /me/* + fotos + /media [4]
+│   │   ├── core/               [1] config (entornos, guardas, ajustes de medios [4]), db (`hide_parameters` [4]), errores RFC 9457, logs, middleware (request id, cabeceras, límite de cuerpo 413 [4]), account_changes.py (hub de cambios de cuenta entre módulos [5])
+│   │   ├── api/v1/router.py    build_api_router(settings): health + catálogo + /me/* + fotos + /media [4] + /cupid/* y /media/assignments [5]
 │   │   ├── health/             [1] liveness / readiness
 │   │   ├── contracts.py        [2] export/check de contracts/*.json
 │   │   ├── modules/identity/   [3] identidad REAL (PostgreSQL) — ADR 0013
@@ -57,15 +59,23 @@ cupid/
 │   │   │   ├── infrastructure/ models.py (+ tipo Geography), repository.py, localities_loader.py, data/localities_es.csv (+ README, CC BY 4.0)
 │   │   │   ├── presentation/   schemas.py (contratos), mapping.py, routers.py (/me/profile, roles, preferences, onboarding-draft, /catalog/localities), errors.py
 │   │   │   └── bootstrap.py · cli.py (localities-sync)
+│   │   ├── modules/matchmaking/ [5] motor de emparejamiento — ADR 0016, contrato 05
+│   │   │   ├── domain/         puro: model (tipos), config (EngineConfig versionada + JSON opcional), compatibility (recíproca, ventanas de nacimiento), affinity (aff-1), selection (cubos, rank_for_cupid), exposure (periodos), sparks (chispas)
+│   │   │   ├── application/    sync (índice + invalidación dirigida, oyente del hub y de identity), generation (run_generation acotado), assignment (reservas, topes, authorize_assignment para la Fase 6), serving (vista para el Cupido), media (firma ligada a la asignación), pairs, queries (stats), context, errors
+│   │   │   ├── infrastructure/ models.py (5 tablas), search.py (predicado recíproco único + búsqueda acotada)
+│   │   │   ├── presentation/   schemas.py, routers.py (/cupid/assignments…, /media/assignments/…), mapping.py, errors.py
+│   │   │   └── bootstrap.py (bucle de generación y expiración) · cli.py (generate | stats | reconcile | expire)
+│   │   ├── devtools/matchmaking/ [5] SOLO desarrollo: population (población sintética), simulate (estrategias A/B/C), seed / clean / scenario / bench (BD de pruebas)
+│   │   │   (profiles/application/matchmaking_facts.py es la interfaz de profiles para el motor [5]; identity `account_facts_many` y photos `ready_photo_refs_many` / `read_ready_variant` [5])
 │   │   └── modules/photos/     [4] fotos — ADR 0014
 │   │       ├── domain/         errors.py, crop.py
 │   │       ├── application/    service.py (reserva, subida, sustitución, encuadre, orden, borrado), signing.py (HMAC), queries.py (para profiles), maintenance.py, lifecycle.py, ports.py, container.py
 │   │       ├── infrastructure/ storage.py (LocalFileStorage ⇐ ObjectStorage), processing.py (Pillow → WebP), models.py
 │   │       ├── presentation/   routers.py (/me/photos…, /media/photos/{id}/{variant}), errors.py, mapping.py
 │   │       └── bootstrap.py (bucle de mantenimiento) · cli.py (maintenance | check)
-│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4]
+│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4] · 0005_matchmaking [5] (candidatos, parejas, asignaciones, exposición, marca de cuentas sintéticas)
 │   ├── var/media/              [4] fotos en desarrollo (ignorado por Git)
-│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]
+│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5]
 ├── apps/mobile/                                            Expo + React Native
 │   ├── app.config.ts           configuración Expo (permiso de fotos [2])
 │   ├── patches/                [2E] react-native-web+0.21.4.patch (patch-package; `postinstall`)
@@ -84,7 +94,7 @@ cupid/
 │       │   ├── auth/           [3] pantallas de acceso, guardas (AuthGate/AppGate/AccountGate), ScopedProviders; social/ (puerto + Apple; Google no configurado)
 │       │   ├── account/        [3] cuenta y seguridad
 │       │   ├── onboarding/     [1B] bienvenida, tutorial
-│       │   ├── cupid/          [1B–1C] baraja de parejas, ¡Flechazo!
+│       │   ├── cupid/          [1B–1C] baraja demo, ¡Flechazo!; [5] AssignmentScreen + useAssignmentDeck (cuentas: asignaciones reales, precarga, sin votos)
 │       │   ├── recommendations/[1B–1C] Para ti, Revisadas
 │       │   ├── profile/        [1B→2] pestaña Perfil: cabecera, completitud, mi perfil, actividad, conexiones, modos, configuración
 │       │   ├── profile-editor/ [2] asistente (6 pasos [2E]), edición por secciones, vista previa, hooks, mensajes de error
@@ -94,18 +104,19 @@ cupid/
 │       ├── platform/           [2E] viewportGuard (teclado/scroll) y focusVisible (foco solo con teclado), con variantes `.web`
 │       ├── domain/             auth/ [3] (tipos, resolveAuthRoute, validación, mensajes); reglas puras: roles, afinidad, etiquetas [1–1C]; profile/ [2] (tipos, catálogo, edad, fechas y `crop` [2E], validación, completitud, vista pública)
 │       ├── contracts/          [2] *.generated.ts (tipos y catálogo desde contracts/)
-│       ├── data/               repositorios (interfaces) + DataSourceProvider y createRepositories (cuenta → api, demo → mock [4]); api/ [4] (transporte, repositorio de perfil, mapeadores, errores); mock/ (catálogo sintético [1C], myProfileRepository [2]); http/ y auth/ [3] (cliente API + subida XHR [4], tokenStore, SessionManager); storageScope.ts [3]; localImport.ts [4]
+│       ├── data/               repositorios (interfaces) + DataSourceProvider y createRepositories (cuenta → api, demo → mock [4]); api/ [4] (transporte, repositorio de perfil, mapeadores, errores; apiCupidRepository [5]); mock/ (catálogo sintético [1C], myProfileRepository [2]); http/ y auth/ [3] (cliente API + subida XHR [4], tokenStore, SessionManager); storageScope.ts [3]; localImport.ts [4]
 │       ├── session/            [1B] SessionProvider: roles, actividad, tutorial (AsyncStorage, por ámbito [3]); [3] AuthProvider + authContext (estado de identidad)
 │       ├── design/ · lib/ · config/   tokens [1B] · swipe, motion, háptica · entorno y marca
 │       └── test/               utils.tsx (render con proveedores), fakeApi.ts [4], phase4Security.test.ts [4]
-├── infra/postgres/init/        [1] crea cupid_test
+├── infra/postgres/init/        [1] 01: crea cupid_test · [5] 02: cupid_bench y cupid_e2e5 (con PostGIS; solo en volúmenes nuevos)
 ├── infra/scripts/              [3] dev-env.sh (`make env`) · [4] backup.sh / restore.sh (BD + fotos + manifiesto), build-localities.py (CSV de municipios)
-├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación)
+├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación)
 ├── docker-compose.yml          [1] PostGIS 16 + API · [3] Mailpit (127.0.0.1:1025/8025) · [4] volumen `cupii_media`
 ├── .github/workflows/ci.yml    [1] API, contratos [2], app, Docker
 └── docs/                       PRODUCT · ARCHITECTURE · PROJECT_TREE · ROADMAP · DESIGN_SYSTEM · CHANGELOG · QUALITY · DEMO_CATALOG
     ├── phases/                 INDEX + un documento por fase + contracts/ (contratos de trabajo)
-    └── decisions/              ADR 0001–0015
+    ├── matchmaking/            [5] simulations.md (estrategias A/B/C) · performance.md (benchmark y cómo repetirlo)
+    └── decisions/              ADR 0001–0016
 ```
 
 ## 3. Relación entre capas
@@ -118,6 +129,9 @@ features ──▶ components (presentación) · domain (reglas puras) · sessio
 domain/profile ──tipos──▶ contracts/*.generated.ts ◀── generate-contracts.mjs ◀── contracts/*.json ◀── apps/api (Pydantic + catálogo)
 apps/api: presentation ──▶ application ──▶ domain ;  application ──puerto──▶ infrastructure (identity [3], profiles y photos [4]: PostgreSQL; photos: ficheros tras ObjectStorage)
 Entre módulos [4]: profiles ──queries/PhotoDirectory──▶ photos.application · profiles, photos ──account_facts / oyentes──▶ identity.application
+Motor [5]: matchmaking ──matchmaking_facts──▶ profiles.application · ──account_facts_many──▶ identity.application · ──ready_photo_refs_many / read_ready_variant──▶ photos.application
+           profiles, photos ──publish──▶ core.AccountChangeHub ──▶ matchmaking.sync (misma transacción) · identity ──oyentes──▶ matchmaking (eliminación, consentimiento)
+           Nadie importa matchmaking (sin dependencias circulares); el motor puede extraerse con su índice propio.
 Identidad: pantallas ──useAuth()──▶ AuthProvider ──▶ SessionManager (single-flight) ──▶ AuthApi ──▶ http client ──HTTPS──▶ /api/v1/auth|account
            AuthProvider.scope ──▶ DataSourceProvider / SessionProvider (claves `cupii.scope.<id|demo>.*`)
 ```
@@ -145,10 +159,11 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | Qué | Dónde |
 |---|---|
 | Pruebas API | `apps/api/tests/` (PostgreSQL real `cupid_test`); perfiles en `tests/profiles/`, fotos en `tests/photos/`, seguridad Fase 4 en `tests/security/phase4/` |
-| E2E de API | `infra/e2e/phase4_multidevice.py` (API real + Mailpit) |
+| E2E de API | `infra/e2e/phase4_multidevice.py` (API real + Mailpit) · `infra/e2e/phase5_matchmaking.py` [5] |
+| Simulación y rendimiento del motor | `apps/api/src/cupid_api/devtools/matchmaking/` → informes en `docs/matchmaking/` [5] |
 | Pruebas app | junto al código (`*.test.ts(x)`), utilidades en `src/test/utils.tsx` |
 | Casos compartidos cliente/servidor | `contracts/validation-cases.json` |
-| Migraciones | `apps/api/migrations/versions/` (esquema de perfiles y fotos en ARCHITECTURE §8) |
+| Migraciones | `apps/api/migrations/versions/` (esquema de perfiles y fotos en ARCHITECTURE §8; motor en §9 [5]) |
 | Contratos | `contracts/*.json` → `apps/mobile/src/contracts/*.generated.ts` (`make contracts`, `make contracts-check`) |
 | Datos de demo | `apps/mobile/src/data/mock/catalog/`, `assets/demo-photos/` ([DEMO_CATALOG](DEMO_CATALOG.md)) |
 
@@ -159,5 +174,8 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | 2 / 2E | 3 | Contratos Python → TS, validación de fecha y edad, sandbox aislado |
 | 3 | 4 | `require_ready_account` para las rutas `/me/*` reales; almacenamiento local por ámbito de cuenta (a migrar a la API); consentimiento `sensitive_profile_data`; política de eliminación a extender a perfiles y fotos |
 | 4 | 5 | Perfiles, preferencias (GIN), municipios con GiST y elegibilidad calculada; proyecciones `to_cupid_view` / `to_recipient_view`; fotos `ready` por `photos.application.queries` |
+| 5 | 6 | Asignación autorizada (`authorize_assignment`, estado `completed` reservado), `UNIQUE (pareja, Cupido)`, revalidación en vivo, versión del motor en cada asignación |
+| 5 | 7 | Par canónico único (`account_low < account_high`) para un solo match por pareja; exposición por periodo para la exposición mínima |
+| 5 | 11 | Prioridad de exposición configurable (participación como Cupido) sin cambiar el modelo |
 | 3 | 6–8 | `account.id` estable como clave de Cupidos, evaluaciones y matches; `security_events` para señales antiabuso |
 | 3 | 12–13 | Límites de frecuencia a mover a almacenamiento compartido; verificación de edad real; textos legales definitivos; exclusión del catálogo sintético del paquete de producción |
