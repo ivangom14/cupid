@@ -2,7 +2,7 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-12 · Fase 5 — Motor de emparejamiento y parejas candidatas (pendiente de validación del propietario; sin commit)
+## 2026-12-12 · Fase 5 — Motor de emparejamiento y parejas candidatas (pendiente de validación del propietario; commit `2c9f91e`, CI ✅)
 
 Detalle: [phases/05](phases/05-matchmaking-engine.md) · [ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md) · [simulaciones](matchmaking/simulations.md) · [rendimiento](matchmaking/performance.md).
 

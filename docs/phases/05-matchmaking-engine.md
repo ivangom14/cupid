@@ -1,7 +1,7 @@
 # Fase 5 — Motor de emparejamiento y generación de parejas candidatas
 
 Estado: 🧪 implementada y probada (automatizado + Chromium emulado), **pendiente de la validación del propietario** (batería Q1–Q21)
-Fechas: 2026-12-11 → 2026-12-12 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `8b4d865`) · Commits: — (sin autorización todavía)
+Fechas: 2026-12-11 → 2026-12-12 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `8b4d865`) · Commits: `2c9f91e` (autorizado por el propietario el 2026-12-12; CI de GitHub ✅)
 Contrato de trabajo: [contracts/05](contracts/05-contract.md) · Decisión: [ADR 0016](../decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)
 
 ## Objetivo
@@ -251,7 +251,7 @@ Todo ejecutado en el contenedor cloud (4 vCPU, PostgreSQL 16 + PostGIS reales, s
 | Simulaciones (D1) | ✅ 0 duplicados, 0 autoemparejamientos y 0 violaciones en todos los escenarios ([simulations.md](../matchmaking/simulations.md)) |
 | Rendimiento | ✅ medido de 100 a 10.000 (3 escenarios) y 100.000 (denso) ([performance.md](../matchmaking/performance.md)) |
 | Safari/WebKit real, Expo Go, iPhone | ⏳ pendiente: batería Q1–Q21 del README |
-| CI de GitHub | ⏳ sin ejecutar: no hay commit (pendiente de tu autorización) |
+| CI de GitHub | ✅ `2c9f91e` |
 
 **Incidencias encontradas y corregidas durante la validación:**
 1. **Orden inestable de las asignaciones.** Repetir `POST /cupid/assignments` devolvía las mismas asignaciones en otro orden, así que la pareja visible podía cambiar al recargar. Ahora se ordenan como en la relectura (`assigned_at`, `id`). Prueba de regresión `test_repeating_the_request_keeps_the_same_assignments_in_the_same_order`, que falla sin el arreglo.

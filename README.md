@@ -8,8 +8,8 @@
 | | |
 |---|---|
 | **Fase actual** | **5 — Motor de emparejamiento y parejas candidatas** · 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go) · detalle: [phases/05](docs/phases/05-matchmaking-engine.md) |
-| **Último punto de control** | 2026-12-12 · `make check` salida 0 → API **1161 passed**, app **869/869** (78 suites). E2E real de la Fase 5 33/33 (uvicorn + PostgreSQL, con reinicio), Chromium emulado contra la API real, simulaciones y benchmark de 100 a 100.000. Revisión de seguridad D3: 4 hallazgos corregidos. **Sin commit** (pendiente de tu autorización). |
-| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 5) y la batería **Q1–Q21** (abajo). Después, autorizar el commit. **No empezar la Fase 6** hasta tu validación. |
+| **Último punto de control** | 2026-12-12 · `make check` salida 0 → API **1161 passed**, app **869/869** (78 suites). E2E real de la Fase 5 33/33 (uvicorn + PostgreSQL, con reinicio), Chromium emulado contra la API real, simulaciones y benchmark de 100 a 100.000. Revisión de seguridad D3: 4 hallazgos corregidos. Commit `2c9f91e` publicado en la rama, CI de GitHub ✅. |
+| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 5) y la batería **Q1–Q21** (abajo). **No empezar la Fase 6** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**

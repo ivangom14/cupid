@@ -23,7 +23,7 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-12, Fase 5: cierre** (entorno cloud; `make check` con salida 0; **sin commit**, pendiente de autorización). Detalle en [phases/05](phases/05-matchmaking-engine.md).
+Última ejecución: **2026-12-12, Fase 5: cierre** (entorno cloud; `make check` con salida 0; commit `2c9f91e`). Detalle en [phases/05](phases/05-matchmaking-engine.md).
 
 | Comprobación | Resultado |
 |---|---|
@@ -39,7 +39,7 @@
 | Simulaciones | ✅ 0 duplicados, 0 autoemparejamientos y 0 violaciones (de 10 a 5.000 candidatos) |
 | Rendimiento | ✅ medido de 100 a 10.000 registrados (3 escenarios) y 100.000 (denso), en un contenedor de 4 vCPU. **Sin cifras de capacidad** ([performance.md](matchmaking/performance.md)) |
 | **WebKit / Safari real** · Expo Go · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | ⏳ sin commit todavía |
+| CI de GitHub | ✅ `2c9f91e` |
 | **Dispositivo físico** | ⏳ pendiente: batería Q1–Q21 del README |
 
 Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161.
