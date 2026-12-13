@@ -99,7 +99,7 @@ async def test_empty_state_and_batch_shape(bed: Bed) -> None:
     cupid = await bed.api_user()
     r = await cupid.get("/cupid/assignments")
     assert r.status_code == 200
-    assert r.json() == {"items": [], "exhausted": False, "previewNavigation": True, "maxOpen": 3}
+    assert r.json() == {"items": [], "exhausted": False, "maxOpen": 3}
     r = await cupid.request(2)
     assert r.status_code == 200 and r.json()["items"] == [] and r.json()["exhausted"] is True
 
@@ -221,7 +221,7 @@ async def test_other_peoples_and_unknown_assignments_are_the_same_404(bed: Bed) 
     mine = await bed.api_user("uno@example.com", "Uno")
     theirs = await bed.api_user("dos@example.com", "Dos")
     target = (await theirs.request(1)).json()["items"][0]["id"]
-    for path in ("", "/view", "/preview-skip"):
+    for path in ("", "/view"):
         foreign = await (mine.get if path == "" else mine.post)(
             f"/cupid/assignments/{target}{path}"
         )
@@ -272,45 +272,18 @@ async def test_expired_and_unavailable_are_410_with_codes(bed: Bed) -> None:
     assert people
 
 
-async def test_preview_skip_closes_without_evaluating_and_can_be_disabled(bed: Bed) -> None:
+async def test_preview_skip_is_gone(bed: Bed) -> None:
+    """Phase 6 retired the test-only «next pair» route and its setting (a vote is the only way on)."""
     await _pool(bed)
     cupid = await bed.api_user()
     batch = (await cupid.request(2)).json()
-    assert batch["previewNavigation"] is True
-    first, second = batch["items"][0]["id"], batch["items"][1]["id"]
-    skipped = await cupid.post(f"/cupid/assignments/{first}/preview-skip")
-    assert skipped.status_code == 204 and skipped.content == b""
-    assert (await cupid.get(f"/cupid/assignments/{first}")).status_code == 404  # released: gone
-    assert [r.status for r in await bed.assignments(cupid.id)].count("released") == 1
-    assert (
-        await bed.scalar("SELECT count(*) FROM matchmaking_assignments WHERE status = 'completed'")
-        == 0
-    )
-    bed.ctx.settings.matchmaking_preview_navigation = False
-    refused = await cupid.post(f"/cupid/assignments/{second}/preview-skip")
-    assert refused.status_code == 403 and refused.json()["code"] == "preview_navigation_disabled"
-    assert (await cupid.get("/cupid/assignments")).json()["previewNavigation"] is False
-    assert (await cupid.get(f"/cupid/assignments/{second}")).status_code == 200  # untouched
-
-
-def test_preview_navigation_can_never_be_enabled_in_production() -> None:
-    assert Settings(app_env="development").preview_navigation is True
-    assert Settings(app_env="test").preview_navigation is True
-    assert (
-        Settings(app_env="development", matchmaking_preview_navigation=False).preview_navigation
-        is False
-    )
-    with pytest.raises(ValueError, match="PREVIEW_NAVIGATION"):
-        Settings(
-            app_env="production",
-            matchmaking_preview_navigation=True,
-            database_url="postgresql+psycopg://u:a-strong-password-1@db/x",
-            auth_token_secret="s" * 40,
-            email_backend="smtp",
-            smtp_starttls=True,
-            password_hash_memory_cost_kib=65536,
-            media_root="/var/lib/cupii",
-        )
+    assert "previewNavigation" not in batch
+    first = batch["items"][0]["id"]
+    gone = await cupid.post(f"/cupid/assignments/{first}/preview-skip")
+    assert gone.status_code in (404, 405)
+    assert (await cupid.get(f"/cupid/assignments/{first}")).status_code == 200  # untouched
+    assert not hasattr(Settings(app_env="development"), "preview_navigation")
+    assert "matchmaking_preview_navigation" not in Settings.model_fields
 
 
 async def test_bodies_are_validated(bed: Bed) -> None:

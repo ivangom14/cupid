@@ -134,6 +134,38 @@ def test_rank_for_cupid_order_and_exclusion() -> None:
     assert ids == [c.pair_id.int for c in rank_for_cupid(list(reversed(cands)), CFG, cupid, "s")]
 
 
+def test_evaluation_priority_is_only_a_tie_break_within_the_same_exposure() -> None:
+    cupid = UUID(int=555)
+
+    def pc(i: int, exp: tuple[int, int], priority: int, assigned: int = 0) -> PairCandidate:
+        return PairCandidate(
+            UUID(int=i),
+            UUID(int=100 + i),
+            UUID(int=200 + i),
+            100,
+            assigned,
+            exp,
+            (False, False),
+            priority,
+        )
+
+    cands = [
+        pc(1, (50, 50), 3),  # well exposed people, highest priority: still behind the under-target
+        pc(2, (0, 40), 0),  # under target, least exposed, no priority
+        pc(3, (4, 40), 2),  # under target, MORE exposed than 2: priority does NOT lift it above 2
+        pc(4, (50, 50), 1),
+        pc(5, (50, 50), 0),
+    ]
+    ids = [c.pair_id.int for c in rank_for_cupid(cands, CFG, cupid, "s")]
+    assert ids == [2, 3, 1, 4, 5]
+    # Among pairs at the SAME exposure level the priority decides.
+    same = [pc(6, (2, 40), 0), pc(7, (2, 40), 2), pc(8, (2, 40), 1)]
+    assert [c.pair_id.int for c in rank_for_cupid(same, CFG, cupid, "s")] == [7, 8, 6]
+    # Without any priority the Phase 5 order is unchanged (least exposed first).
+    flat = [pc(c.pair_id.int, c.member_exposures, 0) for c in cands]
+    assert [c.pair_id.int for c in rank_for_cupid(flat, CFG, cupid, "s")][:2] == [2, 3]
+
+
 def test_period_start_and_exposure_ok() -> None:
     assert period_start(date(2026, 12, 11), 7) == date(2026, 12, 7)  # Friday -> Monday
     assert period_start(date(2026, 12, 7), 7) == date(2026, 12, 7)

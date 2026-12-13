@@ -39,8 +39,9 @@ from cupid_api.devtools.matchmaking.common import (
     utcnow,
 )
 from cupid_api.devtools.matchmaking.seed import SeedPlan, seed_dataset
-from cupid_api.modules.matchmaking.application.assignment import preview_skip, top_up
+from cupid_api.modules.matchmaking.application.assignment import top_up
 from cupid_api.modules.matchmaking.application.generation import run_generation
+from cupid_api.modules.matchmaking.application.pairs import close_with_slots
 from cupid_api.modules.matchmaking.application.queries import collect_stats
 from cupid_api.modules.matchmaking.infrastructure.models import AssignmentModel, PairModel
 from cupid_api.modules.matchmaking.infrastructure.search import (
@@ -446,6 +447,19 @@ async def reset_assignments(sm: async_sessionmaker[AsyncSession]) -> None:
         await session.commit()
 
 
+async def _release(session: AsyncSession, ctx: Any, assignment_id: Any, now: Any) -> None:
+    """Close an open assignment without a vote (the benchmark's stand-in for «moving on»)."""
+    await close_with_slots(
+        session,
+        now=now,
+        status="released",
+        reason="bench_skip",
+        period_days=ctx.config.exposure_period_days,
+        assignment_ids=[assignment_id],
+    )
+    await session.commit()
+
+
 def selection_statement(cupid_id: Any, window: int, cap: int) -> sa.Select[Any]:
     """Mirror of the window query of `assignment._assign_new` (kept literal for EXPLAIN)."""
     reopenable = sa.and_(
@@ -455,12 +469,14 @@ def selection_statement(cupid_id: Any, window: int, cap: int) -> sa.Select[Any]:
         sa.select(PairModel)
         .where(
             PairModel.status == "active",
+            PairModel.evaluation_open,
             PairModel.account_low != cupid_id,
             PairModel.account_high != cupid_id,
             PairModel.assigned_count < cap,
             ~sa.exists().where(
                 AssignmentModel.pair_id == PairModel.id,
                 AssignmentModel.cupid_account_id == cupid_id,
+                AssignmentModel.evaluation_cycle == PairModel.evaluation_cycle,
                 ~reopenable,
             ),
         )
@@ -588,7 +604,7 @@ async def bench_assignment(
                 now = utcnow()
                 batch = await top_up(sm, session, ctx, cupid, 3, now)
                 for item in batch.items:
-                    await preview_skip(session, ctx, cupid, item.assignment.id, now)
+                    await _release(session, ctx, item.assignment.id, now)
                 started = time.perf_counter()
                 await top_up(sm, session, ctx, cupid, 3, now)
                 times.append(time.perf_counter() - started)
@@ -619,7 +635,7 @@ async def bench_assignment(
                         batch = await top_up(sm, session, ctx, cupid, 3, now)
                         lat.append(time.perf_counter() - started)
                         for item in batch.items[:1]:
-                            await preview_skip(session, ctx, cupid, item.assignment.id, now)
+                            await _release(session, ctx, item.assignment.id, now)
                 except Exception as exc:
                     errors[type(exc).__name__] = errors.get(type(exc).__name__, 0) + 1
 

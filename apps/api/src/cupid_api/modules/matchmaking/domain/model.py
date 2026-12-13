@@ -136,3 +136,6 @@ class PairCandidate:
     assigned_count: int
     member_exposures: tuple[int, int] = (0, 0)  # (low, high) assignments in the current period
     member_is_new: tuple[bool, bool] = (False, False)
+    # Phase 6 (0..3, `evaluations.domain.support.assignment_priority`): evaluations in progress or
+    # close to a decision. A tiebreak-level hint, never a way around a restriction or a cap.
+    evaluation_priority: int = 0

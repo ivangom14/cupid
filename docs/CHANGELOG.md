@@ -2,6 +2,25 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-13 · Fase 6 — Evaluaciones comunitarias, votaciones y respaldo de parejas (pendiente de validación del propietario; sin commit)
+
+Detalle: [phases/06](phases/06-community-evaluations.md) · [ADR 0017](decisions/0017-evaluaciones-comunitarias-y-respaldo.md) · [ADR 0018](decisions/0018-ciclos-de-evaluacion.md) · [simulaciones](evaluations/simulations.md) · [rendimiento](evaluations/performance.md).
+
+- **Backend (`modules/evaluations`, migración `0006_evaluations`):**
+  - Voto real sobre asignaciones autorizadas en vivo: idempotente por `operationId`, único por pareja, Cupido y ciclo, inmutable para el Cupido y en una sola transacción con la asignación, el agregado y la actividad.
+  - Respaldo comunitario con regla híbrida (mínimos + límite inferior de Wilson), política versionada y registrada con SHA-256 (`sup-1`, preset `small-community`); estados `pending`/`collecting`/`supported`/`not_supported`/`inconclusive`; confianza solo interna.
+  - Ciclos de reevaluación por cambios materiales del perfil (huellas, ADR 0018).
+  - Antiabuso: límites por minuto y diario, y señales que nunca bloquean solas. Invalidación auditada y conciliación (`replay`).
+  - Rutas `POST /cupid/assignments/{id}/evaluation`, `GET /cupid/evaluations/operations/{id}`, `GET /cupid/activity`, `GET /cupid/evaluations`. `preview-skip` retirado.
+  - Interfaz de solo lectura para la Fase 7 (`support_queries`).
+  - Corrección encontrada por el benchmark: instante del voto monótono por ciclo, con el ciclo bloqueado antes de escribir.
+- **`identity`:** `AccountFacts.created_at` (la señal de cuenta nueva ya no lee `accounts` directamente).
+- **App:** Cupido real en cuentas con gesto y botones, cola de envío en memoria por ámbito (reintento con el mismo `operationId` solo ante red o 5xx), avance optimista, contadores solo con la confirmación del servidor y «Mi actividad» real. La demo no cambia. Sin dependencias nuevas.
+- **Herramientas (`devtools/evaluations`):** simulador, semilla, limpieza selectiva, escenario del iPhone, benchmark; `make evaluations-*`; E2E `infra/e2e/phase6_evaluations.py` y base `cupid_e2e6`. El E2E de la Fase 5 ya no usa `preview-skip`.
+- **Seguridad:** revisión D1 con 52 pruebas adversariales; corregidos `extra="forbid"` en la petición de voto y el CHECK `ck_evaluations_pair_needs_assignment`.
+- **Pruebas:** `make check` con 1480 passed y app 923/923; E2E 61/61 y 34/34; Chromium emulado 13/13; benchmark hasta 1M votos con conciliación limpia.
+- **Documentación:** ADR 0017 y 0018, contrato e informes 06, ARCHITECTURE §10, PRODUCT (R-EVAL), ROADMAP (Fase 6 y numeración de reputación/recompensas en las Fases 10/11, pendiente de confirmar), README con la batería V1–V20 (Q1–Q21 pasa al anexo de phases/05).
+
 ## 2026-12-12 · Fase 5 — Motor de emparejamiento y parejas candidatas (pendiente de validación del propietario; commit `2c9f91e`, CI ✅)
 
 Detalle: [phases/05](phases/05-matchmaking-engine.md) · [ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md) · [simulaciones](matchmaking/simulations.md) · [rendimiento](matchmaking/performance.md).

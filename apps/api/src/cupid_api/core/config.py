@@ -114,11 +114,14 @@ class Settings(BaseSettings):
     # ---- matchmaking (Phase 5; ADR 0016) ----
     # Seconds between background generation/expiry runs in the API process. 0 = disabled (tests).
     matchmaking_generation_interval_seconds: int = Field(default=60, ge=0)
-    # Dev/test control «see another pair (test)». None = on in development/test, off elsewhere.
-    # Explicitly enabling it in production is a configuration error.
-    matchmaking_preview_navigation: bool | None = None
     # Optional JSON with engine parameters (unknown keys are an error).
     matchmaking_config_path: Path | None = None
+
+    # ---- community evaluations (Phase 6; ADR 0017/0018) ----
+    # Optional JSON `{preset?, support?, cycle?, abuse?}` overriding the preset (unknown keys fail).
+    evaluations_policy_file: Path | None = None
+    # Named preset of thresholds (`default`, `small-community`): see evaluations/domain/policy.py.
+    evaluations_policy_preset: str = "default"
 
     rate_limit_enabled: bool = True
     # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
@@ -127,13 +130,6 @@ class Settings(BaseSettings):
     @property
     def docs_enabled(self) -> bool:
         return self.app_env != "production"
-
-    @property
-    def preview_navigation(self) -> bool:
-        """Resolved `matchmaking_preview_navigation` (never true in production)."""
-        if self.matchmaking_preview_navigation is None:
-            return self.app_env in _DEV_ENVS
-        return self.matchmaking_preview_navigation
 
     @model_validator(mode="after")
     def _identity_guard(self) -> Self:
@@ -184,9 +180,6 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _production_guard(self) -> Self:
         if self.app_env == "production":
-            if self.matchmaking_preview_navigation:
-                msg = "MATCHMAKING_PREVIEW_NAVIGATION cannot be enabled in production"
-                raise ValueError(msg)
             password = make_url(self.database_url.get_secret_value()).password
             if password is None or password in _WEAK_PASSWORDS:
                 msg = "production requires non-default database credentials"

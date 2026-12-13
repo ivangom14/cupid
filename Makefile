@@ -22,7 +22,10 @@ export TS_HOST
         matchmaking-simulate matchmaking-bench matchmaking-bench-db matchmaking-scenario \
         matchmaking-scenario-reset matchmaking-scenario-show matchmaking-scenario-prefs \
         matchmaking-scenario-seeking-off matchmaking-scenario-seeking-on matchmaking-scenario-add \
-        matchmaking-scenario-regenerate matchmaking-e2e
+        matchmaking-scenario-regenerate matchmaking-e2e \
+        evaluations-stats evaluations-reconcile evaluations-cycles evaluations-invalidate \
+        evaluations-policy evaluations-seed evaluations-clean evaluations-scenario evaluations-scenario-show \
+        evaluations-scenario-reset evaluations-bench-db evaluations-bench evaluations-e2e
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -168,6 +171,67 @@ matchmaking-scenario-regenerate: ## Paso: genera las parejas de los candidatos n
 matchmaking-e2e: ## E2E real (uvicorn + PostgreSQL cupid_e2e5 propia; antes make matchmaking-bench-db): siembra, asigna, invalida, reinicia
 	cd $(API) && DATABASE_URL=$(E2E_DATABASE_URL) uv run alembic upgrade head
 	cd $(API) && DATABASE_URL=$(E2E_DATABASE_URL) uv run python ../../infra/e2e/phase5_matchmaking.py
+
+# ---------- Evaluaciones comunitarias (Fase 6; ADR 0017/0018) ----------
+# Operación sobre la BD de DATABASE_URL; nunca datos de personas (solo cifras e ids).
+EV_CLI := cd $(API) && uv run python -m cupid_api.modules.evaluations.cli
+
+evaluations-stats: ## Agregados de evaluaciones: votos, ciclos, estados de respaldo, señales (ARGS="--json")
+	$(EV_CLI) stats $(ARGS)
+
+evaluations-reconcile: ## Reconstruye agregados desde los votos y compara; FIX=yes corrige (sin FIX solo informa)
+	$(EV_CLI) reconcile $(if $(filter yes,$(FIX)),--fix,)
+
+evaluations-cycles: ## Una pasada que abre los ciclos de evaluación que toquen (cambios materiales, caducidad)
+	$(EV_CLI) cycles
+
+evaluations-invalidate: ## Invalida votos: EVALUATION=<id> o CUPID=<id>, REASON=fraud_confirmed|technical_error, ACTOR=<quién>; CONFIRM=yes aplica (sin él, simulacro)
+	@test "$(ACTOR)" != "" || (echo "Indica ACTOR=<operador>" && exit 1)
+	@test "$(REASON)" != "" || (echo "Indica REASON=fraud_confirmed|technical_error" && exit 1)
+	@test "$(EVALUATION)$(CUPID)" != "" || (echo "Indica EVALUATION=<id> o CUPID=<id>" && exit 1)
+	$(EV_CLI) invalidate $(if $(EVALUATION),--evaluation $(EVALUATION),) $(if $(CUPID),--cupid $(CUPID),) \
+		--reason $(REASON) --actor "$(ACTOR)" $(if $(filter yes,$(CONFIRM)),--confirm,)
+
+evaluations-policy: ## Política de evaluaciones activa, su huella SHA-256 y el historial de versiones (REGISTER=yes la registra)
+	$(EV_CLI) policy $(if $(filter yes,$(REGISTER)),--register,)
+
+# Datos sintéticos, escenario, rendimiento y E2E de la Fase 6 (solo desarrollo; docs/evaluations/performance.md).
+# Se niegan con APP_ENV staging/production o una BD que no sea local cupid*. Solo tocan votos de cuentas marcadas.
+EV_DEV := cd $(API) && uv run python -m cupid_api.devtools.evaluations
+EV_DATASET ?= escenario
+E2E6_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_e2e6
+
+evaluations-seed: ## Votos sintéticos con los servicios reales: EV_DATASET=escenario CUPIDS=8 VOTES=10 (DRY_RUN=1 simula)
+	$(EV_DEV).seed --dataset $(EV_DATASET) --cupids $(or $(CUPIDS),8) --votes-per-cupid $(or $(VOTES),10) $(if $(DRY_RUN),--dry-run,--yes)
+
+evaluations-clean: ## Borra SOLO los votos de cuentas sintéticas de EV_DATASET (por defecto escenario) y reconcilia; sin CONFIRM=yes es un simulacro
+	$(EV_DEV).clean --dataset $(EV_DATASET) $(if $(filter yes,$(CONFIRM)),--yes,--dry-run)
+
+evaluations-scenario: ## Escenario del iPhone: dataset `escenario` + Cupidos extra + votos previos (EXTRA=6 PREFILL=4); imprime qué probar
+	$(EV_DEV).scenario setup --yes --extra-cupids $(or $(EXTRA),6) --prefill $(or $(PREFILL),4)
+
+evaluations-scenario-show: ## Parejas del escenario con sus votos y estado (vista de operador) e instrucciones
+	$(EV_DEV).scenario show
+
+evaluations-scenario-reset: ## Borra votos y escenario y lo rehace
+	$(EV_DEV).scenario reset --yes --extra-cupids $(or $(EXTRA),6) --prefill $(or $(PREFILL),4)
+
+evaluations-bench-db: ## Crea y migra cupid_bench, cupid_e2e5 y cupid_e2e6 (Docker; en volúmenes nuevos ya las crea infra/postgres/init/02)
+	for db in cupid_bench cupid_e2e5 cupid_e2e6; do \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d postgres -c "CREATE DATABASE $$db" || true; \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d $$db -c "CREATE EXTENSION IF NOT EXISTS postgis"; \
+	done
+	for url in $(BENCH_DATABASE_URL) $(E2E_DATABASE_URL) $(E2E6_DATABASE_URL); do \
+		(cd $(API) && DATABASE_URL=$$url uv run alembic upgrade head); \
+	done
+
+evaluations-bench: ## Rendimiento de evaluaciones en cupid_bench: SIZES=1000,10000,100000,1000000 (usa los pares de la base; BENCH_ARGS="--out /tmp/ev.json")
+	cd $(API) && DATABASE_URL=$(BENCH_DATABASE_URL) uv run python -m cupid_api.devtools.evaluations.bench \
+		--sizes $(or $(SIZES),1000,10000,100000) --yes $(BENCH_ARGS)
+
+evaluations-e2e: ## E2E real de la Fase 6 (uvicorn + PostgreSQL cupid_e2e6 propia; antes make evaluations-bench-db)
+	cd $(API) && DATABASE_URL=$(E2E6_DATABASE_URL) uv run alembic upgrade head
+	cd $(API) && DATABASE_URL=$(E2E6_DATABASE_URL) uv run python ../../infra/e2e/phase6_evaluations.py
 
 backup: ## Copia BD (pg_dump -Fc) y después fotos + manifiesto en backups/<fecha>/ (Docker o CUPII_DB_URL)
 	$(BACKUP_MEDIA) infra/scripts/backup.sh $(BACKUP_DIR)

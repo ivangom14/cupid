@@ -126,24 +126,28 @@ def rank_for_cupid(
     """Order stored pairs for a Cupid; excludes pairs that contain the Cupid.
 
     Key (ascending): (0 if any member is below `min_views_target_per_period` else 1,
-    least-exposed member's count while below target, 0 if any member is new else 1,
-    `assigned_count`, -score, sha256(salt|cupid|pair)). So under-exposed people and new
-    profiles come first, then pairs seen the least, then higher affinity; ties are
-    deterministic. The hard cap on exposure and the diversity rule are applied by the caller.
+    least-exposed member's count while below target, -evaluation_priority, 0 if any member is
+    new else 1, `assigned_count`, -score, sha256(salt|cupid|pair)). So under-exposed people come
+    first and, among equally exposed ones, pairs whose community evaluation is in progress or
+    close to a decision (Phase 6): the priority is only a tie-break WITHIN an exposure level,
+    never above it (the simulation showed otherwise leaves pairs unseen and worsens the Gini).
+    Then new profiles, pairs seen the least and higher affinity; ties are deterministic. The hard
+    cap on exposure and the diversity rule are applied by the caller.
     """
 
-    def key(c: PairCandidate) -> tuple[int, int, int, int, int, int]:
+    def key(c: PairCandidate) -> tuple[int, int, int, int, int, int, int]:
         low_exp = min(c.member_exposures)
         group = 0 if any(below_target(e, config) for e in c.member_exposures) else 1
         return (
             group,
             low_exp if group == 0 else 0,
+            -c.evaluation_priority,
             0 if any(c.member_is_new) else 1,
             c.assigned_count,
             -c.score,
             stable_hash(salt, cupid_id, c.pair_id),
         )
 
-    key_fn: Callable[[PairCandidate], tuple[int, int, int, int, int, int]] = key
+    key_fn: Callable[[PairCandidate], tuple[int, int, int, int, int, int, int]] = key
     eligible = [c for c in candidates if cupid_id not in (c.account_low, c.account_high)]
     return sorted(eligible, key=key_fn)

@@ -33,6 +33,7 @@ from cupid_api.modules.matchmaking.application.pairs import (
 )
 from cupid_api.modules.matchmaking.application.sync import withdraw_if_not_cupid
 from cupid_api.modules.matchmaking.domain.compatibility import check_pair
+from cupid_api.modules.matchmaking.domain.config import EngineConfig
 from cupid_api.modules.matchmaking.domain.exposure import exposure_ok, period_start
 from cupid_api.modules.matchmaking.domain.model import CandidateFacts, PairCandidate
 from cupid_api.modules.matchmaking.domain.selection import rank_for_cupid
@@ -42,7 +43,6 @@ from cupid_api.modules.matchmaking.infrastructure.models import (
     ExposureModel,
     PairModel,
 )
-from cupid_api.modules.matchmaking.presentation.schemas import MatchmakingErrorCode
 from cupid_api.modules.profiles.application import matchmaking_facts as profiles_facts
 
 logger = logging.getLogger("cupid_api.matchmaking")
@@ -165,7 +165,12 @@ async def _validate(
     distances = await profiles_facts.locality_distances_km(session, wanted)
     for row in rows:
         pair = pairs.get(row.pair_id)
-        if pair is None or pair.status != "active" or pair.revision != row.pair_revision:
+        if (
+            pair is None
+            or pair.status != "active"
+            or pair.revision != row.pair_revision
+            or pair.evaluation_cycle != row.evaluation_cycle  # an earlier cycle (ADR 0018)
+        ):
             result.dead_assignments.append(row.id)
             continue
         if cupid_id in (pair.account_low, pair.account_high):
@@ -320,32 +325,6 @@ async def confirm_view(
     return item
 
 
-async def preview_skip(
-    session: AsyncSession,
-    ctx: MatchmakingContext,
-    cupid_id: uuid.UUID,
-    assignment_id: uuid.UUID,
-    now: datetime,
-) -> None:
-    """TEST ONLY (never in production): close as `released`. Never a vote or an evaluation."""
-    if not ctx.settings.preview_navigation:
-        raise err.AssignmentError(
-            403,
-            MatchmakingErrorCode.PREVIEW_NAVIGATION_DISABLED,
-            "Preview navigation is disabled.",
-        )
-    item = await authorize_assignment(session, ctx, cupid_id, assignment_id, now)
-    await close_with_slots(
-        session,
-        now=now,
-        status="released",
-        reason="preview_skip",
-        period_days=ctx.config.exposure_period_days,
-        assignment_ids=[item.assignment.id],
-    )
-    await session.commit()
-
-
 # ------------------------------------------------------------------------------ top-up
 async def top_up(
     sessionmaker: async_sessionmaker[AsyncSession],
@@ -428,31 +407,7 @@ async def _assign_new(
 ) -> list[OpenAssignment]:
     config = ctx.config
     today = now.date()
-    reopenable = sa.and_(
-        AssignmentModel.status.in_(("expired", "invalidated")),
-        AssignmentModel.viewed_at.is_(None),
-    )
-    window = list(
-        (
-            await session.scalars(
-                sa.select(PairModel)
-                .where(
-                    PairModel.status == "active",
-                    PairModel.account_low != cupid_id,
-                    PairModel.account_high != cupid_id,
-                    PairModel.assigned_count < config.max_assignments_per_pair,
-                    ~sa.exists().where(
-                        AssignmentModel.pair_id == PairModel.id,
-                        AssignmentModel.cupid_account_id == cupid_id,
-                        ~reopenable,
-                    ),
-                )
-                .order_by(PairModel.assigned_count, PairModel.score.desc(), PairModel.id)
-                .limit(config.selection_window)
-                .execution_options(populate_existing=True)
-            )
-        ).all()
-    )
+    window = await _selection_window(session, config, cupid_id)
     if not window:
         return []
     members = sorted({m for p in window for m in (p.account_low, p.account_high)})
@@ -485,6 +440,7 @@ async def _assign_new(
             account_high=p.account_high,
             score=p.score,
             assigned_count=p.assigned_count,
+            evaluation_priority=p.evaluation_priority,
             member_exposures=(exposures.get(p.account_low, 0), exposures.get(p.account_high, 0)),
             member_is_new=(
                 joined.get(p.account_low, now) >= horizon,
@@ -553,6 +509,67 @@ async def _assign_new(
     return created
 
 
+def _selection_filter(config: EngineConfig, cupid_id: uuid.UUID) -> list[sa.ColumnElement[bool]]:
+    """Active pairs that still ask for evaluations and that this Cupid has not evaluated, nor seen,
+    in the pair's CURRENT cycle (an old cycle's assignment does not exclude)."""
+    reopenable = sa.and_(
+        AssignmentModel.status.in_(("expired", "invalidated")),
+        AssignmentModel.viewed_at.is_(None),
+    )
+    return [
+        PairModel.status == "active",
+        PairModel.evaluation_open.is_(True),
+        PairModel.account_low != cupid_id,
+        PairModel.account_high != cupid_id,
+        PairModel.assigned_count < config.max_assignments_per_pair,
+        ~sa.exists().where(
+            AssignmentModel.pair_id == PairModel.id,
+            AssignmentModel.cupid_account_id == cupid_id,
+            AssignmentModel.evaluation_cycle == PairModel.evaluation_cycle,
+            ~reopenable,
+        ),
+    ]
+
+
+async def _selection_window(
+    session: AsyncSession, config: EngineConfig, cupid_id: uuid.UUID
+) -> list[PairModel]:
+    """The candidate window: the least-assigned pairs (as in Phase 5) PLUS, up to half a window,
+    the pairs with evaluations in progress (priority > 0), which a flood of fresh pairs would
+    otherwise keep out of it. `rank_for_cupid` decides the final order."""
+    base = _selection_filter(config, cupid_id)
+    window = list(
+        (
+            await session.scalars(
+                sa.select(PairModel)
+                .where(*base)
+                .order_by(PairModel.assigned_count, PairModel.score.desc(), PairModel.id)
+                .limit(config.selection_window)
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+    )
+    in_progress = list(
+        (
+            await session.scalars(
+                sa.select(PairModel)
+                .where(*base, PairModel.evaluation_priority > 0)
+                .order_by(
+                    PairModel.evaluation_priority.desc(),
+                    PairModel.assigned_count,
+                    PairModel.score.desc(),
+                    PairModel.id,
+                )
+                .limit(max(1, config.selection_window // 2))
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+    )
+    seen = {p.id for p in window}
+    window.extend(p for p in in_progress if p.id not in seen)
+    return window
+
+
 async def _prelock(
     session: AsyncSession, pairs: list[PairModel], start: date, now: datetime
 ) -> None:
@@ -605,6 +622,7 @@ async def _persist_assignment(
                         cupid_account_id=cupid_id,
                         status="assigned",
                         pair_revision=pair.revision,
+                        evaluation_cycle=pair.evaluation_cycle,
                         engine_version=config.version,
                         assigned_at=now,
                         expires_at=expires,
@@ -634,6 +652,8 @@ async def _persist_assignment(
                 .where(
                     PairModel.id == pair.id,
                     PairModel.status == "active",
+                    PairModel.evaluation_open,
+                    PairModel.evaluation_cycle == pair.evaluation_cycle,
                     PairModel.assigned_count < config.max_assignments_per_pair,
                 )
                 .values(

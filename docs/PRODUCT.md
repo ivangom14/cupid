@@ -27,7 +27,7 @@ Dos roles independientes, combinables en una cuenta y activables/desactivables p
 
 | Modalidad | Descripción | Estado |
 |---|---|---|
-| **A — Evaluación de parejas** | Dos perfiles en una sola tarjeta; el Cupido responde **«¡Flechazo!»** (*creo que encajan*) o **«No encajan»** (decisión binaria desde la Fase 1C). | Fase 1–1C (UI simulada), Fase 6 (real) |
+| **A — Evaluación de parejas** | Dos perfiles en una sola tarjeta; el Cupido responde **«¡Flechazo!»** (*creo que encajan*) o **«No encajan»** (decisión binaria desde la Fase 1C). | Fase 1–1C (UI simulada), Fase 6 (real ✅) |
 | B — Selección entre candidatos | Un perfil principal y varios candidatos; el Cupido elige el más adecuado. | Futuro |
 | C — Creación de propuestas | El Cupido explora candidatos compatibles y crea propuestas. | Futuro |
 
@@ -75,7 +75,11 @@ Reglas invariantes (se validan siempre en el servidor):
 9. **R-PRIV-2** No se exponen rechazos individuales ni rankings públicos de atractivo.
 10. **R-PAIR-3** [5] La compatibilidad es **recíproca**: cada persona acepta el género, la edad y la distancia de la otra; nunca se relaja para tener más parejas ni para cumplir objetivos de exposición.
 11. **R-EXPO-1** [5] La exposición se mide por persona y periodo (asignada ≠ entregada ≠ vista ≠ evaluada); los objetivos mínimos priorizan, nunca garantizan una pareja inexistente.
-12. **R-PRIV-3** Las personas emparejadas pueden consultar las recomendaciones con mayor respaldo comunitario (agregado, sin identificar votantes).
+12. **R-EVAL-3** [6] Tres decisiones distintas: el **algoritmo** decide si dos personas *pueden* ser pareja, los **Cupidos** opinan si *podrían encajar* y los **candidatos** deciden. Ni un Flechazo ni una pareja con respaldo suficiente crean un match.
+13. **R-EVAL-4** [6] El voto es definitivo para el Cupido (sin deshacer ni cambiar la decisión); se registra una sola vez aunque se repita el envío; todos los votos pesan lo mismo y votar «No encajan» nunca se penaliza.
+14. **R-EVAL-5** [6] El Cupido evalúa sin ver votos, contadores ni estado de la pareja, ni nada de otros Cupidos (sin presión de mayoría). Su actividad («Mi actividad») sale del servidor y solo muestra cifras propias reales: nunca «parejas unidas», aciertos ni rankings mientras no existan.
+15. **R-EVAL-6** [6] El **respaldo comunitario** exige participación mínima de Cupidos distintos y un apoyo prudente (límite inferior de Wilson) por encima del umbral de una política versionada; nunca se presenta como probabilidad de éxito sentimental. Una pareja deja de pedir evaluaciones al decidirse o al llegar al máximo del ciclo.
+16. **R-PRIV-3** Las personas emparejadas pueden consultar las recomendaciones con mayor respaldo comunitario (agregado, sin identificar votantes).
 
 ## 5. Gamificación (progresiva, no en las primeras fases)
 
@@ -83,7 +87,7 @@ Experiencia, niveles, rankings (semanal/mensual/histórico, local, amigos), insi
 
 - La **reputación valora calidad sobre cantidad**: evaluaciones válidas, emparejamientos aceptados mutuamente, conversaciones recíprocas iniciadas y feedback voluntario de citas.
 - **Nunca** se usa el contenido privado de los chats para puntuar.
-- Antiabuso previsto: evaluaciones aleatorias (tiempos mínimos, consistencia, pares de control), automatización (rate limiting, señales de dispositivo), multicuentas, manipulación de rankings, votos coordinados (detección de clusters), abuso de recompensas (límites y caducidad). Detalle en la fase 9.
+- Antiabuso previsto: evaluaciones aleatorias (tiempos mínimos, consistencia, pares de control), automatización (rate limiting, señales de dispositivo), multicuentas, manipulación de rankings, votos coordinados (detección de clusters), abuso de recompensas (límites y caducidad). Primeros mecanismos en la Fase 6 (límites por minuto y diario, señales registradas que nunca bloquean por sí solas, invalidación solo autorizada y auditada); el resto, en la fase de reputación.
 
 ## 6. Seguridad y privacidad (requisitos de producto)
 

@@ -4,7 +4,8 @@ Arranca uvicorn en 127.0.0.1 sobre una BD de pruebas PROPIA (`cupid_e2e5`, con P
 migraciones aplicadas), siembra el escenario sintético (`devtools.matchmaking.scenario`, dataset
 `escenario`, fotos de la demo por el pipeline real) y recorre con peticiones HTTP reales lo que hará
 un Cupido en el iPhone: login, asignaciones, vista, fotos firmadas por asignación, invalidación al
-cambiar preferencias o desactivar «Busco pareja», nuevos candidatos, preview-skip y persistencia
+cambiar preferencias o desactivar «Busco pareja», nuevos candidatos, votar una asignación (la ruta de salto de
+prueba `preview-skip` se retiró en la Fase 6) y persistencia
 tras reiniciar la API. Datos ficticios (`@example.com`); no imprime tokens ni contraseñas.
 
 Uso (desde apps/api):
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -112,6 +114,14 @@ class Session:
     def call(self, method: str, path: str, **kw: Any) -> httpx.Response:
         return self.client.request(method, f"/api/v1{path}", **kw)
 
+    def vote(self, assignment_id: str, decision: str = "no_fit") -> httpx.Response:
+        """Evaluate an assignment (Fase 6): the way a pair stops being open now."""
+        return self.call(
+            "POST",
+            f"/cupid/assignments/{assignment_id}/evaluation",
+            json={"decision": decision, "operationId": str(uuid.uuid4())},
+        )
+
     def names(self, batch: dict[str, Any]) -> set[str]:
         return {m["firstName"] for it in batch["items"] for m in (it["first"], it["second"])}
 
@@ -123,6 +133,11 @@ def media_url(base: str, rel: str) -> str:
 def run(api: Api, env: dict[str, str]) -> None:
     base = api.base
     print("1. Siembra del escenario (reset) y arranque de la API")
+    # Fase 6: borrar una cuenta con votos exige limpiar antes sus votos (CHECK de `evaluations`).
+    subprocess.run(  # noqa: S603
+        [sys.executable, "-m", "cupid_api.devtools.evaluations.clean", "--dataset", "escenario", "--yes"],
+        cwd=API_DIR, env=env, capture_output=True, text=True, timeout=300, check=False,
+    )  # fmt: skip
     out = scenario(env, "reset")
     check("Escenario:" in out and "pairs" in out, "escenario sembrado y motor ejecutado (parejas creadas)")
     api.start()
@@ -144,7 +159,7 @@ def run(api: Api, env: dict[str, str]) -> None:
     r = carlos.call("POST", "/cupid/assignments", json={"want": 3})
     batch = r.json()
     check(r.status_code == 200 and len(batch["items"]) == 3, "POST want=3: 3 asignaciones abiertas")
-    check(batch["maxOpen"] == 3 and batch["previewNavigation"] is True, "maxOpen=3 y navegación de prueba activa")
+    check(batch["maxOpen"] == 3 and "previewNavigation" not in batch, "maxOpen=3 y sin navegación de prueba")
     r2 = carlos.call("POST", "/cupid/assignments", json={"want": 3})
     check([i["id"] for i in r2.json()["items"]] == [i["id"] for i in batch["items"]],
           "repetir el POST es idempotente (mismas asignaciones, sin pasar del tope)")
@@ -178,21 +193,23 @@ def run(api: Api, env: dict[str, str]) -> None:
 
     print("5. Ambos roles: Nuria nunca se ve a sí misma")
     seen: set[str] = set()
-    for _ in range(4):
+    for _ in range(3):
         b = nuria.call("POST", "/cupid/assignments", json={"want": 3}).json()
         seen |= nuria.names(b)
         for it in b["items"]:
-            nuria.call("POST", f"/cupid/assignments/{it['id']}/preview-skip")
+            nuria.vote(it["id"])
     check("Nuria" not in seen and len(seen) > 2, f"Nuria vio {len(seen)} personas, ninguna ella misma")
     check(not ({"Pedro", "Paco", "Inés", "Sofía", "Darío"} & seen), "ninguna persona incompatible o no visible")
 
-    print("6. Preview-skip")
+    print("6. Votar una asignación la cierra (sustituye al salto de prueba retirado)")
+    gone = carlos.call("POST", "/cupid/assignments/00000000-0000-4000-8000-000000000000/preview-skip")
+    check(gone.status_code in (404, 405), "la ruta preview-skip ya no existe")
     b = carlos.call("GET", "/cupid/assignments").json()
     victim = b["items"][-1]
-    r = carlos.call("POST", f"/cupid/assignments/{victim['id']}/preview-skip")
-    check(r.status_code == 204, "preview-skip: 204")
+    r = carlos.vote(victim["id"], "fit")
+    check(r.status_code == 201, "evaluar la asignación: 201")
     check(carlos.call("GET", f"/cupid/assignments/{victim['id']}").status_code == 404,
-          "una asignación liberada ya no se puede abrir (404)")
+          "una asignación evaluada ya no se puede abrir (404)")
     again = carlos.call("POST", "/cupid/assignments", json={"want": 3}).json()
     check(len(again["items"]) == 3 and victim["id"] not in [i["id"] for i in again["items"]],
           "se repone otra pareja distinta")
@@ -229,11 +246,12 @@ def run(api: Api, env: dict[str, str]) -> None:
     scenario(env, "add-candidates", "--count", "4")
     scenario(env, "regenerate")
     fresh: set[str] = set()
-    for _ in range(6):
-        b = nuria.call("POST", "/cupid/assignments", json={"want": 3}).json()
-        fresh |= nuria.names(b)
+    lucas = Session(base, "mm-escenario-1@example.com")  # solo Cupido, sin votos aún
+    for _ in range(5):
+        b = lucas.call("POST", "/cupid/assignments", json={"want": 3}).json()
+        fresh |= lucas.names(b)
         for it in b["items"]:
-            nuria.call("POST", f"/cupid/assignments/{it['id']}/preview-skip")
+            lucas.vote(it["id"])
     new_names = {"Ariadna", "Bruno", "Clara", "Dídac"}
     check(bool(fresh & new_names), f"aparecen candidatos nuevos en las parejas: {sorted(fresh & new_names)}")
 

@@ -26,8 +26,12 @@ class MatchmakingErrorCode(StrEnum):
     ASSIGNMENT_NOT_FOUND = "assignment_not_found"  # 404: unknown OR someone else's (same answer)
     ASSIGNMENT_EXPIRED = "assignment_expired"  # 410
     ASSIGNMENT_UNAVAILABLE = "assignment_unavailable"  # 410: the pair is no longer authorised
-    PREVIEW_NAVIGATION_DISABLED = "preview_navigation_disabled"  # 403 (production)
     RATE_LIMITED = "rate_limited"  # 429 (+ retryAfterSeconds)
+    # Phase 6 (evaluations, contract 06 §3)
+    EVALUATION_CONFLICT = "evaluation_conflict"  # 409: a different decision is already recorded
+    OPERATION_ID_REUSED = "operation_id_reused"  # 409: operationId used for another evaluation
+    OPERATION_NOT_FOUND = "operation_not_found"  # 404: unknown operation (or someone else's)
+    DAILY_LIMIT_REACHED = "daily_limit_reached"  # 429: daily evaluation cap (+ retryAfterSeconds)
 
 
 class MatchmakingProblem(ApiModel):
@@ -126,8 +130,6 @@ class CupidAssignmentBatch(ApiModel):
     items: list[CupidAssignment]
     # True when no more pairs can be handed out right now (natural empty state, not an error).
     exhausted: bool
-    # Development/test only: the clearly labelled «next pair (test)» control is allowed.
-    preview_navigation: bool
     max_open: int
 
 

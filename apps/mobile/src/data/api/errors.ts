@@ -63,8 +63,11 @@ const ASSIGNMENT_CODES: readonly AssignmentFailureCode[] = [
   'assignment_not_found',
   'assignment_expired',
   'assignment_unavailable',
-  'preview_navigation_disabled',
   'rate_limited',
+  'evaluation_conflict',
+  'operation_id_reused',
+  'operation_not_found',
+  'daily_limit_reached',
 ];
 
 /** Errores de `/cupid/*`: por `code` (o 429 sin código); red/timeout ⇒ `ConnectionError`. */
@@ -76,4 +79,21 @@ export function translateAssignmentError(error: unknown): unknown {
   if (code) return new AssignmentError(code, f.retryAfterSeconds ?? null);
   if (f.status === 429) return new AssignmentError('rate_limited', f.retryAfterSeconds ?? null);
   return error;
+}
+
+/**
+ * Igual que `translateAssignmentError` para las evaluaciones: además, un 410 sin código conocido es
+ * «no disponible» y un 5xx (o 408) es recuperable (`ConnectionError`), de modo que quien reintenta
+ * solo tiene que distinguir `ConnectionError` del resto.
+ */
+export function translateEvaluationError(error: unknown): unknown {
+  const translated = translateAssignmentError(error);
+  if (!(translated instanceof AuthError)) return translated;
+  const f = translated.failure;
+  if (f.kind !== 'api') return translated;
+  if (f.status === 410) return new AssignmentError('assignment_unavailable');
+  if (f.status === 404) return new AssignmentError('assignment_not_found');
+  if (f.status === 403) return new AssignmentError('cupid_role_required');
+  if (f.status >= 500 || f.status === 408) return new ConnectionError('unavailable');
+  return translated;
 }

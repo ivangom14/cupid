@@ -8,7 +8,7 @@ assignments. Per-account rate limits use the identity limiter.
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.core.db import get_session
@@ -77,7 +77,6 @@ def _batch(
     return s.CupidAssignmentBatch(
         items=items,
         exhausted=exhausted,
-        preview_navigation=ctx.settings.preview_navigation,
         max_open=ctx.config.max_open_per_cupid,
     )
 
@@ -135,21 +134,6 @@ async def confirm_view(
     now = ctx.now()
     item = await svc.confirm_view(session, ctx, auth.account.id, assignment_id, now)
     return (await to_assignments(session, ctx, [item], now))[0]
-
-
-@cupid_router.post(
-    "/assignments/{assignment_id}/preview-skip",
-    status_code=status.HTTP_204_NO_CONTENT,
-    summary="TEST ONLY: close without evaluating (never a vote; refused in production)",
-)
-async def preview_skip(
-    assignment_id: UUID,
-    auth: Annotated[AuthenticatedAccount, _limited("skip", 60)],
-    session: Session,
-    ctx: Ctx,
-) -> Response:
-    await svc.preview_skip(session, ctx, auth.account.id, assignment_id, ctx.now())
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @assignment_media_router.get(

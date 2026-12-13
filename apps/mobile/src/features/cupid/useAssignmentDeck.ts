@@ -1,16 +1,24 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { prefetchPhoto } from '@/components/ProfilePhoto';
 import { useRepositories } from '@/data/DataSourceProvider';
-import { AssignmentError, type AssignedPair, type AssignmentBatch } from '@/domain/assignments';
+import {
+  AssignmentError,
+  type AssignedPair,
+  type AssignmentBatch,
+  type EvaluationDecision,
+} from '@/domain/assignments';
 import { ScopeDisposedError } from '@/domain/profile';
+
+import { getEvaluationQueue, type EvaluationFailure, type EvaluationOp } from './evaluationQueue';
 
 export const ASSIGNMENTS_KEY = ['cupid', 'assignments'] as const;
 /** Parejas que se mantienen abiertas: la que se ve y la siguiente (precargada). */
 export const WANT_OPEN = 2;
 
-export type AssignmentDeckStatus = 'loading' | 'ready' | 'empty' | 'error' | 'no_role';
+export type AssignmentDeckStatus =
+  'loading' | 'ready' | 'empty' | 'error' | 'no_role' | 'daily_limit';
 
 /** Las URL firmadas de las fotos caducan antes que la asignación: se renuevan poco antes. */
 export const MEDIA_REFRESH_MARGIN_MS = 60_000;
@@ -24,17 +32,42 @@ const later = (fn: () => void) => void Promise.resolve().then(fn);
 const isDisposed = (e: unknown) => e instanceof ScopeDisposedError;
 const code = (e: unknown) => (e instanceof AssignmentError ? e.code : null);
 
+export const SAVED_FIT_NOTICE = '¡Flechazo enviado!';
+export const SAVED_NO_FIT_NOTICE = 'Evaluación guardada';
+export const ALREADY_RECORDED_NOTICE = 'Esta pareja ya estaba evaluada';
+/** Cuánto dura el aviso de «registrada» (no bloquea nada). */
+export const FEEDBACK_MS = 2500;
+
+const NO_OPS: readonly EvaluationOp[] = [];
+const noopSubscribe = () => () => undefined;
+/** Operaciones tras las que la tarjeta ya no se muestra (en curso, confirmada o ya sin sentido). */
+const hides = (op: EvaluationOp) =>
+  op.status === 'pending' ||
+  op.status === 'sending' ||
+  op.status === 'confirmed' ||
+  (op.status === 'rejected' && (op.reason === 'already_recorded' || op.reason === 'unavailable'));
+
+export interface DeckFailure {
+  assignmentId: string;
+  reason: EvaluationFailure;
+  retryAfterSeconds: number | null;
+}
+
 /**
- * Baraja de asignaciones de Cupido (cuentas). NO registra votos: solo muestra la pareja actual,
- * confirma su visualización (una vez por asignación, solo con la pestaña activa) y, si el servidor
- * lo permite, navega con `preview-skip` (prueba, no cuenta). Nunca usa datos de la demo.
+ * Baraja de asignaciones de Cupido (cuentas, Fase 6). Muestra la pareja actual, confirma su
+ * visualización (una vez por asignación, solo con la pestaña activa) y registra la decisión
+ * `fit`/`no_fit` (definitiva, sin deshacer) con avance optimista a la siguiente pareja precargada.
+ * El envío vive en una cola en memoria por cuenta (`evaluationQueue`). Los contadores solo cambian
+ * con la confirmación del servidor. Nunca usa datos de la demo.
  */
 export function useAssignmentDeck(active: boolean) {
   const { cupidAssignments: repo } = useRepositories();
   const client = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
   const [refillError, setRefillError] = useState<unknown>(null);
-  const [skipping, setSkipping] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handled = useRef(new Set<string>());
   const viewed = useRef(new Set<string>());
   const prefetched = useRef(new Set<string>());
   const refilling = useRef(false);
@@ -43,6 +76,7 @@ export function useAssignmentDeck(active: boolean) {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
     };
   }, []);
 
@@ -56,7 +90,27 @@ export function useAssignmentDeck(active: boolean) {
     refetchOnReconnect: false,
   });
   const batch = query.data;
-  const items = batch?.items.slice(0, batch.maxOpen) ?? [];
+  const maxOpen = batch?.maxOpen ?? WANT_OPEN;
+
+  // Cola de envío de esta cuenta (en memoria; se desecha con el repositorio).
+  const queue = useMemo(
+    () => (repo ? getEvaluationQueue(repo, client, maxOpen) : null),
+    [repo, client, maxOpen],
+  );
+  const ops = useSyncExternalStore(
+    queue ? queue.subscribe : noopSubscribe,
+    queue ? queue.getSnapshot : () => NO_OPS,
+    () => NO_OPS,
+  );
+  const hidden = new Set(ops.filter(hides).map((o) => o.assignmentId));
+  const inFlight = ops.filter((o) => o.status === 'pending' || o.status === 'sending').length;
+  const failedOp = ops.find((o) => o.status === 'failed');
+  const limitHit = ops.some((o) => o.status === 'rejected' && o.reason === 'daily_limit');
+  const noRoleOp = ops.some((o) => o.status === 'rejected' && o.reason === 'no_role');
+
+  const items = (batch?.items.slice(0, batch.maxOpen) ?? []).filter(
+    (i) => !hidden.has(i.assignmentId),
+  );
   const current: AssignedPair | undefined = items[0];
   const next: AssignedPair | undefined = items[1];
 
@@ -75,7 +129,11 @@ export function useAssignmentDeck(active: boolean) {
     if (!repo || refilling.current) return;
     refilling.current = true;
     try {
-      const reply = await repo.requestAssignments(WANT_OPEN);
+      // Las pendientes de confirmar siguen abiertas en el servidor: se piden además de la reserva.
+      const pending =
+        queue?.getSnapshot().filter((o) => o.status === 'pending' || o.status === 'sending')
+          .length ?? 0;
+      const reply = await repo.requestAssignments(Math.min(maxOpen, WANT_OPEN + pending));
       // Sin parejas y sin marca de agotado: se trata como agotado (evita pedir en bucle).
       const fresh = reply.items.length === 0 ? { ...reply, exhausted: true } : reply;
       if (mounted.current) {
@@ -87,13 +145,12 @@ export function useAssignmentDeck(active: boolean) {
     } finally {
       refilling.current = false;
     }
-  }, [client, repo]);
+  }, [client, maxOpen, queue, repo]);
 
   // Siempre una pareja de reserva: si quedan menos de WANT_OPEN y el servidor no está agotado.
   const loaded = batch !== undefined;
   const openCount = items.length;
   const exhausted = batch?.exhausted ?? false;
-  const maxOpen = batch?.maxOpen ?? WANT_OPEN;
   useEffect(() => {
     if (loaded && openCount < Math.min(WANT_OPEN, maxOpen) && !exhausted && !refillError) {
       later(() => void refill());
@@ -191,36 +248,51 @@ export function useAssignmentDeck(active: boolean) {
     );
   }, [active, current, drop, handleGone, patch, refill, repo]);
 
-  /** Solo prueba (no cuenta): cierra la actual sin votar y avanza a la siguiente. */
-  const previewSkip = useCallback(async () => {
-    if (!repo || !current || skipping || !batch?.previewNavigation) return;
-    const id = current.assignmentId;
-    setSkipping(true);
-    setNotice(null);
-    try {
-      await repo.previewSkip(id);
-      if (mounted.current) {
-        drop(id);
-        void refill();
+  const showFeedback = useCallback((text: string) => {
+    setFeedback(text);
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = setTimeout(() => setFeedback(null), FEEDBACK_MS);
+  }, []);
+
+  // Resultado de cada envío: confirmada ⇒ aviso y reposición; rechazada ⇒ se retira sin ruido.
+  useEffect(() => {
+    for (const op of ops) {
+      if (op.status !== 'confirmed' && op.status !== 'rejected') continue;
+      const mark = `${op.operationId}:${op.status}:${op.reason ?? ''}`;
+      if (handled.current.has(mark)) continue;
+      handled.current.add(mark);
+      if (op.status === 'confirmed') {
+        const text = op.decision === 'fit' ? SAVED_FIT_NOTICE : SAVED_NO_FIT_NOTICE;
+        later(() => showFeedback(text));
+        drop(op.assignmentId);
+        later(() => void refill());
+      } else if (op.reason === 'already_recorded') {
+        later(() => showFeedback(ALREADY_RECORDED_NOTICE));
+        drop(op.assignmentId);
+        later(() => void refill());
+      } else if (op.reason === 'unavailable') {
+        later(() => setNotice(UNAVAILABLE_NOTICE));
+        drop(op.assignmentId);
+        later(() => void refill());
       }
-    } catch (e) {
-      if (isDisposed(e) || !mounted.current) return;
-      const c = code(e);
-      if (
-        c === 'assignment_expired' ||
-        c === 'assignment_unavailable' ||
-        c === 'assignment_not_found'
-      ) {
-        handleGone(id, e);
-      } else if (c === 'rate_limited') {
-        setNotice('Vas muy rápido. Espera unos segundos e inténtalo de nuevo.');
-      } else {
-        setNotice('No se pudo cambiar de pareja. Inténtalo de nuevo.');
-      }
-    } finally {
-      if (mounted.current) setSkipping(false);
     }
-  }, [batch?.previewNavigation, current, drop, handleGone, refill, repo, skipping]);
+  }, [drop, ops, refill, showFeedback]);
+
+  /**
+   * Registra la decisión sobre la pareja actual y avanza al instante (optimista). Una sola
+   * operación por tarjeta: gesto, botón o teclado repetidos no duplican nada.
+   */
+  const evaluate = useCallback(
+    (decision: EvaluationDecision): 'accepted' | 'ignored' => {
+      if (!queue || !current) return 'ignored';
+      setNotice(null);
+      return queue.submit(current.assignmentId, decision) === 'accepted' ? 'accepted' : 'ignored';
+    },
+    [current, queue],
+  );
+  const retryFailed = useCallback(() => {
+    if (failedOp) queue?.retry(failedOp.assignmentId);
+  }, [failedOp, queue]);
 
   const dismissNotice = useCallback(() => setNotice(null), []);
   const retry = useCallback(() => {
@@ -231,7 +303,8 @@ export function useAssignmentDeck(active: boolean) {
   const failure: unknown = query.isError ? query.error : refillError;
   let status: AssignmentDeckStatus;
   if (!repo) status = 'empty';
-  else if (code(failure) === 'cupid_role_required') status = 'no_role';
+  else if (code(failure) === 'cupid_role_required' || noRoleOp) status = 'no_role';
+  else if (limitHit) status = 'daily_limit';
   else if (current) status = 'ready';
   else if (failure && !isDisposed(failure)) status = 'error';
   else if (query.isPending || !exhausted) status = 'loading';
@@ -243,9 +316,20 @@ export function useAssignmentDeck(active: boolean) {
     next,
     notice,
     dismissNotice,
-    previewNavigation: batch?.previewNavigation ?? false,
-    skipping,
-    previewSkip,
+    evaluate,
+    /** Hay envíos sin confirmar: indicador discreto «Guardando…». */
+    saving: inFlight > 0,
+    /** Aviso breve de «registrada» (solo tras la confirmación del servidor). */
+    feedback,
+    /** Un envío falló del todo: «No se ha podido guardar tu evaluación» + «Reintentar». */
+    failed: failedOp
+      ? ({
+          assignmentId: failedOp.assignmentId,
+          reason: failedOp.reason ?? 'unknown',
+          retryAfterSeconds: failedOp.retryAfterSeconds,
+        } satisfies DeckFailure)
+      : null,
+    retryFailed,
     retry,
     errorMessage:
       code(failure) === 'rate_limited'

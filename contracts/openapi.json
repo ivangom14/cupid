@@ -229,6 +229,64 @@
         "title": "AccountStatus",
         "type": "string"
       },
+      "ActivityCounts": {
+        "properties": {
+          "evaluated": {
+            "minimum": 0.0,
+            "title": "Evaluated",
+            "type": "integer"
+          },
+          "fits": {
+            "minimum": 0.0,
+            "title": "Fits",
+            "type": "integer"
+          },
+          "noFits": {
+            "minimum": 0.0,
+            "title": "Nofits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "evaluated",
+          "fits",
+          "noFits"
+        ],
+        "title": "ActivityCounts",
+        "type": "object"
+      },
+      "ActivityDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "evaluated": {
+            "minimum": 0.0,
+            "title": "Evaluated",
+            "type": "integer"
+          },
+          "fits": {
+            "minimum": 0.0,
+            "title": "Fits",
+            "type": "integer"
+          },
+          "noFits": {
+            "minimum": 0.0,
+            "title": "Nofits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "evaluated",
+          "fits",
+          "noFits"
+        ],
+        "title": "ActivityDay",
+        "type": "object"
+      },
       "AgeStatus": {
         "enum": [
           "undeclared",
@@ -738,6 +796,64 @@
         "title": "ConsentsUpdate",
         "type": "object"
       },
+      "CupidActivity": {
+        "description": "The caller's own activity as a Cupid, from the server (survives logout and devices).",
+        "properties": {
+          "dailyLimit": {
+            "minimum": 0.0,
+            "title": "Dailylimit",
+            "type": "integer"
+          },
+          "last30Days": {
+            "$ref": "#/components/schemas/ActivityCounts"
+          },
+          "last7Days": {
+            "$ref": "#/components/schemas/ActivityCounts"
+          },
+          "lastEvaluatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastevaluatedat"
+          },
+          "recentDays": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "title": "Recentdays",
+            "type": "array"
+          },
+          "remainingToday": {
+            "minimum": 0.0,
+            "title": "Remainingtoday",
+            "type": "integer"
+          },
+          "today": {
+            "$ref": "#/components/schemas/ActivityCounts"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ActivityCounts"
+          }
+        },
+        "required": [
+          "totals",
+          "today",
+          "last7Days",
+          "last30Days",
+          "recentDays",
+          "lastEvaluatedAt",
+          "dailyLimit",
+          "remainingToday"
+        ],
+        "title": "CupidActivity",
+        "type": "object"
+      },
       "CupidAssignment": {
         "description": "One pair authorised for this Cupid. `id` is the only handle the client ever needs.",
         "properties": {
@@ -821,16 +937,11 @@
           "maxOpen": {
             "title": "Maxopen",
             "type": "integer"
-          },
-          "previewNavigation": {
-            "title": "Previewnavigation",
-            "type": "boolean"
           }
         },
         "required": [
           "items",
           "exhausted",
-          "previewNavigation",
           "maxOpen"
         ],
         "title": "CupidAssignmentBatch",
@@ -978,6 +1089,126 @@
           "email"
         ],
         "title": "EmailRequest",
+        "type": "object"
+      },
+      "EvaluationDecision": {
+        "enum": [
+          "fit",
+          "no_fit"
+        ],
+        "title": "EvaluationDecision",
+        "type": "string"
+      },
+      "EvaluationHistoryItem": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/EvaluationDecision"
+          },
+          "evaluatedAt": {
+            "format": "date-time",
+            "title": "Evaluatedat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "decision",
+          "evaluatedAt"
+        ],
+        "title": "EvaluationHistoryItem",
+        "type": "object"
+      },
+      "EvaluationHistoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationHistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "EvaluationHistoryPage",
+        "type": "object"
+      },
+      "EvaluationReceipt": {
+        "description": "Result of an evaluation operation (the original one when `replayed`).",
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/ActivityCounts"
+          },
+          "assignmentId": {
+            "format": "uuid",
+            "title": "Assignmentid",
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/EvaluationDecision"
+          },
+          "operationId": {
+            "format": "uuid",
+            "title": "Operationid",
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "title": "Recordedat",
+            "type": "string"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operationId",
+          "assignmentId",
+          "decision",
+          "recordedAt",
+          "replayed",
+          "activity"
+        ],
+        "title": "EvaluationReceipt",
+        "type": "object"
+      },
+      "EvaluationRequest": {
+        "additionalProperties": false,
+        "description": "One binary decision on an open assignment. `operationId` is generated by the client ONCE\nper decision and repeated on every retry (idempotency). Unknown fields => 422 (mass-assignment\nof identity, counters or state is refused loudly, as in `AssignmentRequest`).",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/EvaluationDecision"
+          },
+          "operationId": {
+            "format": "uuid",
+            "title": "Operationid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "operationId"
+        ],
+        "title": "EvaluationRequest",
         "type": "object"
       },
       "FieldError": {
@@ -1415,8 +1646,11 @@
           "assignment_not_found",
           "assignment_expired",
           "assignment_unavailable",
-          "preview_navigation_disabled",
-          "rate_limited"
+          "rate_limited",
+          "evaluation_conflict",
+          "operation_id_reused",
+          "operation_not_found",
+          "daily_limit_reached"
         ],
         "title": "MatchmakingErrorCode",
         "type": "string"
@@ -4917,6 +5151,72 @@
         ]
       }
     },
+    "/api/v1/cupid/activity": {
+      "get": {
+        "operationId": "get_activity_api_v1_cupid_activity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CupidActivity"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests or daily limit reached."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My activity as a Cupid (server counters)",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
     "/api/v1/cupid/assignments": {
       "get": {
         "operationId": "list_assignments_api_v1_cupid_assignments_get",
@@ -5195,9 +5495,9 @@
         ]
       }
     },
-    "/api/v1/cupid/assignments/{assignment_id}/preview-skip": {
+    "/api/v1/cupid/assignments/{assignment_id}/evaluation": {
       "post": {
-        "operationId": "preview_skip_api_v1_cupid_assignments__assignment_id__preview_skip_post",
+        "operationId": "evaluate_assignment_api_v1_cupid_assignments__assignment_id__evaluation_post",
         "parameters": [
           {
             "in": "path",
@@ -5210,8 +5510,35 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationReceipt"
+                }
+              }
+            },
+            "description": "Already processed (replayed)."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationReceipt"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "401": {
@@ -5244,6 +5571,16 @@
             },
             "description": "Assignment not found (or not yours)."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "A different decision exists / operationId reused."
+          },
           "410": {
             "content": {
               "application/json": {
@@ -5272,7 +5609,7 @@
                 }
               }
             },
-            "description": "Too many requests."
+            "description": "Too many requests or daily limit reached."
           }
         },
         "security": [
@@ -5280,7 +5617,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "TEST ONLY: close without evaluating (never a vote; refused in production)",
+        "summary": "Evaluate an open assignment (fit / no_fit) — idempotent by operationId",
         "tags": [
           "cupid"
         ]
@@ -5379,6 +5716,191 @@
           }
         ],
         "summary": "Confirm the pair was actually shown on screen (idempotent)",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/evaluations": {
+      "get": {
+        "operationId": "list_evaluations_api_v1_cupid_evaluations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationHistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests or daily limit reached."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My evaluation history (decision and date only), by cursor",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/evaluations/operations/{operation_id}": {
+      "get": {
+        "operationId": "get_operation_api_v1_cupid_evaluations_operations__operation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Operation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Unknown operation (or not yours)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests or daily limit reached."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Result of one of my evaluation operations",
         "tags": [
           "cupid"
         ]

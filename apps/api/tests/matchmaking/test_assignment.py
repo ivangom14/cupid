@@ -148,7 +148,10 @@ async def test_a_viewed_assignment_that_expires_is_never_reopened(bed: Bed) -> N
     result = await bed.assign(cupid, 1)
     assert result.items == [] and result.exhausted is True
     assert (await bed.assignments(cupid))[0].status == "expired"
-    assert await bed.scalar("SELECT assigned_count FROM matchmaking_pairs") == 1  # it was seen
+    # Phase 6: nobody voted, so the PAIR's plaza comes back (it can be asked again of someone
+    # else); the people's exposure plaza stays because it was really seen.
+    assert await bed.scalar("SELECT assigned_count FROM matchmaking_pairs") == 0
+    assert await bed.exposure(bed.people["W0"]) == (1, 1)
 
 
 async def test_exposure_counts_assigned_and_viewed_once(bed: Bed) -> None:
@@ -270,33 +273,3 @@ async def test_authorize_assignment_errors(bed: Bed) -> None:
     bed.h.clock.advance(minutes=31)
     await _expect(authorize(cupid, aid), MatchmakingErrorCode.ASSIGNMENT_EXPIRED, 410)
     await _expect(authorize(cupid, aid), MatchmakingErrorCode.ASSIGNMENT_EXPIRED, 410)  # closed
-
-
-async def test_preview_skip_releases_and_is_forbidden_when_disabled(bed: Bed) -> None:
-    await _pool(bed)
-    cupid = await _cupid(bed)
-    item = (await bed.assign(cupid, 1)).items[0]
-    async with bed.sm() as s:
-        await svc.preview_skip(s, bed.ctx, cupid, item.assignment.id, bed.now)
-    row = (await bed.assignments(cupid))[0]
-    assert row.status == "released" and row.close_reason == "preview_skip"
-    assert (
-        await bed.scalar("SELECT count(*) FROM matchmaking_assignments WHERE status = 'completed'")
-        == 0
-    )
-    # Closed: it can not be skipped again, and it is not reassigned to this Cupid.
-    async with bed.sm() as s:
-        await _expect(
-            svc.preview_skip(s, bed.ctx, cupid, item.assignment.id, bed.now),
-            MatchmakingErrorCode.ASSIGNMENT_NOT_FOUND,
-            404,
-        )
-    bed.ctx.settings.matchmaking_preview_navigation = False
-    item2 = (await bed.assign(cupid, 1)).items[0]
-    async with bed.sm() as s:
-        await _expect(
-            svc.preview_skip(s, bed.ctx, cupid, item2.assignment.id, bed.now),
-            MatchmakingErrorCode.PREVIEW_NAVIGATION_DISABLED,
-            403,
-        )
-    assert item2.pair.id != item.pair.id

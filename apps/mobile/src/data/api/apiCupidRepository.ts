@@ -3,18 +3,48 @@
 // mock. Tras `dispose` ninguna petición sale ni resuelve (cierre de sesión / cambio de cuenta).
 import type {
   AssignmentRequest,
+  CupidActivity as ApiCupidActivity,
   CupidAssignment,
   CupidAssignmentBatch,
+  EvaluationHistoryPage as ApiHistoryPage,
+  EvaluationReceipt as ApiReceipt,
+  EvaluationRequest,
 } from '@/contracts/api.generated';
 import { ScopeDisposedError } from '@/domain/profile';
-import type { AssignedPair, AssignmentBatch } from '@/domain/assignments';
+import type {
+  AssignedPair,
+  AssignmentBatch,
+  CupidActivity,
+  EvaluationHistoryPage,
+  EvaluationReceipt,
+} from '@/domain/assignments';
 
 import type { CupidAssignmentsRepository } from '../repositories';
-import { translateAssignmentError } from './errors';
+import { translateAssignmentError, translateEvaluationError } from './errors';
 import { toAssignedPair } from './mappers';
 import type { ApiTransport } from './transport';
 
 const BASE = '/cupid/assignments';
+const EVALUATIONS = '/cupid/evaluations';
+
+const toReceipt = (r: ApiReceipt): EvaluationReceipt => ({
+  assignmentId: r.assignmentId,
+  decision: r.decision,
+  operationId: r.operationId,
+  recordedAt: r.recordedAt,
+  replayed: r.replayed,
+  activity: { ...r.activity },
+});
+const toActivity = (a: ApiCupidActivity): CupidActivity => ({
+  totals: { ...a.totals },
+  today: { ...a.today },
+  last7Days: { ...a.last7Days },
+  last30Days: { ...a.last30Days },
+  recentDays: a.recentDays.map((d) => ({ ...d })),
+  lastEvaluatedAt: a.lastEvaluatedAt,
+  dailyLimit: a.dailyLimit,
+  remainingToday: a.remainingToday,
+});
 
 export interface ApiCupidRepository extends CupidAssignmentsRepository {
   dispose(): void;
@@ -27,14 +57,17 @@ export function createApiCupidRepository(transport: ApiTransport): ApiCupidRepos
   };
   const url = (path: string) => transport.absoluteUrl(path);
 
-  const guard = async <T>(work: () => Promise<T>): Promise<T> => {
+  const guard = async <T>(
+    work: () => Promise<T>,
+    translate: (e: unknown) => unknown = translateAssignmentError,
+  ): Promise<T> => {
     live();
     let result: T;
     try {
       result = await work();
     } catch (error) {
       if (controller.signal.aborted) throw new ScopeDisposedError();
-      throw translateAssignmentError(error);
+      throw translate(error);
     }
     if (controller.signal.aborted) throw new ScopeDisposedError();
     return result;
@@ -44,7 +77,6 @@ export function createApiCupidRepository(transport: ApiTransport): ApiCupidRepos
     items: b.items.map((a) => toAssignedPair(a, url)),
     maxOpen: b.maxOpen,
     exhausted: b.exhausted,
-    previewNavigation: b.previewNavigation,
   });
   // Los ids viajan en la ruta: se codifican por si el servidor cambia su formato.
   const one = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
@@ -75,10 +107,50 @@ export function createApiCupidRepository(transport: ApiTransport): ApiCupidRepos
           url,
         ),
       ),
-    previewSkip: (id) =>
+    evaluate: (id, decision, operationId) =>
       guard(async () => {
-        await transport.request<void>({ method: 'POST', path: `${one(id)}/preview-skip` });
-      }),
+        const body: EvaluationRequest = { decision, operationId };
+        return toReceipt(
+          await transport.request<ApiReceipt>({
+            method: 'POST',
+            path: `${one(id)}/evaluation`,
+            body,
+          }),
+        );
+      }, translateEvaluationError),
+    getOperation: (operationId) =>
+      guard(
+        async () =>
+          toReceipt(
+            await transport.request<ApiReceipt>({
+              method: 'GET',
+              path: `${EVALUATIONS}/operations/${encodeURIComponent(operationId)}`,
+            }),
+          ),
+        translateEvaluationError,
+      ),
+    getActivity: () =>
+      guard(
+        async () =>
+          toActivity(
+            await transport.request<ApiCupidActivity>({ method: 'GET', path: '/cupid/activity' }),
+          ),
+        translateEvaluationError,
+      ),
+    listHistory: (cursor) =>
+      guard(async (): Promise<EvaluationHistoryPage> => {
+        const query = new URLSearchParams();
+        if (cursor) query.set('cursor', cursor);
+        const qs = query.toString();
+        const page = await transport.request<ApiHistoryPage>({
+          method: 'GET',
+          path: qs ? `${EVALUATIONS}?${qs}` : EVALUATIONS,
+        });
+        return {
+          items: page.items.map((i) => ({ ...i })),
+          nextCursor: page.nextCursor,
+        };
+      }, translateEvaluationError),
     dispose: () => controller.abort(),
   };
 }

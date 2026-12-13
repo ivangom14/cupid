@@ -14,6 +14,7 @@ import {
   type PhotoUploadPhase,
 } from '@/domain/profile';
 import { MY_PHOTOS_KEY, MY_PROFILE_KEY } from '@/features/profile-editor/hooks';
+import { newUuid } from '@/lib/uuid';
 
 /** Operaciones sueltas (encuadre, orden, borrado): invalidan perfil y fotos al terminar. */
 export function usePhotoMutations() {
@@ -193,10 +194,5 @@ export function useUploadQueue({ onUploaded }: QueueOptions) {
 
 /** UUID v4 para `clientUploadId` (clave de idempotencia; no es un secreto). */
 export function newClientUploadId(): string {
-  const c = globalThis.crypto as { randomUUID?: () => string } | undefined;
-  if (c?.randomUUID) return c.randomUUID();
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-    const r = Math.floor(Math.random() * 16);
-    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-  });
+  return newUuid();
 }

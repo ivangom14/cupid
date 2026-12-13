@@ -35,7 +35,8 @@ class EngineConfig:
     exposure_period_days: int = 7
     max_assignments_per_person_per_period: int = 150
     min_views_target_per_period: int = 5  # soft goal: prioritises, never guarantees or relaxes
-    max_assignments_per_pair: int = 12
+    # Equals the evaluations policy `support.max_evaluations_per_cycle` (start-up check, ADR 0017).
+    max_assignments_per_pair: int = 15
     # Assignment
     assignment_ttl_minutes: int = 30
     max_open_per_cupid: int = 3

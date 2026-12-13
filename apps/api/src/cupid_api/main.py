@@ -18,6 +18,7 @@ from cupid_api.core.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
+from cupid_api.modules.evaluations.bootstrap import evaluations_lifespan, install_evaluations
 from cupid_api.modules.identity.bootstrap import build_identity_container
 from cupid_api.modules.identity.presentation.cookies import CLIENT_HEADER
 from cupid_api.modules.identity.presentation.errors import register_identity_exception_handlers
@@ -33,7 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with photos_lifespan(app), matchmaking_lifespan(app):
+        async with photos_lifespan(app), matchmaking_lifespan(app), evaluations_lifespan(app):
             yield
         await engine.dispose()
 
@@ -83,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_profiles(app, settings, app.state.identity)
     install_photos(app, settings, app.state.identity)
     install_matchmaking(app, settings, app.state.identity)  # after profiles/photos (listener order)
+    install_evaluations(app, settings, app.state.identity)  # after matchmaking (listener order)
     app.include_router(build_api_router(settings))
     return app
 

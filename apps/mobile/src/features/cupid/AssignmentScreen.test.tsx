@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
 import { Image } from 'react-native';
 
@@ -8,8 +8,25 @@ import { pairs } from '@/data/mock/fixtures';
 import { apiError, assignment, createFakeApi, type FakeApi } from '@/test/fakeApi';
 import { renderWithProviders } from '@/test/utils';
 
-import { NO_VOTES_NOTICE, PREVIEW_LABEL } from './AssignmentScreen';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+
+import { AuthError } from '@/domain/auth/types';
+
+import {
+  ALL_DONE_MESSAGE,
+  ALL_DONE_TITLE,
+  DAILY_LIMIT_TITLE,
+  RATE_LIMITED_NOTICE,
+  SAVE_FAILED_NOTICE,
+  SAVING_LABEL,
+} from './AssignmentScreen';
 import { CupidScreen } from './CupidScreen';
+import { setRetryDelaysForTests } from './evaluationQueue';
+import {
+  ALREADY_RECORDED_NOTICE,
+  SAVED_FIT_NOTICE,
+  SAVED_NO_FIT_NOTICE,
+} from './useAssignmentDeck';
 
 const ACCOUNT = { kind: 'account', accountId: 'acc-a' } as const;
 const ids = (...n: string[]) => n.map((id) => assignment(id, [`P${id}`, `Q${id}`]));
@@ -91,48 +108,13 @@ describe('Cupido en cuentas: baraja de asignaciones', () => {
     expect(paths(api).some((p) => p.endsWith('/a2/view'))).toBe(false);
   });
 
-  it('records no vote: buttons absent, notice shown, swipe gesture and profile opening call nothing', async () => {
-    const { api, repositories } = setup();
-    await show(api, repositories);
-    await screen.findByText(heading('Pa1'));
-    expect(screen.getByText(NO_VOTES_NOTICE)).toBeTruthy();
-    expect(screen.queryByTestId('action-bar')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Flechazo|No encajan/ })).toBeNull();
-    expect(screen.queryByTestId('swipe-card')).toBeNull();
-    await waitFor(() => expect(paths(api)).toContain('POST /cupid/assignments/a1/view'));
-    const before = api.calls.length;
-    fireEvent.press(screen.getByRole('button', { name: 'Ver perfil de Pa1' }));
-    expect(await screen.findByText('Bio de Pa1.')).toBeTruthy();
-    expect(api.calls.length).toBe(before);
-    expect(paths(api).some((p) => /evaluat|vote|verdict/i.test(p))).toBe(false);
-  });
-
-  it('preview skip is clearly labelled, calls preview-skip and advances', async () => {
-    const { api, repositories } = setup();
-    await show(api, repositories);
-    await screen.findByText(heading('Pa1'));
-    fireEvent.press(screen.getByRole('button', { name: PREVIEW_LABEL }));
-    expect(await screen.findByText(heading('Pa2'))).toBeTruthy();
-    expect(paths(api)).toContain('POST /cupid/assignments/a1/preview-skip');
-    // Se repone la reserva: de nuevo dos abiertas.
-    await waitFor(() => expect(api.cupid.open.map((a) => a.id)).toEqual(['a2', 'a3']));
-    expect(screen.queryByText(heading('Pa1'))).toBeNull();
-  });
-
-  it('hides the preview control when the server does not allow it', async () => {
-    const { api, repositories } = setup({ previewNavigation: false });
-    await show(api, repositories);
-    await screen.findByText(heading('Pa1'));
-    expect(screen.queryByRole('button', { name: PREVIEW_LABEL })).toBeNull();
-    expect(screen.getByText(NO_VOTES_NOTICE)).toBeTruthy();
-  });
-
   it('shows the natural empty state when the server has no pairs (exhausted)', async () => {
     const { api, repositories } = setup({ pool: [] });
     await show(api, repositories);
-    expect(await screen.findByText('Todavía no hay parejas disponibles para evaluar')).toBeTruthy();
+    expect(await screen.findByText(ALL_DONE_TITLE)).toBeTruthy();
+    expect(screen.getByText(ALL_DONE_MESSAGE)).toBeTruthy();
     expect(screen.queryByTestId('pair-card')).toBeNull();
-    expect(screen.queryByText(NO_VOTES_NOTICE)).toBeNull();
+    expect(screen.queryByTestId('action-bar')).toBeNull();
     // exhausted ⇒ no se insiste en pedir.
     expect(paths(api).filter((p) => p === 'POST /cupid/assignments')).toHaveLength(1);
   });
@@ -193,14 +175,6 @@ describe('Cupido en cuentas: baraja de asignaciones', () => {
       await screen.findByText('Dos formas diferentes de ver la vida. ¿Crees que podrían encajar?'),
     ).toBeTruthy();
   });
-
-  it('uses only theme-driven, accessible controls (labelled test button, no gesture handler)', async () => {
-    const { api, repositories } = setup();
-    await show(api, repositories);
-    await screen.findByText(heading('Pa1'));
-    const btn = screen.getByRole('button', { name: PREVIEW_LABEL });
-    expect(btn).toBeTruthy();
-  });
 });
 
 describe('Cupido: aislamiento y demo', () => {
@@ -260,6 +234,274 @@ describe('Cupido: aislamiento y demo', () => {
     expect(screen.getByText('Demo')).toBeTruthy();
     expect(screen.getByTestId('action-bar')).toBeTruthy();
     expect(screen.getByTestId('session-counter')).toBeTruthy();
-    expect(screen.queryByText(NO_VOTES_NOTICE)).toBeNull();
+    expect(screen.queryByText(SAVING_LABEL)).toBeNull();
+  });
+});
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const evaluations = (api: FakeApi) =>
+  api.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/evaluation'));
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const ready = async (api: FakeApi, repositories: ReturnType<typeof setup>['repositories']) => {
+  await show(api, repositories);
+  await screen.findByText(heading('Pa1'));
+};
+const swipeBy = async (translationX: number) => {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('cupid-swipe-pan'), [
+      { translationX, velocityX: translationX },
+    ]);
+  });
+};
+
+describe('Cupido en cuentas: evaluaciones (Fase 6)', () => {
+  beforeEach(() => {
+    jest.spyOn(Image, 'prefetch').mockImplementation(() => Promise.resolve(true));
+  });
+  afterEach(() => {
+    setRetryDelaysForTests(null);
+    jest.restoreAllMocks();
+  });
+
+  it('shows exactly the two binary buttons, in the footer, and no undo, skip, doubt or test control', async () => {
+    const { api, repositories } = setup();
+    await ready(api, repositories);
+    const bar = within(screen.getByTestId('action-bar'));
+    expect(bar.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+      'No encajan',
+      '¡Flechazo!',
+    ]);
+    expect(
+      screen.queryByText(/Deshacer|Saltar|dudas|Ver otra pareja|prueba|llegarán pronto/),
+    ).toBeNull();
+    expect(screen.queryByTestId('preview-skip')).toBeNull();
+    expect(screen.queryByTestId('session-counter')).toBeNull();
+  });
+
+  it('¡Flechazo! posts {decision, operationId} once, advances at once and never says match', async () => {
+    const { api, repositories } = setup();
+    const gate = api.hold('POST /cupid/assignments/a1/evaluation');
+    await ready(api, repositories);
+    press('¡Flechazo!');
+    // Avance optimista: la siguiente pareja ya se ve sin esperar al servidor.
+    expect(await screen.findByText(heading('Pa2'))).toBeTruthy();
+    expect(screen.queryByText(heading('Pa1'))).toBeNull();
+    expect(screen.getByText(SAVING_LABEL)).toBeTruthy();
+    expect(screen.getByTestId('flechazo-moment', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(SAVED_FIT_NOTICE)).toBeNull();
+    gate.release();
+    expect(await screen.findByText(SAVED_FIT_NOTICE)).toBeTruthy();
+    expect(screen.queryByText(SAVING_LABEL)).toBeNull();
+    expect(screen.queryByText(/match/i)).toBeNull();
+    const [post] = evaluations(api);
+    expect(post?.path).toBe('/cupid/assignments/a1/evaluation');
+    expect(post?.body).toMatchObject({ decision: 'fit' });
+    expect((post?.body as { operationId: string }).operationId).toMatch(UUID);
+    expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('No encajan posts no_fit and confirms with «Evaluación guardada»', async () => {
+    const { api, repositories } = setup();
+    await ready(api, repositories);
+    press('No encajan');
+    expect(await screen.findByText(heading('Pa2'))).toBeTruthy();
+    expect(await screen.findByText(SAVED_NO_FIT_NOTICE)).toBeTruthy();
+    expect(evaluations(api)[0]?.body).toMatchObject({ decision: 'no_fit' });
+    expect(api.cupid.evaluations).toHaveLength(1);
+  });
+
+  it('keeps the preload: after confirming it asks for more pairs and still shows a next one', async () => {
+    const { api, repositories } = setup();
+    await ready(api, repositories);
+    press('No encajan');
+    await screen.findByText(heading('Pa2'));
+    await waitFor(() => expect(api.cupid.open.map((a) => a.id)).toEqual(['a2', 'a3', 'a4']));
+    expect(
+      within(screen.getByTestId('next-pair-preview', { includeHiddenElements: true })).getByText(
+        heading('Pa3'),
+        { includeHiddenElements: true },
+      ),
+    ).toBeTruthy();
+  });
+
+  it('the swipe gesture decides like the buttons (right = fit, left = no_fit)', async () => {
+    const { api, repositories } = setup();
+    await ready(api, repositories);
+    await swipeBy(20);
+    expect(evaluations(api)).toHaveLength(0);
+    await swipeBy(-300);
+    expect(await screen.findByText(heading('Pa2'))).toBeTruthy();
+    await swipeBy(300);
+    expect(await screen.findByText(heading('Pa3'))).toBeTruthy();
+    await waitFor(() => expect(evaluations(api)).toHaveLength(2));
+    expect(evaluations(api).map((c) => (c.body as { decision: string }).decision)).toEqual([
+      'no_fit',
+      'fit',
+    ]);
+  });
+
+  it('a double press (or gesture plus button) sends a single operation per card', async () => {
+    const { api, repositories } = setup();
+    await ready(api, repositories);
+    const fit = screen.getByRole('button', { name: '¡Flechazo!' });
+    await act(async () => {
+      fireEvent.press(fit);
+      fireEvent.press(fit);
+    });
+    await screen.findByText(heading('Pa2'));
+    await act(async () => undefined);
+    expect(evaluations(api).filter((c) => c.path.includes('/a1/'))).toHaveLength(1);
+  });
+
+  it('retries only network/5xx errors, 3 times, with the SAME operationId, then confirms', async () => {
+    const { api, repositories } = setup();
+    setRetryDelaysForTests([5, 5, 5]);
+    await ready(api, repositories);
+    for (let i = 0; i < 2; i += 1) {
+      api.failNext('POST /cupid/assignments/a1/evaluation', new AuthError({ kind: 'network' }));
+    }
+    press('¡Flechazo!');
+    await screen.findByText(heading('Pa2'));
+    expect(await screen.findByText(SAVED_FIT_NOTICE)).toBeTruthy();
+    const posts = evaluations(api);
+    expect(posts).toHaveLength(3);
+    expect(new Set(posts.map((c) => (c.body as { operationId: string }).operationId)).size).toBe(1);
+    expect(api.cupid.evaluations).toHaveLength(1);
+    expect(screen.queryByText(SAVE_FAILED_NOTICE)).toBeNull();
+  });
+
+  it('on total failure shows the notice, brings the card back and Reintentar reuses the operationId', async () => {
+    const { api, repositories } = setup();
+    setRetryDelaysForTests([5, 5, 5]);
+    await ready(api, repositories);
+    for (let i = 0; i < 4; i += 1) {
+      api.failNext('POST /cupid/assignments/a1/evaluation', apiError(503, 'unknown'));
+    }
+    press('¡Flechazo!');
+    expect(await screen.findByText(SAVE_FAILED_NOTICE)).toBeTruthy();
+    expect(screen.getByText(heading('Pa1'))).toBeTruthy();
+    expect(evaluations(api)).toHaveLength(4);
+    const id = (evaluations(api)[0]?.body as { operationId: string }).operationId;
+    expect(screen.queryByText(SAVING_LABEL)).toBeNull();
+    press('Reintentar');
+    expect(await screen.findByText(heading('Pa2'))).toBeTruthy();
+    expect(await screen.findByText(SAVED_FIT_NOTICE)).toBeTruthy();
+    expect(evaluations(api)).toHaveLength(5);
+    expect((evaluations(api)[4]?.body as { operationId: string }).operationId).toBe(id);
+    expect(screen.queryByText(SAVE_FAILED_NOTICE)).toBeNull();
+    expect(api.cupid.evaluations).toHaveLength(1);
+  });
+
+  it('409 evaluation_conflict: «ya registrada», no retry, keeps moving on', async () => {
+    const { api, repositories } = setup();
+    api.failNext('POST /cupid/assignments/a1/evaluation', apiError(409, 'evaluation_conflict'));
+    await ready(api, repositories);
+    press('No encajan');
+    expect(await screen.findByText(ALREADY_RECORDED_NOTICE)).toBeTruthy();
+    expect(screen.getByText(heading('Pa2'))).toBeTruthy();
+    expect(screen.queryByText(SAVE_FAILED_NOTICE)).toBeNull();
+    expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('409 operation_id_reused behaves the same (no retry)', async () => {
+    const { api, repositories } = setup();
+    api.failNext('POST /cupid/assignments/a1/evaluation', apiError(409, 'operation_id_reused'));
+    await ready(api, repositories);
+    press('¡Flechazo!');
+    expect(await screen.findByText(ALREADY_RECORDED_NOTICE)).toBeTruthy();
+    expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('410: «Esta pareja ya no está disponible», goes to the next one, no retry', async () => {
+    const { api, repositories } = setup();
+    await ready(api, repositories);
+    api.cupid.gone = { a1: 'assignment_unavailable' };
+    press('¡Flechazo!');
+    expect(await screen.findByText('Esta pareja ya no está disponible')).toBeTruthy();
+    expect(screen.getByText(heading('Pa2'))).toBeTruthy();
+    expect(screen.queryByText(SAVE_FAILED_NOTICE)).toBeNull();
+    expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('429 daily_limit_reached: explains the limit and offers no more decisions', async () => {
+    const { api, repositories } = setup();
+    api.failNext(
+      'POST /cupid/assignments/a1/evaluation',
+      apiError(429, 'daily_limit_reached', { retryAfterSeconds: 3600 }),
+    );
+    await ready(api, repositories);
+    press('¡Flechazo!');
+    expect(await screen.findByText(DAILY_LIMIT_TITLE)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar')).toBeNull();
+    expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('429 rate_limited: asks to wait and offers Reintentar (no automatic loop)', async () => {
+    const { api, repositories } = setup();
+    api.failNext(
+      'POST /cupid/assignments/a1/evaluation',
+      apiError(429, 'rate_limited', { retryAfterSeconds: 5 }),
+    );
+    await ready(api, repositories);
+    press('No encajan');
+    expect(await screen.findByText(RATE_LIMITED_NOTICE)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    await act(async () => undefined);
+    expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('403 cupid_role_required on send: explains the missing role', async () => {
+    const { api, repositories } = setup();
+    api.failNext('POST /cupid/assignments/a1/evaluation', apiError(403, 'cupid_role_required'));
+    await ready(api, repositories);
+    press('¡Flechazo!');
+    expect(await screen.findByText('Cupido no está activado en tu cuenta')).toBeTruthy();
+    expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('sign-out / account change during a send: nothing more leaves for the previous account', async () => {
+    const { api, repositories } = setup();
+    setRetryDelaysForTests([5, 5, 5]);
+    await ready(api, repositories);
+    const gate = api.hold('POST /cupid/assignments/a1/evaluation');
+    api.failNext('POST /cupid/assignments/a1/evaluation', new AuthError({ kind: 'network' }));
+    press('¡Flechazo!');
+    await waitFor(() => expect(evaluations(api)).toHaveLength(1));
+    (repositories as unknown as { dispose(): void }).dispose();
+    const before = api.calls.length;
+    gate.release();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    // El fallo de red habría provocado reintentos: tras `dispose` no sale ninguna petición.
+    expect(api.calls.length).toBe(before);
+    expect(screen.queryByText(SAVED_FIT_NOTICE)).toBeNull();
+    expect(api.cupid.evaluations).toHaveLength(0);
+  });
+
+  it('a new account starts with an empty queue and its own pairs', async () => {
+    const { api, repositories } = setup();
+    await ready(api, repositories);
+    press('¡Flechazo!');
+    await screen.findByText(SAVED_FIT_NOTICE);
+    const other = createFakeApi();
+    other.cupid.pool = [assignment('b1', ['Nueva', 'Otra'])];
+    const second = await renderWithProviders(<CupidScreen />, {
+      auth: { status: 'signedIn', scope: { kind: 'account', accountId: 'acc-b' } },
+      repositories: createApiRepositories(other.transport),
+    });
+    expect(await screen.findByText(heading('Nueva'))).toBeTruthy();
+    expect(screen.queryByText(SAVING_LABEL)).toBeNull();
+    expect(evaluations(other)).toHaveLength(0);
+    second.unmount();
+  });
+
+  it('says there is nothing left once every pair is evaluated', async () => {
+    const { api, repositories } = setup({ pool: ids('a1') });
+    await ready(api, repositories);
+    press('¡Flechazo!');
+    expect(await screen.findByText(ALL_DONE_TITLE)).toBeTruthy();
+    expect(screen.getByText(ALL_DONE_MESSAGE)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar')).toBeNull();
   });
 });

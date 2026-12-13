@@ -1,6 +1,10 @@
 import type {
   AssignedPair,
   AssignmentBatch,
+  CupidActivity,
+  EvaluationDecision,
+  EvaluationHistoryPage,
+  EvaluationReceipt,
   CandidatePair,
   EvaluationInput,
   LocalityOption,
@@ -27,8 +31,8 @@ export interface CupidRepository {
 }
 
 /**
- * Parejas asignadas a la persona como Cupido (Fase 5, solo fuente `api`). NO registra votos: la
- * valoración llega en la Fase 6. `dispose` (en el repositorio de cuentas) cancela lo que esté en vuelo.
+ * Parejas asignadas a la persona como Cupido y sus evaluaciones (Fases 5-6, solo fuente `api`).
+ * `dispose` (en el repositorio de cuentas) cancela lo que esté en vuelo.
  */
 export interface CupidAssignmentsRepository {
   /** Asignaciones abiertas (sin efectos). */
@@ -38,8 +42,21 @@ export interface CupidAssignmentsRepository {
   getAssignment(id: string): Promise<AssignedPair>;
   /** Confirma que la pareja se mostró de verdad (idempotente en el servidor). */
   confirmView(id: string): Promise<AssignedPair>;
-  /** Solo prueba (si `previewNavigation`): cierra la asignación sin votar y sin contar. */
-  previewSkip(id: string): Promise<void>;
+  /**
+   * Registra la decisión (Fase 6). `operationId` lo genera el cliente UNA vez por decisión y se repite
+   * en cada reintento (idempotencia). El recibo trae los contadores del servidor.
+   */
+  evaluate(
+    assignmentId: string,
+    decision: EvaluationDecision,
+    operationId: string,
+  ): Promise<EvaluationReceipt>;
+  /** Consulta el resultado de una operación anterior (tras un corte de red). */
+  getOperation(operationId: string): Promise<EvaluationReceipt>;
+  /** Actividad propia como Cupido (siempre del servidor). */
+  getActivity(): Promise<CupidActivity>;
+  /** Historial propio, solo decisión y fecha (nunca perfiles ni fotos). */
+  listHistory(cursor?: string | null): Promise<EvaluationHistoryPage>;
 }
 
 export interface RecommendationRepository {

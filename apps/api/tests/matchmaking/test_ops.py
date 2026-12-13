@@ -131,8 +131,7 @@ def test_defaults_match_the_contract() -> None:
     settings = Settings(app_env="test")
     assert settings.matchmaking_generation_interval_seconds == 60
     assert settings.matchmaking_config_path is None
-    assert settings.preview_navigation is True
-    assert Settings(app_env="staging", **_deployed()).preview_navigation is False
+    assert not hasattr(settings, "preview_navigation")  # retired in Phase 6
 
 
 def _deployed() -> dict[str, Any]:

@@ -64,7 +64,13 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Compatibilidad **recíproca y estricta** con un único predicado SQL (`infrastructure/search.py`) equivalente al dominio (`check_pair`, `birth_date_window`); nunca relajar restricciones, nunca todos contra todos, siempre presupuestos y cursor.
   - Toda entrega revalida en vivo; el índice `matchmaking_candidates` es interno (datos sensibles) y se borra con la cuenta y con la retirada del consentimiento. Cambios de perfil/fotos se publican en `core.account_changes` antes del commit.
   - La afinidad es interna (nunca porcentajes en la UI) y no usa fotos, nombres ni características protegidas. Fotos de terceros solo por `/media/assignments/…` ligadas a una asignación abierta.
-  - En cuentas no se registran votos hasta la Fase 6; `preview-skip` es solo de prueba e imposible en producción. Cuentas sintéticas solo con `devtools/matchmaking` (marcadas en `dev_synthetic_accounts`, nunca en staging/producción).
+  - Cuentas sintéticas solo con `devtools/matchmaking` y `devtools/evaluations` (marcadas en `dev_synthetic_accounts`, nunca en staging/producción).
+- **Evaluaciones comunitarias (Fase 6, [ADR 0017](docs/decisions/0017-evaluaciones-comunitarias-y-respaldo.md), [ADR 0018](docs/decisions/0018-ciclos-de-evaluacion.md)):** un voto solo se registra sobre una asignación autorizada en vivo (`authorize_assignment`), con identidad del token, y es **inmutable** para el Cupido (sin deshacer encubierto por la API; solo la invalidación autorizada y auditada lo cambia).
+  - Idempotencia por `operationId` y unicidad (pareja, Cupido, ciclo) en PostgreSQL; voto, asignación, agregado y actividad en una transacción. Agregados reconstruibles con la misma función de dominio (`replay`); no editar contadores a mano.
+  - Umbrales solo en la política versionada (`evaluations/domain/policy.py`); cambiar parámetros exige cambiar la versión. Todos los votos pesan lo mismo; no penalizar votar «No encajan».
+  - El Cupido nunca ve votos, contadores, estado ni confianza de una pareja, ni nada de otros Cupidos; los candidatos tampoco. Sin porcentajes de rechazo por persona. La confianza interna nunca se muestra.
+  - La app solo incrementa contadores con la confirmación del servidor; la cola de envío es en memoria y por ámbito de cuenta. `preview-skip` está retirado y no se reintroduce.
+  - Un Flechazo o una pareja `supported` nunca son un match; la Fase 7 debe revalidar todo antes de proponer.
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
 - Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
 - Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).

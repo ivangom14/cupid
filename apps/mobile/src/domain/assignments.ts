@@ -6,8 +6,11 @@ export type AssignmentFailureCode =
   | 'assignment_not_found'
   | 'assignment_expired'
   | 'assignment_unavailable'
-  | 'preview_navigation_disabled'
-  | 'rate_limited';
+  | 'rate_limited'
+  | 'evaluation_conflict'
+  | 'operation_id_reused'
+  | 'operation_not_found'
+  | 'daily_limit_reached';
 
 /** Error tipado de las asignaciones: nunca lleva el texto del servidor (`detail`). */
 export class AssignmentError extends Error {
@@ -37,6 +40,52 @@ export interface AssignmentBatch {
   maxOpen: number;
   /** El servidor no puede ofrecer más parejas ahora. */
   exhausted: boolean;
-  /** Navegación de prueba disponible (`preview-skip`); nunca es un voto. */
-  previewNavigation: boolean;
+}
+
+/** Decisión de Cupido: binaria y definitiva (sin deshacer). */
+export type EvaluationDecision = 'fit' | 'no_fit';
+
+/** Contadores propios de Cupido, siempre del servidor. */
+export interface CupidCounts {
+  evaluated: number;
+  fits: number;
+  noFits: number;
+}
+
+export interface CupidActivityDay extends CupidCounts {
+  /** Día UTC `AAAA-MM-DD`. */
+  day: string;
+}
+
+/** Actividad propia como Cupido (solo cuentas): nunca incluye parejas ni perfiles. */
+export interface CupidActivity {
+  totals: CupidCounts;
+  today: CupidCounts;
+  last7Days: CupidCounts;
+  last30Days: CupidCounts;
+  recentDays: CupidActivityDay[];
+  lastEvaluatedAt: string | null;
+  dailyLimit: number;
+  remainingToday: number;
+}
+
+/** Resultado confirmado por el servidor de una evaluación (la original si `replayed`). */
+export interface EvaluationReceipt {
+  assignmentId: string;
+  decision: EvaluationDecision;
+  operationId: string;
+  recordedAt: string;
+  replayed: boolean;
+  activity: CupidCounts;
+}
+
+export interface EvaluationHistoryItem {
+  id: string;
+  decision: EvaluationDecision;
+  evaluatedAt: string;
+}
+
+export interface EvaluationHistoryPage {
+  items: EvaluationHistoryItem[];
+  nextCursor: string | null;
 }

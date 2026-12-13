@@ -21,7 +21,8 @@ describe('api cupid repository: mapping', () => {
       'POST /cupid/assignments',
     ]);
     expect(api.calls[1]?.body).toEqual({ want: 2 });
-    expect(batch).toMatchObject({ maxOpen: 3, exhausted: false, previewNavigation: true });
+    expect(batch).toMatchObject({ maxOpen: 3, exhausted: false });
+    expect(batch).not.toHaveProperty('previewNavigation');
     const pair = batch.items[0]!;
     expect(pair).toMatchObject({ id: 'a1', assignmentId: 'a1', viewed: false });
     expect(pair.first.id).toBe('a1:first');
@@ -135,18 +136,110 @@ describe('api cupid repository: mapping', () => {
     );
   });
 
-  it('getAssignment, confirmView and previewSkip use the documented routes', async () => {
+  it('getAssignment and confirmView use the documented routes (no preview-skip any more)', async () => {
     const { api, repo } = make();
     await repo.requestAssignments(2);
     api.calls.length = 0;
     expect((await repo.getAssignment('a1')).viewed).toBe(false);
     expect((await repo.confirmView('a1')).viewed).toBe(true);
-    await expect(repo.previewSkip('a1')).resolves.toBeUndefined();
     expect(api.calls.map((c) => `${c.method} ${c.path}`)).toEqual([
       'GET /cupid/assignments/a1',
       'POST /cupid/assignments/a1/view',
-      'POST /cupid/assignments/a1/preview-skip',
     ]);
+    expect(repo).not.toHaveProperty('previewSkip');
+  });
+});
+
+describe('api cupid repository: evaluations (Phase 6)', () => {
+  const OP = '11111111-1111-4111-8111-111111111111';
+
+  it('evaluate posts {decision, operationId} and maps the receipt with server counters', async () => {
+    const { api, repo } = make();
+    await repo.requestAssignments(2);
+    api.calls.length = 0;
+    const receipt = await repo.evaluate('a1', 'fit', OP);
+    expect(api.calls).toEqual([
+      {
+        method: 'POST',
+        path: '/cupid/assignments/a1/evaluation',
+        body: { decision: 'fit', operationId: OP },
+      },
+    ]);
+    expect(receipt).toMatchObject({
+      assignmentId: 'a1',
+      decision: 'fit',
+      operationId: OP,
+      replayed: false,
+      activity: { evaluated: 1, fits: 1, noFits: 0 },
+    });
+  });
+
+  it('a repeated operationId is a replay of the original (no second vote)', async () => {
+    const { api, repo } = make();
+    await repo.requestAssignments(2);
+    await repo.evaluate('a1', 'no_fit', OP);
+    const again = await repo.evaluate('a1', 'no_fit', OP);
+    expect(again.replayed).toBe(true);
+    expect(again.activity.evaluated).toBe(1);
+    expect(api.cupid.evaluations).toHaveLength(1);
+    expect((await repo.getOperation(OP)).replayed).toBe(true);
+    expect(api.calls.at(-1)?.path).toBe(`/cupid/evaluations/operations/${OP}`);
+  });
+
+  it('getActivity and listHistory use the documented routes and expose no pair data', async () => {
+    const { api, repo } = make();
+    await repo.requestAssignments(2);
+    await repo.evaluate('a1', 'fit', OP);
+    api.calls.length = 0;
+    const activity = await repo.getActivity();
+    expect(activity.totals).toEqual({ evaluated: 1, fits: 1, noFits: 0 });
+    expect(activity.recentDays).toHaveLength(1);
+    const page = await repo.listHistory();
+    const next = await repo.listHistory('c 1');
+    expect(api.calls.map((c) => c.path)).toEqual([
+      '/cupid/activity',
+      '/cupid/evaluations',
+      '/cupid/evaluations?cursor=c+1',
+    ]);
+    expect(page.items).toEqual([{ id: 'h0', decision: 'fit', evaluatedAt: expect.any(String) }]);
+    expect(next.nextCursor).toBeNull();
+    expect(JSON.stringify(page)).not.toMatch(/Ana|photo|first|second/);
+  });
+
+  it.each([
+    [409, 'evaluation_conflict', 'evaluation_conflict'],
+    [409, 'operation_id_reused', 'operation_id_reused'],
+    [410, 'assignment_expired', 'assignment_expired'],
+    [410, 'assignment_unavailable', 'assignment_unavailable'],
+    [410, 'unknown', 'assignment_unavailable'],
+    [404, 'assignment_not_found', 'assignment_not_found'],
+    [403, 'cupid_role_required', 'cupid_role_required'],
+    [429, 'daily_limit_reached', 'daily_limit_reached'],
+  ] as const)('evaluate types %i %s as %s', async (status, code, expected) => {
+    const { api, repo } = make();
+    api.failNext('POST /cupid/assignments/a1/evaluation', apiError(status, code));
+    await expect(repo.evaluate('a1', 'fit', OP)).rejects.toMatchObject({ code: expected });
+  });
+
+  it('keeps retryAfterSeconds on 429 rate_limited', async () => {
+    const { api, repo } = make();
+    api.failNext(
+      'POST /cupid/assignments/a1/evaluation',
+      apiError(429, 'rate_limited', { retryAfterSeconds: 9 }),
+    );
+    await expect(repo.evaluate('a1', 'fit', OP)).rejects.toMatchObject({
+      code: 'rate_limited',
+      retryAfterSeconds: 9,
+    });
+  });
+
+  it('5xx and network failures are recoverable (ConnectionError); 404 operation is typed', async () => {
+    const { api, repo } = make();
+    api.failNext('POST /cupid/assignments/a1/evaluation', apiError(503, 'unknown'));
+    await expect(repo.evaluate('a1', 'fit', OP)).rejects.toBeInstanceOf(ConnectionError);
+    api.failNext('POST /cupid/assignments/a1/evaluation', new AuthError({ kind: 'timeout' }));
+    await expect(repo.evaluate('a1', 'fit', OP)).rejects.toBeInstanceOf(ConnectionError);
+    await expect(repo.getOperation(OP)).rejects.toMatchObject({ code: 'operation_not_found' });
   });
 });
 
@@ -203,7 +296,10 @@ describe('api cupid repository: dispose', () => {
       () => repo.requestAssignments(2),
       () => repo.getAssignment('a1'),
       () => repo.confirmView('a1'),
-      () => repo.previewSkip('a1'),
+      () => repo.evaluate('a1', 'fit', '11111111-1111-4111-8111-111111111111'),
+      () => repo.getOperation('11111111-1111-4111-8111-111111111111'),
+      () => repo.getActivity(),
+      () => repo.listHistory(),
     ]) {
       await expect(call()).rejects.toBeInstanceOf(ScopeDisposedError);
     }

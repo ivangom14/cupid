@@ -34,6 +34,7 @@ import { ConsentCard, useSensitiveConsent } from '@/features/profile-editor/cons
 import { MY_PROFILE_KEY, useIsServerSource } from '@/features/profile-editor/hooks';
 import { useSession } from '@/session/SessionProvider';
 
+import { CupidActivityCard } from '@/features/cupid/CupidActivityCard';
 import { useRecommendations } from '@/features/recommendations/hooks';
 import { photosAsProfile } from '@/features/profile-photos';
 
@@ -222,7 +223,9 @@ export function ProfileScreen() {
         <AppText variant="h2" accessibilityRole="header">
           Mi actividad como Cupido
         </AppText>
-        {isCupid ? (
+        {isCupid && server ? (
+          <CupidActivityCard />
+        ) : isCupid ? (
           <>
             <View style={styles.row}>
               <StatTile

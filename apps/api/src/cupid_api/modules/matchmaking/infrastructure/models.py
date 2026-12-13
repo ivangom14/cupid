@@ -119,9 +119,23 @@ class PairModel(Base):
     updated_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
     invalidated_at: Mapped[datetime | None] = mapped_column(_TZ)
     last_validated_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+    # Phase 6 (ADR 0017/0018): written ONLY through `application/evaluation_hooks.py`.
+    evaluation_cycle: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="1")
+    evaluation_open: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, server_default=sa.true()
+    )
+    evaluation_priority: Mapped[int] = mapped_column(
+        sa.SmallInteger, nullable=False, server_default="0"
+    )
 
     __table_args__ = (
         sa.CheckConstraint("account_low < account_high", name="canonical_order"),
+        sa.CheckConstraint("evaluation_cycle >= 1", name="evaluation_cycle"),
+        sa.CheckConstraint("evaluation_priority BETWEEN 0 AND 3", name="evaluation_priority"),
+        # Target of the composite FK of `evaluations` (a vote can only name the real members).
+        sa.UniqueConstraint(
+            "id", "account_low", "account_high", name="uq_matchmaking_pairs_id_members"
+        ),
         sa.CheckConstraint(f"status IN ({PAIR_STATUSES_SQL})", name="status"),
         sa.CheckConstraint(f"bucket IN ({BUCKETS_SQL})", name="bucket"),
         sa.CheckConstraint("score BETWEEN 0 AND 1000", name="score"),
@@ -136,7 +150,18 @@ class PairModel(Base):
             "ix_matchmaking_pairs_selection",
             "assigned_count",
             sa.text("score DESC"),
-            postgresql_where=sa.text("status = 'active'"),
+            postgresql_where=sa.text("status = 'active' AND evaluation_open"),
+        ),
+        # Pairs that already have evaluations in progress (priority > 0), so they reach the
+        # selection window even when many fresh pairs have fewer assignments.
+        sa.Index(
+            "ix_matchmaking_pairs_priority",
+            sa.text("evaluation_priority DESC"),
+            "assigned_count",
+            sa.text("score DESC"),
+            postgresql_where=sa.text(
+                "status = 'active' AND evaluation_open AND evaluation_priority > 0"
+            ),
         ),
     )
 
@@ -160,12 +185,26 @@ class AssignmentModel(Base):
     viewed_at: Mapped[datetime | None] = mapped_column(_TZ)
     closed_at: Mapped[datetime | None] = mapped_column(_TZ)
     close_reason: Mapped[str | None] = mapped_column(sa.Text)
+    # Phase 6: the evaluation cycle of the pair this assignment belongs to (ADR 0018).
+    evaluation_cycle: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="1")
 
     __table_args__ = (
         sa.CheckConstraint(f"status IN ({ASSIGNMENT_STATUSES_SQL})", name="status"),
         sa.CheckConstraint("pair_revision >= 1", name="pair_revision"),
+        sa.CheckConstraint("evaluation_cycle >= 1", name="evaluation_cycle"),
         sa.UniqueConstraint(
-            "pair_id", "cupid_account_id", name="uq_matchmaking_assignments_pair_cupid"
+            "pair_id",
+            "cupid_account_id",
+            "evaluation_cycle",
+            name="uq_matchmaking_assignments_pair_cupid",
+        ),
+        # Target of the composite FK of `evaluations` (a vote belongs to THAT assignment).
+        sa.UniqueConstraint(
+            "id",
+            "pair_id",
+            "cupid_account_id",
+            "evaluation_cycle",
+            name="uq_matchmaking_assignments_id_pair",
         ),
         sa.Index(
             "ix_matchmaking_assignments_cupid_open",
@@ -197,8 +236,14 @@ class ExposureModel(Base):
     viewed: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")
     last_assigned_at: Mapped[datetime | None] = mapped_column(_TZ)
     last_viewed_at: Mapped[datetime | None] = mapped_column(_TZ)
+    # Phase 6: evaluations of pairs this person belongs to (a statistic; never shown per person).
+    evaluated: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")
+    last_evaluated_at: Mapped[datetime | None] = mapped_column(_TZ)
 
-    __table_args__ = (sa.CheckConstraint("assigned >= 0 AND viewed >= 0", name="counters"),)
+    __table_args__ = (
+        sa.CheckConstraint("assigned >= 0 AND viewed >= 0", name="counters"),
+        sa.CheckConstraint("evaluated >= 0", name="evaluated"),
+    )
 
 
 class DevSyntheticAccountModel(Base):

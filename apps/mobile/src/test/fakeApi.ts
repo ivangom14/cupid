@@ -133,9 +133,10 @@ export interface FakeCupid {
   pool: CupidAssignment[];
   open: CupidAssignment[];
   maxOpen: number;
-  previewNavigation: boolean;
   /** Ids que el servidor responde con 410 al tocarlos (y cierra): como un servidor real. */
   gone: Record<string, 'assignment_expired' | 'assignment_unavailable'>;
+  /** Evaluaciones registradas (el servidor es la fuente de los contadores). */
+  evaluations: { operationId: string; assignmentId: string; decision: 'fit' | 'no_fit' }[];
 }
 
 export interface Call {
@@ -177,7 +178,7 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       { id: '28079', name: 'Madrid', province: 'Madrid' },
       { id: '08019', name: 'Barcelona', province: 'Barcelona' },
     ],
-    cupid: { pool: [], open: [], maxOpen: 3, previewNavigation: true, gone: {} },
+    cupid: { pool: [], open: [], maxOpen: 3, gone: {}, evaluations: [] },
     uploadProgress: [0.5, 1],
     uploadHangs: false,
     failNext: (match, error) => void failures.push({ match, error }),
@@ -200,14 +201,57 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
     };
   };
 
-  const batch = (exhausted: boolean): CupidAssignmentBatch => ({
-    exhausted,
-    items: api.cupid.open,
-    maxOpen: api.cupid.maxOpen,
-    previewNavigation: api.cupid.previewNavigation,
+  // Sin `previewNavigation` (retirado en la Fase 6): el cast cubre contratos aún sin regenerar.
+  const batch = (exhausted: boolean) =>
+    ({
+      exhausted,
+      items: api.cupid.open,
+      maxOpen: api.cupid.maxOpen,
+    }) as CupidAssignmentBatch;
+  const counts = () => {
+    const ev = api.cupid.evaluations;
+    const fits = ev.filter((e) => e.decision === 'fit').length;
+    return { evaluated: ev.length, fits, noFits: ev.length - fits };
+  };
+  const receipt = (e: FakeCupid['evaluations'][number], replayed: boolean) => ({
+    assignmentId: e.assignmentId,
+    decision: e.decision,
+    operationId: e.operationId,
+    recordedAt: NOW,
+    replayed,
+    activity: counts(),
   });
   const handleCupid = (method: string, path: string, body: unknown): unknown => {
     const c = api.cupid;
+    if (method === 'GET' && path === '/cupid/activity') {
+      const t = counts();
+      return {
+        dailyLimit: 300,
+        remainingToday: 300 - t.evaluated,
+        lastEvaluatedAt: t.evaluated ? NOW : null,
+        totals: t,
+        today: t,
+        last7Days: t,
+        last30Days: t,
+        recentDays: [{ day: NOW.slice(0, 10), ...t }],
+      };
+    }
+    if (method === 'GET' && path.startsWith('/cupid/evaluations/operations/')) {
+      const op = decodeURIComponent(path.split('/').pop() ?? '');
+      const found = c.evaluations.find((e) => e.operationId === op);
+      if (!found) throw apiError(404, 'operation_not_found');
+      return receipt(found, true);
+    }
+    if (method === 'GET' && path.startsWith('/cupid/evaluations')) {
+      return {
+        items: c.evaluations.map((e, i) => ({
+          id: `h${i}`,
+          decision: e.decision,
+          evaluatedAt: NOW,
+        })),
+        nextCursor: null,
+      };
+    }
     // Como el servidor real: las vencidas se cierran al consultar.
     c.open = c.open.filter((a) => Date.parse(a.expiresAt) > Date.now());
     if (method === 'GET' && path === '/cupid/assignments') return batch(false);
@@ -216,8 +260,20 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       while (c.open.length < want && c.pool.length > 0) c.open.push(c.pool.shift()!);
       return batch(c.open.length < want);
     }
-    const m = /^\/cupid\/assignments\/([^/]+)(\/view|\/preview-skip)?$/.exec(path);
-    const found = c.open.find((a) => a.id === decodeURIComponent(m?.[1] ?? ''));
+    const m = /^\/cupid\/assignments\/([^/]+)(\/view|\/evaluation)?$/.exec(path);
+    const assignmentId = decodeURIComponent(m?.[1] ?? '');
+    if (method === 'POST' && m?.[2] === '/evaluation') {
+      const req = body as { decision: 'fit' | 'no_fit'; operationId: string };
+      const same = c.evaluations.find((e) => e.operationId === req.operationId);
+      if (same) {
+        if (same.assignmentId !== assignmentId) throw apiError(409, 'operation_id_reused');
+        return receipt(same, true);
+      }
+      if (c.evaluations.some((e) => e.assignmentId === assignmentId)) {
+        throw apiError(409, 'evaluation_conflict');
+      }
+    }
+    const found = c.open.find((a) => a.id === assignmentId);
     if (!m || !found) throw apiError(404, 'assignment_not_found');
     const gone = c.gone[found.id];
     if (gone) {
@@ -230,9 +286,12 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       found.status = 'viewed';
       return found;
     }
-    if (method === 'POST' && m[2] === '/preview-skip') {
+    if (method === 'POST' && m[2] === '/evaluation') {
+      const req = body as { decision: 'fit' | 'no_fit'; operationId: string };
+      const e = { operationId: req.operationId, assignmentId: found.id, decision: req.decision };
+      c.evaluations.push(e);
       c.open = c.open.filter((a) => a !== found);
-      return undefined;
+      return receipt(e, false);
     }
     throw new Error(`fakeApi: unhandled ${method} ${path}`);
   };
@@ -344,7 +403,7 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       }));
       return api.photos;
     }
-    if (path.startsWith('/cupid/assignments')) return handleCupid(method, path, body);
+    if (path.startsWith('/cupid/')) return handleCupid(method, path, body);
     if (method === 'GET' && path.startsWith('/catalog/localities')) {
       const q = new URL(`http://x${path}`).searchParams.get('q')?.toLowerCase() ?? '';
       return api.localities.filter((l) => l.name.toLowerCase().startsWith(q));

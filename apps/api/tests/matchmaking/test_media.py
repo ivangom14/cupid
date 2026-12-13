@@ -129,7 +129,7 @@ async def test_the_photo_signature_of_the_profile_route_does_not_open_assignment
     "closing", ["expired", "released", "invalidated_pair", "disabled", "photo_deleted", "role"]
 )
 async def test_media_stops_when_the_assignment_or_the_photo_is_gone(bed: Bed, closing: str) -> None:
-    cupid, item, people = await _setup(bed)
+    _cupid, item, people = await _setup(bed)
     url = item["first"]["photos"][0]["urls"]["full"]
     other = item["second"]["photos"][0]["urls"]["full"]
     assert (await bed.h.client.get(url)).status_code == 200
@@ -145,8 +145,7 @@ async def test_media_stops_when_the_assignment_or_the_photo_is_gone(bed: Bed, cl
             "UPDATE matchmaking_assignments SET expires_at = :t", t=bed.now - timedelta(seconds=1)
         )
     elif closing == "released":
-        r = await cupid.post(f"/cupid/assignments/{item['id']}/preview-skip")
-        assert r.status_code == 204
+        await bed.sql("UPDATE matchmaking_assignments SET status = 'released', closed_at = now()")
     elif closing == "invalidated_pair":
         await bed.sql("UPDATE matchmaking_pairs SET status = 'invalidated', invalid_reason = 'x'")
     elif closing == "disabled":

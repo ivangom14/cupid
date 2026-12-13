@@ -1,6 +1,6 @@
 # Fase 5 — Motor de emparejamiento y generación de parejas candidatas
 
-Estado: 🧪 implementada y probada (automatizado + Chromium emulado), **pendiente de la validación del propietario** (batería Q1–Q21)
+Estado: ✅ validada «suficientemente» por el propietario al autorizar la Fase 6 (2026-12-12; no consta el registro individual de Q1–Q21)
 Fechas: 2026-12-11 → 2026-12-12 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `8b4d865`) · Commits: `2c9f91e` (autorizado por el propietario el 2026-12-12; CI de GitHub ✅)
 Contrato de trabajo: [contracts/05](contracts/05-contract.md) · Decisión: [ADR 0016](../decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)
 
@@ -250,7 +250,7 @@ Todo ejecutado en el contenedor cloud (4 vCPU, PostgreSQL 16 + PostGIS reales, s
 | **Emulado** · Playwright Chromium (iPhone 13) contra la API real y el export web | ✅ Carlos (solo Cupido) ve una pareja real con fotos por `/media/assignments`, chispas reales, el aviso «Las valoraciones llegarán pronto…» y el botón de prueba, sin porcentajes ni distancias ni él mismo. «Ver otra pareja» cambia de pareja. Lucía (solo busca) no tiene pestaña Cupido. La demo no llama a `/cupid`. Capturas en el *scratchpad* de la sesión (no versionadas) |
 | Simulaciones (D1) | ✅ 0 duplicados, 0 autoemparejamientos y 0 violaciones en todos los escenarios ([simulations.md](../matchmaking/simulations.md)) |
 | Rendimiento | ✅ medido de 100 a 10.000 (3 escenarios) y 100.000 (denso) ([performance.md](../matchmaking/performance.md)) |
-| Safari/WebKit real, Expo Go, iPhone | ⏳ pendiente: batería Q1–Q21 del README |
+| Safari/WebKit real, Expo Go, iPhone | ⏳ pendiente: batería Q1–Q21 (anexo) |
 | CI de GitHub | ✅ `2c9f91e` |
 
 **Incidencias encontradas y corregidas durante la validación:**
@@ -273,7 +273,7 @@ Las cuentas sintéticas se borran con `make matchmaking-clean DATASET=escenario 
 
 ### Batería manual Fase 5
 
-Q1–Q21 en el [README](../../README.md) («Batería manual Fase 5»), junto con los comandos del servidor.
+Q1–Q21 en el [anexo](#anexo--batería-manual-q1q21-iphone-safari-por-https-y-expo-go) (antes en el README); comandos del servidor en el README.
 
 ## Limitaciones
 
@@ -305,3 +305,33 @@ Q1–Q21 en el [README](../../README.md) («Batería manual Fase 5»), junto con
 - **Fase 6:** `authorize_assignment` y el estado `completed`; el voto cerrará la asignación y contará la exposición «evaluada»; `preview-skip` deja de ser necesario.
 - **Fase 7:** las recomendaciones parten de parejas `active` con votos.
 - **Fase 11:** las métricas de exposición ya existen por persona y periodo.
+
+## Anexo — Batería manual Q1–Q21 (iPhone: Safari por HTTPS y Expo Go)
+
+> Movida desde el README al cerrar la Fase 6. **Q5 y Q6 quedaron obsoletas en la Fase 6:** ya no existe «Ver otra pareja · prueba, no cuenta»; ahora se vota de verdad (batería V1–V20 del README).
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| Q1 | En el servidor: `make matchmaking-scenario` y `make matchmaking-scenario-show` | Lista de personas, credenciales y parejas activas; Pedro y Paco sin pareja; Inés, Sofía, Carlos, Lucas y Darío no aparecen como candidatos |
+| Q2 | Iniciar sesión como **Carlos** (solo Cupido) → pestaña Cupido | Una pareja con nombres, edad, municipio y fotos; sin apellidos, distancias ni porcentajes |
+| Q3 | Tocar cada persona | Ficha con bio, intereses, estilo de vida, «Personalidad» y preguntas; sin «Perfil ficticio» (no es la demo) |
+| Q4 | Mirar las chispas | Solo coincidencias reales; si no hay ninguna: «Dos formas diferentes de ver la vida. ¿Crees que podrían encajar?» |
+| Q5 | Pie de pantalla | «Las valoraciones llegarán pronto: todavía no cuentan.» y «Ver otra pareja · prueba, no cuenta»; **no** hay botones de voto |
+| Q6 | «Ver otra pareja · prueba, no cuenta» varias veces | Cambia de pareja al instante (la siguiente ya estaba precargada); nunca aparece Carlos, Pedro ni Paco |
+| Q7 | Comprobar que no se mezclan Madrid y Barcelona | Berta y Biel solo juntos; Gema y Olga solo juntas |
+| Q8 | Iniciar sesión como **Nuria** (ambos roles) → Cupido | Parejas ajenas; nunca una en la que esté Nuria |
+| Q9 | Iniciar sesión como **Inés** (sin foto) → Cupido | Parejas para evaluar (es Cupido); Inés no aparece en las de nadie |
+| Q10 | Iniciar sesión como **Lucía** (solo busca pareja) | Solo las pestañas «Para ti» y Perfil (sin Cupido); «Para ti» vacío hasta la Fase 7 |
+| Q11 | Con Carlos viendo una pareja con **Rocío**: en el servidor, `make matchmaking-scenario-prefs WHO=Rocío ARGS="--age-min 40 --age-max 45"` | Al pasar de pareja o recargar: «Esta pareja ya no está disponible» y otra pareja; Rocío ya no sale con hombres de menos de 40 |
+| Q12 | `make matchmaking-scenario-seeking-off WHO=Hugo` | Hugo desaparece de las parejas (también de una abierta, al recargar); sus fotos de asignación dejan de cargar |
+| Q13 | `make matchmaking-scenario-seeking-on WHO=Hugo` y esperar 1 min (o `make matchmaking-scenario-regenerate`) | Hugo vuelve a aparecer en parejas |
+| Q14 | `make matchmaking-scenario-add COUNT=4` y esperar 1 min | Aparecen personas nuevas en las parejas (prioridad de perfiles nuevos) |
+| Q15 | Con la app en una pareja: en el servidor, Ctrl+C a la API, `docker compose restart db` y `make api` | Al recargar, la misma asignación abierta (si no han pasado 30 min) o una nueva; nada se pierde |
+| Q16 | Dejar una pareja abierta más de 30 min y volver | Aviso de no disponible y otra pareja (la asignación caducó) |
+| Q17 | Safari: abrir en una pestaña nueva la dirección de una foto de la pareja; luego pasar de pareja | Tras soltarla, esa dirección responde 404 (puede quedar en la caché de la pestaña unos minutos) |
+| Q18 | Cerrar sesión con Carlos y entrar con Diego en el mismo dispositivo | Diego no ve las parejas de Carlos (se vacía la caché) |
+| Q19 | «Probar la demo sin cuenta» → Cupido | La demo de siempre (etiquetada DEMO, con votos locales); no toca las cuentas |
+| Q20 | Expo Go: repetir Q2, Q5 y Q6 | Igual que en Safari; fotos con su encuadre, sin deformar |
+| Q21 | En el servidor: `make matchmaking-clean DATASET=escenario` y después con `CONFIRM=yes` | La primera ejecución solo cuenta (no borra nada); la segunda borra **solo** las cuentas del escenario y sus fotos; tus cuentas siguen intactas |
+
+Regresión: P1–P24 de la Fase 4 ([anexo de phases/04](04-profile-persistence-and-storage.md)) y A1–A27 de la Fase 3 ([anexo de phases/03](03-identity-and-authentication.md)). Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.

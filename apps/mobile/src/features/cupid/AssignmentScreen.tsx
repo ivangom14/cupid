@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
+  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 
 import {
   AppText,
@@ -16,23 +20,46 @@ import {
   ProfileDetailSheet,
   Screen,
 } from '@/components';
-import { colors, radii, spacing } from '@/design';
-import type { PublicProfile } from '@/domain';
+import { colors, motion, radii, spacing } from '@/design';
+import { VERDICT_LABELS, type EvaluationVerdict, type PublicProfile } from '@/domain';
+import { haptic, swipeTouchAction, useSwipeCard } from '@/lib';
 
+import { ActionBar } from './ActionBar';
+import { FlechazoMoment, type MomentRequest } from './FlechazoMoment';
 import { PairCard } from './PairCard';
+import type { DeckAction } from './deckReducer';
 import { useAssignmentDeck } from './useAssignmentDeck';
 
 const DECK_PAD_TOP = spacing.xs;
 const DECK_PAD_BOTTOM = spacing.sm;
 const DECK_PAD_X = spacing.md;
 
-export const NO_VOTES_NOTICE = 'Las valoraciones llegarán pronto: todavía no cuentan.';
-export const PREVIEW_LABEL = 'Ver otra pareja · prueba, no cuenta';
+export const SAVING_LABEL = 'Guardando…';
+export const SAVE_FAILED_NOTICE = 'No se ha podido guardar tu evaluación';
+export const RATE_LIMITED_NOTICE = 'Vas muy rápido. Espera unos segundos y reintenta.';
+export const DAILY_LIMIT_TITLE = 'Has llegado al límite de evaluaciones de hoy. Vuelve mañana.';
+export const ALL_DONE_TITLE = 'Has evaluado todas las parejas disponibles por ahora';
+export const ALL_DONE_MESSAGE = 'Vuelve más tarde para descubrir nuevas parejas';
+
+/** Teclas sueltas en web: → ¡Flechazo!, ← No encajan. */
+const KEY_ACTIONS: Record<string, EvaluationVerdict> = {
+  ArrowRight: 'fit',
+  ArrowLeft: 'no_fit',
+};
+
+const announce = (text: string) => {
+  try {
+    AccessibilityInfo.announceForAccessibility(text);
+  } catch {
+    // Opcional: no todas las plataformas lo soportan.
+  }
+};
 
 /**
- * Cupido en cuentas (Fase 5): muestra las parejas que el servidor asigna a esta persona. Todavía NO
- * hay valoraciones: ni gesto ni botones registran nada. Con `previewNavigation` hay un único control,
- * etiquetado como prueba, para ver otra pareja. Nunca usa datos de la demo.
+ * Cupido en cuentas (Fase 6): las parejas que el servidor asigna a esta persona, que decide con
+ * gesto o botones («¡Flechazo!» / «No encajan», definitivo y sin deshacer). El avance es inmediato:
+ * el envío se confirma después en segundo plano y los contadores solo cambian con la respuesta del
+ * servidor. Un «¡Flechazo!» nunca es un match. Nunca usa datos de la demo.
  */
 export function AssignmentScreen({ active = true }: { active?: boolean }) {
   const deck = useAssignmentDeck(active);
@@ -40,6 +67,84 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
   const [cardW, setCardW] = useState(() => Math.min(windowWidth - DECK_PAD_X * 2, 448));
   const [areaH, setAreaH] = useState(0);
   const [sheetProfile, setSheetProfile] = useState<PublicProfile | null>(null);
+  const [moment, setMoment] = useState<MomentRequest | null>(null);
+  const momentSeq = useRef(0);
+  const busy = useRef(false);
+  /** true tras avanzar: la tarjeta nueva aparece al instante cuando React la monte. */
+  const revealNext = useRef(false);
+
+  const commitRef = useRef<(action: DeckAction, fromX?: number) => Promise<void>>(
+    async () => undefined,
+  );
+  const swipe = useSwipeCard({
+    width: cardW,
+    onSwipe: (direction) =>
+      void commitRef.current(
+        direction === 'right' ? 'fit' : 'no_fit',
+        (direction === 'right' ? 1 : -1) * cardW * motion.swipe.thresholdRatio,
+      ),
+    testID: 'cupid-swipe-pan',
+  });
+  const { animateOut, enter, hide } = swipe;
+  const { current, status, evaluate } = deck;
+
+  /** Punto único de entrada: gesto, botones y teclado terminan aquí. Una operación por tarjeta. */
+  const commit = useCallback(
+    async (action: DeckAction, fromX = 0) => {
+      if (busy.current || status !== 'ready' || sheetProfile || !current) return;
+      busy.current = true;
+      let advanced = false;
+      try {
+        if (action === 'fit') {
+          // La pareja que se va se anima como instantánea: el envío no espera a la animación.
+          momentSeq.current += 1;
+          setMoment({ id: momentSeq.current, pair: current, fromX: Math.max(0, fromX) });
+          hide();
+        } else {
+          await new Promise<void>((resolve) => animateOut('left', resolve));
+        }
+        if (evaluate(action) === 'accepted') {
+          advanced = true;
+          haptic(action === 'fit' ? 'success' : 'light');
+          announce(`${VERDICT_LABELS[action]}: enviado`);
+        } else {
+          setMoment(null);
+        }
+      } finally {
+        if (advanced) revealNext.current = true;
+        else enter();
+        busy.current = false;
+      }
+    },
+    [animateOut, current, enter, evaluate, hide, sheetProfile, status],
+  );
+  useEffect(() => {
+    commitRef.current = commit;
+  }, [commit]);
+
+  const sheetOpen = sheetProfile !== null;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !active || sheetOpen || typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.repeat || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const mapped = KEY_ACTIONS[e.key];
+      if (!mapped) return;
+      e.preventDefault();
+      void commitRef.current(mapped);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active, sheetOpen]);
+
+  const openProfile = useCallback(
+    (profile: PublicProfile) => {
+      if (swipe.wasDragged() || busy.current) return;
+      setSheetProfile(profile);
+    },
+    [swipe],
+  );
 
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
@@ -50,66 +155,86 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
     if (h > 0 && h !== areaH) setAreaH(h);
   };
   const cardH = areaH > 0 ? areaH - (DECK_PAD_TOP + DECK_PAD_BOTTOM) : undefined;
-  const { current } = deck;
+
+  const currentId = current?.assignmentId;
+  useLayoutEffect(() => {
+    if (!revealNext.current) return;
+    revealNext.current = false;
+    enter(true);
+  }, [currentId, enter]);
 
   let body;
-  if (deck.status === 'loading') {
+  if (status === 'loading') {
     body = <LoadingState label="Buscando parejas para ti…" />;
-  } else if (deck.status === 'error') {
+  } else if (status === 'error') {
     body = <ErrorState onRetry={deck.retry} message={deck.errorMessage} />;
-  } else if (deck.status === 'no_role') {
+  } else if (status === 'no_role') {
     body = (
       <EmptyState
         title="Cupido no está activado en tu cuenta"
         message="Activa el rol de Cupido en tu perfil y completa tus datos para recibir parejas que valorar."
       />
     );
-  } else if (deck.status === 'empty' || !current) {
-    body = (
-      <EmptyState
-        title="Todavía no hay parejas disponibles para evaluar"
-        message="Cuando haya personas que conocer, aparecerán aquí para que les eches una mano."
-      />
-    );
+  } else if (status === 'daily_limit') {
+    body = <EmptyState title={DAILY_LIMIT_TITLE} />;
+  } else if (status === 'empty' || !current) {
+    body = <EmptyState title={ALL_DONE_TITLE} message={ALL_DONE_MESSAGE} />;
   } else {
     body = (
-      <View onLayout={onLayout}>
-        <PairCard
-          key={current.assignmentId}
-          pair={current}
-          width={cardW}
-          availableHeight={cardH}
-          onOpenProfile={setSheetProfile}
-          voting={false}
-        />
+      <View style={styles.stack} onLayout={onLayout}>
+        {deck.next ? (
+          <View
+            style={styles.nextCard}
+            pointerEvents="none"
+            aria-hidden
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            testID="next-pair-preview"
+          >
+            <PairCard pair={deck.next} width={cardW} availableHeight={cardH} />
+          </View>
+        ) : null}
+        <GestureDetector gesture={swipe.pan}>
+          <Animated.View
+            style={[swipe.cardStyle, swipeTouchAction]}
+            testID="swipe-card"
+            accessibilityLabel={`Pareja: ${current.first.displayName} y ${current.second.displayName}`}
+          >
+            <PairCard
+              key={current.assignmentId}
+              pair={current}
+              width={cardW}
+              availableHeight={cardH}
+              onOpenProfile={openProfile}
+              fitStampStyle={swipe.rightStamp}
+              noFitStampStyle={swipe.leftStamp}
+              voting
+            />
+          </Animated.View>
+        </GestureDetector>
       </View>
     );
   }
 
-  const footer =
-    deck.status === 'ready' ? (
-      <View style={styles.footer} testID="assignment-footer">
-        <AppText variant="caption" tone="muted" style={styles.center}>
-          {NO_VOTES_NOTICE}
-        </AppText>
-        {deck.previewNavigation ? (
-          <Button
-            label={PREVIEW_LABEL}
-            variant="secondary"
-            icon="refresh"
-            onPress={() => void deck.previewSkip()}
-            disabled={deck.skipping}
-            testID="preview-skip"
-          />
-        ) : null}
-      </View>
-    ) : undefined;
+  const footer = status === 'ready' ? <ActionBar onDecide={(a) => void commit(a)} /> : undefined;
 
   const header = (
-    <AppText variant="h2" accessibilityRole="header">
-      Cupido
-    </AppText>
+    <View style={styles.header}>
+      <AppText variant="h2" accessibilityRole="header">
+        Cupido
+      </AppText>
+      {deck.saving ? (
+        <View accessibilityLiveRegion="polite" testID="saving-indicator">
+          <AppText variant="caption" tone="muted">
+            {SAVING_LABEL}
+          </AppText>
+        </View>
+      ) : null}
+    </View>
   );
+
+  const failedText =
+    deck.failed?.reason === 'rate_limited' ? RATE_LIMITED_NOTICE : SAVE_FAILED_NOTICE;
 
   return (
     <Screen
@@ -119,10 +244,42 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
       footer={footer}
       contentStyle={styles.screen}
     >
-      {deck.notice ? (
-        <View style={styles.notice} accessibilityRole="alert" accessibilityLiveRegion="assertive">
+      {deck.failed ? (
+        <View
+          style={[styles.banner, styles.bannerError]}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+          testID="save-failed"
+        >
+          <AppText variant="label" tone="onPrimary">
+            {failedText}
+          </AppText>
+          <Button
+            label="Reintentar"
+            variant="secondary"
+            icon="refresh"
+            onPress={deck.retryFailed}
+          />
+        </View>
+      ) : deck.notice ? (
+        <View
+          style={[styles.banner, styles.bannerInfo]}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+        >
           <AppText variant="label" tone="onPrimary">
             {deck.notice}
+          </AppText>
+        </View>
+      ) : deck.feedback ? (
+        <View
+          style={[styles.banner, styles.bannerInfo]}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          testID="saved-feedback"
+        >
+          <AppText variant="label" tone="onPrimary">
+            {deck.feedback}
           </AppText>
         </View>
       ) : null}
@@ -136,13 +293,21 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
           testID="deck-scroll"
         >
           {body}
+          <View style={styles.momentLayer} pointerEvents="none">
+            <FlechazoMoment
+              moment={moment}
+              cardWidth={cardW}
+              cardHeight={cardH}
+              onDone={(id) => setMoment((m) => (m?.id === id ? null : m))}
+            />
+          </View>
         </ScrollView>
       </View>
       <ProfileDetailSheet
         profile={sheetProfile}
-        visible={sheetProfile !== null}
+        visible={sheetOpen}
         onClose={() => setSheetProfile(null)}
-        context="Parte de la pareja que te han asignado"
+        context="Parte de la pareja que estás valorando"
       />
     </Screen>
   );
@@ -151,19 +316,43 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { paddingBottom: 0 },
-  center: { textAlign: 'center' },
-  footer: { gap: spacing.sm },
-  notice: {
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  banner: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.sm,
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    gap: spacing.sm,
   },
+  bannerInfo: { backgroundColor: colors.primary },
+  bannerError: { backgroundColor: colors.danger },
   deckContent: {
     flexGrow: 1,
     paddingHorizontal: DECK_PAD_X,
     paddingTop: DECK_PAD_TOP,
     paddingBottom: DECK_PAD_BOTTOM,
+  },
+  stack: {},
+  /** Capa de la animación: sobre la baraja, con los mismos márgenes que la tarjeta. */
+  momentLayer: {
+    position: 'absolute',
+    top: DECK_PAD_TOP,
+    left: DECK_PAD_X,
+    right: DECK_PAD_X,
+  },
+  /** La pareja siguiente, real, justo debajo: al salir la tarjeta se ve sin hueco vacío. */
+  nextCard: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+    borderRadius: radii.lg,
   },
 });

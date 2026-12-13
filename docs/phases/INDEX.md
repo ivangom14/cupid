@@ -26,12 +26,13 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 2E | [Refinamiento de la experiencia y cierre de la Fase 2](02E-ux-refinement.md) | ✅ 🧪 👤 ☁️ (validada al autorizar la Fase 3) | `fb49451` |
 | 3 | [Identidad, autenticación y seguridad de acceso](03-identity-and-authentication.md) | ✅ 🧪 👤 ☁️ (aceptada de forma general por el propietario al autorizar la Fase 4, 2026-12-10; sin registro individual de A1–A27) | `01845cf` (+ `458b7d7`, `7542fb6`) |
 | 4 | [Persistencia de perfiles, fotos e integración](04-profile-persistence-and-storage.md) | ✅ 🧪 ☁️ (validada de forma suficiente al autorizar la Fase 5, 2026-12-11) | `3e98ecc`, `8b4d865` |
-| 5 | [Motor de emparejamiento y parejas candidatas](05-matchmaking-engine.md) | ✅ 🧪 ☁️ (pendiente de la validación del propietario: batería Q1–Q21) | `2c9f91e` |
-| 6–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
+| 5 | [Motor de emparejamiento y parejas candidatas](05-matchmaking-engine.md) | ✅ 🧪 ☁️ (validada «suficientemente» al autorizar la Fase 6, 2026-12-12; sin registro individual de Q1–Q21) | `2c9f91e` |
+| 6 | [Evaluaciones comunitarias, votaciones y respaldo de parejas](06-community-evaluations.md) | ✅ 🧪 (Chromium emulado; pendiente de tu validación: batería V1–V20; sin commit) | — |
+| 7–13 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo
 
-Especificaciones para orquestador y subagentes, conservadas como histórico: [01B](contracts/01B-contract.md) · [01C](contracts/01C-contract.md) · [02](contracts/02-contract.md) · [02E](contracts/02E-contract.md) · [03](contracts/03-contract.md) (+ informes [A](contracts/03-report-A.md), [B](contracts/03-report-B.md), [C](contracts/03-report-C.md), [D](contracts/03-report-D.md), [E](contracts/03-report-E.md)) · [04](contracts/04-contract.md) (+ informes [A](contracts/04-report-A.md), [B](contracts/04-report-B.md), [C](contracts/04-report-C.md), [D](contracts/04-report-D.md)) · [05](contracts/05-contract.md) (+ informes [A](contracts/05-report-A.md), [B](contracts/05-report-B.md), [C](contracts/05-report-C.md), [D1](contracts/05-report-D1.md), [D2](contracts/05-report-D2.md), [D3](contracts/05-report-D3.md)).
+Especificaciones para orquestador y subagentes, conservadas como histórico: [01B](contracts/01B-contract.md) · [01C](contracts/01C-contract.md) · [02](contracts/02-contract.md) · [02E](contracts/02E-contract.md) · [03](contracts/03-contract.md) (+ informes [A](contracts/03-report-A.md), [B](contracts/03-report-B.md), [C](contracts/03-report-C.md), [D](contracts/03-report-D.md), [E](contracts/03-report-E.md)) · [04](contracts/04-contract.md) (+ informes [A](contracts/04-report-A.md), [B](contracts/04-report-B.md), [C](contracts/04-report-C.md), [D](contracts/04-report-D.md)) · [05](contracts/05-contract.md) (+ informes [A](contracts/05-report-A.md), [B](contracts/05-report-B.md), [C](contracts/05-report-C.md), [D1](contracts/05-report-D1.md), [D2](contracts/05-report-D2.md), [D3](contracts/05-report-D3.md)) · [06](contracts/06-contract.md) (+ informes [A](contracts/06-report-A.md), [B](contracts/06-report-B.md), [C](contracts/06-report-C.md), [D1](contracts/06-report-D1-security.md), [D2](contracts/06-report-D2.md)).
 
 ## Plantilla de un documento de fase
 

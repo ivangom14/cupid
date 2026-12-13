@@ -12,8 +12,8 @@
 | 2 | Perfiles, roles y preferencias (UI + dominio, aún local; incluye 2E) | ✅ (validada por el propietario el 2026-12-09 al autorizar la Fase 3) |
 | 3 | Identidad, autenticación y seguridad de acceso | ✅ (aceptada de forma general por el propietario al autorizar la Fase 4, 2026-12-10) |
 | 4 | Persistencia e integración de perfiles con el backend | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 5, 2026-12-11) |
-| 5 | Motor de emparejamiento y asignación a Cupidos | 🧪 |
-| 6 | Evaluaciones comunitarias (modalidad A real) | ⏳ |
+| 5 | Motor de emparejamiento y asignación a Cupidos | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 6, 2026-12-12) |
+| 6 | Evaluaciones comunitarias, votaciones y respaldo de parejas | 🧪 |
 | 7 | Recomendaciones y aceptación mutua | ⏳ |
 | 8 | Matches y chat | ⏳ |
 | 9 | Gamificación y reputación | ⏳ |
@@ -21,6 +21,8 @@
 | 11 | Notificaciones y funcionalidades sociales | ⏳ |
 | 12 | Moderación avanzada, robustez y pruebas de carga | ⏳ |
 | 13 | Preparación de beta privada y publicación | ⏳ |
+
+**Numeración pendiente de confirmar:** el enunciado de la Fase 6 sitúa la reputación avanzada, rankings, niveles e insignias en la **Fase 10** y las recompensas y aumentos de visibilidad en la **Fase 11**. La tabla conserva la numeración anterior hasta que el propietario confirme la nueva.
 
 Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** básicos se adelantan a la Fase 8 (antes de habilitar el chat) y la **verificación de edad declarada** a la Fase 3, para no depender de la Fase 12 en medidas imprescindibles.
 
@@ -112,7 +114,7 @@ El detalle (alcance, tareas, criterios, pruebas y limitaciones) está en el hist
 - **Validación:** el propietario ejecuta la batería Fase 4 del README en Safari (HTTPS por Tailscale) y Expo Go. **No empezar la Fase 5 antes.**
 - Fuera de alcance (pendiente antes de la beta): exportación de datos (RGPD), moderación de fotos, S3 real, límites de frecuencia compartidos entre réplicas.
 
-## Fase 5 — Motor de emparejamiento y asignación a Cupidos 🧪
+## Fase 5 — Motor de emparejamiento y asignación a Cupidos ✅
 Detalle: [phases/05](phases/05-matchmaking-engine.md) · [ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md).
 
 | ID | Tarea | Estado |
@@ -129,11 +131,25 @@ Detalle: [phases/05](phases/05-matchmaking-engine.md) · [ADR 0016](decisions/00
 - Sin votos reales en cuentas; demo intacta; `make check` verde; benchmark medido (sin afirmar capacidad no medida).
 - **Validación:** escenario de aceptación en el iPhone (README). **No empezar la Fase 6 antes.**
 
-## Fase 6 — Evaluaciones comunitarias ⏳
-Votos reales sobre una asignación autorizada (`authorize_assignment` de la Fase 5, estado `completed`), envío idempotente de evaluaciones, `UNIQUE(pair, cupid)`, conflictos de interés, primeras señales antiabuso (tiempos mínimos, rate limiting).
+## Fase 6 — Evaluaciones comunitarias, votaciones y respaldo de parejas 🧪
+Detalle: [phases/06](phases/06-community-evaluations.md) · [ADR 0017](decisions/0017-evaluaciones-comunitarias-y-respaldo.md) · [ADR 0018](decisions/0018-ciclos-de-evaluacion.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F6-A | Diseño: ADR 0017/0018, contrato, tipos de dominio, esquemas y rutas → OpenAPI → TS | ✅ |
+| F6-B | `0006_evaluations`, voto idempotente y transaccional sobre una asignación autorizada, agregados, actividad, ciclos, reconciliación, invalidación auditada, CLI | 🧪 |
+| F6-C | Respaldo híbrido (mínimos + Wilson), estados, política versionada y auditable, simulaciones | 🧪 |
+| F6-D | App: gesto y botones reales, cola de envío con reintentos idempotentes, contadores confirmados, «Mi actividad» real | 🧪 |
+| F6-E | Revisión de seguridad, E2E real, benchmark, datos sintéticos y escenario | 🧪 |
+
+**Criterios de aceptación**
+- Un voto por Cupido, pareja y ciclo garantizado por PostgreSQL; idempotencia por `operationId`; sin deshacer encubierto; autoevaluación imposible también por SQL.
+- Agregados reconstruibles (`make evaluations-reconcile` sin diferencias); la pareja respaldada deja de pedir evaluaciones.
+- Contadores solo tras la confirmación del servidor; demo intacta; `make check` verde; E2E real.
+- **Validación:** escenario de aceptación en el iPhone (README). **No empezar la Fase 7 antes.**
 
 ## Fase 7 — Recomendaciones y aceptación mutua ⏳
-Agregación de votos, umbrales configurables, equilibrio y exposición mínima, aceptación individual, creación de match única y transaccional.
+Consumir `support_queries.supported_pairs()` **revalidando** elegibilidad y consentimientos, entrega de recomendaciones, aceptación individual, creación de match única y transaccional, trazabilidad de las evaluaciones que contribuyeron.
 
 ## Fase 8 — Matches y chat ⏳
 WebSockets, mensajes persistentes, chat solo tras aceptación mutua, **bloqueo y denuncia**, consulta de recomendaciones con más respaldo.

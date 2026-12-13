@@ -24,7 +24,6 @@ PASSWORD = {"password": "horse-staple-lantern-42", "confirm": "DELETE"}
 ALLOWED_KEYS = {
     "items",
     "exhausted",
-    "previewNavigation",
     "maxOpen",
     "id",
     "status",
@@ -120,15 +119,15 @@ async def test_view_and_skip_ignore_bodies_and_view_counts_once(bed: Bed) -> Non
     assert await bed.scalar("SELECT sum(viewed) FROM matchmaking_exposure") == 2
 
 
-async def test_preview_navigation_is_impossible_in_production(bed: Bed) -> None:
+async def test_preview_navigation_no_longer_exists(bed: Bed) -> None:
+    """Phase 6 retired the test-only skip: no route, no setting, no flag in the batch."""
     await _population(bed)
     cupid = await bed.api_user()
-    item = (await cupid.request(1)).json()["items"][0]
-    bed.ctx.settings = bed.ctx.settings.model_copy(update={"app_env": "production"})
-    assert bed.ctx.settings.preview_navigation is False
+    batch = (await cupid.request(1)).json()
+    item = batch["items"][0]
+    assert "previewNavigation" not in batch
     r = await cupid.post(f"/cupid/assignments/{item['id']}/preview-skip")
-    assert r.status_code == 403 and r.json()["code"] == "preview_navigation_disabled"
-    assert (await cupid.get("/cupid/assignments")).json()["previewNavigation"] is False
+    assert r.status_code in (404, 405)
     assert [a.status for a in await bed.assignments(cupid.id)] == ["assigned"]
 
 

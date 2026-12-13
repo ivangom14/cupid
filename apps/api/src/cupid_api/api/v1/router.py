@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from cupid_api.core.config import Settings
 from cupid_api.health.router import router as health_router
+from cupid_api.modules.evaluations.presentation.routers import evaluations_router
 from cupid_api.modules.identity.presentation.routers import (
     account_router,
     auth_router,
@@ -27,5 +28,6 @@ def build_api_router(settings: Settings) -> APIRouter:
     api_router.include_router(photos_router)
     api_router.include_router(media_router)
     api_router.include_router(cupid_router)
+    api_router.include_router(evaluations_router)
     api_router.include_router(assignment_media_router)
     return api_router

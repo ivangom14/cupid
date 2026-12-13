@@ -6,7 +6,7 @@ The only way other modules learn about an account: no access to identity tables 
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -31,6 +31,7 @@ class AccountFacts:
     status: AccountStatus
     # `sensitive_profile_data` accepted in its current document version and not withdrawn.
     sensitive_consent_granted: bool
+    created_at: datetime | None = None  # account creation (Phase 6: `new_account` abuse signal)
 
     @property
     def active(self) -> bool:
@@ -53,6 +54,7 @@ async def account_facts(session: AsyncSession, account_id: uuid.UUID) -> Account
         age_status=AgeStatus(account.age_status),
         status=AccountStatus(account.status),
         sensitive_consent_granted=granted,
+        created_at=account.created_at,
     )
 
 
@@ -88,6 +90,7 @@ async def account_facts_many(
             age_status=AgeStatus(account.age_status),
             status=AccountStatus(account.status),
             sensitive_consent_granted=granted.get(account_id, False),
+            created_at=account.created_at,
         )
         for account_id, account in by_id.items()
     }

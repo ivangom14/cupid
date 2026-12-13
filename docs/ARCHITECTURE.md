@@ -174,7 +174,7 @@ Reglas: un módulo solo usa a otro a través de su capa `application` (interfaz 
 
 Módulos previstos (orden aproximado de aparición): identity, users, profiles, preferences, location, matchmaking, evaluations, recommendations, matches, messaging, gamification, reputation, rankings, notifications, moderation, admin.
 
-## 4. Pipeline de emparejamiento (etapas 1–2 implementadas en la Fase 5 ✅; resto 🔜)
+## 4. Pipeline de emparejamiento (etapas 1–2 en la Fase 5 ✅, 3–4 en la Fase 6 ✅; resto 🔜)
 
 > Implementación real de la generación y la asignación: «Fase 5 — Motor de emparejamiento» (arriba) y §9. La asignación usa **reservas temporales por Cupido**, no una cola con `SKIP LOCKED`, porque varios Cupidos deben poder evaluar la misma pareja.
 
@@ -182,8 +182,8 @@ Pipeline con etapas desacopladas (cada una con su tabla/estado e idempotente):
 
 1. **Generación de parejas candidatas** — por candidato, consulta acotada: filtros de elegibilidad (rol candidato activo, edad recíproca, orientación recíproca, no bloqueados, no emparejados ya) + `ST_DWithin` sobre índice GiST (PostGIS) + `LIMIT`. Procesamiento incremental por lotes (cursor) y reevaluación por eventos (perfil/preferencias modificados). Nunca O(n²) global.
 2. **Asignación a Cupidos** — cola de trabajo con distribución equilibrada (menos evaluadas primero, excluye conflictos de interés), `SELECT … FOR UPDATE SKIP LOCKED`.
-3. **Recepción de evaluaciones** — `UNIQUE (pair_id, cupid_id)` + clave de idempotencia; validación de elegibilidad en la transacción.
-4. **Agregación de votos** — contadores por pareja ponderados por reputación (recalculable).
+3. **Recepción de evaluaciones** (Fase 6, §10) — voto sobre una asignación autorizada en vivo; `UNIQUE (pair_id, cupid_account_id, cycle)` + `UNIQUE (cupid_account_id, operation_id)` (idempotencia); voto, asignación `completed`, exposición, agregado y actividad en **una** transacción.
+4. **Agregación de votos** (Fase 6) — contadores incrementales por pareja y ciclo, **todos los votos con el mismo peso** (la reputación llegará después sin cambiar el modelo); estado de respaldo híbrido (mínimos + límite inferior de Wilson); reconstruible con `make evaluations-reconcile`.
 5. **Generación de recomendaciones** — umbrales configurables + equilibrio de exposición + exposición mínima garantizada.
 6. **Aceptación individual** — una fila por persona y recomendación.
 7. **Creación de match** — transacción única; par canónico `(LEAST(a,b), GREATEST(a,b))` con `UNIQUE` ⇒ un solo match incluso con aceptaciones concurrentes.
@@ -251,3 +251,17 @@ Migración `0005_matchmaking`. Todas las claves de cuenta con `ON DELETE CASCADE
 - `dev_synthetic_accounts(account_id, dataset, seed, created_at)` — marca de cuentas de pruebas; el índice las excluye en producción.
 - Configuración del motor: en código (`EngineConfig`, versión en cada pareja y asignación) + JSON opcional (`MATCHMAKING_CONFIG_PATH`); sin tabla hasta que exista un panel de administración.
 
+
+## 10. Esquema de evaluaciones comunitarias (Fase 6) ✅
+
+Migración `0006_evaluations` ([ADR 0017](decisions/0017-evaluaciones-comunitarias-y-respaldo.md), [ADR 0018](decisions/0018-ciclos-de-evaluacion.md)). Módulo `evaluations`, que depende de `matchmaking.application`, `profiles.application`, `identity.application` y `core`; `matchmaking` **no** importa `evaluations` (el estado que necesita para asignar vive en `matchmaking_pairs` y lo escribe `evaluations` mediante `matchmaking/application/evaluation_hooks.py`).
+
+- `matchmaking_pairs` + `evaluation_cycle`, `evaluation_open`, `evaluation_priority`; `matchmaking_assignments` + `evaluation_cycle` (`UNIQUE (pair_id, cupid_account_id, evaluation_cycle)`); `matchmaking_exposure` + `evaluated`.
+- `evaluations(id, operation_id, cupid_account_id, pair_id, member_low, member_high, assignment_id, cycle, decision fit|no_fit, created_at, assignment_delivered_at, policy_version, cycle_policy_version, engine_version, status valid|invalidated, invalid_reason, invalidated_at, invalidated_by, detached_at)`. Unicidades por operación, asignación y (pareja, Cupido, ciclo). Además:
+  - FK compuestas hacia la asignación y la pareja, con `ON DELETE SET NULL (cols)`;
+  - `CHECK` de no autoevaluación y `ck_evaluations_pair_needs_assignment`.
+- `evaluation_pair_cycles(pair_id, cycle, status open|superseded|expired, support_state, fits, no_fits, valid_count, distinct_cupids, confidence, first/last_vote_at, supported_at, decided_at, policy_version, baseline_low/high jsonb (huellas con hashes, sin texto), material_change_at, …)`.
+- `evaluation_cupid_daily(cupid_account_id, day, fits, no_fits, last_at)` — actividad del Cupido (UTC).
+- `evaluation_policies` (versión, JSON, SHA-256, activaciones), `evaluation_signals` (señales antiabuso, solo cifras), `evaluation_audit` (invalidaciones, correcciones, ciclos, políticas).
+- Política única: `evaluations/domain/policy.py` (presets `default` = `sup-1`, `small-community` = `sup-1-small`; JSON opcional `EVALUATIONS_POLICY_FILE`, `EVALUATIONS_POLICY_PRESET`). El tope de asignaciones por pareja y ciclo del motor sale de ella al arrancar.
+- Interfaz para la Fase 7: `evaluations/application/support_queries.py` (`supported_pairs`, `contributing_evaluations`), sin ruta HTTP; quien la use debe revalidar elegibilidad y consentimientos.

@@ -173,10 +173,13 @@ async def close_with_slots(
     only_expired: bool = False,
     limit: int | None = None,
 ) -> int:
-    """Close OPEN assignments and give back the plaza of those never viewed.
+    """Close OPEN assignments WITHOUT a vote and give back their plazas.
 
-    A plaza is `pairs.assigned_count` (the per-pair cap) plus the people's exposure `assigned`
-    of the period the assignment was made in. A viewed assignment keeps both: it was seen.
+    A plaza is `pairs.assigned_count` (the per-pair cap, per evaluation cycle) plus the people's
+    exposure `assigned` of the period the assignment was made in. The PAIR's plaza always comes
+    back (a viewed pair that nobody voted on can be asked again); the people's EXPOSURE plaza
+    only if it was never viewed (it was seen, so it counts). Voted assignments are closed by
+    `evaluation_hooks.complete_assignment`, which keeps both plazas.
     """
     target = sa.select(
         AssignmentModel.id,
@@ -197,7 +200,7 @@ async def close_with_slots(
     if not candidates:
         return 0
     # Lock order (see module docstring): exposure rows, then pairs, then the assignments.
-    pair_ids = sorted({c.pair_id for c in candidates if c.viewed_at is None})
+    pair_ids = sorted({c.pair_id for c in candidates})
     members = {
         r.id: (r.account_low, r.account_high)
         for r in (
@@ -231,15 +234,12 @@ async def close_with_slots(
             )
         )
     ).all()
-    unviewed = [
-        (pair_id, assigned_at) for pair_id, assigned_at, viewed_at in rows if viewed_at is None
-    ]
-    if not unviewed:
-        return len(rows)
     per_pair: dict[uuid.UUID, int] = {}
     per_exposure: dict[tuple[uuid.UUID, date], int] = {}
-    for pair_id, assigned_at in unviewed:
+    for pair_id, assigned_at, viewed_at in rows:
         per_pair[pair_id] = per_pair.get(pair_id, 0) + 1
+        if viewed_at is not None:
+            continue
         start = period_start(assigned_at, period_days)
         for member in members.get(pair_id, ()):
             per_exposure[(member, start)] = per_exposure.get((member, start), 0) + 1

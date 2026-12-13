@@ -19,3 +19,6 @@ Formato breve: contexto, decisión, consecuencias. Un archivo por decisión, num
 | [0013](0013-identidad-integrada-en-el-backend.md) | Identidad y autenticación integradas en el backend (Argon2id, JWT corto + refresh rotatorio, OIDC Apple/Google) | Aceptada (Fase 3) |
 | [0014](0014-almacenamiento-de-fotos.md) | Fotos: ficheros locales tras un puerto (S3 después), Pillow sin metadatos, URL firmadas + comprobación en BD, mantenimiento | Aceptada (Fase 4) |
 | [0015](0015-persistencia-de-perfiles-y-sincronizacion.md) | Perfiles en PostgreSQL, sandbox retirado, consentimiento para «Busco pareja», municipios locales, sincronización por secciones | Aceptada (Fase 4); sustituye a 0010 |
+| [0016](0016-motor-de-emparejamiento-hibrido-acotado.md) | Motor de emparejamiento híbrido y acotado: compatibilidad recíproca en PostgreSQL/PostGIS, asignaciones con TTL y exposición | Aceptada (Fase 5) |
+| [0017](0017-evaluaciones-comunitarias-y-respaldo.md) | Evaluaciones comunitarias: voto idempotente, agregados transaccionales y respaldo híbrido (Wilson) con política versionada | Aceptada (Fase 6) |
+| [0018](0018-ciclos-de-evaluacion.md) | Ciclos de evaluación: identidad estable de la pareja y reevaluación por cambios materiales | Aceptada (Fase 6) |
