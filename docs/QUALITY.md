@@ -41,7 +41,7 @@
 | Simulaciones | ✅ 84 días × 300 personas × 3 semillas; caducidad 7/14/30 días y topes (datos sintéticos; [simulations.md](connections/simulations.md)) |
 | Rendimiento | ✅ 1k/10k/100k: decisión p50 15→21 ms, creación del match 19→29 ms, 0 matches duplicados con aceptaciones simultáneas; pasada de generación con 100k (D-06) de 37 s a 6 s; **1M no ejecutado**; sin cifras de capacidad ([performance.md](connections/performance.md)) |
 | **WebKit / Safari real** · Expo Go · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | `1517ca0`: móvil ✅, Docker ✅; la API se canceló por el límite de 15 min (la suite tarda ~19 min) → límite subido a 30 min |
+| CI de GitHub | `1517ca0`: móvil ✅, Docker ✅; la API se canceló por el límite de 15 min (la suite tarda ~19 min) → límite subido a 30 min · `150551d`: ✅ API (15 min 19 s), móvil y Docker |
 | **Dispositivo físico** | ⏳ pendiente: batería R1–R20 del README |
 
 Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770.

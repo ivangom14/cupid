@@ -1,7 +1,7 @@
 # Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales
 
 Estado: ✅ 🧪 implementada y probada automáticamente (API real + Chromium emulado) · **pendiente de tu validación** (Safari en iPhone por HTTPS y Expo Go)
-Fechas: 2026-12-19 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `8e20d63`) · Commits: `1517ca0` (+ ajuste del límite de tiempo de la CI)
+Fechas: 2026-12-19 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `8e20d63`) · Commits: `1517ca0` y `150551d` (límite de la CI de la API a 30 min) · CI ✅ en `150551d`
 Contrato de trabajo: [contracts/07](contracts/07-contract.md) · Decisiones: [ADR 0019](../decisions/0019-oportunidades-de-conexion-y-recomendaciones.md) (oportunidad compartida, generación, priorización, caducidad, atribución), [ADR 0020](../decisions/0020-decisiones-matches-y-conexiones.md) (decisiones, deshacer, matches, conexiones, eventos, eliminación, impacto)
 
 ## Objetivo

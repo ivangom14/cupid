@@ -28,7 +28,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 4 | [Persistencia de perfiles, fotos e integración](04-profile-persistence-and-storage.md) | ✅ 🧪 ☁️ (validada de forma suficiente al autorizar la Fase 5, 2026-12-11) | `3e98ecc`, `8b4d865` |
 | 5 | [Motor de emparejamiento y parejas candidatas](05-matchmaking-engine.md) | ✅ 🧪 ☁️ (validada «suficientemente» al autorizar la Fase 6, 2026-12-12; sin registro individual de Q1–Q21) | `2c9f91e` |
 | 6 | [Evaluaciones comunitarias, votaciones y respaldo de parejas](06-community-evaluations.md) | ✅ 🧪 ☁️ (Chromium emulado; pendiente de tu validación: batería V1–V21) | `53ae7ad` (+ ajuste «sin parejas») |
-| 7 | [Recomendaciones comunitarias, aceptación mutua y matches reales](07-recommendations-and-matches.md) | ✅ 🧪 (Chromium emulado; pendiente de tu validación) | `1517ca0` (+ límite de la CI) |
+| 7 | [Recomendaciones comunitarias, aceptación mutua y matches reales](07-recommendations-and-matches.md) | ✅ 🧪 ☁️ (Chromium emulado; pendiente de tu validación: batería R1–R20) | `1517ca0`, `150551d` (CI ✅) |
 | 8–14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

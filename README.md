@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Fase actual** | **7 — Recomendaciones comunitarias, aceptación mutua y matches reales** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go) · detalle: [phases/07](docs/phases/07-recommendations-and-matches.md) |
-| **Último punto de control** | 2026-12-19 · `make check` salida 0 → API **1770 passed**, app **998/998** (87 suites), contratos al día. E2E real de la Fase 7 **83/83** (uvicorn + PostgreSQL, con reinicio). Chromium emulado (iPhone 13 y 320×568) contra la API real **25/25**. Seguridad: 99 pruebas adversarias y 0 hallazgos altos; 3 corregidos (D-06 medio, D-01 y D-05 bajos). Benchmark de 1k a 100k (1M sin ejecutar). Commit `1517ca0` en la rama; la CI de ese commit agotó el límite de 15 min de la API, subido a 30 en el commit siguiente. |
+| **Último punto de control** | 2026-12-19 · `make check` salida 0 → API **1770 passed**, app **998/998** (87 suites), contratos al día. E2E real de la Fase 7 **83/83** (uvicorn + PostgreSQL, con reinicio). Chromium emulado (iPhone 13 y 320×568) contra la API real **25/25**. Seguridad: 99 pruebas adversarias y 0 hallazgos altos; 3 corregidos (D-06 medio, D-01 y D-05 bajos). Benchmark de 1k a 100k (1M sin ejecutar). Commit `1517ca0` en la rama; la CI de ese commit agotó el límite de 15 min de la API, subido a 30 en `150551d`, con la CI en verde (API, móvil y Docker). |
 | **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 7) y la batería **R1–R20** (abajo). **No empezar la Fase 8** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
