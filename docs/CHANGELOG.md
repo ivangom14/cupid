@@ -2,7 +2,7 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-19 · Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales (pendiente de validación del propietario; sin commit)
+## 2026-12-19 · Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales (pendiente de validación del propietario; commit `1517ca0`)
 
 Detalle: [phases/07](phases/07-recommendations-and-matches.md) · [ADR 0019](decisions/0019-oportunidades-de-conexion-y-recomendaciones.md) · [ADR 0020](decisions/0020-decisiones-matches-y-conexiones.md) · [simulaciones](connections/simulations.md) · [rendimiento](connections/performance.md).
 
