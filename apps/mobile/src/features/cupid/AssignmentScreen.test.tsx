@@ -17,6 +17,7 @@ import {
   ALL_DONE_TITLE,
   DAILY_LIMIT_TITLE,
   RATE_LIMITED_NOTICE,
+  RECHECK_LABEL,
   SAVE_FAILED_NOTICE,
   SAVING_LABEL,
 } from './AssignmentScreen';
@@ -24,6 +25,7 @@ import { CupidScreen } from './CupidScreen';
 import { setRetryDelaysForTests } from './evaluationQueue';
 import {
   ALREADY_RECORDED_NOTICE,
+  EMPTY_RECHECK_MS,
   SAVED_FIT_NOTICE,
   SAVED_NO_FIT_NOTICE,
 } from './useAssignmentDeck';
@@ -117,6 +119,70 @@ describe('Cupido en cuentas: baraja de asignaciones', () => {
     expect(screen.queryByTestId('action-bar')).toBeNull();
     // exhausted ⇒ no se insiste en pedir.
     expect(paths(api).filter((p) => p === 'POST /cupid/assignments')).toHaveLength(1);
+  });
+
+  describe('sin parejas: volver a buscar', () => {
+    const posts = (api: FakeApi) =>
+      paths(api).filter((p) => p === 'POST /cupid/assignments').length;
+
+    it('«Buscar parejas» asks the server again and shows the new pairs', async () => {
+      const { api, repositories } = setup({ pool: [] });
+      await show(api, repositories);
+      await screen.findByText(ALL_DONE_TITLE);
+      api.cupid.pool.push(...ids('n1', 'n2'));
+      fireEvent.press(screen.getByText(RECHECK_LABEL));
+      expect(await screen.findByText(heading('Pn1'))).toBeTruthy();
+      expect(posts(api)).toBeGreaterThan(1);
+    });
+
+    it('pull to refresh asks the server again (only while there are no pairs)', async () => {
+      const { api, repositories } = setup({ pool: [] });
+      await show(api, repositories);
+      await screen.findByText(ALL_DONE_TITLE);
+      const control = screen.getByTestId('deck-scroll').props.refreshControl as {
+        props: { onRefresh: () => void; refreshing: boolean };
+      };
+      expect(control.props.refreshing).toBe(false);
+      api.cupid.pool.push(...ids('n1', 'n2'));
+      await act(async () => control.props.onRefresh());
+      expect(await screen.findByText(heading('Pn1'))).toBeTruthy();
+      // Con parejas ya no hay «deslizar para actualizar» (el gesto es votar).
+      expect(screen.getByTestId('deck-scroll').props.refreshControl).toBeUndefined();
+    });
+
+    it('rechecks every EMPTY_RECHECK_MS while visible, never while the tab is hidden', async () => {
+      jest.useFakeTimers({ advanceTimers: true, doNotFake: ['Date'] });
+      try {
+        const { api, repositories } = setup({ pool: [] });
+        await show(api, repositories);
+        await screen.findByText(ALL_DONE_TITLE);
+        // Justo tras la respuesta «agotado» no se insiste.
+        expect(posts(api)).toBe(1);
+        await act(async () => {
+          jest.advanceTimersByTime(EMPTY_RECHECK_MS + 100);
+        });
+        await waitFor(() => expect(posts(api)).toBe(2));
+        // Pestaña oculta: sin peticiones.
+        await act(async () => setActive(false));
+        await act(async () => {
+          jest.advanceTimersByTime(EMPTY_RECHECK_MS * 3);
+        });
+        expect(posts(api)).toBe(2);
+        // Al volver a la pestaña pregunta al momento y aparecen las nuevas.
+        api.cupid.pool.push(...ids('n1', 'n2'));
+        await act(async () => setActive(true));
+        expect(await screen.findByText(heading('Pn1'))).toBeTruthy();
+        expect(posts(api)).toBe(3);
+        // Con parejas se deja de consultar periódicamente.
+        const after = posts(api);
+        await act(async () => {
+          jest.advanceTimersByTime(EMPTY_RECHECK_MS * 2);
+        });
+        expect(posts(api)).toBe(after);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   it('shows an error with Retry and recovers', async () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
   AccessibilityInfo,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -39,7 +40,9 @@ export const SAVE_FAILED_NOTICE = 'No se ha podido guardar tu evaluación';
 export const RATE_LIMITED_NOTICE = 'Vas muy rápido. Espera unos segundos y reintenta.';
 export const DAILY_LIMIT_TITLE = 'Has llegado al límite de evaluaciones de hoy. Vuelve mañana.';
 export const ALL_DONE_TITLE = 'Has evaluado todas las parejas disponibles por ahora';
-export const ALL_DONE_MESSAGE = 'Vuelve más tarde para descubrir nuevas parejas';
+export const ALL_DONE_MESSAGE =
+  'Buscamos parejas nuevas cada minuto. Desliza hacia abajo o pulsa el botón para buscar ahora.';
+export const RECHECK_LABEL = 'Buscar parejas';
 
 /** Teclas sueltas en web: → ¡Flechazo!, ← No encajan. */
 const KEY_ACTIONS: Record<string, EvaluationVerdict> = {
@@ -178,7 +181,14 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
   } else if (status === 'daily_limit') {
     body = <EmptyState title={DAILY_LIMIT_TITLE} />;
   } else if (status === 'empty' || !current) {
-    body = <EmptyState title={ALL_DONE_TITLE} message={ALL_DONE_MESSAGE} />;
+    body = (
+      <EmptyState
+        title={ALL_DONE_TITLE}
+        message={ALL_DONE_MESSAGE}
+        actionLabel={RECHECK_LABEL}
+        onAction={() => void deck.recheck()}
+      />
+    );
   } else {
     body = (
       <View style={styles.stack} onLayout={onLayout}>
@@ -291,6 +301,16 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
           keyboardShouldPersistTaps="handled"
           onLayout={onAreaLayout}
           testID="deck-scroll"
+          refreshControl={
+            status === 'empty' ? (
+              <RefreshControl
+                refreshing={deck.checking}
+                onRefresh={() => void deck.recheck()}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            ) : undefined
+          }
         >
           {body}
           <View style={styles.momentLayer} pointerEvents="none">

@@ -24,13 +24,13 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-13, Fase 6: cierre** (entorno cloud; `make check` con salida 0; sin commit todavía). Detalle en [phases/06](phases/06-community-evaluations.md).
+Última ejecución: **2026-12-13, Fase 6: cierre** (entorno cloud; `make check` con salida 0; commit `53ae7ad`). Detalle en [phases/06](phases/06-community-evaluations.md).
 
 | Comprobación | Resultado |
 |---|---|
 | `make check-api` | ✅ Ruff, mypy estricto, pytest **1480 passed, 0 skipped**. PostgreSQL 16 + PostGIS reales; incluye `tests/evaluations/` (dominio puro, registro, concurrencia, agregados ≡ `replay`, ciclos, migración), `tests/security/phase6/` (revisión D1) y `tests/devtools/` |
 | `make contracts-check` | ✅ OpenAPI (con `/cupid/assignments/{id}/evaluation`, `/cupid/activity`, `/cupid/evaluations*`; sin `preview-skip`) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **923/923** (81 suites) |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **926/926** (81 suites; 2026-12-19, tras el ajuste de «sin parejas») |
 | Export web | ✅ |
 | `npx expo-doctor` | ⚠️ 19/20, igual que en la Fase 5 (sin cambios de dependencias) |
 | Migraciones | ✅ `0006_evaluations` reversible, `alembic check` sin deriva |
@@ -41,16 +41,16 @@
 | Simulaciones del respaldo | ✅ `sup-1` con 30×10: falsos positivos 2,7 %, falsos negativos 9,3 % (datos sintéticos; [simulations.md](evaluations/simulations.md)) |
 | Rendimiento | ✅ de 1.000 a 1.000.000 de votos; voto p50 ≈ 34 ms sin crecer con el volumen; conciliación final limpia (82.717 ciclos). **Sin cifras de capacidad** ([performance.md](evaluations/performance.md)) |
 | **WebKit / Safari real** · Expo Go · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | ⏳ tras el commit |
-| **Dispositivo físico** | ⏳ pendiente: batería V1–V20 del README |
+| CI de GitHub | ✅ `53ae7ad` (API, móvil y Docker) |
+| **Dispositivo físico** | ⏳ pendiente: batería V1–V21 del README |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 923 / 1480.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 
 - Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil frente a scroll (todas las fases).
 - `docker build apps/api` con el `Dockerfile` original fuera del entorno cloud (lo cubre la CI).
-- Batería manual de la fase activa (README, «Batería manual Fase 6», V1–V20) y regresión Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Batería manual de la fase activa (README, «Batería manual Fase 6», V1–V21) y regresión Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
 - Evaluaciones: gesto, animación, háptica y reintentos con red cortada en el iPhone; recalibrar umbrales con datos reales.
 - Motor: rendimiento en el hardware de destino, detrás de HTTP y con varios *workers*, antes de abrir a usuarios externos.
 - Fotos: selector nativo en iOS/Android (HEIC entregado como JPEG), subida por red móvil, cancelación real.

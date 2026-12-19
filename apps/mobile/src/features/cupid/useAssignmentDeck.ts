@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import { prefetchPhoto } from '@/components/ProfilePhoto';
 import { useRepositories } from '@/data/DataSourceProvider';
@@ -26,6 +27,11 @@ export const MEDIA_REFRESH_MARGIN_MS = 60_000;
 export const MEDIA_REFRESH_MIN_MS = 10_000;
 
 export const UNAVAILABLE_NOTICE = 'Esta pareja ya no está disponible';
+/**
+ * Sin parejas: cada cuánto se vuelve a preguntar al servidor (solo con la pestaña visible y la app
+ * en primer plano). El servidor genera parejas cada minuto; preguntar más a menudo no aporta.
+ */
+export const EMPTY_RECHECK_MS = 60_000;
 
 /** Difiere una acción al final del efecto (evita setState síncrono dentro de un efecto). */
 const later = (fn: () => void) => void Promise.resolve().then(fn);
@@ -147,6 +153,26 @@ export function useAssignmentDeck(active: boolean) {
     }
   }, [client, maxOpen, queue, repo]);
 
+  /** «Buscar parejas» / deslizar hacia abajo: vuelve a preguntar ya (con indicador). */
+  const [checking, setChecking] = useState(false);
+  const recheck = useCallback(async () => {
+    setChecking(true);
+    try {
+      await refill();
+    } finally {
+      if (mounted.current) setChecking(false);
+    }
+  }, [refill]);
+
+  // La app en primer plano (en web, la pestaña del navegador visible).
+  const [appActive, setAppActive] = useState(() => AppState.currentState !== 'background');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      setAppActive(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
+
   // Siempre una pareja de reserva: si quedan menos de WANT_OPEN y el servidor no está agotado.
   const loaded = batch !== undefined;
   const openCount = items.length;
@@ -156,6 +182,23 @@ export function useAssignmentDeck(active: boolean) {
       later(() => void refill());
     }
   }, [loaded, openCount, exhausted, maxOpen, refillError, refill]);
+
+  // Sin parejas: se vuelve a preguntar al volver a la pestaña o a la app (o al montar con el
+  // «agotado» ya en caché), y después cada EMPTY_RECHECK_MS mientras siga visible. Nunca en segundo
+  // plano. Justo tras la respuesta «agotado» no se repite al instante.
+  const outOfPairs = loaded && exhausted && openCount === 0 && repo !== undefined;
+  const visible = active && appActive;
+  const wasVisible = useRef(false);
+  useEffect(() => {
+    const resumed = visible && !wasVisible.current;
+    wasVisible.current = visible;
+    if (outOfPairs && resumed) later(() => void refill());
+  }, [visible, outOfPairs, refill]);
+  useEffect(() => {
+    if (!outOfPairs || !visible) return;
+    const timer = setInterval(() => void refill(), EMPTY_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [outOfPairs, visible, refill]);
 
   // Precarga: datos (ya en caché) + foto principal de cada persona de la actual y la siguiente.
   const currentId = current?.assignmentId;
@@ -331,6 +374,10 @@ export function useAssignmentDeck(active: boolean) {
       : null,
     retryFailed,
     retry,
+    /** Sin parejas: buscar de nuevo ahora (botón o deslizar hacia abajo). */
+    recheck,
+    /** Hay una búsqueda manual en curso (indicador del deslizar hacia abajo). */
+    checking,
     errorMessage:
       code(failure) === 'rate_limited'
         ? 'Demasiadas peticiones seguidas. Espera unos segundos y reintenta.'

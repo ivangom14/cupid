@@ -2,6 +2,11 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-19 · Fase 6 — Ajuste: «sin parejas» vuelve a buscar solo
+
+- App (Cupido en cuentas): sin parejas, la app vuelve a preguntar al servidor cada 60 s (solo con la pestaña visible y la app en primer plano) y al volver a la pestaña o a la app; añade «deslizar hacia abajo» y el botón «Buscar parejas». Antes había que recargar la app.
+- Pruebas: Jest 926/926; Chromium emulado contra la API real 5/5. Detalle en [phases/06](phases/06-community-evaluations.md).
+
 ## 2026-12-13 · Fase 6 — Evaluaciones comunitarias, votaciones y respaldo de parejas (pendiente de validación del propietario; sin commit)
 
 Detalle: [phases/06](phases/06-community-evaluations.md) · [ADR 0017](decisions/0017-evaluaciones-comunitarias-y-respaldo.md) · [ADR 0018](decisions/0018-ciclos-de-evaluacion.md) · [simulaciones](evaluations/simulations.md) · [rendimiento](evaluations/performance.md).

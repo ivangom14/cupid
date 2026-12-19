@@ -1,7 +1,7 @@
 # Fase 6 — Evaluaciones comunitarias, votaciones y respaldo de parejas
 
 Estado: 🧪 implementada y validada en automatizado y emulado; pendiente de la validación del propietario (iPhone)
-Fechas: 2026-12-12 → · Rama `claude/cupii-fase-1-dev-n21oq8` (base `241608b`) · Commits: —
+Fechas: 2026-12-12 → · Rama `claude/cupii-fase-1-dev-n21oq8` (base `241608b`) · Commits: `53ae7ad`
 Contrato de trabajo: [contracts/06](contracts/06-contract.md) · Decisiones: [ADR 0017](../decisions/0017-evaluaciones-comunitarias-y-respaldo.md) (registro, agregados, respaldo), [ADR 0018](../decisions/0018-ciclos-de-evaluacion.md) (ciclos)
 
 ## Objetivo
@@ -87,6 +87,11 @@ Dentro: bloques 6A–6E. Fuera: recomendaciones a candidatos, aceptaciones, matc
   - Lucía (solo busca) no ve Cupido; la demo no llama a `/cupid`.
   - En BD: 3 votos, 3 asignaciones y 3 operaciones distintas; `reconcile` limpio. WebKit no está instalado en el contenedor: **Safari no se ha probado**.
   - Corrección del propio script: la primera versión daba por buena la tarjeta del tutorial; se rehízo para exigir la petición real.
+- **2026-12-19 · Ajuste tras la primera prueba del propietario (iPhone, Expo Go).**
+  - **Síntoma:** con `prueba@gmail.com`, Cupido mostraba «Has evaluado todas las parejas disponibles por ahora» aunque ya había parejas nuevas en el servidor.
+  - **Diagnóstico:** la cuenta era válida y la consulta del servidor dio 0 parejas posibles en ese momento, así que el «agotado» era correcto. El fallo estaba en la app: guardaba ese estado sin volver a preguntar hasta recargar.
+  - **Cambio (`useAssignmentDeck`, `AssignmentScreen`):** sin parejas, la app vuelve a preguntar cada 60 s (`EMPTY_RECHECK_MS`), solo con la pestaña visible y la app en primer plano. También pregunta al momento al volver a la pestaña o a la app. Añade «deslizar hacia abajo» (`RefreshControl`, solo en el estado vacío, porque con parejas el gesto es votar) y el botón «Buscar parejas», que es accesible y sirve en web.
+  - **Resultados:** Jest 926/926 (3 pruebas nuevas). En Chromium emulado contra la API real, 5/5: estado vacío, botón, nueva petición, y pareja real tras reabrir parejas en el servidor.
 
 ## Funcionalidades implementadas
 
@@ -160,7 +165,7 @@ La migración es reversible y `alembic check` no detecta deriva.
 | Benchmark de 1k a 1M votos | Automatizado | Ver [performance.md](../evaluations/performance.md); conciliación final limpia |
 | Simulaciones | Automatizado, datos sintéticos | Ver [simulations.md](../evaluations/simulations.md) |
 | Export web en Chromium (iPhone 13) contra la API real | **Emulado** | 13/13 |
-| iPhone / Safari reales | **Dispositivo físico** | **No ejecutado**: batería V1–V20 del README para el propietario |
+| iPhone / Safari reales | **Dispositivo físico** | **No ejecutado**: batería V1–V21 del README para el propietario |
 
 ## Incidencias y cómo se resolvieron
 
@@ -198,4 +203,4 @@ La migración es reversible y `alembic check` no detecta deriva.
 
 ## Cómo validar (propietario)
 
-Ver la sección «Fase 6» del README: comandos de Ubuntu, escenario `make evaluations-scenario` y batería V1–V20 en iPhone.
+Ver la sección «Fase 6» del README: comandos de Ubuntu, escenario `make evaluations-scenario` y batería V1–V21 en iPhone.

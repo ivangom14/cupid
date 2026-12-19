@@ -8,8 +8,8 @@
 | | |
 |---|---|
 | **Fase actual** | **6 — Evaluaciones comunitarias, votaciones y respaldo de parejas** · 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go) · detalle: [phases/06](docs/phases/06-community-evaluations.md) |
-| **Último punto de control** | 2026-12-13 · `make check` salida 0 → API **1480 passed** (8 min 48 s), app **923/923** (81 suites). E2E real de la Fase 6 61/61 y de la Fase 5 34/34 (uvicorn + PostgreSQL), Chromium emulado contra la API real 13/13, simulaciones y benchmark de 1.000 a 1.000.000 de votos con conciliación limpia. Revisión de seguridad D1: sin hallazgos medios ni altos; 2 bajos corregidos. **Sin commit todavía** (pendiente de tu autorización). |
-| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 6) y la batería **V1–V20** (abajo); confirmar la numeración del ROADMAP (reputación/rankings en la Fase 10, recompensas en la 11). **No empezar la Fase 7** hasta tu validación. |
+| **Último punto de control** | 2026-12-13 · `make check` salida 0 → API **1480 passed** (8 min 48 s), app **923/923** (81 suites). E2E real de la Fase 6 61/61 y de la Fase 5 34/34 (uvicorn + PostgreSQL), Chromium emulado contra la API real 13/13, simulaciones y benchmark de 1.000 a 1.000.000 de votos con conciliación limpia. Revisión de seguridad D1: sin hallazgos medios ni altos; 2 bajos corregidos. Commit `53ae7ad` en la rama; 2026-12-19: ajuste «sin parejas» (Jest 926/926). |
+| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 6) y la batería **V1–V21** (abajo); confirmar la numeración del ROADMAP (reputación/rankings en la Fase 10, recompensas en la 11). **No empezar la Fase 7** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
@@ -196,12 +196,13 @@ Preparación en el servidor: `SYNTHETIC_PASSWORD=<clave inventada> make evaluati
 | V18 | «Probar la demo sin cuenta» → Cupido | La demo de siempre (DEMO, votos locales); no llama a la API de Cupido ni cambia tus contadores reales |
 | V19 | Expo Go: repetir V1–V4 | Igual que en Safari; gesto y vibración en el voto |
 | V20 | `make evaluations-clean` y luego `make evaluations-clean CONFIRM=yes` | El simulacro no borra nada; con `CONFIRM=yes` borra **solo** los votos de las cuentas sintéticas del escenario y reconcilia; tus cuentas y sus votos siguen |
+| V21 | Votar hasta ver «Has evaluado todas las parejas disponibles por ahora»; en el servidor, `make matchmaking-scenario-add COUNT=6`; esperar ~1–2 min sin tocar nada (o deslizar hacia abajo / pulsar «Buscar parejas») | Aparecen parejas nuevas sin recargar la app; con la app en segundo plano no se consulta |
 
 Regresión: Q1–Q21 de la Fase 5 ([anexo de phases/05](docs/phases/05-matchmaking-engine.md); Q5 y Q6 ya no aplican), P1–P24 de la Fase 4 ([anexo de phases/04](docs/phases/04-profile-persistence-and-storage.md)) y A1–A27 de la Fase 3 ([anexo de phases/03](docs/phases/03-identity-and-authentication.md)). Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
 ## Riesgos y pendientes
 
-- **Solo emulación:** Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale y Apple/Google reales no se han probado en el contenedor cloud (baterías V1–V20, Q1–Q21, P1–P24 y A1–A27). Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Solo emulación:** Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale y Apple/Google reales no se han probado en el contenedor cloud (baterías V1–V21, Q1–Q21, P1–P24 y A1–A27). Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
 - **Rendimiento medido, sin capacidad afirmada:** motor de emparejamiento medido de 100 a 100.000 registrados en un contenedor pequeño, con el cliente y la BD en la misma máquina ([performance.md](docs/matchmaking/performance.md)). La búsqueda en zonas muy densas y las 57 SQL por asignación son la deuda principal. Procesado de fotos: unos 0,7 s y 340 MB por foto de 12 MP.
 - **Evaluaciones:** umbrales calibrados solo con simulaciones (recalibrar con datos reales); voto inmutable por la aplicación (no por la BD); límite por minuto por instancia; `top_up` ~160 ms y ~52 SQL ([phases/06 §Limitaciones](docs/phases/06-community-evaluations.md), [performance.md](docs/evaluations/performance.md)).
 - **Motor:** la vista la declara el cliente. Las cuentas sintéticas son solo de desarrollo. Riesgos residuales en [phases/05 §Limitaciones](docs/phases/05-matchmaking-engine.md).
