@@ -24,6 +24,7 @@ ASSIGNMENT_STATUSES_SQL = (
     "'assigned', 'viewed', 'expired', 'invalidated', 'released', 'withdrawn', 'completed'"
 )
 OPEN_STATUSES_SQL = "'assigned', 'viewed'"
+RECOMMENDATION_LOCKS_SQL = "'recommended', 'matched', 'declined'"
 BUCKETS_SQL = "'affinity', 'moderate', 'explore', 'exposure'"
 
 
@@ -127,11 +128,18 @@ class PairModel(Base):
     evaluation_priority: Mapped[int] = mapped_column(
         sa.SmallInteger, nullable=False, server_default="0"
     )
+    # Phase 7 (ADR 0019 §3): written ONLY through `application/connection_hooks.py`. Non-NULL ⇒
+    # the pair is neither assigned to Cupids nor opens new evaluation cycles.
+    recommendation_lock: Mapped[str | None] = mapped_column(sa.Text)
 
     __table_args__ = (
         sa.CheckConstraint("account_low < account_high", name="canonical_order"),
         sa.CheckConstraint("evaluation_cycle >= 1", name="evaluation_cycle"),
         sa.CheckConstraint("evaluation_priority BETWEEN 0 AND 3", name="evaluation_priority"),
+        sa.CheckConstraint(
+            f"recommendation_lock IS NULL OR recommendation_lock IN ({RECOMMENDATION_LOCKS_SQL})",
+            name="recommendation_lock",
+        ),
         # Target of the composite FK of `evaluations` (a vote can only name the real members).
         sa.UniqueConstraint(
             "id", "account_low", "account_high", name="uq_matchmaking_pairs_id_members"

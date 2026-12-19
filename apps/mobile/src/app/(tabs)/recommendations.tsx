@@ -1,3 +1,7 @@
+import { useIsFocused } from 'expo-router';
+
 import { RecommendationsScreen } from '@/features/recommendations';
 
-export default RecommendationsScreen;
+export default function RecommendationsRoute() {
+  return <RecommendationsScreen active={useIsFocused()} />;
+}

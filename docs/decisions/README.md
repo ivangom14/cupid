@@ -22,3 +22,5 @@ Formato breve: contexto, decisión, consecuencias. Un archivo por decisión, num
 | [0016](0016-motor-de-emparejamiento-hibrido-acotado.md) | Motor de emparejamiento híbrido y acotado: compatibilidad recíproca en PostgreSQL/PostGIS, asignaciones con TTL y exposición | Aceptada (Fase 5) |
 | [0017](0017-evaluaciones-comunitarias-y-respaldo.md) | Evaluaciones comunitarias: voto idempotente, agregados transaccionales y respaldo híbrido (Wilson) con política versionada | Aceptada (Fase 6) |
 | [0018](0018-ciclos-de-evaluacion.md) | Ciclos de evaluación: identidad estable de la pareja y reevaluación por cambios materiales | Aceptada (Fase 6) |
+| [0019](0019-oportunidades-de-conexion-y-recomendaciones.md) | Oportunidades de conexión compartidas: generación híbrida desde parejas respaldadas, priorización `rec-1`, caducidad y atribución `attr-1` | Aceptada (Fase 7) |
+| [0020](0020-decisiones-matches-y-conexiones.md) | Decisiones privadas, deshacer controlado, match atómico y único por pareja, conexiones, eventos, eliminación e impacto | Aceptada (Fase 7) |

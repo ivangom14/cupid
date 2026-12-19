@@ -519,6 +519,7 @@ def _selection_filter(config: EngineConfig, cupid_id: uuid.UUID) -> list[sa.Colu
     return [
         PairModel.status == "active",
         PairModel.evaluation_open.is_(True),
+        PairModel.recommendation_lock.is_(None),  # Phase 7: recommended/matched/declined pairs
         PairModel.account_low != cupid_id,
         PairModel.account_high != cupid_id,
         PairModel.assigned_count < config.max_assignments_per_pair,

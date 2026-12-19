@@ -2,6 +2,48 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-19 · Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales (pendiente de validación del propietario; sin commit)
+
+Detalle: [phases/07](phases/07-recommendations-and-matches.md) · [ADR 0019](decisions/0019-oportunidades-de-conexion-y-recomendaciones.md) · [ADR 0020](decisions/0020-decisiones-matches-y-conexiones.md) · [simulaciones](connections/simulations.md) · [rendimiento](connections/performance.md).
+
+- **Backend (módulo nuevo `connections`, migración `0007_connections`):**
+  - oportunidad compartida por pareja y ciclo `supported`, con dos participaciones;
+  - generación híbrida: bucle con candado más generación perezosa;
+  - topes por persona, prioridad `rec-1`, caducidad de 14 días, memoria de rechazo y revalidación en vivo.
+- **Decisiones y matches:**
+  - decisiones privadas idempotentes;
+  - deshacer, retirar y recuperar, con límites;
+  - match atómico en la segunda aceptación, con `UNIQUE(account_low, account_high)`;
+  - celebración una vez por persona; finalizar de forma unilateral; `authorize_match` para la Fase 9;
+  - atribución `attr-1` y «Mi impacto»;
+  - eliminación de cuenta y retirada del consentimiento;
+  - fotos firmadas `/media/connections/…`;
+  - outbox `connection_events`;
+  - CLI `generate`, `expire`, `stats`, `reconcile`, `purge`.
+- **Otros módulos:**
+  - `matchmaking`: `recommendation_lock` y `connection_hooks`; la asignación a Cupidos omite las parejas bloqueadas;
+  - `evaluations`: `support_queries` (`cycle_support`, `supported_pairs(only_unlocked)`, `cupid_supported_pairs`); los ciclos omiten las parejas bloqueadas.
+- **App:**
+  - «Para ti» real con origen comunitario sin cifras, cola de decisiones en memoria por ámbito, «Deshacer», «Retirar interés» y «Recuperar»;
+  - «¡Habéis conectado!» (`MatchMoment`), «Mis conexiones» con detalle y «Finalizar conexión», y «Mi impacto»;
+  - la demo no cambia y no hay dependencias nuevas;
+  - se retira el texto provisional de la Fase 6 en «Mi actividad».
+- **Herramientas (`devtools/connections`):** simulación, escenario del iPhone, semilla, limpieza (solo sintéticas) y benchmark; `make connections-*`; E2E `infra/e2e/phase7_connections.py`. Nunca insertan matches.
+- **Seguridad:** revisión D con 99 pruebas adversarias. Corregidos:
+  - D-06: la generación omite las parejas bloqueadas;
+  - D-01: una cuenta inactiva pausa la recomendación sin cerrarla;
+  - D-05: falso positivo de `reconcile`.
+- **Pruebas:**
+  - `make check`: API 1770 passed, app 998/998;
+  - prueba de migración desde `0006` con datos;
+  - E2E 83/83;
+  - Chromium emulado 25/25;
+  - benchmark de 1k a 100k (1M sin ejecutar).
+- **Documentación:**
+  - ADR 0019 y 0020, contrato e informes 07;
+  - ARCHITECTURE §11, PRODUCT (R-REC, R-CONN, R-IMPACT), ROADMAP (numeración 8–14 confirmada), DESIGN_SYSTEM §7.2 y CLAUDE.md (reglas de la Fase 7);
+  - README con la batería R1–R20; V1–V21 pasa al anexo de phases/06.
+
 ## 2026-12-19 · Fase 6 — Ajuste: «sin parejas» vuelve a buscar solo
 
 - App (Cupido en cuentas): sin parejas, la app vuelve a preguntar al servidor cada 60 s (solo con la pestaña visible y la app en primer plano) y al volver a la pestaña o a la app; añade «deslizar hacia abajo» y el botón «Buscar parejas». Antes había que recargar la app.

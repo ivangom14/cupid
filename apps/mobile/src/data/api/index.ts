@@ -4,29 +4,38 @@ import {
   type ApiMyProfileRepository,
 } from './apiMyProfileRepository';
 import { createApiCupidRepository, type ApiCupidRepository } from './apiCupidRepository';
+import {
+  createApiConnectionsRepository,
+  type ApiConnectionsRepository,
+} from './apiConnectionsRepository';
 import type { ApiTransport } from './transport';
 
 export { createApiTransport, type ApiTransport } from './transport';
 export { createApiMyProfileRepository, type ApiMyProfileRepository };
 export { createApiCupidRepository, type ApiCupidRepository } from './apiCupidRepository';
+export { createApiConnectionsRepository, type ApiConnectionsRepository };
 
 export interface ApiRepositories extends Repositories {
   me: ApiMyProfileRepository;
   cupidAssignments: ApiCupidRepository;
+  connections: ApiConnectionsRepository;
   /** Cancela todo lo que esté en vuelo (cierre de sesión o cambio de cuenta). */
   dispose(): void;
 }
 
 /**
- * Repositorios de una cuenta. «Para ti» devuelve una lista vacía REAL (aún no hay
- * recomendaciones: Fase 7) y Cupido usa las asignaciones del servidor (Fase 5); nunca datos ficticios.
+ * Repositorios de una cuenta. «Para ti», las decisiones y las conexiones vienen del servidor
+ * (`connections`, Fase 7) y Cupido usa las asignaciones del servidor (Fase 5); nunca datos ficticios.
+ * `recommendations` (demo) queda vacío y sin escritura en cuentas.
  */
 export function createApiRepositories(transport: ApiTransport): ApiRepositories {
   const me = createApiMyProfileRepository(transport);
   const cupidAssignments = createApiCupidRepository(transport);
+  const connections = createApiConnectionsRepository(transport);
   return {
     me,
     cupidAssignments,
+    connections,
     cupid: {
       getPairs: async () => ({ items: [], nextCursor: null }),
       submitEvaluation: async () => ({ accepted: false }),
@@ -41,6 +50,7 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
     dispose: () => {
       me.dispose();
       cupidAssignments.dispose();
+      connections.dispose();
     },
   };
 }

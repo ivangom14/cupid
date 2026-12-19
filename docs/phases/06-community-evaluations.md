@@ -165,7 +165,7 @@ La migración es reversible y `alembic check` no detecta deriva.
 | Benchmark de 1k a 1M votos | Automatizado | Ver [performance.md](../evaluations/performance.md); conciliación final limpia |
 | Simulaciones | Automatizado, datos sintéticos | Ver [simulations.md](../evaluations/simulations.md) |
 | Export web en Chromium (iPhone 13) contra la API real | **Emulado** | 13/13 |
-| iPhone / Safari reales | **Dispositivo físico** | **No ejecutado**: batería V1–V21 del README para el propietario |
+| iPhone / Safari reales | **Dispositivo físico** | **No ejecutado**: batería V1–V21 (anexo) para el propietario |
 
 ## Incidencias y cómo se resolvieron
 
@@ -203,4 +203,36 @@ La migración es reversible y `alembic check` no detecta deriva.
 
 ## Cómo validar (propietario)
 
-Ver la sección «Fase 6» del README: comandos de Ubuntu, escenario `make evaluations-scenario` y batería V1–V21 en iPhone.
+Comandos de Ubuntu en el README; escenario `make evaluations-scenario` y batería V1–V21 en el anexo de este documento.
+
+## Anexo — Batería manual V1–V21 (iPhone: Safari por HTTPS y Expo Go)
+
+(Movida del README al abrir la Fase 7. En la Fase 7, V15 cambia: Lucía ve sus recomendaciones reales en «Para ti».)
+
+Preparación en el servidor: `SYNTHETIC_PASSWORD=<clave inventada> make evaluations-scenario` (escenario de la Fase 5 + 6 Cupidos extra «Cupido1..6» + votos previos de 4 de ellos). `make evaluations-scenario-show` muestra parejas, votos y estado (vista de operador; la app nunca muestra esto).
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| V1 | Entrar como **Carlos** (Cupido) → Cupido | Si es la primera vez, el tutorial con la pareja EJEMPLO (no guarda nada); tras «Empezar», una pareja real; sin porcentajes, apellidos ni distancias; sin «Ver otra pareja · prueba» |
+| V2 | Pulsar **¡Flechazo!** | Animación y «¡Flechazo enviado!»; la siguiente pareja aparece al instante (estaba precargada) |
+| V3 | Deslizar a la izquierda (**No encajan**) en la siguiente | «Evaluación guardada» y la siguiente pareja; no hay deshacer, ni «no lo sé», ni motivos |
+| V4 | Perfil → «Mi actividad» | 2 parejas evaluadas, 1 Flechazo, 1 No encajan; «Hoy», 7 y 30 días coherentes; sin «parejas unidas», rankings ni aciertos |
+| V5 | Doble toque muy rápido en ¡Flechazo! | Nunca dos votos para la misma pareja (el segundo toque, si llega, vota la siguiente pareja); el contador sube de 1 en 1 |
+| V6 | Activar modo avión y votar; esperar unos 6 s; quitar el modo avión y pulsar «Reintentar» | Reintenta sola unos segundos y después muestra «No se ha podido guardar tu evaluación» con «Reintentar» (la tarjeta vuelve); al reintentar con red se guarda sin duplicar; el contador solo sube con la confirmación |
+| V7 | Cerrar del todo Safari/Expo Go y reabrir | «Mi actividad» igual (viene del servidor); la pareja ya votada no vuelve |
+| V8 | Entrar con Carlos en **otro dispositivo** (Safari y Expo Go a la vez) | Mismos contadores; nunca la misma pareja ya votada |
+| V9 | Entrar como **Cupido1** (otra cuenta) | Parejas propias; si coincide alguna con Carlos, su voto cuenta aparte; nunca ve votos ni estado de nadie |
+| V10 | En el servidor: `make evaluations-stats` y `make evaluations-reconcile` | Recuentos por estado; `reconcile` limpio (`clean: true`) |
+| V11 | Votar con varias cuentas la misma pareja hasta 5 Flechazos (mirar `make evaluations-scenario-show`) | La pareja pasa a `supported` y deja de asignarse («Recoge» = no). **No** aparece ningún match ni aviso en la app de los candidatos |
+| V12 | Votar una pareja con mayoría de «No encajan» (≥ 5 votos) | `not_supported` y deja de asignarse; nadie ve el resultado en la app |
+| V13 | Con Carlos viendo una pareja con **Nuria**: `make matchmaking-scenario-prefs WHO=Nuria ARGS="--age-min 70 --age-max 90"` y votar | «Esta pareja ya no está disponible» y otra pareja; el contador no sube |
+| V14 | `make matchmaking-scenario-seeking-off WHO=Lucía` con una pareja de Lucía abierta, y votarla | Igual que V13 (410); después `-seeking-on WHO=Lucía` |
+| V15 | Entrar como **Lucía** (solo busca pareja) | Sin pestaña Cupido; «Para ti» vacío (Fase 7) |
+| V16 | Reiniciar la API (Ctrl+C y `make api`) y `docker compose restart db` | Actividad, votos y agregados iguales; `make evaluations-reconcile` limpio |
+| V17 | Cerrar sesión con Carlos y entrar con Diego en el mismo dispositivo | Diego no ve contadores ni parejas de Carlos |
+| V18 | «Probar la demo sin cuenta» → Cupido | La demo de siempre (DEMO, votos locales); no llama a la API de Cupido ni cambia tus contadores reales |
+| V19 | Expo Go: repetir V1–V4 | Igual que en Safari; gesto y vibración en el voto |
+| V20 | `make evaluations-clean` y luego `make evaluations-clean CONFIRM=yes` | El simulacro no borra nada; con `CONFIRM=yes` borra **solo** los votos de las cuentas sintéticas del escenario y reconcilia; tus cuentas y sus votos siguen |
+| V21 | Votar hasta ver «Has evaluado todas las parejas disponibles por ahora»; en el servidor, `make matchmaking-scenario-add COUNT=6`; esperar ~1–2 min sin tocar nada (o deslizar hacia abajo / pulsar «Buscar parejas») | Aparecen parejas nuevas sin recargar la app; con la app en segundo plano no se consulta |
+
+Regresión: Q1–Q21 de la Fase 5 ([anexo de phases/05](../phases/05-matchmaking-engine.md); Q5 y Q6 ya no aplican), P1–P24 de la Fase 4 ([anexo de phases/04](../phases/04-profile-persistence-and-storage.md)) y A1–A27 de la Fase 3 ([anexo de phases/03](../phases/03-identity-and-authentication.md)). Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.

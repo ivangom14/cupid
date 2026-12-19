@@ -690,12 +690,278 @@
         "title": "ChangePasswordRequest",
         "type": "object"
       },
+      "ChatCapability": {
+        "description": "Prepared for Phase 9: no messaging exists yet (the app never pretends otherwise).",
+        "properties": {
+          "available": {
+            "default": false,
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "title": "ChatCapability",
+        "type": "object"
+      },
       "ClientType": {
         "enum": [
           "native",
           "web"
         ],
         "title": "ClientType",
+        "type": "string"
+      },
+      "ConnectionErrorCode": {
+        "description": "`code` of the problem+json errors of the Phase 7 routes (recommendations, matches...).",
+        "enum": [
+          "recommendation_not_found",
+          "recommendation_expired",
+          "recommendation_unavailable",
+          "decision_conflict",
+          "undo_not_allowed",
+          "already_matched",
+          "operation_id_reused",
+          "operation_not_found",
+          "match_not_found",
+          "seeking_required",
+          "cupid_role_required",
+          "rate_limited"
+        ],
+        "title": "ConnectionErrorCode",
+        "type": "string"
+      },
+      "ConnectionPhoto": {
+        "properties": {
+          "crop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoCrop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "urls": {
+            "$ref": "#/components/schemas/MediaUrls"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "width",
+          "height",
+          "crop",
+          "urls"
+        ],
+        "title": "ConnectionPhoto",
+        "type": "object"
+      },
+      "ConnectionProblem": {
+        "description": "RFC 9457 problem of the connection routes.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "matchId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matchid"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryafterseconds"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "title": "ConnectionProblem",
+        "type": "object"
+      },
+      "ConnectionReceipt": {
+        "description": "Result of a state-changing operation (the ORIGINAL result when `replayed`). `matchId` is\nset only when THIS operation created the match or found it already created.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/OperationKind"
+          },
+          "matchId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matchid"
+          },
+          "matchStatus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operationId": {
+            "format": "uuid",
+            "title": "Operationid",
+            "type": "string"
+          },
+          "recommendationId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendationid"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "title": "Recordedat",
+            "type": "string"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecommendationState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "kind",
+          "recommendationId",
+          "state",
+          "matchId",
+          "matchStatus",
+          "recordedAt",
+          "replayed"
+        ],
+        "title": "ConnectionReceipt",
+        "type": "object"
+      },
+      "ConnectionSpark": {
+        "description": "A real coincidence declared by BOTH people («Chispas en común»).",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ConnectionSparkKind"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "label"
+        ],
+        "title": "ConnectionSpark",
+        "type": "object"
+      },
+      "ConnectionSparkKind": {
+        "enum": [
+          "interest",
+          "lifestyle",
+          "trait",
+          "nearby"
+        ],
+        "title": "ConnectionSparkKind",
         "type": "string"
       },
       "ConsentDecision": {
@@ -945,6 +1211,78 @@
           "maxOpen"
         ],
         "title": "CupidAssignmentBatch",
+        "type": "object"
+      },
+      "CupidImpact": {
+        "description": "The caller's OWN aggregate impact as a Cupid. No lists, names, dates per pair, whether a\nconnection is still active or who ended it (ADR 0020 §10).",
+        "properties": {
+          "attributionVersion": {
+            "title": "Attributionversion",
+            "type": "string"
+          },
+          "connections": {
+            "minimum": 0.0,
+            "title": "Connections",
+            "type": "integer"
+          },
+          "evaluated": {
+            "minimum": 0.0,
+            "title": "Evaluated",
+            "type": "integer"
+          },
+          "fits": {
+            "minimum": 0.0,
+            "title": "Fits",
+            "type": "integer"
+          },
+          "recommendations": {
+            "minimum": 0.0,
+            "title": "Recommendations",
+            "type": "integer"
+          },
+          "supportedPairs": {
+            "minimum": 0.0,
+            "title": "Supportedpairs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "evaluated",
+          "fits",
+          "supportedPairs",
+          "recommendations",
+          "connections",
+          "attributionVersion"
+        ],
+        "title": "CupidImpact",
+        "type": "object"
+      },
+      "DecisionKind": {
+        "enum": [
+          "interested",
+          "declined"
+        ],
+        "title": "DecisionKind",
+        "type": "string"
+      },
+      "DecisionRequest": {
+        "additionalProperties": false,
+        "description": "`operationId` is generated by the client ONCE per decision and repeated on retries.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/DecisionKind"
+          },
+          "operationId": {
+            "format": "uuid",
+            "title": "Operationid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "operationId"
+        ],
+        "title": "DecisionRequest",
         "type": "object"
       },
       "DeclareAgeRequest": {
@@ -1639,6 +1977,142 @@
         "title": "LogoutRequest",
         "type": "object"
       },
+      "MatchDetail": {
+        "properties": {
+          "chat": {
+            "$ref": "#/components/schemas/ChatCapability"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mediaExpiresAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediaexpiresat"
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sparks": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionSpark"
+            },
+            "title": "Sparks",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MatchStatus"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "person",
+          "sparks",
+          "chat",
+          "mediaExpiresAt"
+        ],
+        "title": "MatchDetail",
+        "type": "object"
+      },
+      "MatchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MatchSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "MatchPage",
+        "type": "object"
+      },
+      "MatchStatus": {
+        "enum": [
+          "active",
+          "ended",
+          "unavailable"
+        ],
+        "title": "MatchStatus",
+        "type": "string"
+      },
+      "MatchSummary": {
+        "properties": {
+          "celebrate": {
+            "title": "Celebrate",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mediaExpiresAt": {
+            "format": "date-time",
+            "title": "Mediaexpiresat",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonCard"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MatchStatus"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "person",
+          "celebrate",
+          "mediaExpiresAt"
+        ],
+        "title": "MatchSummary",
+        "type": "object"
+      },
       "MatchmakingErrorCode": {
         "description": "`code` of the problem+json errors of /cupid/* (Phase 5).",
         "enum": [
@@ -1720,6 +2194,42 @@
           "requestId"
         ],
         "title": "MatchmakingProblem",
+        "type": "object"
+      },
+      "MediaKind": {
+        "enum": [
+          "recommendations",
+          "matches"
+        ],
+        "title": "MediaKind",
+        "type": "string"
+      },
+      "MediaSide": {
+        "enum": [
+          "other",
+          "low",
+          "high"
+        ],
+        "title": "MediaSide",
+        "type": "string"
+      },
+      "MediaUrls": {
+        "description": "Relative signed URLs (valid until `mediaExpiresAt`).",
+        "properties": {
+          "full": {
+            "title": "Full",
+            "type": "string"
+          },
+          "thumb": {
+            "title": "Thumb",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full",
+          "thumb"
+        ],
+        "title": "MediaUrls",
         "type": "object"
       },
       "MemberPrompt": {
@@ -1983,6 +2493,33 @@
         "title": "OnboardingDraftInput",
         "type": "object"
       },
+      "OperationKind": {
+        "enum": [
+          "decide",
+          "undo",
+          "withdraw",
+          "recover",
+          "end_match"
+        ],
+        "title": "OperationKind",
+        "type": "string"
+      },
+      "OperationRequest": {
+        "additionalProperties": false,
+        "description": "Body of undo / withdraw / recover / end (idempotent by `operationId`).",
+        "properties": {
+          "operationId": {
+            "format": "uuid",
+            "title": "Operationid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operationId"
+        ],
+        "title": "OperationRequest",
+        "type": "object"
+      },
       "PairMember": {
         "description": "Public profile of one person of the pair (no surname, no distance, no identifiers).",
         "properties": {
@@ -2082,6 +2619,152 @@
         ],
         "title": "PairSlot",
         "type": "string"
+      },
+      "PersonCard": {
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firstName",
+          "age",
+          "city",
+          "photo"
+        ],
+        "title": "PersonCard",
+        "type": "object"
+      },
+      "PersonProfile": {
+        "description": "Public projection of the other person (no surname, no distance, no identifiers).",
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "bio": {
+            "title": "Bio",
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/InterestId"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "lifestyle": {
+            "items": {
+              "$ref": "#/components/schemas/LifestyleId"
+            },
+            "title": "Lifestyle",
+            "type": "array"
+          },
+          "occupation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupation"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionPhoto"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPrompt"
+            },
+            "title": "Prompts",
+            "type": "array"
+          },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/TraitId"
+            },
+            "title": "Traits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "firstName",
+          "age",
+          "city",
+          "occupation",
+          "bio",
+          "interests",
+          "lifestyle",
+          "traits",
+          "prompts",
+          "photos"
+        ],
+        "title": "PersonProfile",
+        "type": "object"
+      },
+      "PersonPrompt": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "questionId": {
+            "$ref": "#/components/schemas/PromptId"
+          }
+        },
+        "required": [
+          "questionId",
+          "answer"
+        ],
+        "title": "PersonPrompt",
+        "type": "object"
       },
       "PhotoCrop": {
         "description": "Normalised rectangle (fractions 0-1 of the full image); aspect 4:5 in pixels.",
@@ -3059,6 +3742,168 @@
         ],
         "title": "ReadinessResponse",
         "type": "object"
+      },
+      "Recommendation": {
+        "description": "One recommendation of the caller. `id` is THEIR handle (the other person has another).",
+        "properties": {
+          "availableAt": {
+            "format": "date-time",
+            "title": "Availableat",
+            "type": "string"
+          },
+          "canRecover": {
+            "title": "Canrecover",
+            "type": "boolean"
+          },
+          "canUndo": {
+            "title": "Canundo",
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "title": "Canwithdraw",
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidedat"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mediaExpiresAt": {
+            "format": "date-time",
+            "title": "Mediaexpiresat",
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/RecommendationOrigin"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonProfile"
+          },
+          "sparks": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionSpark"
+            },
+            "title": "Sparks",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RecommendationState"
+          },
+          "viewedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewedat"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "origin",
+          "availableAt",
+          "expiresAt",
+          "decidedAt",
+          "viewedAt",
+          "person",
+          "sparks",
+          "canUndo",
+          "canWithdraw",
+          "canRecover",
+          "mediaExpiresAt"
+        ],
+        "title": "Recommendation",
+        "type": "object"
+      },
+      "RecommendationEligibility": {
+        "description": "Why the caller does (not) receive recommendations (natural states in the app).",
+        "enum": [
+          "ready",
+          "not_seeking",
+          "consent_required",
+          "profile_incomplete"
+        ],
+        "title": "RecommendationEligibility",
+        "type": "string"
+      },
+      "RecommendationFeed": {
+        "description": "`items`: undecided recommendations, best first (at most `limit`). `reviewed`: the caller's\ndecided recommendations whose opportunity is still open (interest waiting / recoverable).",
+        "properties": {
+          "eligibility": {
+            "$ref": "#/components/schemas/RecommendationEligibility"
+          },
+          "hasMore": {
+            "title": "Hasmore",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pendingCelebrations": {
+            "minimum": 0.0,
+            "title": "Pendingcelebrations",
+            "type": "integer"
+          },
+          "reviewed": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "title": "Reviewed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "eligibility",
+          "items",
+          "reviewed",
+          "hasMore",
+          "pendingCelebrations"
+        ],
+        "title": "RecommendationFeed",
+        "type": "object"
+      },
+      "RecommendationOrigin": {
+        "enum": [
+          "community"
+        ],
+        "title": "RecommendationOrigin",
+        "type": "string"
+      },
+      "RecommendationState": {
+        "description": "The CALLER's own decision. Never the other person's.",
+        "enum": [
+          "pending",
+          "interested",
+          "declined"
+        ],
+        "title": "RecommendationState",
+        "type": "string"
       },
       "RefreshRequest": {
         "properties": {
@@ -5151,6 +5996,114 @@
         ]
       }
     },
+    "/api/v1/connections/operations/{operation_id}": {
+      "get": {
+        "operationId": "get_operation_api_v1_connections_operations__operation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Operation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Result of one of my connection operations",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
     "/api/v1/cupid/activity": {
       "get": {
         "operationId": "get_activity_api_v1_cupid_activity_get",
@@ -5906,6 +6859,102 @@
         ]
       }
     },
+    "/api/v1/cupid/impact": {
+      "get": {
+        "operationId": "get_impact_api_v1_cupid_impact_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CupidImpact"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My aggregate impact as a Cupid",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "liveness_api_v1_health_get",
@@ -5976,6 +7025,470 @@
         "summary": "Current legal documents and consents (provisional)",
         "tags": [
           "legal"
+        ]
+      }
+    },
+    "/api/v1/matches": {
+      "get": {
+        "operationId": "list_matches_api_v1_matches_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My active connections (newest first)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{match_id}": {
+      "get": {
+        "operationId": "get_match_api_v1_matches__match_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One of my connections (profile only while active)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{match_id}/celebrated": {
+      "post": {
+        "operationId": "match_celebrated_api_v1_matches__match_id__celebrated_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The celebration of this connection was shown to me (idempotent)",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{match_id}/end": {
+      "post": {
+        "operationId": "end_match_api_v1_matches__match_id__end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Already processed (replayed)."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Recorded."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End this connection (unilateral, idempotent; the other person is not told who)",
+        "tags": [
+          "matches"
         ]
       }
     },
@@ -7286,6 +8799,102 @@
         ]
       }
     },
+    "/api/v1/media/connections/{kind}/{handle}/{side}/{position}/{variant}": {
+      "get": {
+        "operationId": "get_connection_media_api_v1_media_connections__kind___handle___side___position___variant__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaKind"
+            }
+          },
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Handle",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "side",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MediaSide"
+            }
+          },
+          {
+            "in": "path",
+            "name": "position",
+            "required": true,
+            "schema": {
+              "maximum": 5,
+              "minimum": 0,
+              "title": "Position",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PhotoVariant"
+            }
+          },
+          {
+            "in": "query",
+            "name": "exp",
+            "required": true,
+            "schema": {
+              "title": "Exp",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sig",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Sig",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Invalid query."
+          }
+        },
+        "summary": "A photo of a recommended person or a connection, through a short-lived signed URL",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/media/photos/{photo_id}/{variant}": {
       "get": {
         "description": "Every failure (bad/expired signature, unknown/deleted photo, inactive account, missing\nfile) yields the same 404, so nothing can be probed.",
@@ -7353,6 +8962,850 @@
         "summary": "Serve a photo variant through a signed, short-lived URL",
         "tags": [
           "media"
+        ]
+      }
+    },
+    "/api/v1/recommendations": {
+      "get": {
+        "operationId": "list_recommendations_api_v1_recommendations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 10,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationFeed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My recommendations («Para ti»): pending + reviewed",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}": {
+      "get": {
+        "operationId": "get_recommendation_api_v1_recommendations__recommendation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One of my recommendations",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}/decision": {
+      "post": {
+        "operationId": "decide_api_v1_recommendations__recommendation_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Already processed (replayed)."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Recorded."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "«Me interesa» / «Descartar» — idempotent by operationId; a match only if mutual",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}/recover": {
+      "post": {
+        "operationId": "recover_recommendation_api_v1_recommendations__recommendation_id__recover_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Already processed (replayed)."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Recorded."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recover a recommendation I declined (limited)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}/undo": {
+      "post": {
+        "operationId": "undo_recommendation_api_v1_recommendations__recommendation_id__undo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Already processed (replayed)."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Recorded."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Undo my latest decision (short window)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}/view": {
+      "post": {
+        "operationId": "view_recommendation_api_v1_recommendations__recommendation_id__view_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm the recommendation was shown (idempotent)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_recommendation_api_v1_recommendations__recommendation_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Already processed (replayed)."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionReceipt"
+                }
+              }
+            },
+            "description": "Recorded."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Conflict (decision, undo, match, operationId)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Recommendation expired or no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Withdraw my pending interest",
+        "tags": [
+          "recommendations"
         ]
       }
     }

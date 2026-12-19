@@ -1,6 +1,7 @@
 // Traducción de errores de la API (`AuthError`) a errores tipados del perfil.
 import { AssignmentError, type AssignmentFailureCode } from '@/domain/assignments';
 import { AuthError } from '@/domain/auth/types';
+import { ConnectionsError, type ConnectionFailureCode } from '@/domain/connections';
 import {
   ConnectionError,
   ConsentRequiredError,
@@ -96,4 +97,36 @@ export function translateEvaluationError(error: unknown): unknown {
   if (f.status === 403) return new AssignmentError('cupid_role_required');
   if (f.status >= 500 || f.status === 408) return new ConnectionError('unavailable');
   return translated;
+}
+
+const CONNECTION_CODES: readonly ConnectionFailureCode[] = [
+  'recommendation_not_found',
+  'recommendation_expired',
+  'recommendation_unavailable',
+  'decision_conflict',
+  'undo_not_allowed',
+  'already_matched',
+  'operation_id_reused',
+  'operation_not_found',
+  'match_not_found',
+  'seeking_required',
+  'cupid_role_required',
+  'rate_limited',
+];
+
+/**
+ * Errores de `/recommendations`, `/matches`, `/connections` y `/cupid/impact` (Fase 7): por `code`
+ * (o 429 sin código); 410 sin código ⇒ no disponible; 5xx/408/red ⇒ `ConnectionError` (recuperable,
+ * lo único que se reintenta solo).
+ */
+export function translateConnectionsError(error: unknown): unknown {
+  if (!(error instanceof AuthError)) return error;
+  const f = error.failure;
+  if (f.kind !== 'api') return new ConnectionError(f.kind);
+  const code = CONNECTION_CODES.find((c) => c === (f.code as string));
+  if (code) return new ConnectionsError(code, f.retryAfterSeconds ?? null, f.matchId ?? null);
+  if (f.status === 429) return new ConnectionsError('rate_limited', f.retryAfterSeconds ?? null);
+  if (f.status === 410) return new ConnectionsError('recommendation_unavailable');
+  if (f.status >= 500 || f.status === 408) return new ConnectionError('unavailable');
+  return error;
 }

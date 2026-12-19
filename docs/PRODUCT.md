@@ -65,7 +65,7 @@ Señales del motor de la Fase 5 (solo para **priorizar** qué parejas se generan
 Reglas invariantes (se validan siempre en el servidor):
 
 1. **R-MATCH-1** Un match solo se crea cuando ambas personas aceptan voluntariamente la misma propuesta.
-2. **R-MATCH-2** Existe como máximo un match activo por par de personas (independiente del orden).
+2. **R-MATCH-2** Existe como máximo **un** match por par de personas (independiente del orden), garantizado por PostgreSQL; uno finalizado no se recrea automáticamente [7].
 3. **R-CHAT-1** El chat se desbloquea exclusivamente tras la aceptación mutua.
 4. **R-PAIR-1** Sin autoemparejamientos ni parejas duplicadas (par no ordenado único).
 5. **R-PAIR-2** Las parejas respetan preferencias recíprocas actualizadas y bloqueos en el momento de usarse, no solo al generarse.
@@ -79,7 +79,13 @@ Reglas invariantes (se validan siempre en el servidor):
 13. **R-EVAL-4** [6] El voto es definitivo para el Cupido (sin deshacer ni cambiar la decisión); se registra una sola vez aunque se repita el envío; todos los votos pesan lo mismo y votar «No encajan» nunca se penaliza.
 14. **R-EVAL-5** [6] El Cupido evalúa sin ver votos, contadores ni estado de la pareja, ni nada de otros Cupidos (sin presión de mayoría). Su actividad («Mi actividad») sale del servidor y solo muestra cifras propias reales: nunca «parejas unidas», aciertos ni rankings mientras no existan.
 15. **R-EVAL-6** [6] El **respaldo comunitario** exige participación mínima de Cupidos distintos y un apoyo prudente (límite inferior de Wilson) por encima del umbral de una política versionada; nunca se presenta como probabilidad de éxito sentimental. Una pareja deja de pedir evaluaciones al decidirse o al llegar al máximo del ciclo.
-16. **R-PRIV-3** Las personas emparejadas pueden consultar las recomendaciones con mayor respaldo comunitario (agregado, sin identificar votantes).
+16. **R-PRIV-3** Las personas emparejadas pueden consultar las recomendaciones con mayor respaldo comunitario (agregado, sin identificar votantes). *(Pendiente: en la Fase 7 el respaldo se comunica solo con «Los Cupidos creen que podríais encajar», sin cifras.)*
+17. **R-REC-1** [7] Las recomendaciones reales proceden **solo** de parejas con respaldo comunitario real, revalidadas en vivo (elegibilidad, compatibilidad recíproca, consentimiento, cuentas activas, seguridad). Si no hay, estado vacío honesto; nunca perfiles sintéticos, ampliación de preferencias ni avisos falsos.
+18. **R-REC-2** [7] Ambas personas reciben la recomendación y deciden por separado («Me interesa» / «Descartar»). Ninguna conoce la decisión de la otra antes del match (ni por respuestas, orden, contadores, errores o tiempos razonables). Sin «le gustas», «te han rechazado» ni presión.
+19. **R-REC-3** [7] Un rechazo es privado, sin motivo ni penalización, y no se vuelve a recomendar esa pareja aunque cambien perfiles o ciclos; solo se recupera con una acción explícita mientras la recomendación sigue abierta. Deshacer en «Para ti» es limitado (última decisión, 10 min; retirar interés; una recuperación) y nunca borra un match.
+20. **R-REC-4** [7] Las recomendaciones caducan (14 días por defecto) sin cuentas atrás; una aceptación caducada no se reutiliza jamás.
+21. **R-CONN-1** [7] Una conexión se puede finalizar unilateralmente; la otra persona no sabe quién lo hizo. Los cambios normales de preferencias no la rompen; la eliminación de cuenta, la retirada del consentimiento y (Fase 8) las medidas de seguridad sí.
+22. **R-IMPACT-1** [7] «Mi impacto» muestra solo cifras agregadas propias («Has contribuido a 3 conexiones»), nunca perfiles, nombres, estado de las conexiones ni quién las finalizó; un match no se presenta como relación sentimental.
 
 ## 5. Gamificación (progresiva, no en las primeras fases)
 

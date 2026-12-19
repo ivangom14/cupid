@@ -14,18 +14,25 @@ interface Props {
   onAccept: () => void;
   /** Devuelve una descartada a «Nuevas». */
   onRecover: () => void;
+  /** Retira el interés (solo cuentas): vuelve a «Nuevas». */
+  onWithdraw?: () => void;
 }
 
-/** Propuesta ya revisada. Todo es local: en la demo la otra persona nunca responde. */
+/** Propuesta ya revisada. Demo: todo es local y la otra persona nunca responde. Cuentas: lo permitido lo marca el servidor. */
 export function ReviewedRow({
   recommendation: r,
   busy,
   onOpenProfile,
   onAccept,
   onRecover,
+  onWithdraw,
 }: Props) {
   const { profile } = r;
   const accepted = r.status === 'accepted';
+  // Recomendación real: lo que se puede hacer lo decide el servidor (`controls`).
+  const real = r.origin === 'community';
+  const controls = r.controls;
+  const canRevert = controls ? controls.canUndo || controls.canRecover : false;
   return (
     <View style={styles.row} testID={`reviewed-${r.id}`}>
       <Pressable
@@ -46,15 +53,43 @@ export function ReviewedRow({
       </Pressable>
       <View style={styles.status}>
         <AppText variant="label" tone={accepted ? 'primary' : 'muted'}>
-          {accepted ? 'Te interesa · Esperando su respuesta' : 'Descartada'}
+          {accepted
+            ? real
+              ? 'Te interesa · Le avisaremos si también le interesas'
+              : 'Te interesa · Esperando su respuesta'
+            : 'Descartada'}
         </AppText>
-        {accepted ? (
+        {accepted && !real ? (
           <AppText variant="caption" tone="muted">
             En la demo no hay respuesta de la otra persona, y esto no es un match.
           </AppText>
         ) : null}
       </View>
-      {!accepted ? (
+      {real && accepted && controls?.canWithdraw && onWithdraw ? (
+        <View style={styles.actions}>
+          <Button
+            label="Retirar interés"
+            variant="soft"
+            disabled={busy}
+            onPress={onWithdraw}
+            accessibilityLabel={`Retirar interés en ${profile.displayName}`}
+            style={styles.flex}
+          />
+        </View>
+      ) : null}
+      {real && !accepted && canRevert ? (
+        <View style={styles.actions}>
+          <Button
+            label="Recuperar"
+            variant="soft"
+            disabled={busy}
+            onPress={onRecover}
+            accessibilityLabel={`Recuperar a ${profile.displayName} en Nuevas`}
+            style={styles.flex}
+          />
+        </View>
+      ) : null}
+      {!real && !accepted ? (
         <View style={styles.actions}>
           <Button
             label="Recuperar"

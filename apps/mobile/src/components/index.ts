@@ -12,7 +12,7 @@ export { IconButton, type IconButtonTone } from './IconButton';
 export { LoadingState } from './LoadingState';
 export { Logo } from './Logo';
 export { Portrait } from './Portrait';
-export { mediaCount, ProfilePhoto } from './ProfilePhoto';
+export { mediaCount, prefetchPhoto, ProfilePhoto } from './ProfilePhoto';
 export { PhotoGallery } from './PhotoGallery';
 export { FLECHAZO_PATHS, FlechazoMark, type FlechazoTone } from './FlechazoMark';
 export { ProfileDetailSheet } from './ProfileDetailSheet';

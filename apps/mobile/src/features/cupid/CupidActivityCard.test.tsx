@@ -59,14 +59,10 @@ describe('Mi actividad como Cupido', () => {
     expect(within(section).getByLabelText('Parejas evaluadas: 1')).toBeTruthy();
   });
 
-  it('has no matches, hits, rankings or reputation, and keeps the community placeholder', async () => {
+  it('has no matches, hits, rankings or reputation (the impact lives in ImpactCard)', async () => {
     await show(seeded(['fit']));
     const card = await screen.findByTestId('cupid-activity');
-    expect(
-      within(card).getByText(
-        'Cuando haya parejas que se conozcan gracias a la comunidad, lo verás aquí.',
-      ),
-    ).toBeTruthy();
+    expect(within(card).queryByText(/Cuando haya parejas que se conozcan/)).toBeNull();
     expect(
       within(card).queryByText(/match|unidas|acierto|ranking|reputaci|puntos|nivel/i),
     ).toBeNull();

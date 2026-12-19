@@ -118,8 +118,19 @@ export interface CommunitySupport {
 
 export type RecommendationStatus = 'pending' | 'accepted' | 'dismissed';
 
+/** Qué puede hacer la persona con su decisión (solo recomendaciones reales; lo decide el servidor). */
+export interface RecommendationControls {
+  canUndo: boolean;
+  canWithdraw: boolean;
+  canRecover: boolean;
+}
+
 export interface Recommendation {
   id: string;
+  /** `community` = recomendación real respaldada por Cupidos (sin cifras); sin valor = demo. */
+  origin?: 'community';
+  /** Solo recomendaciones reales: qué reversiones permite hoy el servidor. */
+  controls?: RecommendationControls;
   profile: PublicProfile;
   sharedInterests: string[];
   affinityReasons: string[];

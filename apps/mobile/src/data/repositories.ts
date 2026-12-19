@@ -1,7 +1,14 @@
 import type {
   AssignedPair,
   AssignmentBatch,
+  ConnectionDetail,
+  ConnectionPage,
+  ConnectionReceipt,
   CupidActivity,
+  CupidImpact,
+  DecisionKind,
+  RecommendationList,
+  RevertKind,
   EvaluationDecision,
   EvaluationHistoryPage,
   EvaluationReceipt,
@@ -59,6 +66,36 @@ export interface CupidAssignmentsRepository {
   listHistory(cursor?: string | null): Promise<EvaluationHistoryPage>;
 }
 
+/**
+ * «Para ti» real, decisiones y conexiones (Fase 7, solo fuente `api`). Cada escritura lleva un
+ * `operationId` que el cliente genera UNA vez y repite en los reintentos. Nunca recurre al mock;
+ * tras `dispose` no sale ni resuelve ninguna petición.
+ */
+export interface ConnectionsRepository {
+  getFeed(limit?: number): Promise<RecommendationList>;
+  /** Marca la recomendación como vista (solo métricas; idempotente). */
+  confirmView(recommendationId: string): Promise<void>;
+  decide(
+    recommendationId: string,
+    decision: DecisionKind,
+    operationId: string,
+  ): Promise<ConnectionReceipt>;
+  revert(
+    recommendationId: string,
+    kind: RevertKind,
+    operationId: string,
+  ): Promise<ConnectionReceipt>;
+  /** Resultado de una operación anterior (tras perder la respuesta). */
+  getOperation(operationId: string): Promise<ConnectionReceipt>;
+  listConnections(cursor?: string | null): Promise<ConnectionPage>;
+  getConnection(id: string): Promise<ConnectionDetail>;
+  /** Registra que esta persona vio la celebración (204, idempotente). */
+  markCelebrated(id: string): Promise<void>;
+  endConnection(id: string, operationId: string): Promise<ConnectionReceipt>;
+  /** Impacto propio como Cupido (solo cifras agregadas). */
+  getImpact(): Promise<CupidImpact>;
+}
+
 export interface RecommendationRepository {
   list(): Promise<Recommendation[]>;
   /** Decide sobre una propuesta. `pending` la devuelve a «Nuevas» (deshacer la última decisión). */
@@ -111,6 +148,8 @@ export interface Repositories {
   cupid: CupidRepository;
   /** Solo en la fuente `api` (cuentas); en la demo no existe. */
   cupidAssignments?: CupidAssignmentsRepository;
+  /** Solo en la fuente `api` (cuentas): «Para ti» real, decisiones y conexiones (Fase 7). */
+  connections?: ConnectionsRepository;
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;

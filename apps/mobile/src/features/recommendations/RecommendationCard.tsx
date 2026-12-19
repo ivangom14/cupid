@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { AppText, Button, Icon, PhotoGallery } from '@/components';
+import { AppText, Button, FlechazoMark, Icon, PhotoGallery } from '@/components';
 import { colors, MIN_TOUCH, PHOTO_ASPECT, radii, spacing } from '@/design';
 import type { Recommendation } from '@/domain';
 
 export const SUPPORT_EXPLANATION =
   'No es una probabilidad: es cuántos Cupidos de la comunidad han propuesto este perfil.';
+
+export const COMMUNITY_EXPLANATION =
+  'Es una sugerencia de la comunidad de Cupidos: no es una probabilidad ni un match. Solo si os interesáis los dos, conectáis.';
+export const COMMUNITY_TEXT = 'Los Cupidos creen que podríais encajar';
 
 export function supportText({ supporters }: Recommendation['communitySupport']) {
   return `${supporters} Cupidos creen que encajáis`;
@@ -48,14 +52,20 @@ export function RecommendationCard({
   const { profile, communitySupport } = r;
   const [infoOpen, setInfoOpen] = useState(false);
   const reasons = r.affinityReasons.slice(0, 3);
+  // Recomendación real: origen comunitario sin cifras. Demo: apoyo simulado con su número.
+  const community = r.origin === 'community';
 
   const overlay = (
     <View style={styles.overlay} pointerEvents="box-none">
       <View style={styles.top} pointerEvents="box-none">
         <View style={styles.support}>
-          <Icon name="people" size={18} color={colors.ink} />
+          {community ? (
+            <FlechazoMark size={spacing.xl} tone="onAccent" />
+          ) : (
+            <Icon name="people" size={18} color={colors.ink} />
+          )}
           <AppText variant="label" style={styles.supportText}>
-            {supportText(communitySupport)}
+            {community ? COMMUNITY_TEXT : supportText(communitySupport)}
           </AppText>
           <Pressable
             accessibilityRole="button"
@@ -115,7 +125,7 @@ export function RecommendationCard({
       <View style={styles.body}>
         {infoOpen ? (
           <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
-            {SUPPORT_EXPLANATION}
+            {community ? COMMUNITY_EXPLANATION : SUPPORT_EXPLANATION}
           </AppText>
         ) : null}
         {reasons.length > 0 ? (

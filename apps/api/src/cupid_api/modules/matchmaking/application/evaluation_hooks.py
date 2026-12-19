@@ -49,6 +49,7 @@ PAIRS_VIEW = sa.table(
     sa.column("evaluation_cycle", sa.Integer),
     sa.column("evaluation_open", sa.Boolean),
     sa.column("evaluation_priority", sa.SmallInteger),
+    sa.column("recommendation_lock", sa.Text),  # Phase 7: locked pairs open no new cycle
 )
 
 

@@ -122,6 +122,8 @@ class Settings(BaseSettings):
     evaluations_policy_file: Path | None = None
     # Named preset of thresholds (`default`, `small-community`): see evaluations/domain/policy.py.
     evaluations_policy_preset: str = "default"
+    # Phase 7 (ADR 0019 §5): recommendation policy preset ("default" | "small-community").
+    connections_policy_preset: str = "default"
 
     rate_limit_enabled: bool = True
     # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
@@ -205,6 +207,13 @@ class Settings(BaseSettings):
             return self.media_url_secret.get_secret_value().encode()
         base = self.auth_token_secret.get_secret_value().encode()
         return hmac.new(base, b"cupii-media-url-v1", hashlib.sha256).digest()
+
+    def connection_media_signing_key(self) -> bytes:
+        """Key for recommendation/match media URLs (Phase 7): derived, and DIFFERENT from the keys
+        of `/media/photos` and `/media/assignments` (no signature opens another surface)."""
+        return hmac.new(
+            self.media_signing_key(), b"cupii-connection-media-v1", hashlib.sha256
+        ).digest()
 
     def assignment_media_signing_key(self) -> bytes:
         """Key for assignment-bound media URLs: derived from the media key, but a DIFFERENT key

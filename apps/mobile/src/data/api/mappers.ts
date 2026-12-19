@@ -1,13 +1,27 @@
 // Mapeos entre los tipos de la API (generados) y los de dominio de la app.
 import type {
   CupidAssignment,
+  ConnectionPhoto,
+  ConnectionSpark,
+  MatchDetail,
+  MatchSummary,
+  PersonCard,
+  Recommendation as ApiRecommendation,
   MyProfile as ApiMyProfile,
   OnboardingDraft,
   PairMember,
   PhotoMeta,
 } from '@/contracts/api.generated';
 import type { AssignedPair } from '@/domain/assignments';
-import type { PortraitSpec, ProfilePhoto, PublicProfile } from '@/domain/types';
+import type { ConnectionDetail, ConnectionState, ConnectionSummary } from '@/domain/connections';
+import type {
+  AffinitySpark,
+  PortraitSpec,
+  ProfilePhoto,
+  PublicProfile,
+  Recommendation,
+  RecommendationStatus,
+} from '@/domain/types';
 import {
   GENDER_IDS,
   INTEREST_IDS,
@@ -218,7 +232,18 @@ export function toAssignedProfile(
   member: PairMember,
   absoluteUrl: (path: string) => string,
 ): PublicProfile {
-  const id = `${assignmentId}:${member.slot}`;
+  return memberToProfile(`${assignmentId}:${member.slot}`, member, absoluteUrl);
+}
+
+/** Campos públicos comunes de un miembro de pareja y de la otra persona de una conexión. */
+type PublicMember = Omit<PairMember, 'slot'>;
+
+/** Perfil público de dominio a partir de la proyección del servidor (lista blanca de campos). */
+export function memberToProfile(
+  id: string,
+  member: PublicMember,
+  absoluteUrl: (path: string) => string,
+): PublicProfile {
   const photos: ProfilePhoto[] = [...member.photos]
     .sort((a, b) => a.position - b.position)
     .map((p, i) => ({
@@ -272,5 +297,89 @@ export function toAssignedPair(
     expiresAt: a.expiresAt,
     mediaExpiresAt: a.mediaExpiresAt,
     viewed: a.viewedAt !== null,
+  };
+}
+
+// --- Fase 7: recomendaciones y conexiones reales → dominio --------------------------------------
+
+const toSparks = (sparks: readonly ConnectionSpark[]): AffinitySpark[] =>
+  sparks.map((s) => ({ kind: s.kind, label: s.label }));
+
+const STATUS_OF: Record<ConnectionState, RecommendationStatus> = {
+  pending: 'pending',
+  interested: 'accepted',
+  declined: 'dismissed',
+};
+
+/**
+ * Recomendación real → dominio. El id es el de la participación propia. Sin distancia (la API no
+ * la da) y sin cifras de apoyo: `origin: 'community'` basta para el texto de la tarjeta.
+ */
+export function toRecommendation(
+  r: ApiRecommendation,
+  absoluteUrl: (path: string) => string,
+): Recommendation {
+  const reasons = r.sparks.map((s) => s.label);
+  return {
+    id: r.id,
+    origin: 'community',
+    controls: { canUndo: r.canUndo, canWithdraw: r.canWithdraw, canRecover: r.canRecover },
+    profile: memberToProfile(r.id, r.person, absoluteUrl),
+    sharedInterests: r.sparks.filter((s) => s.kind === 'interest').map((s) => s.label),
+    affinityReasons: reasons,
+    communitySupport: { supporters: 0, evaluations: 0, isSimulated: false },
+    status: STATUS_OF[r.state],
+  };
+}
+
+/** Tarjeta de la otra persona en la lista de conexiones: solo nombre, edad, ciudad y foto principal. */
+function cardToProfile(
+  id: string,
+  card: PersonCard,
+  absoluteUrl: (path: string) => string,
+): PublicProfile {
+  const photos: ConnectionPhoto[] = card.photo ? [card.photo] : [];
+  return memberToProfile(
+    id,
+    {
+      firstName: card.firstName,
+      age: card.age,
+      city: card.city,
+      bio: '',
+      occupation: null,
+      interests: [],
+      lifestyle: [],
+      traits: [],
+      prompts: [],
+      photos,
+    },
+    absoluteUrl,
+  );
+}
+
+export function toConnectionSummary(
+  m: MatchSummary,
+  absoluteUrl: (path: string) => string,
+): ConnectionSummary {
+  return {
+    id: m.id,
+    createdAt: m.createdAt,
+    status: m.status,
+    celebrate: m.celebrate,
+    profile: cardToProfile(m.id, m.person, absoluteUrl),
+  };
+}
+
+export function toConnectionDetail(
+  m: MatchDetail,
+  absoluteUrl: (path: string) => string,
+): ConnectionDetail {
+  return {
+    id: m.id,
+    createdAt: m.createdAt,
+    status: m.status,
+    profile: m.person ? memberToProfile(m.id, m.person, absoluteUrl) : null,
+    sparks: toSparks(m.sparks),
+    chatAvailable: m.chat.available === true,
   };
 }

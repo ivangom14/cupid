@@ -14,17 +14,18 @@
 | 4 | Persistencia e integración de perfiles con el backend | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 5, 2026-12-11) |
 | 5 | Motor de emparejamiento y asignación a Cupidos | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 6, 2026-12-12) |
 | 6 | Evaluaciones comunitarias, votaciones y respaldo de parejas | 🧪 |
-| 7 | Recomendaciones y aceptación mutua | ⏳ |
-| 8 | Matches y chat | ⏳ |
-| 9 | Gamificación y reputación | ⏳ |
-| 10 | Rankings y recompensas de visibilidad | ⏳ |
-| 11 | Notificaciones y funcionalidades sociales | ⏳ |
-| 12 | Moderación avanzada, robustez y pruebas de carga | ⏳ |
-| 13 | Preparación de beta privada y publicación | ⏳ |
+| 7 | Recomendaciones comunitarias, aceptación mutua y matches reales | ✅ 🧪 (pendiente de tu validación) |
+| 8 | Seguridad entre usuarios: bloqueo, denuncia y moderación | ⏳ |
+| 9 | Chat entre conexiones | ⏳ |
+| 10 | Reputación, impacto y rankings de Cupidos | ⏳ |
+| 11 | Recompensas y visibilidad | ⏳ |
+| 12 | Notificaciones y funcionalidades sociales | ⏳ |
+| 13 | Moderación avanzada, robustez y pruebas de carga | ⏳ |
+| 14 | Preparación de beta privada y publicación | ⏳ |
 
-**Numeración pendiente de confirmar:** el enunciado de la Fase 6 sitúa la reputación avanzada, rankings, niveles e insignias en la **Fase 10** y las recompensas y aumentos de visibilidad en la **Fase 11**. La tabla conserva la numeración anterior hasta que el propietario confirme la nueva.
+**Numeración confirmada** por el propietario en el enunciado de la Fase 7 (2026-12-19): 8 seguridad/moderación, 9 chat, 10 reputación y rankings, 11 recompensas y visibilidad, 12 notificaciones.
 
-Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** básicos se adelantan a la Fase 8 (antes de habilitar el chat) y la **verificación de edad declarada** a la Fase 3, para no depender de la Fase 12 en medidas imprescindibles.
+Ajuste respecto a la propuesta inicial: **bloqueo y denuncia** se hacen en la Fase 8 (antes del chat de la Fase 9) y la **verificación de edad declarada** a la Fase 3, para no depender de la Fase 12 en medidas imprescindibles.
 
 ---
 
@@ -148,36 +149,55 @@ Detalle: [phases/06](phases/06-community-evaluations.md) · [ADR 0017](decisions
 - Contadores solo tras la confirmación del servidor; demo intacta; `make check` verde; E2E real.
 - **Validación:** escenario de aceptación en el iPhone (README). **No empezar la Fase 7 antes.**
 
-## Fase 7 — Recomendaciones y aceptación mutua ⏳
-Consumir `support_queries.supported_pairs()` **revalidando** elegibilidad y consentimientos, entrega de recomendaciones, aceptación individual, creación de match única y transaccional, trazabilidad de las evaluaciones que contribuyeron.
+## Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales ✅ 🧪 (pendiente de validación)
+Detalle: [phases/07](phases/07-recommendations-and-matches.md) · [ADR 0019](decisions/0019-oportunidades-de-conexion-y-recomendaciones.md) · [ADR 0020](decisions/0020-decisiones-matches-y-conexiones.md).
 
-## Fase 8 — Matches y chat ⏳
-WebSockets, mensajes persistentes, chat solo tras aceptación mutua, **bloqueo y denuncia**, consulta de recomendaciones con más respaldo.
+| ID | Tarea | Estado |
+|---|---|---|
+| F7-A | Diseño: ADR 0019/0020, contrato, `0007_connections`, reglas puras, esquemas y rutas → OpenAPI → TS, revalidación y puertas entre módulos | ✅ |
+| F7-B | Motor: oportunidades compartidas desde parejas `supported` (bucle + generación perezosa), topes, orden, caducidad, reconciliación, simulaciones | ✅ |
+| F7-C | Decisiones privadas, deshacer controlado, match atómico y único, conexiones, atribución a Cupidos, eliminación de cuenta, fotos autorizadas | ✅ |
+| F7-D | App: «Para ti» real, pantalla de match, Mis conexiones, Mi impacto | ✅ |
+| F7-E | Seguridad adversarial, concurrencia, E2E, rendimiento, documentación | ✅ (99 pruebas adversarias, E2E 83/83, emulado 25/25; falta el iPhone) |
 
-## Fase 9 — Gamificación y reputación ⏳
-XP, niveles, insignias, reputación centrada en calidad, mecanismos antiabuso.
+**Criterios de aceptación**
+- Solo se crea un match con dos aceptaciones vigentes sobre una recomendación válida y revalidada; único por pareja garantizado por PostgreSQL (A–B ≡ B–A); reintentos y aceptaciones simultáneas ⇒ un match.
+- Ninguna persona conoce la decisión de la otra antes del match (respuestas, orden, contadores ni errores).
+- Recomendaciones solo desde respaldo comunitario real; sin duplicados; recuperables tras reinicio (`make connections-reconcile` limpio).
+- Demo intacta; `make check` verde; E2E real del ciclo completo.
+- **Validación:** escenario de aceptación en el iPhone (README). **No empezar la Fase 8 antes.**
+
+> **Numeración desde la Fase 7** (confirmada por el propietario en el enunciado de la Fase 7): 8 seguridad y moderación, 9 chat, 10 reputación y rankings, 11 recompensas y visibilidad, 12 notificaciones.
+
+## Fase 8 — Seguridad entre usuarios: bloqueo, denuncia y moderación ⏳
+Bloqueos entre usuarios, denuncias, suspensiones, restricciones de contacto, moderación de perfiles y fotos, panel mínimo de moderación. Se conectan a `connections.application.safety.can_connect` (punto central ya preparado en la Fase 7) y a los eventos `connection_events`. Requisito previo para abrir el contacto a usuarios externos (junto con la verificación real de edad).
+
+## Fase 9 — Chat entre conexiones ⏳
+WebSockets, mensajes persistentes, chat **solo** entre conexiones activas y autorizadas (`connections.application.authorization.authorize_match`), sin depender de tablas de evaluaciones.
+
+## Fase 10 — Reputación, impacto y rankings de Cupidos ⏳
+XP, niveles, insignias, reputación centrada en calidad (la atribución `attr-1` de la Fase 7 es su base), rankings opcionales, mecanismos antiabuso.
 
 **Evolución prevista de «Mi actividad como Cupido»** (se diseña en esta fase; nada implementado aún):
 - **Niveles e insignias** que premien la **calidad** de las recomendaciones, no el volumen. Ejemplo: parejas propuestas que acaban en conversación recíproca o con valoración positiva de ambas personas.
 - **Ranking opcional** solo de la aportación como Cupido (calidad y constancia), entre quienes lo activen. Nunca rankings de atractivo ni de popularidad de perfiles.
-- **Recompensas** simbólicas o funcionales (insignias, acceso anticipado) ligadas a la calidad. Nada que incentive evaluar rápido o en masa.
 - **Privacidad:**
   - nunca se muestran rechazos individuales ni quién votó «No encajan»;
   - solo se ven cifras agregadas y propias;
   - no se usa el contenido de los chats;
   - la participación en rankings es voluntaria y revocable.
 - **Requisitos técnicos:**
-  - métricas en servidor, con ADR previo, idempotencia y antiabuso (PRODUCT §5);
-  - hasta entonces, las cifras son locales («En este dispositivo») o de demo.
+  - métricas en servidor, con ADR previo, idempotencia y antiabuso (PRODUCT §5).
+  - Desde la Fase 7, «Mi impacto» ya muestra cifras reales agregadas (contribuciones a recomendaciones y conexiones).
 
-## Fase 10 — Rankings y recompensas de visibilidad ⏳
-Rankings semanal/mensual/histórico/local/amigos, Flechas, recompensas con límites. Redis solo si las mediciones lo justifican.
+## Fase 11 — Recompensas y visibilidad ⏳
+Recompensas simbólicas o funcionales ligadas a la calidad, Flechas, aumentos de visibilidad con límites. Nada que incentive evaluar rápido o en masa. Redis solo si las mediciones lo justifican.
 
-## Fase 11 — Notificaciones y funcionalidades sociales ⏳
-Push (Expo Notifications / APNs / FCM), preferencias de notificación, amigos.
+## Fase 12 — Notificaciones y funcionalidades sociales ⏳
+Push (Expo Notifications / APNs / FCM) para nuevas recomendaciones y conexiones (consumidores de `connection_events`), preferencias de notificación, amigos.
 
-## Fase 12 — Moderación avanzada, robustez y pruebas de carga ⏳
-Panel de moderación, pruebas de carga con usuarios sintéticos (RPS, concurrencia, p50/p95/p99, CPU, memoria, PostgreSQL, matchmaking, chat), observabilidad completa, backups y restauración probados.
+## Fase 13 — Moderación avanzada, robustez y pruebas de carga ⏳
+Pruebas de carga con usuarios sintéticos (RPS, concurrencia, p50/p95/p99, CPU, memoria, PostgreSQL, matchmaking, chat), observabilidad completa, backups y restauración probados.
 
-## Fase 13 — Beta privada y publicación ⏳
+## Fase 14 — Beta privada y publicación ⏳
 Revisión legal, políticas, fichas de tienda, EAS Build, TestFlight / pruebas internas de Google Play, checklist de seguridad y privacidad verificada.

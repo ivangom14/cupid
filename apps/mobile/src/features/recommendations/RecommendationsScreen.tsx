@@ -7,6 +7,7 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
@@ -18,15 +19,20 @@ import {
   ProfileDetailSheet,
   Screen,
   ScreenHeader,
+  prefetchPhoto,
 } from '@/components';
 import { colors, CONTENT_MAX_WIDTH, MIN_TOUCH, PHOTO_ASPECT, radii, spacing } from '@/design';
 import type { Recommendation } from '@/domain';
-import { useIsServerSource } from '@/features/profile-editor/hooks';
+import { ConnectionsError, type RecommendationEligibility } from '@/domain/connections';
+import { ConnectionError, ScopeDisposedError } from '@/domain/profile';
+import { MatchMoment } from '@/features/connections/MatchMoment';
+import { useCelebration } from '@/features/connections/useCelebration';
+import { useConnectionsRepository } from '@/features/connections/hooks';
 import { haptic, swipeTouchAction, useSwipeCard, type SwipeDirection } from '@/lib';
 
 import {
   sortBySupport,
-  useRecommendations,
+  useRecommendationsView,
   useRespond,
   type RecommendationDecision,
 } from './hooks';
@@ -36,6 +42,66 @@ import { ReviewedRow } from './ReviewedRow';
 type Filter = 'new' | 'reviewed';
 
 const NOTICE_MS = 7000;
+
+/** Estados naturales de «Para ti» cuando la persona aún no recibe propuestas (nunca tecnicismos). */
+const ELIGIBILITY_COPY: Record<
+  Exclude<RecommendationEligibility, 'ready'>,
+  { title: string; message: string; action: string }
+> = {
+  not_seeking: {
+    title: 'Activa «Busco pareja» para recibir propuestas',
+    message:
+      'Ahora mismo no apareces como candidato, así que la comunidad no puede proponerte a nadie.',
+    action: 'Ir a mi perfil',
+  },
+  profile_incomplete: {
+    title: 'Completa tu perfil para recibir propuestas',
+    message: 'Con tu perfil completo la comunidad podrá proponerte personas que encajen contigo.',
+    action: 'Completar mi perfil',
+  },
+  consent_required: {
+    title: 'Falta tu consentimiento para recibir propuestas',
+    message: 'Sin él no podemos buscar personas para ti. Puedes darlo desde tu perfil.',
+    action: 'Ir a mi perfil',
+  },
+};
+
+/** Texto de aviso (y qué hacer) ante un fallo al decidir; nunca el texto del servidor. */
+function describeFailure(error: unknown): { text: string; refetch: boolean; matchId?: string } {
+  if (error instanceof ConnectionsError) {
+    switch (error.code) {
+      case 'recommendation_expired':
+      case 'recommendation_unavailable':
+      case 'recommendation_not_found':
+        return { text: 'Esta propuesta ya no está disponible.', refetch: true };
+      case 'decision_conflict':
+        return {
+          text: 'Ya habías respondido a esta propuesta. Deshazlo primero si quieres cambiarlo.',
+          refetch: true,
+        };
+      case 'undo_not_allowed':
+        return { text: 'Ya no se puede deshacer esa decisión.', refetch: true };
+      case 'already_matched':
+        return { text: 'Ya habéis conectado.', refetch: true, matchId: error.matchId ?? undefined };
+      case 'seeking_required':
+        return { text: 'Activa «Busco pareja» para responder a las propuestas.', refetch: true };
+      case 'rate_limited':
+        return {
+          text: 'Vas muy deprisa. Espera unos segundos e inténtalo de nuevo.',
+          refetch: false,
+        };
+      default:
+        break;
+    }
+  }
+  const offline = error instanceof ConnectionError;
+  return {
+    text: offline
+      ? 'Sin conexión con el servidor. Inténtalo de nuevo.'
+      : 'No se pudo guardar tu respuesta. Inténtalo de nuevo.',
+    refetch: false,
+  };
+}
 
 interface Notice {
   text: string;
@@ -61,9 +127,13 @@ function SkeletonCard() {
   );
 }
 
-export function RecommendationsScreen() {
-  const query = useRecommendations();
+export function RecommendationsScreen({ active = true }: { active?: boolean } = {}) {
+  const query = useRecommendationsView();
   const respond = useRespond();
+  const router = useRouter();
+  const connections = useConnectionsRepository();
+  const celebration = useCelebration({ active, pending: query.pendingCelebrations });
+  const showMatch = celebration.show;
   const { width: windowWidth } = useWindowDimensions();
   const [cardW, setCardW] = useState(
     () => Math.min(windowWidth, CONTENT_MAX_WIDTH) - spacing.lg * 2,
@@ -79,8 +149,8 @@ export function RecommendationsScreen() {
   const revealNext = useRef(false);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const server = useIsServerSource();
-  const all = useMemo(() => query.data ?? [], [query.data]);
+  const server = query.server;
+  const all = query.items;
   const pending = useMemo(() => sortBySupport(all.filter((r) => r.status === 'pending')), [all]);
   const reviewed = useMemo(() => all.filter((r) => r.status !== 'pending'), [all]);
   const current = pending[0];
@@ -107,6 +177,7 @@ export function RecommendationsScreen() {
   });
   const { animateOut, enter, hide } = swipe;
   const mutateAsync = respond.mutateAsync;
+  const refetchFeed = query.refetch;
 
   /** Aplica una decisión con bloqueo síncrono: gesto, botones y hoja pasan siempre por aquí. */
   const decide = useCallback(
@@ -127,24 +198,38 @@ export function RecommendationsScreen() {
           if (isCurrent) hide();
         }
         if (isCurrent || decision === 'pending') revealNext.current = true;
-        await mutateAsync({ id: rec.id, decision });
+        const { receipt } = await mutateAsync({ id: rec.id, decision });
         const name = rec.profile.displayName;
-        if (decision === 'accepted') {
-          showNotice({ text: `Te interesa ${name} · Esperando su respuesta`, undoId: rec.id });
+        if (receipt?.matchId) {
+          // Solo si el servidor creó el match hay celebración.
+          setNotice(null);
+          showMatch(receipt.matchId);
+        } else if (decision === 'accepted') {
+          showNotice({
+            text: server
+              ? `Te interesa ${name} · Le avisaremos si también le interesas`
+              : `Te interesa ${name} · Esperando su respuesta`,
+            undoId: rec.id,
+          });
         } else if (decision === 'dismissed') {
           showNotice({ text: `${name} pasa a Revisadas`, undoId: rec.id });
         } else {
           showNotice({ text: `${name} vuelve a Nuevas` });
         }
-      } catch {
+      } catch (error) {
         revealNext.current = false;
         enter();
-        showNotice({ text: 'No se pudo guardar tu respuesta. Inténtalo de nuevo.' });
+        if (!(error instanceof ScopeDisposedError)) {
+          const failure = describeFailure(error);
+          if (failure.matchId) showMatch(failure.matchId);
+          else showNotice({ text: failure.text });
+          if (failure.refetch) refetchFeed();
+        }
       } finally {
         busy.current = false;
       }
     },
-    [animateOut, enter, hide, mutateAsync, pending, showNotice],
+    [animateOut, enter, hide, mutateAsync, pending, refetchFeed, server, showMatch, showNotice],
   );
   useEffect(() => {
     commitRef.current = async (direction) => {
@@ -161,6 +246,25 @@ export function RecommendationsScreen() {
   };
 
   const currentId = current?.id;
+  // Cuentas: el servidor registra (solo métricas) que la propuesta se mostró de verdad.
+  const viewed = useRef(new Set<string>());
+  useEffect(() => {
+    if (!connections || !currentId || !active || viewed.current.has(currentId)) return;
+    viewed.current.add(currentId);
+    connections.confirmView(currentId).catch(() => undefined);
+  }, [connections, currentId, active]);
+  // Precarga de las fotos de las dos siguientes propuestas.
+  const nextPhotos = [pending[1]?.profile.photos[0], pending[2]?.profile.photos[0]];
+  useEffect(() => {
+    for (const photo of nextPhotos) prefetchPhoto(photo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending[1]?.id, pending[2]?.id]);
+  // Al volver a «Para ti» se actualiza el feed (nuevas propuestas, caducidades, celebraciones).
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (server && active && !wasActive.current) refetchFeed();
+    wasActive.current = active;
+  }, [active, server, refetchFeed]);
   useLayoutEffect(() => {
     if (!revealNext.current) return;
     revealNext.current = false;
@@ -211,7 +315,17 @@ export function RecommendationsScreen() {
   let body;
   if (query.isPending) body = <SkeletonCard />;
   else if (query.isError) body = <ErrorState onRetry={() => void query.refetch()} />;
-  else if (filter === 'reviewed') {
+  else if (server && query.eligibility !== 'ready') {
+    const copy = ELIGIBILITY_COPY[query.eligibility];
+    body = (
+      <EmptyState
+        title={copy.title}
+        message={copy.message}
+        actionLabel={copy.action}
+        onAction={() => router.push('/profile')}
+      />
+    );
+  } else if (filter === 'reviewed') {
     body =
       reviewed.length === 0 ? (
         <EmptyState
@@ -230,6 +344,7 @@ export function RecommendationsScreen() {
               onOpenProfile={() => setSheetId(r.id)}
               onAccept={() => void decide(r, 'accepted', false)}
               onRecover={() => void decide(r, 'pending', false)}
+              onWithdraw={() => void decide(r, 'pending', false)}
             />
           ))}
         </View>
@@ -237,8 +352,10 @@ export function RecommendationsScreen() {
   } else if (!current && server && all.length === 0) {
     body = (
       <EmptyState
-        title="Tus recomendaciones aparecerán aquí"
-        message="Cuando la comunidad te proponga a alguien, lo verás en esta pestaña."
+        title="Los Cupidos están descubriendo nuevas conexiones para ti"
+        message="Cuando la comunidad os vea encajar a ti y a otra persona, te lo propondremos aquí."
+        actionLabel="Comprobar de nuevo"
+        onAction={() => void query.refetch()}
       />
     );
   } else if (!current) {
@@ -269,8 +386,36 @@ export function RecommendationsScreen() {
     );
   }
 
+  const sheetReal = sheetRec?.origin === 'community';
+  const sheetRevert = sheetRec?.controls
+    ? sheetRec.controls.canUndo || sheetRec.controls.canRecover
+    : false;
   const sheetFooter =
-    sheetRec && sheetRec.status !== 'accepted' ? (
+    sheetRec && sheetReal && sheetRec.status !== 'pending' ? (
+      // Cuentas: lo que se puede deshacer lo decide el servidor.
+      sheetRec.status === 'accepted' && sheetRec.controls?.canWithdraw ? (
+        <Button
+          label="Retirar interés"
+          variant="soft"
+          disabled={respond.isPending}
+          onPress={() => {
+            setSheetId(null);
+            void decide(sheetRec, 'pending', false);
+          }}
+        />
+      ) : sheetRec.status === 'dismissed' && sheetRevert ? (
+        <Button
+          label="Recuperar"
+          variant="soft"
+          icon="arrow-undo"
+          disabled={respond.isPending}
+          onPress={() => {
+            setSheetId(null);
+            void decide(sheetRec, 'pending', false);
+          }}
+        />
+      ) : undefined
+    ) : sheetRec && sheetRec.status !== 'accepted' ? (
       <View style={styles.actions}>
         <Button
           label={sheetRec.status === 'pending' ? 'Descartar' : 'Recuperar'}
@@ -298,6 +443,9 @@ export function RecommendationsScreen() {
     ) : undefined;
 
   const showActions = filter === 'new' && !query.isPending && !query.isError && current != null;
+  const undoRec = notice?.undoId ? all.find((r) => r.id === notice.undoId) : undefined;
+  // Cuentas: «Deshacer» solo si el servidor lo permite (última decisión, dentro de la ventana).
+  const showUndo = undoRec !== undefined && (undoRec.controls ? undoRec.controls.canUndo : true);
   const footer =
     notice || showActions ? (
       <>
@@ -306,13 +454,13 @@ export function RecommendationsScreen() {
             <AppText variant="label" tone="primary" style={styles.flex}>
               {notice.text}
             </AppText>
-            {notice.undoId ? (
+            {showUndo ? (
               <Button
                 label="Deshacer"
                 variant="soft"
                 icon="arrow-undo"
                 disabled={respond.isPending}
-                onPress={() => undo(notice.undoId!)}
+                onPress={() => undo(notice!.undoId!)}
               />
             ) : null}
           </View>
@@ -349,12 +497,23 @@ export function RecommendationsScreen() {
         {tab('reviewed', 'Revisadas', reviewed.length)}
       </View>
       {body}
+      {celebration.matchId ? (
+        <MatchMoment
+          matchId={celebration.matchId}
+          onCelebrated={celebration.celebrated}
+          onClose={celebration.dismiss}
+          onViewConnection={(id) => {
+            celebration.dismiss();
+            router.push(`/connections/${id}`);
+          }}
+        />
+      ) : null}
       <ProfileDetailSheet
         profile={sheetRec?.profile ?? null}
         visible={sheetRec != null}
         onClose={() => setSheetId(null)}
         context="Propuesta de la comunidad"
-        showDistance
+        showDistance={!sheetReal}
         footer={sheetFooter}
       />
     </Screen>

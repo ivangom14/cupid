@@ -63,6 +63,13 @@ Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunt
 - **Consentimientos:** una casilla por documento obligatorio; los opcionales aparte, desmarcados y revocables desde «Privacidad»; versión visible y marca «borrador» mientras los textos sean provisionales.
 - **Acciones destructivas** (eliminar cuenta): explicación honesta de qué se borra y qué se conserva, confirmación con contraseña y `Button variant="danger"`.
 
+### 7.2 Recomendaciones y conexiones (Fase 7)
+
+- **«Para ti»:** una persona por tarjeta con `PhotoGallery`; el origen comunitario se muestra como contexto («Los Cupidos creen que podríais encajar», con `FlechazoMark`); solo nombre, edad y municipio, sin distancia, **sin cifras ni porcentajes**. Acciones «Descartar» y «Me interesa» en el `Screen footer` (visibles a 320×568). «Me interesa» nunca se presenta como un match. Deshacer breve tras decidir y «Recuperar» en Revisadas, según la política del servidor.
+- **`MatchMoment` («¡Habéis conectado!»):** solo aparece si el servidor creó el match, una vez por persona. Entrada breve con `motion.slow` (las dos fotos se acercan y aparece el símbolo); con «reducir movimiento», sin desplazamientos. Sin confeti, sin rosa ni corazones, sin botón «Enviar mensaje» (el chat llega en la Fase 9). Acciones: «Ver conexión» y «Seguir descubriendo».
+- **Mis conexiones:** lista con foto, nombre y fecha; detalle con perfil público y «Finalizar conexión» (`Button variant="danger"` con confirmación honesta). Una conexión no disponible se muestra neutra, sin explicar por qué.
+- **«Mi impacto»** (Perfil del Cupido): solo agregados (conexiones en las que participó); nunca nombres, parejas concretas ni porcentajes.
+
 ## 8. Movimiento y microinteracciones (`motion`)
 - Duraciones `fast 150`, `base 250` y `slow 420`, con muelles suaves (`motion.spring`).
 - **Swipe:** la tarjeta sigue al dedo con una rotación máxima de 10°. La decisión se toma al llegar al 28 % del ancho o al superar 900 px/s. Si no se alcanza el umbral, vuelve con un muelle; si se alcanza, sale de la pantalla en 260 ms y entra la siguiente pareja.

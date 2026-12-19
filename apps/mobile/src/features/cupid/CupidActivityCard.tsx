@@ -106,9 +106,6 @@ export function CupidActivityCard() {
           <DayBars days={days} />
         </View>
       ) : null}
-      <AppText variant="caption" tone="muted">
-        Cuando haya parejas que se conozcan gracias a la comunidad, lo verás aquí.
-      </AppText>
     </View>
   );
 }

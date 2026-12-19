@@ -13,9 +13,10 @@
 | Dependencias Expo | `cd apps/mobile && npx expo-doctor` | local |
 | Fotos de demo | `cd apps/mobile && npm run demo-photos:sync -- --check` | Jest |
 | Navegador | Playwright (Chromium emulado con UA de iPhone); desde la Fase 3 también contra la API real; desde la Fase 4 con dos contextos (dos «dispositivos») | local / cloud, por fase |
-| E2E de API | `infra/e2e/phase4_multidevice.py --phase setup|after-restart|delete` (API real + Mailpit; dos cuentas, reinicios, eliminación) · `make matchmaking-e2e` (Fase 5: motor, asignaciones, invalidación, reinicio) · `make evaluations-e2e` (Fase 6: votos, idempotencia, respaldo, invalidación, reinicio, conciliación) | local / cloud |
+| E2E de API | `infra/e2e/phase4_multidevice.py --phase setup|after-restart|delete` (API real + Mailpit; dos cuentas, reinicios, eliminación) · `make matchmaking-e2e` (Fase 5: motor, asignaciones, invalidación, reinicio) · `make evaluations-e2e` (Fase 6: votos, idempotencia, respaldo, invalidación, reinicio, conciliación) · `make connections-e2e` (Fase 7: aceptación mutua, match único, celebración, caducidad, retirada, consentimiento, cuenta eliminada, reinicio) | local / cloud |
 | Motor de emparejamiento | `make matchmaking-simulate` (estrategias A/B/C, en memoria) · `make matchmaking-bench` (PostgreSQL real, `cupid_bench`) → [docs/matchmaking/](matchmaking/) | local / cloud, por fase |
 | Evaluaciones | `make evaluations-reconcile` (agregados ≡ votos) · `python -m cupid_api.devtools.evaluations.simulate` (regla de respaldo, en memoria) · `make evaluations-bench` (PostgreSQL real, `cupid_bench`) → [docs/evaluations/](evaluations/) | local / cloud, por fase |
+| Recomendaciones y matches | `make connections-reconcile` · `make connections-simulate` (en memoria) · `make connections-bench` (PostgreSQL real, `cupid_bench7`) → [docs/connections/](connections/) | local / cloud, por fase |
 | Copias | `make backup` / `make restore DIR=…` + `make photos-check` | local, por fase |
 | Seguridad | Pruebas adversariales `apps/api/tests/security/` (en `make check-api`) + revisión por fase | CI + local |
 | Dispositivo físico | Batería manual del README (iPhone del propietario) | propietario |
@@ -24,33 +25,33 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-13, Fase 6: cierre** (entorno cloud; `make check` con salida 0; commit `53ae7ad`). Detalle en [phases/06](phases/06-community-evaluations.md).
+Última ejecución: **2026-12-19, Fase 7: cierre de la implementación** (entorno cloud; `make check` con salida 0; **sin commit**, pendiente de autorización). Detalle en [phases/07](phases/07-recommendations-and-matches.md).
 
 | Comprobación | Resultado |
 |---|---|
-| `make check-api` | ✅ Ruff, mypy estricto, pytest **1480 passed, 0 skipped**. PostgreSQL 16 + PostGIS reales; incluye `tests/evaluations/` (dominio puro, registro, concurrencia, agregados ≡ `replay`, ciclos, migración), `tests/security/phase6/` (revisión D1) y `tests/devtools/` |
-| `make contracts-check` | ✅ OpenAPI (con `/cupid/assignments/{id}/evaluation`, `/cupid/activity`, `/cupid/evaluations*`; sin `preview-skip`) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **926/926** (81 suites; 2026-12-19, tras el ajuste de «sin parejas») |
-| Export web | ✅ |
-| `npx expo-doctor` | ⚠️ 19/20, igual que en la Fase 5 (sin cambios de dependencias) |
-| Migraciones | ✅ `0006_evaluations` reversible, `alembic check` sin deriva |
-| Revisión de seguridad D1 (Fase 6) | 0 hallazgos medios o altos; D1-01 y D1-02 (bajos) corregidos con pruebas; riesgos residuales en phases/06 |
-| **E2E real de la Fase 6** (uvicorn + PostgreSQL) | ✅ 61/61 |
-| **E2E real de la Fase 5** (sin `preview-skip`) | ✅ 34/34 |
-| **Emulado** · Playwright Chromium (iPhone 13) contra la API real | ✅ 13/13: el tutorial no vota; pareja real; Flechazo y «No encajan» con un `operationId` por asignación; «Mi actividad» del servidor tras recargar y en otro contexto; sin Cupido para «solo busca»; demo sin `/cupid` |
-| Simulaciones del respaldo | ✅ `sup-1` con 30×10: falsos positivos 2,7 %, falsos negativos 9,3 % (datos sintéticos; [simulations.md](evaluations/simulations.md)) |
-| Rendimiento | ✅ de 1.000 a 1.000.000 de votos; voto p50 ≈ 34 ms sin crecer con el volumen; conciliación final limpia (82.717 ciclos). **Sin cifras de capacidad** ([performance.md](evaluations/performance.md)) |
+| `make check-api` | ✅ Ruff, mypy estricto (`src` y `tests`, 357 ficheros), pytest **1770 passed, 0 skipped** (19 min). PostgreSQL 16 + PostGIS reales; incluye `tests/connections/` (dominio, motor, decisiones, concurrencia, deshacer, matches, ciclo de vida, fotos, API) y `tests/security/phase7/` (99 pruebas) |
+| `make contracts-check` | ✅ OpenAPI (`/recommendations*`, `/matches*`, `/cupid/impact`, `/media/connections/…`) y tipos TS al día |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **998/998** (87 suites; repetido tras el último ajuste de UI) |
+| Export web | ✅ (`expo export --platform web`) |
+| `npx expo-doctor` | No repetido (sin cambios de dependencias desde la Fase 5: 19/20) |
+| Migraciones | ✅ `0007_connections`: upgrade, downgrade, re-upgrade, `alembic check` sin deriva; subida desde `0006` con datos (`tests/connections/test_migration.py`, 3 pruebas añadidas tras `make check` y ejecutadas aparte) |
+| Revisión de seguridad D (Fase 7) | 0 hallazgos altos; D-06 (medio, rendimiento), D-01 y D-05 (bajos) corregidos con pruebas; 3 informativos ([informe D](phases/contracts/07-report-D.md)) |
+| **E2E real de la Fase 7** (uvicorn + PostgreSQL, con reinicio) | ✅ 83/83 |
+| **Emulado** · Playwright Chromium (iPhone 13 y 320×568) contra la API real con el escenario | ✅ 25/25: Para ti real sin cifras ni distancia; una sola decisión; «¡Habéis conectado!» y `celebrated` una vez por persona; persistencia tras recargar y en otro contexto; descarte invisible para la otra persona; «Mi impacto» sin nombres; pies visibles a 320×568 |
+| Simulaciones | ✅ 84 días × 300 personas × 3 semillas; caducidad 7/14/30 días y topes (datos sintéticos; [simulations.md](connections/simulations.md)) |
+| Rendimiento | ✅ 1k/10k/100k: decisión p50 15→21 ms, creación del match 19→29 ms, 0 matches duplicados con aceptaciones simultáneas; pasada de generación con 100k (D-06) de 37 s a 6 s; **1M no ejecutado**; sin cifras de capacidad ([performance.md](connections/performance.md)) |
 | **WebKit / Safari real** · Expo Go · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | ✅ `53ae7ad` (API, móvil y Docker) |
-| **Dispositivo físico** | ⏳ pendiente: batería V1–V21 del README |
+| CI de GitHub | ⏳ sin ejecutar (no hay push de la Fase 7) |
+| **Dispositivo físico** | ⏳ pendiente: batería R1–R20 del README |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 
 - Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil frente a scroll (todas las fases).
 - `docker build apps/api` con el `Dockerfile` original fuera del entorno cloud (lo cubre la CI).
-- Batería manual de la fase activa (README, «Batería manual Fase 6», V1–V21) y regresión Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Batería manual de la fase activa (README, «Batería manual Fase 7», R1–R20) y regresión V1–V21 ([phases/06, anexo](phases/06-community-evaluations.md)), Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Conexiones: pantalla de match con «reducir movimiento», confirmación de finalizar, cola de decisiones con red cortada en el iPhone; recalibrar la caducidad con datos reales.
 - Evaluaciones: gesto, animación, háptica y reintentos con red cortada en el iPhone; recalibrar umbrales con datos reales.
 - Motor: rendimiento en el hardware de destino, detrás de HTTP y con varios *workers*, antes de abrir a usuarios externos.
 - Fotos: selector nativo en iOS/Android (HEIC entregado como JPEG), subida por red móvil, cancelación real.

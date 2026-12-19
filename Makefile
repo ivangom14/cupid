@@ -25,7 +25,9 @@ export TS_HOST
         matchmaking-scenario-regenerate matchmaking-e2e \
         evaluations-stats evaluations-reconcile evaluations-cycles evaluations-invalidate \
         evaluations-policy evaluations-seed evaluations-clean evaluations-scenario evaluations-scenario-show \
-        evaluations-scenario-reset evaluations-bench-db evaluations-bench evaluations-e2e
+        evaluations-scenario-reset evaluations-bench-db evaluations-bench evaluations-e2e \
+        connections-generate connections-expire connections-stats connections-reconcile connections-purge connections-simulate \
+        connections-scenario connections-scenario-show connections-scenario-reset connections-seed connections-clean connections-e2e connections-bench connections-bench-db
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -232,6 +234,66 @@ evaluations-bench: ## Rendimiento de evaluaciones en cupid_bench: SIZES=1000,100
 evaluations-e2e: ## E2E real de la Fase 6 (uvicorn + PostgreSQL cupid_e2e6 propia; antes make evaluations-bench-db)
 	cd $(API) && DATABASE_URL=$(E2E6_DATABASE_URL) uv run alembic upgrade head
 	cd $(API) && DATABASE_URL=$(E2E6_DATABASE_URL) uv run python ../../infra/e2e/phase6_evaluations.py
+
+# Recomendaciones y conexiones (Fase 7B; docs/connections/simulations.md). Operaciones locales sobre la base configurada.
+CONN_CLI := cd $(API) && uv run python -m cupid_api.modules.connections.cli
+
+connections-generate: ## Una pasada de generación de oportunidades desde las parejas respaldadas (ARGS="--max-batches 5")
+	$(CONN_CLI) generate $(ARGS)
+
+connections-expire: ## Cierra las oportunidades caducadas (hasta agotarlas)
+	$(CONN_CLI) expire
+
+connections-stats: ## Embudo: parejas, oportunidades, participaciones, personas, matches y días (ARGS="--json")
+	$(CONN_CLI) stats $(ARGS)
+
+connections-reconcile: ## Detecta incoherencias (sin FIX solo informa y falla); FIX=yes crea las oportunidades que faltan, libera bloqueos huérfanos y cierra vencidas
+	$(CONN_CLI) reconcile $(if $(filter yes,$(FIX)),--fix,)
+
+connections-purge: ## Borra operaciones y eventos más viejos que su retención (30 días)
+	$(CONN_CLI) purge
+
+connections-simulate: ## Simulación sintética del ciclo completo (hipótesis, no previsiones; OUT=/tmp/conexiones.md; QUICK=1 reducida)
+	cd $(API) && uv run python -m cupid_api.devtools.connections.simulate $(if $(QUICK),--quick,) $(if $(OUT),--out $(OUT),)
+
+# Escenario, datos sintéticos, E2E y rendimiento de la Fase 7 (solo desarrollo; docs/connections/performance.md).
+# Se niegan con APP_ENV staging/production o una BD que no sea local cupid*. Solo tocan cuentas marcadas.
+CONN_DEV := cd $(API) && uv run python -m cupid_api.devtools.connections
+E2E7_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_e2e7
+BENCH7_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_bench7
+
+connections-scenario: ## Escenario del iPhone: dataset `escenario` + Cupidos + 3 parejas respaldadas con su oportunidad (PRE_ACCEPT=Lucía deja a Lucía ya interesada)
+	$(CONN_DEV).scenario setup --yes $(if $(PRE_ACCEPT),--pre-accept $(PRE_ACCEPT),)
+
+connections-scenario-show: ## Parejas respaldadas, oportunidades, decisiones y matches del escenario (vista de operador)
+	$(CONN_DEV).scenario show
+
+connections-scenario-reset: ## Borra conexiones y votos del escenario y lo rehace (PRE_ACCEPT=Lucía opcional)
+	$(CONN_DEV).scenario reset --yes $(if $(PRE_ACCEPT),--pre-accept $(PRE_ACCEPT),)
+
+connections-seed: ## Respaldo + oportunidades (+ decisiones) con los servicios reales: TARGETS="Lucía:Hugo" PRE_ACCEPT=Lucía PRE_DECLINE=Nuria (DRY_RUN=1 simula)
+	$(CONN_DEV).seed --dataset $(EV_DATASET) $(foreach t,$(TARGETS),--target $(t)) $(foreach p,$(PRE_ACCEPT),--pre-accept $(p)) \
+		$(foreach p,$(PRE_DECLINE),--pre-decline $(p)) $(if $(DRY_RUN),--dry-run,--yes)
+
+connections-clean: ## Borra SOLO matches/oportunidades entre cuentas sintéticas de EV_DATASET y libera los bloqueos; sin CONFIRM=yes es un simulacro
+	$(CONN_DEV).clean --dataset $(EV_DATASET) $(if $(filter yes,$(CONFIRM)),--yes,--dry-run)
+
+connections-bench-db: ## Crea y migra cupid_e2e7 y cupid_bench7 (Docker; en volúmenes nuevos conviene crearlas a mano si no existen)
+	for db in cupid_e2e7 cupid_bench7; do \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d postgres -c "CREATE DATABASE $$db" || true; \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d $$db -c "CREATE EXTENSION IF NOT EXISTS postgis"; \
+	done
+	for url in $(E2E7_DATABASE_URL) $(BENCH7_DATABASE_URL); do \
+		(cd $(API) && DATABASE_URL=$$url uv run alembic upgrade head); \
+	done
+
+connections-e2e: ## E2E real de la Fase 7 (uvicorn + PostgreSQL cupid_e2e7 propia; antes make connections-bench-db)
+	cd $(API) && DATABASE_URL=$(E2E7_DATABASE_URL) uv run alembic upgrade head
+	cd $(API) && DATABASE_URL=$(E2E7_DATABASE_URL) uv run python ../../infra/e2e/phase7_connections.py
+
+connections-bench: ## Rendimiento de recomendaciones y matches en cupid_bench7: SIZES=1000,10000,100000[,1000000] (BENCH_ARGS="--out /tmp/conn.json")
+	cd $(API) && DATABASE_URL=$(BENCH7_DATABASE_URL) uv run python -m cupid_api.devtools.connections.bench \
+		--sizes $(or $(SIZES),1000,10000,100000) --yes $(BENCH_ARGS)
 
 backup: ## Copia BD (pg_dump -Fc) y después fotos + manifiesto en backups/<fecha>/ (Docker o CUPII_DB_URL)
 	$(BACKUP_MEDIA) infra/scripts/backup.sh $(BACKUP_DIR)

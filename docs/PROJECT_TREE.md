@@ -67,7 +67,7 @@ cupid/
 │   │   │   ├── domain/         puro: model (tipos), config (EngineConfig versionada + JSON opcional), compatibility (recíproca, ventanas de nacimiento), affinity (aff-1), selection (cubos, rank_for_cupid), exposure (periodos), sparks (chispas)
 │   │   │   ├── application/    sync (índice + invalidación dirigida, oyente del hub y de identity), generation (run_generation acotado), assignment (reservas, topes, authorize_assignment para la Fase 6), serving (vista para el Cupido), media (firma ligada a la asignación), pairs, queries (stats), context, errors
 │   │   │   ├── infrastructure/ models.py (5 tablas), search.py (predicado recíproco único + búsqueda acotada)
-│   │   │   ├── application/    + evaluation_hooks.py [6] (única vía de escritura de evaluations sobre parejas y asignaciones)
+│   │   │   ├── application/    + evaluation_hooks.py [6] (única vía de escritura de evaluations sobre parejas y asignaciones) · connection_hooks.py [7] (validación en vivo de parejas y `recommendation_lock` para connections)
 │   │   │   ├── presentation/   schemas.py, routers.py (/cupid/assignments…, /media/assignments/…), mapping.py, errors.py
 │   │   │   └── bootstrap.py (bucle de generación y expiración) · cli.py (generate | stats | reconcile | expire)
 │   │   ├── modules/evaluations/ [6] evaluaciones comunitarias y respaldo — ADR 0017/0018, contrato 06
@@ -76,6 +76,13 @@ cupid/
 │   │   │   ├── infrastructure/ models.py (evaluations, ciclos, actividad diaria, políticas, señales, auditoría)
 │   │   │   ├── presentation/   schemas.py, routers.py (/cupid/assignments/{id}/evaluation, /cupid/evaluations…, /cupid/activity)
 │   │   │   └── bootstrap.py (oyentes y barrido de ciclos) · cli.py (stats | reconcile | cycles | invalidate | policy)
+│   │   ├── modules/connections/ [7] recomendaciones, decisiones, matches y conexiones — ADR 0019/0020, contrato 07
+│   │   │   ├── domain/         puro: policy (política versionada `rec-1`/`attr-1` y presets), rules (estados, decide, deshacer, cierre, caducidad, prioridad)
+│   │   │   ├── application/    generation (generación híbrida acotada, distribución bilateral), feed («Para ti» + generación perezosa), decisions (decidir, deshacer; ÚNICO punto que crea matches), operations (idempotencia), matches (lista, detalle, finalizar, celebración), authorization (`authorize_match` para la Fase 9), safety (`can_connect`), revalidation, expiry, lifecycle (eliminación, desactivación, consentimiento), impact («Mi impacto», agregados), media (firma propia), serving, events (outbox), stats, reconcile, context, errors, views
+│   │   │   ├── infrastructure/ models.py (oportunidades, participaciones, matches, evidencias, operaciones, eventos)
+│   │   │   ├── presentation/   schemas.py, routers.py (/recommendations…, /matches…, /cupid/impact, /media/connections/…), errors.py, mapping.py
+│   │   │   └── bootstrap.py (bucle de generación y caducidad, oyente de ciclo de vida) · cli.py (generate | expire | stats | reconcile | purge)
+│   │   ├── devtools/connections/ [7] SOLO desarrollo: simulate (distribución, caducidad, decisiones), scenario / seed / clean / bench (siempre por las reglas reales; nunca inserta matches)
 │   │   ├── devtools/matchmaking/ [5] SOLO desarrollo: population (población sintética), simulate (estrategias A/B/C), seed / clean / scenario / bench (BD de pruebas)
 │   │   ├── devtools/evaluations/ [6] SOLO desarrollo: simulate (reglas de respaldo), seed / clean / scenario / bench
 │   │   │   (profiles/application/matchmaking_facts.py es la interfaz de profiles para el motor [5]; identity `account_facts_many` y photos `ready_photo_refs_many` / `read_ready_variant` [5])
@@ -85,9 +92,9 @@ cupid/
 │   │       ├── infrastructure/ storage.py (LocalFileStorage ⇐ ObjectStorage), processing.py (Pillow → WebP), models.py
 │   │       ├── presentation/   routers.py (/me/photos…, /media/photos/{id}/{variant}), errors.py, mapping.py
 │   │       └── bootstrap.py (bucle de mantenimiento) · cli.py (maintenance | check)
-│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4] · 0005_matchmaking [5] (candidatos, parejas, asignaciones, exposición, marca de cuentas sintéticas) · 0006_evaluations [6] (votos, ciclos, actividad, políticas, señales, auditoría)
+│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4] · 0005_matchmaking [5] (candidatos, parejas, asignaciones, exposición, marca de cuentas sintéticas) · 0006_evaluations [6] (votos, ciclos, actividad, políticas, señales, auditoría) · 0007_connections [7] (oportunidades, participaciones, matches, evidencias, operaciones, eventos; `recommendation_lock`)
 │   ├── var/media/              [4] fotos en desarrollo (ignorado por Git)
-│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5→6]; tests/evaluations/ [6] (domain/ sin BD); tests/security/phase6/ [6]
+│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5→6]; tests/evaluations/ [6] (domain/ sin BD); tests/security/phase6/ [6]; tests/connections/ [7] (domain/ sin BD; motor, decisiones, concurrencia, deshacer, matches, ciclo de vida, fotos, API); tests/security/phase7/ [7]
 ├── apps/mobile/                                            Expo + React Native
 │   ├── app.config.ts           configuración Expo (permiso de fotos [2])
 │   ├── patches/                [2E] react-native-web+0.21.4.patch (patch-package; `postinstall`)
@@ -101,13 +108,15 @@ cupid/
 │       │   ├── account/        [3] cuenta y seguridad, password, sessions, privacy, delete
 │       │   ├── welcome.tsx · onboarding.tsx   (welcome = elegir modo, tras la identidad)
 │       │   ├── (tabs)/         cupid · recommendations («Para ti») · profile
-│       │   └── profile/        [2] setup · preview · edit/[section]
+│       │   ├── profile/        [2] setup · preview · edit/[section]
+│       │   └── connections/    [7] index («Mis conexiones») · [id] (detalle de una conexión)
 │       ├── features/           pantallas y hooks por funcionalidad
 │       │   ├── auth/           [3] pantallas de acceso, guardas (AuthGate/AppGate/AccountGate), ScopedProviders; social/ (puerto + Apple; Google no configurado)
 │       │   ├── account/        [3] cuenta y seguridad
 │       │   ├── onboarding/     [1B] bienvenida, tutorial
 │       │   ├── cupid/          [1B–1C] baraja demo, ¡Flechazo!; [5→6] AssignmentScreen + useAssignmentDeck (cuentas: asignaciones reales, precarga, votos reales), evaluationQueue (cola en memoria, reintentos con el mismo operationId) [6], CupidActivityCard + useCupidActivity («Mi actividad» del servidor) [6]
-│       │   ├── recommendations/[1B–1C] Para ti, Revisadas
+│       │   ├── recommendations/[1B–1C] Para ti, Revisadas; [7] una sola pantalla para demo y cuentas (recomendaciones reales, decisiones con cola, deshacer, recuperar)
+│       │   ├── connections/    [7] MatchMoment («¡Habéis conectado!», una vez), Mis conexiones, detalle y finalizar, ImpactCard («Mi impacto»), decisionQueue (cola en memoria por ámbito, mismo operationId), useCelebration
 │       │   ├── profile/        [1B→2] pestaña Perfil: cabecera, completitud, mi perfil, actividad, conexiones, modos, configuración
 │       │   ├── profile-editor/ [2] asistente (6 pasos [2E]), edición por secciones, vista previa, hooks, mensajes de error
 │       │   │                   [4] sync, autosave, consent (tarjeta de consentimiento), localImport, saveErrors
@@ -122,7 +131,7 @@ cupid/
 │       └── test/               utils.tsx (render con proveedores), fakeApi.ts [4], phase4Security.test.ts [4]
 ├── infra/postgres/init/        [1] 01: crea cupid_test · [5] 02: cupid_bench y cupid_e2e5 (con PostGIS; solo en volúmenes nuevos)
 ├── infra/scripts/              [3] dev-env.sh (`make env`) · [4] backup.sh / restore.sh (BD + fotos + manifiesto), build-localities.py (CSV de municipios)
-├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación)
+├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación) · [7] phase7_connections.py (aceptación mutua y match de extremo a extremo)
 ├── docker-compose.yml          [1] PostGIS 16 + API · [3] Mailpit (127.0.0.1:1025/8025) · [4] volumen `cupii_media`
 ├── .github/workflows/ci.yml    [1] API, contratos [2], app, Docker
 └── docs/                       PRODUCT · ARCHITECTURE · PROJECT_TREE · ROADMAP · DESIGN_SYSTEM · CHANGELOG · QUALITY · DEMO_CATALOG
@@ -144,6 +153,8 @@ Entre módulos [4]: profiles ──queries/PhotoDirectory──▶ photos.applic
 Motor [5]: matchmaking ──matchmaking_facts──▶ profiles.application · ──account_facts_many──▶ identity.application · ──ready_photo_refs_many / read_ready_variant──▶ photos.application
            profiles, photos ──publish──▶ core.AccountChangeHub ──▶ matchmaking.sync (misma transacción) · identity ──oyentes──▶ matchmaking (eliminación, consentimiento)
            Nadie importa matchmaking (sin dependencias circulares); el motor puede extraerse con su índice propio.
+Conexiones [7]: connections ──connection_hooks──▶ matchmaking.application · ──support_queries──▶ evaluations.application · ──account_facts_many / ready_photo_refs──▶ identity, photos · identity ──oyentes──▶ connections.lifecycle
+           Nadie importa connections; la Fase 9 (chat) entrará solo por `authorize_match`.
 Identidad: pantallas ──useAuth()──▶ AuthProvider ──▶ SessionManager (single-flight) ──▶ AuthApi ──▶ http client ──HTTPS──▶ /api/v1/auth|account
            AuthProvider.scope ──▶ DataSourceProvider / SessionProvider (claves `cupii.scope.<id|demo>.*`)
 ```
@@ -165,6 +176,7 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | `form/PasswordField` | 3 | Contraseña con mostrar/ocultar accesible y autocompletado de gestores |
 | `form/CityField` | 4 | Municipio del catálogo del servidor (búsqueda por prefijo, sin texto libre) |
 | `ConsentCard` (`features/profile-editor/consent`) | 4 | Consentimiento de datos sensibles (bienvenida, asistente, perfil) |
+| `MatchMoment`, `ImpactCard`, `ConnectionsSummary` (`features/connections`) | 7 | Celebración de un match real, «Mi impacto» y resumen de conexiones en el Perfil |
 
 ## 5. Pruebas, migraciones y contratos
 
@@ -174,6 +186,7 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | E2E de API | `infra/e2e/phase4_multidevice.py` (API real + Mailpit) · `infra/e2e/phase5_matchmaking.py` [5] |
 | Simulación y rendimiento del motor | `apps/api/src/cupid_api/devtools/matchmaking/` → informes en `docs/matchmaking/` [5] |
 | Simulación y rendimiento de evaluaciones | `apps/api/src/cupid_api/devtools/evaluations/` → informes en `docs/evaluations/` [6] |
+| Simulación y rendimiento de conexiones | `apps/api/src/cupid_api/devtools/connections/` → informes en `docs/connections/` [7] |
 | Pruebas app | junto al código (`*.test.ts(x)`), utilidades en `src/test/utils.tsx` |
 | Casos compartidos cliente/servidor | `contracts/validation-cases.json` |
 | Migraciones | `apps/api/migrations/versions/` (esquema de perfiles y fotos en ARCHITECTURE §8; motor en §9 [5]) |

@@ -37,6 +37,11 @@ logger = logging.getLogger("cupid_api.evaluations")
 
 SWEEP_LOCK_NAMESPACE = 50_004
 _BATCH = 200
+# Read-only view of the Phase 7 lock: a pair that is being recommended (or was matched/declined)
+# never opens a new cycle, which would withdraw the support the people are deciding on.
+_PAIR_LOCKS = sa.table(
+    "matchmaking_pairs", sa.column("id", sa.Uuid), sa.column("recommendation_lock", sa.Text)
+)
 
 
 class EvaluationsChangeListener:
@@ -215,6 +220,10 @@ async def sweep_cycles(
                 .where(
                     PairCycleModel.status == "open",
                     PairCycleModel.first_vote_at.is_not(None),
+                    ~sa.exists().where(
+                        _PAIR_LOCKS.c.id == PairCycleModel.pair_id,
+                        _PAIR_LOCKS.c.recommendation_lock.is_not(None),
+                    ),
                     sa.or_(
                         sa.and_(
                             PairCycleModel.material_change_at.is_not(None),
@@ -277,6 +286,12 @@ async def open_cycle(
         new_cycle,
         now,
         period_days=ctx.matchmaking.config.exposure_period_days,
+    ):
+        await session.rollback()
+        return False
+    # The pair row is locked now: a recommendation created since the sweep read it wins.
+    if await session.scalar(
+        sa.select(_PAIR_LOCKS.c.recommendation_lock).where(_PAIR_LOCKS.c.id == pair_id)
     ):
         await session.rollback()
         return False

@@ -174,7 +174,7 @@ Reglas: un módulo solo usa a otro a través de su capa `application` (interfaz 
 
 Módulos previstos (orden aproximado de aparición): identity, users, profiles, preferences, location, matchmaking, evaluations, recommendations, matches, messaging, gamification, reputation, rankings, notifications, moderation, admin.
 
-## 4. Pipeline de emparejamiento (etapas 1–2 en la Fase 5 ✅, 3–4 en la Fase 6 ✅; resto 🔜)
+## 4. Pipeline de emparejamiento (etapas 1–2 en la Fase 5 ✅, 3–4 en la Fase 6 ✅, 5–7 en la Fase 7)
 
 > Implementación real de la generación y la asignación: «Fase 5 — Motor de emparejamiento» (arriba) y §9. La asignación usa **reservas temporales por Cupido**, no una cola con `SKIP LOCKED`, porque varios Cupidos deben poder evaluar la misma pareja.
 
@@ -184,9 +184,9 @@ Pipeline con etapas desacopladas (cada una con su tabla/estado e idempotente):
 2. **Asignación a Cupidos** — cola de trabajo con distribución equilibrada (menos evaluadas primero, excluye conflictos de interés), `SELECT … FOR UPDATE SKIP LOCKED`.
 3. **Recepción de evaluaciones** (Fase 6, §10) — voto sobre una asignación autorizada en vivo; `UNIQUE (pair_id, cupid_account_id, cycle)` + `UNIQUE (cupid_account_id, operation_id)` (idempotencia); voto, asignación `completed`, exposición, agregado y actividad en **una** transacción.
 4. **Agregación de votos** (Fase 6) — contadores incrementales por pareja y ciclo, **todos los votos con el mismo peso** (la reputación llegará después sin cambiar el modelo); estado de respaldo híbrido (mínimos + límite inferior de Wilson); reconstruible con `make evaluations-reconcile`.
-5. **Generación de recomendaciones** — umbrales configurables + equilibrio de exposición + exposición mínima garantizada.
-6. **Aceptación individual** — una fila por persona y recomendación.
-7. **Creación de match** — transacción única; par canónico `(LEAST(a,b), GREATEST(a,b))` con `UNIQUE` ⇒ un solo match incluso con aceptaciones concurrentes.
+5. **Generación de recomendaciones** (Fase 7, §11) — una **oportunidad compartida** por pareja y ciclo `supported`, revalidada en vivo; bucle periódico con candado + generación perezosa al abrir «Para ti»; topes por persona, orden determinista sin señales de la otra persona, caducidad (14 días).
+6. **Aceptación individual** (Fase 7) — una participación por persona; decisión privada e idempotente (`connection_operations`), deshacer controlado.
+7. **Creación de match** (Fase 7) — en la transacción de la segunda aceptación, tras bloquear la oportunidad; par canónico con `UNIQUE (account_low, account_high)` ⇒ un solo match por pareja, para siempre, incluso con aceptaciones concurrentes.
 
 Algoritmos deterministas, explicables y configurables; sin dependencia de modelos de IA.
 
@@ -265,3 +265,21 @@ Migración `0006_evaluations` ([ADR 0017](decisions/0017-evaluaciones-comunitari
 - `evaluation_policies` (versión, JSON, SHA-256, activaciones), `evaluation_signals` (señales antiabuso, solo cifras), `evaluation_audit` (invalidaciones, correcciones, ciclos, políticas).
 - Política única: `evaluations/domain/policy.py` (presets `default` = `sup-1`, `small-community` = `sup-1-small`; JSON opcional `EVALUATIONS_POLICY_FILE`, `EVALUATIONS_POLICY_PRESET`). El tope de asignaciones por pareja y ciclo del motor sale de ella al arrancar.
 - Interfaz para la Fase 7: `evaluations/application/support_queries.py` (`supported_pairs`, `contributing_evaluations`), sin ruta HTTP; quien la use debe revalidar elegibilidad y consentimientos.
+
+## 11. Recomendaciones, decisiones y matches (Fase 7)
+
+Migración `0007_connections` ([ADR 0019](decisions/0019-oportunidades-de-conexion-y-recomendaciones.md), [ADR 0020](decisions/0020-decisiones-matches-y-conexiones.md)). Módulo `connections`, que depende de `matchmaking.application` (`connection_hooks.py`: revalidación de la pareja con el mismo predicado que la entrega a Cupidos y `recommendation_lock`), `evaluations.application` (`support_queries`: parejas respaldadas, soporte por ciclo, votos que contribuyeron; `activity`), `profiles.application`, `photos.application`, `identity.application` y `core`. Nadie importa `connections`.
+
+- `connection_opportunities`: la recomendación **compartida** de una pareja en un ciclo respaldado. Lleva `UNIQUE (pair_id, cycle)` (generación idempotente) y un índice único parcial `(account_low, account_high) WHERE status='open'`. Estado `open|matched|closed` (`expired|declined|invalidated`), instantánea mínima del respaldo, versiones `rec-1` y `attr-1`.
+- `connection_participants`: una fila por persona y oportunidad. Su `id` es el **identificador público** de la recomendación. Estado `pending|interested|declined`, con `reversals` y `recoveries`.
+- `matches`:
+  - `UNIQUE (account_low, account_high)` + `CHECK (account_low < account_high)` + `UNIQUE (opportunity_id)`;
+  - estado `active|ended|restricted|unavailable`;
+  - celebración por persona;
+  - `ended_by` solo interno.
+- `connection_evidence`: referencias a los votos válidos que respaldaron la oportunidad (atribución `attr-1`). Las cifras exigen en cada consulta que el voto siga `valid`.
+- `connection_operations` (idempotencia por cuenta y `operationId`) y `connection_events` (outbox: solo tipo e ids, sin consumidores hasta las Fases 8–12).
+- `matchmaking_pairs.recommendation_lock` (`recommended|matched|declined`): la pareja no se asigna a Cupidos ni abre ciclos mientras haya oportunidad, match o memoria de rechazo.
+- Generación: el bucle de la API (60 s, candado consultivo `50_007`) recorre con cursor solo las parejas `supported` **sin** `recommendation_lock` (`supported_pairs(only_unlocked=True)`) y cierra las vencidas; «Para ti» genera de forma perezosa para la persona que lo abre. Una cuenta inactiva es un motivo de revalidación **transitorio** (`account_inactive`): la oportunidad no se entrega ni admite decisiones, pero no se cierra.
+- Orden de bloqueo: oportunidad → participaciones → match → pareja. Autorización central: `connections.application.safety.can_connect` (cuentas activas; bloqueos en la Fase 8) y `authorization.authorize_match` (para el chat de la Fase 9).
+- Fotos de terceros: `/media/assignments/…` (Cupido) y `/media/connections/{recommendations|matches}/…` (candidatos y conexiones). Cada superficie tiene su clave derivada y comprueba en BD en cada petición.

@@ -7,27 +7,34 @@
 
 | | |
 |---|---|
-| **Fase actual** | **6 — Evaluaciones comunitarias, votaciones y respaldo de parejas** · 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go) · detalle: [phases/06](docs/phases/06-community-evaluations.md) |
-| **Último punto de control** | 2026-12-13 · `make check` salida 0 → API **1480 passed** (8 min 48 s), app **923/923** (81 suites). E2E real de la Fase 6 61/61 y de la Fase 5 34/34 (uvicorn + PostgreSQL), Chromium emulado contra la API real 13/13, simulaciones y benchmark de 1.000 a 1.000.000 de votos con conciliación limpia. Revisión de seguridad D1: sin hallazgos medios ni altos; 2 bajos corregidos. Commit `53ae7ad` en la rama; 2026-12-19: ajuste «sin parejas» (Jest 926/926). |
-| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 6) y la batería **V1–V21** (abajo); confirmar la numeración del ROADMAP (reputación/rankings en la Fase 10, recompensas en la 11). **No empezar la Fase 7** hasta tu validación. |
+| **Fase actual** | **7 — Recomendaciones comunitarias, aceptación mutua y matches reales** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go) · detalle: [phases/07](docs/phases/07-recommendations-and-matches.md) |
+| **Último punto de control** | 2026-12-19 · `make check` salida 0 → API **1770 passed**, app **998/998** (87 suites), contratos al día. E2E real de la Fase 7 **83/83** (uvicorn + PostgreSQL, con reinicio). Chromium emulado (iPhone 13 y 320×568) contra la API real **25/25**. Seguridad: 99 pruebas adversarias y 0 hallazgos altos; 3 corregidos (D-06 medio, D-01 y D-05 bajos). Benchmark de 1k a 100k (1M sin ejecutar). **Sin commit** (pendiente de tu autorización). |
+| **Próxima tarea concreta** | Tú: autorizar (o no) el commit y el push de la Fase 7; después «Probar en tu servidor Ubuntu» (novedades de la Fase 7) y la batería **R1–R20** (abajo). **No empezar la Fase 8** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
 - Monorepo y CI (API, contratos, app, Docker).
-- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0006_evaluations`), errores RFC 9457, logs con `request_id`.
+- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0007_connections`), errores RFC 9457, logs con `request_id`.
 - **Identidad real en PostgreSQL** (Fase 3, [ADR 0013](docs/decisions/0013-identidad-integrada-en-el-backend.md)): registro con correo, verificación por código, inicio y cierre de sesión, sesiones persistentes con refresh rotatorio, recuperación de contraseña, edad declarada (18+), consentimientos versionados, cuenta y seguridad (sesiones, contraseña, eliminación), límites de frecuencia, verificación de ID tokens de Apple/Google en el servidor.
 - **Motor de emparejamiento** (Fase 5, [ADR 0016](docs/decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)): parejas candidatas reales con compatibilidad recíproca y estricta (género, edad, distancia), generación acotada en PostgreSQL/PostGIS, asignación temporal a Cupidos con límites de exposición, fotos solo por asignación; en la app, la pestaña Cupido muestra parejas reales. Herramientas de desarrollo: datos sintéticos, escenario del iPhone, simulaciones y benchmark ([docs/matchmaking/](docs/matchmaking/)).
 - **Evaluaciones comunitarias** (Fase 6, [ADR 0017](docs/decisions/0017-evaluaciones-comunitarias-y-respaldo.md), [ADR 0018](docs/decisions/0018-ciclos-de-evaluacion.md)): el Cupido vota «¡Flechazo!» o «No encajan» sobre parejas reales (gesto o botones, sin deshacer); cada voto se guarda una sola vez (idempotente y transaccional); el servidor agrega los votos por pareja y ciclo y decide el **respaldo comunitario** con una regla versionada (Wilson) e interna; ciclos de reevaluación tras cambios materiales; señales antiabuso (nunca bloquean solas), invalidación auditada y conciliación; «Mi actividad» real. Un Flechazo o una pareja respaldada **no** son un match. Herramientas: escenario, semilla, limpieza, simulaciones y benchmark ([docs/evaluations/](docs/evaluations/)).
+- **Recomendaciones, aceptación mutua y matches** (Fase 7, [ADR 0019](docs/decisions/0019-oportunidades-de-conexion-y-recomendaciones.md), [ADR 0020](docs/decisions/0020-decisiones-matches-y-conexiones.md)):
+  - cuando la comunidad respalda una pareja, cada persona recibe a la otra en «Para ti» (origen comunitario, sin cifras) y decide en privado «Me interesa» o «Descartar»;
+  - deshacer, retirar el interés y recuperar están limitados y caducan a los 14 días;
+  - **solo si las dos aceptan** nace un match, atómico, idempotente y único por pareja para siempre, con «¡Habéis conectado!» una vez por persona;
+  - «Mis conexiones» permite ver y finalizar conexiones; el Cupido tiene «Mi impacto» con agregados;
+  - eliminación de cuenta y retirada del consentimiento tratadas; fotos firmadas por conexión.
+  - Herramientas: escenario, semilla, limpieza, simulaciones, E2E y benchmark ([docs/connections/](docs/connections/)). Sin chat ni notificaciones (Fases 9 y 12).
 - **Perfiles y fotos en el servidor** (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)): perfil, modos, preferencias, intereses, preguntas, borrador del asistente y hasta 6 fotos con su encuadre; municipios de España (GeoNames); consentimiento de datos sensibles para «Busco pareja»; conflictos de edición entre dispositivos; eliminación de cuenta con ficheros; mantenimiento, copia y restauración.
 - **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos.
 - App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
 
 **Simulado / local (etiquetado «Demo»):**
-- catálogo de 27 identidades ficticias, parejas, propuestas, evaluaciones y «Para ti» (en cuentas reales, Cupido vota parejas reales; «Para ti» sigue vacío hasta la Fase 7);
+- catálogo de 27 identidades ficticias, parejas, propuestas, evaluaciones y «Para ti» de la demo (en cuentas reales, Cupido y «Para ti» son reales);
 - cuentas sintéticas de desarrollo (`make matchmaking-scenario` / `matchmaking-seed`), marcadas por dataset, con fotos ficticias de la demo; nunca en staging/producción;
 - modo demo sin cuenta: perfil, borrador, roles y actividad en el dispositivo (`cupii.scope.demo.*`).
 
-**No existe todavía:** recomendaciones reales a los candidatos y aceptación mutua (Fase 7), matches, chat, rankings, notificaciones, exportación de datos (RGPD), moderación de fotos, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
+**No existe todavía:** bloqueo, denuncias y moderación (Fase 8), chat (Fase 9), rankings, notificaciones, exportación de datos (RGPD), moderación de fotos, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
 
 ## Stack
 
@@ -122,7 +129,7 @@ make tailnet                       # solo la primera vez (persiste): https://<TS
 
 # Cada sesión de pruebas
 make services                      # PostgreSQL + Mailpit (Docker, 127.0.0.1, datos conservados)
-make api                           # terminal 1: migraciones (… 0004 fotos, 0005 emparejamiento) + API (127.0.0.1:8000)
+make api                           # terminal 1: migraciones (… 0005 emparejamiento, 0006 evaluaciones, 0007 conexiones) + API (127.0.0.1:8000)
 make app                           # terminal 2: Expo; la app llama a https://<TS_HOST>:8443
 make status                        # comprobar todo · al terminar: Ctrl+C en ambas terminales y `make stop`
 ```
@@ -134,6 +141,12 @@ make status                        # comprobar todo · al terminar: Ctrl+C en am
 - **Alternativa en contenedores:** `make up` levanta BD + Mailpit + API (lee `apps/api/.env`; migra al arrancar); en ese caso no ejecutes `make api` (ambos usan 127.0.0.1:8000).
 - **Límites por IP:** detrás de `tailscale serve` todas las peticiones llegan desde `127.0.0.1`, así que los límites por IP son compartidos por todos tus dispositivos (aceptable en desarrollo; los límites por correo siguen siendo individuales).
 - **Comprobaciones:** `curl https://<TS_HOST>:8443/api/v1/health` desde un equipo de la tailnet · `make identity-disable ID=<uuid>` para probar «cuenta deshabilitada». Consultas seguras de cuentas en PostgreSQL: [docs/phases/03-identity-and-authentication.md](docs/phases/03-identity-and-authentication.md) («Consultas de soporte»).
+- **Novedades de la Fase 7 en el servidor (recomendaciones y matches):**
+  - `make api` aplica `0007_connections`: tablas nuevas y la columna `recommendation_lock` en `matchmaking_pairs`, sin borrar datos. La API genera recomendaciones y cierra las caducadas cada 60 s; preset `CONNECTIONS_POLICY_PRESET=small-community` para comunidades pequeñas (ver `.env.example`).
+  - Escenario: `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía`, `make connections-scenario-show` y `make connections-scenario-reset PRE_ACCEPT=Lucía`. Semilla a medida: `make connections-seed TARGETS="Lucía:Hugo" PRE_ACCEPT=Lucía` (`DRY_RUN=1` simula).
+  - Operación: `make connections-generate`, `make connections-expire`, `make connections-stats` (embudo), `make connections-reconcile` (con `FIX=yes` corrige) y `make connections-purge` (retención de 30 días).
+  - Limpieza: `make connections-clean` (simulacro) y `CONFIRM=yes`: **solo** conexiones entre cuentas sintéticas; nunca toca matches con cuentas reales.
+  - Pruebas largas opcionales: `make connections-bench-db`, `make connections-e2e` (base aparte `cupid_e2e7`), `make connections-bench SIZES=1000,10000,100000` y `make connections-simulate QUICK=1` ([docs/connections/](docs/connections/)).
 - **Novedades de la Fase 6 en el servidor (evaluaciones):**
   - `make api` aplica `0006_evaluations`. Crea las tablas de votos, agregados, actividad, señales, auditoría y políticas, y añade columnas a las tablas del emparejamiento; no borra datos. La API registra la política activa al arrancar (`sup-1`; preset `EVALUATIONS_POLICY_PRESET=small-community` para pocos Cupidos, ver `.env.example`).
   - Escenario: `SYNTHETIC_PASSWORD=<clave inventada> make evaluations-scenario` (incluye el de la Fase 5, añade Cupido1..6 y votos previos) y `make evaluations-scenario-show`. Rehacerlo: `make evaluations-scenario-reset`.
@@ -170,41 +183,46 @@ make photos-check                             # tras restaurar: 0 ficheros falta
 
 Restaurar sustituye el contenido de la base de datos por el de la copia. Las fotos actuales no se borran: se apartan a `photos.pre-restore.<fecha>`, que puedes borrar tú cuando compruebes el resultado. Al final se reconcilian filas y ficheros. Haz la prueba primero con una copia reciente, con la API detenida.
 
-### Batería manual Fase 6 (iPhone: Safari por HTTPS y Expo Go)
+### Batería manual Fase 7 (iPhone: Safari por HTTPS y Expo Go)
 
-Preparación en el servidor: `SYNTHETIC_PASSWORD=<clave inventada> make evaluations-scenario` (escenario de la Fase 5 + 6 Cupidos extra «Cupido1..6» + votos previos de 4 de ellos). `make evaluations-scenario-show` muestra parejas, votos y estado (vista de operador; la app nunca muestra esto).
+Preparación en el servidor: `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía`. Usa el escenario de las Fases 5 y 6: los Cupidos votan por los servicios reales hasta respaldar Lucía+Hugo, Nuria+Diego y Sara+Marcos, y la generación real crea sus recomendaciones; Lucía ya ha pulsado «Me interesa». `make connections-scenario-show` es la vista de operador; la app nunca muestra esto. Rehacerlo: `make connections-scenario-reset PRE_ACCEPT=Lucía`. Las cuentas son `mm-escenario-<n>@example.com` (las imprime el escenario).
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| V1 | Entrar como **Carlos** (Cupido) → Cupido | Si es la primera vez, el tutorial con la pareja EJEMPLO (no guarda nada); tras «Empezar», una pareja real; sin porcentajes, apellidos ni distancias; sin «Ver otra pareja · prueba» |
-| V2 | Pulsar **¡Flechazo!** | Animación y «¡Flechazo enviado!»; la siguiente pareja aparece al instante (estaba precargada) |
-| V3 | Deslizar a la izquierda (**No encajan**) en la siguiente | «Evaluación guardada» y la siguiente pareja; no hay deshacer, ni «no lo sé», ni motivos |
-| V4 | Perfil → «Mi actividad» | 2 parejas evaluadas, 1 Flechazo, 1 No encajan; «Hoy», 7 y 30 días coherentes; sin «parejas unidas», rankings ni aciertos |
-| V5 | Doble toque muy rápido en ¡Flechazo! | Nunca dos votos para la misma pareja (el segundo toque, si llega, vota la siguiente pareja); el contador sube de 1 en 1 |
-| V6 | Activar modo avión y votar; esperar unos 6 s; quitar el modo avión y pulsar «Reintentar» | Reintenta sola unos segundos y después muestra «No se ha podido guardar tu evaluación» con «Reintentar» (la tarjeta vuelve); al reintentar con red se guarda sin duplicar; el contador solo sube con la confirmación |
-| V7 | Cerrar del todo Safari/Expo Go y reabrir | «Mi actividad» igual (viene del servidor); la pareja ya votada no vuelve |
-| V8 | Entrar con Carlos en **otro dispositivo** (Safari y Expo Go a la vez) | Mismos contadores; nunca la misma pareja ya votada |
-| V9 | Entrar como **Cupido1** (otra cuenta) | Parejas propias; si coincide alguna con Carlos, su voto cuenta aparte; nunca ve votos ni estado de nadie |
-| V10 | En el servidor: `make evaluations-stats` y `make evaluations-reconcile` | Recuentos por estado; `reconcile` limpio (`clean: true`) |
-| V11 | Votar con varias cuentas la misma pareja hasta 5 Flechazos (mirar `make evaluations-scenario-show`) | La pareja pasa a `supported` y deja de asignarse («Recoge» = no). **No** aparece ningún match ni aviso en la app de los candidatos |
-| V12 | Votar una pareja con mayoría de «No encajan» (≥ 5 votos) | `not_supported` y deja de asignarse; nadie ve el resultado en la app |
-| V13 | Con Carlos viendo una pareja con **Nuria**: `make matchmaking-scenario-prefs WHO=Nuria ARGS="--age-min 70 --age-max 90"` y votar | «Esta pareja ya no está disponible» y otra pareja; el contador no sube |
-| V14 | `make matchmaking-scenario-seeking-off WHO=Lucía` con una pareja de Lucía abierta, y votarla | Igual que V13 (410); después `-seeking-on WHO=Lucía` |
-| V15 | Entrar como **Lucía** (solo busca pareja) | Sin pestaña Cupido; «Para ti» vacío (Fase 7) |
-| V16 | Reiniciar la API (Ctrl+C y `make api`) y `docker compose restart db` | Actividad, votos y agregados iguales; `make evaluations-reconcile` limpio |
-| V17 | Cerrar sesión con Carlos y entrar con Diego en el mismo dispositivo | Diego no ve contadores ni parejas de Carlos |
-| V18 | «Probar la demo sin cuenta» → Cupido | La demo de siempre (DEMO, votos locales); no llama a la API de Cupido ni cambia tus contadores reales |
-| V19 | Expo Go: repetir V1–V4 | Igual que en Safari; gesto y vibración en el voto |
-| V20 | `make evaluations-clean` y luego `make evaluations-clean CONFIRM=yes` | El simulacro no borra nada; con `CONFIRM=yes` borra **solo** los votos de las cuentas sintéticas del escenario y reconcilia; tus cuentas y sus votos siguen |
-| V21 | Votar hasta ver «Has evaluado todas las parejas disponibles por ahora»; en el servidor, `make matchmaking-scenario-add COUNT=6`; esperar ~1–2 min sin tocar nada (o deslizar hacia abajo / pulsar «Buscar parejas») | Aparecen parejas nuevas sin recargar la app; con la app en segundo plano no se consulta |
+| R1 | Entrar como **Hugo** → «Para ti» | Lucía, con «Los Cupidos creen que podríais encajar»; nombre, edad y municipio; sin porcentajes, distancia ni apellidos; sin «Enviar mensaje» |
+| R2 | Pulsar **Me interesa** | «¡Habéis conectado!» con las dos fotos (Lucía ya estaba interesada); «Ver conexión» y «Seguir descubriendo» |
+| R3 | «Ver conexión» | Detalle de Lucía con su perfil público, «El chat llegará pronto» (sin botón) y «Finalizar conexión» |
+| R4 | Cerrar del todo Safari/Expo Go y reabrir; Perfil → Mis conexiones | Lucía sigue ahí; la celebración **no** se repite |
+| R5 | Entrar como **Lucía** (otro dispositivo o tras cerrar sesión) | Ve «¡Habéis conectado!» una sola vez al abrir; al recargar ya no sale; Lucía en Mis conexiones |
+| R6 | Entrar con Hugo en Safari **y** en Expo Go a la vez | La misma conexión en los dos; ninguna celebración repetida |
+| R7 | Entrar como **Diego** → «Para ti» → **Descartar** a Nuria | La tarjeta pasa a «Revisadas»; aviso con «Deshacer» durante un rato |
+| R8 | Entrar como **Nuria** | Sigue viendo a Diego igual que antes (nada revela el descarte); «Me interesa» ⇒ «Le avisaremos si también le interesas», **sin** match |
+| R9 | Como Diego, en Revisadas: «Recuperar» a Nuria y después «Me interesa» | Ahora sí: «¡Habéis conectado!» (Nuria ya estaba interesada) |
+| R10 | Como **Sara**: «Me interesa» a Marcos y, al momento, «Deshacer» | Vuelve a «Nuevas»; en Revisadas, con una aceptación, aparece «Retirar interés» |
+| R11 | Doble toque muy rápido en «Me interesa» (Marcos con Sara) | Una sola decisión (`make connections-stats`: sin duplicados) |
+| R12 | Modo avión, «Me interesa», esperar unos 6 s, quitarlo y «Reintentar» | La tarjeta vuelve con el aviso; al reintentar se guarda una sola vez |
+| R13 | Hugo → Mis conexiones → Lucía → «Finalizar conexión» → confirmar | Desaparece de Mis conexiones de los dos; nada dice quién la finalizó y sus fotos dejan de servirse; la pareja no vuelve a proponerse |
+| R14 | Entrar como **Cupido1** → Perfil | «Has contribuido a N conexiones», parejas respaldadas y recomendaciones; sin nombres, parejas ni porcentajes |
+| R15 | `make matchmaking-scenario-seeking-off WHO=Marcos` y Sara abre «Para ti» | Marcos ya no aparece (sin explicar por qué); después `-seeking-on WHO=Marcos` |
+| R16 | Como **Nuria** (conectada con Diego en R9): Perfil → Privacidad → retirar el consentimiento de datos sensibles | Su conexión se finaliza (desaparece para los dos); «Para ti» le indica que no está buscando pareja, sin recomendaciones |
+| R17 | Reiniciar la API (Ctrl+C y `make api`) y `docker compose restart db` | Conexiones, decisiones y celebraciones iguales; `make connections-reconcile` limpio |
+| R18 | iPhone pequeño o Safari con zoom: «Para ti» y la pantalla de match | Los botones del pie se ven sin desplazarse |
+| R19 | «Probar la demo sin cuenta» → «Para ti» | La demo de siempre (etiquetada «Demo»); no llama a la API de recomendaciones |
+| R20 | `make connections-clean` y después `CONFIRM=yes` | El simulacro no borra nada; con `CONFIRM=yes` solo las conexiones entre cuentas sintéticas del escenario; tus cuentas siguen |
 
-Regresión: Q1–Q21 de la Fase 5 ([anexo de phases/05](docs/phases/05-matchmaking-engine.md); Q5 y Q6 ya no aplican), P1–P24 de la Fase 4 ([anexo de phases/04](docs/phases/04-profile-persistence-and-storage.md)) y A1–A27 de la Fase 3 ([anexo de phases/03](docs/phases/03-identity-and-authentication.md)). Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
+Regresión:
+- V1–V21 de la Fase 6 ([anexo de phases/06](docs/phases/06-community-evaluations.md)); V15 cambia: Lucía ya ve recomendaciones reales;
+- Q1–Q21 de la Fase 5 ([anexo de phases/05](docs/phases/05-matchmaking-engine.md));
+- P1–P24 de la Fase 4 y A1–A27 de la Fase 3.
+
+Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
 ## Riesgos y pendientes
 
-- **Solo emulación:** Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale y Apple/Google reales no se han probado en el contenedor cloud (baterías V1–V21, Q1–Q21, P1–P24 y A1–A27). Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Solo emulación:** Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale y Apple/Google reales no se han probado en el contenedor cloud (baterías R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27). Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
 - **Rendimiento medido, sin capacidad afirmada:** motor de emparejamiento medido de 100 a 100.000 registrados en un contenedor pequeño, con el cliente y la BD en la misma máquina ([performance.md](docs/matchmaking/performance.md)). La búsqueda en zonas muy densas y las 57 SQL por asignación son la deuda principal. Procesado de fotos: unos 0,7 s y 340 MB por foto de 12 MP.
 - **Evaluaciones:** umbrales calibrados solo con simulaciones (recalibrar con datos reales); voto inmutable por la aplicación (no por la BD); límite por minuto por instancia; `top_up` ~160 ms y ~52 SQL ([phases/06 §Limitaciones](docs/phases/06-community-evaluations.md), [performance.md](docs/evaluations/performance.md)).
+- **Recomendaciones y matches:** 1M sin medir y benchmark sin HTTP; topes por persona «blandos» (+1 en carreras); riesgo residual de inferencia en «Mi impacto» con muy poca actividad ([phases/07 §Limitaciones](docs/phases/07-recommendations-and-matches.md), [performance.md](docs/connections/performance.md)).
 - **Motor:** la vista la declara el cliente. Las cuentas sintéticas son solo de desarrollo. Riesgos residuales en [phases/05 §Limitaciones](docs/phases/05-matchmaking-engine.md).
 - **Fotos en disco local:** una sola instancia de API hasta el adaptador S3; copias sin cifrar en el propio servidor ([phases/04 §Limitaciones](docs/phases/04-profile-persistence-and-storage.md)).
 - **Antes de usuarios reales:** revisión jurídica (condiciones, privacidad, consentimiento art. 9, conservación, EIPD), exportación de datos (RGPD), moderación de fotos, verificación real de edad, proveedor de correo con dominio propio, CAPTCHA o atestación de app, límites de frecuencia compartidos si hay varias réplicas, exclusión del catálogo de demo del paquete de producción, licencia de las fotos de IA. **No** se afirma cumplimiento del RGPD.
@@ -213,4 +231,4 @@ Regresión: Q1–Q21 de la Fase 5 ([anexo de phases/05](docs/phases/05-matchmaki
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones) · [Emparejamiento](docs/matchmaking/) y [Evaluaciones](docs/evaluations/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

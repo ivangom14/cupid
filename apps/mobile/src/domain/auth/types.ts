@@ -44,6 +44,8 @@ export type AuthFailure =
       errors?: FieldError[];
       /** 409 `version_conflict` (Fase 4): versión actual en el servidor. */
       currentVersion?: number;
+      /** 409 `already_matched` (Fase 7): el match que ya existe. */
+      matchId?: string;
     }
   | { kind: 'network' }
   | { kind: 'timeout' }

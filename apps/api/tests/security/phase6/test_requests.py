@@ -266,6 +266,8 @@ async def test_there_is_no_route_to_read_or_change_votes_counters_or_states(bed:
         ("GET", "/api/v1/cupid/evaluations/operations/{operation_id}"),
         ("GET", "/api/v1/cupid/activity"),
         ("GET", "/api/v1/cupid/evaluations"),
+        # Phase 7: aggregate-only impact (no per-pair votes, counters or states; ADR 0020).
+        ("GET", "/api/v1/cupid/impact"),
     }, routes
     # Nothing mutates or reads a vote through another verb either.
     user = (await api_cupid(bed))[0]

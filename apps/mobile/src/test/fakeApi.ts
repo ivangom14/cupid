@@ -139,6 +139,9 @@ export interface FakeCupid {
   evaluations: { operationId: string; assignmentId: string; decision: 'fit' | 'no_fit' }[];
 }
 
+/** Valor que devuelve `extra` cuando la ruta no es suya. */
+export const UNHANDLED = Symbol('unhandled');
+
 export interface Call {
   method: string;
   path: string;
@@ -154,6 +157,8 @@ export interface FakeApi {
   draft: OnboardingDraft | null;
   localities: LocalityOption[];
   cupid: FakeCupid;
+  /** Rutas adicionales (p. ej. Fase 7): devuelve `UNHANDLED` si no son suyas. */
+  extra?: (method: string, path: string, body: unknown) => unknown;
   /** Falla la próxima petición cuyo `METHOD ruta` empiece por `match`. */
   failNext(match: string, error: unknown): void;
   /** Retiene la respuesta de las peticiones que empiecen por `match` hasta llamar a `release`. */
@@ -403,6 +408,8 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       }));
       return api.photos;
     }
+    const extra = api.extra?.(method, path, body);
+    if (extra !== UNHANDLED && api.extra) return extra;
     if (path.startsWith('/cupid/')) return handleCupid(method, path, body);
     if (method === 'GET' && path.startsWith('/catalog/localities')) {
       const q = new URL(`http://x${path}`).searchParams.get('q')?.toLowerCase() ?? '';
