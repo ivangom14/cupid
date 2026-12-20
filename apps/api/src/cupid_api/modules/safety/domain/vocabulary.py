@@ -50,8 +50,8 @@ class TargetKind(StrEnum):
     MATCH = "match"  # the other person of one of my connections
     PHOTO = "photo"  # a photo of the person behind one of the above (+ position)
     PROFILE = "profile"  # the public profile of the person behind one of the above
-    MESSAGE = "message"  # reserved: Phase 9 (no resolver yet ⇒ 404)
-    CONVERSATION = "conversation"  # reserved: Phase 9 (no resolver yet ⇒ 404)
+    MESSAGE = "message"  # a message the other person sent me in one of my chats (Phase 9)
+    CONVERSATION = "conversation"  # my chat (= my match id): the person behind it (Phase 9)
 
 
 class InteractionContext(StrEnum):

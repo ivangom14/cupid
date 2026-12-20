@@ -28,8 +28,13 @@ describe('role rules', () => {
 
   it('filters tabs by role, profile always present', () => {
     expect(allowedTabs(['cupid'])).toEqual(['cupid', 'profile']);
-    expect(allowedTabs(['candidate'])).toEqual(['recommendations', 'profile']);
-    expect(allowedTabs(['cupid', 'candidate'])).toEqual(['cupid', 'recommendations', 'profile']);
+    expect(allowedTabs(['candidate'])).toEqual(['recommendations', 'messages', 'profile']);
+    expect(allowedTabs(['cupid', 'candidate'])).toEqual([
+      'cupid',
+      'recommendations',
+      'messages',
+      'profile',
+    ]);
     expect(allowedTabs([])).toEqual(['profile']);
   });
 

@@ -98,6 +98,7 @@ class EvidenceKind(StrEnum):
     PROFILE_SNAPSHOT = "profile_snapshot"  # minimal copy of the reported text fields + version
     PHOTO_REFERENCE = "photo_reference"  # reference + hold on the original (no copies)
     INTERACTION_REFERENCE = "interaction_reference"  # assignment/recommendation/match ids
+    MESSAGE_SNAPSHOT = "message_snapshot"  # ONLY the reported chat message (Phase 9)
 
 
 class CaseEventKind(StrEnum):

@@ -76,7 +76,7 @@ api: ## API con identidad real (lee apps/api/.env; correo → Mailpit; fotos en 
 	@mkdir -p -m 700 $(API)/var/media
 	cd $(API) && uv run alembic upgrade head
 	cd $(API) && APP_ENV=development EMAIL_BACKEND=smtp SMTP_HOST=localhost SMTP_PORT=1025 \
-		uv run uvicorn cupid_api.main:app --reload --host 127.0.0.1 --port 8000 --proxy-headers
+		uv run uvicorn cupid_api.main:app --reload --host 127.0.0.1 --port 8000 --proxy-headers --ws-max-size 65536
 
 # Alias histórico (fases 1–2).
 api-dev: api
@@ -296,6 +296,18 @@ connections-e2e: ## E2E real de la Fase 7 (uvicorn + PostgreSQL cupid_e2e7 propi
 connections-bench: ## Rendimiento de recomendaciones y matches en cupid_bench7: SIZES=1000,10000,100000[,1000000] (BENCH_ARGS="--out /tmp/conn.json")
 	cd $(API) && DATABASE_URL=$(BENCH7_DATABASE_URL) uv run python -m cupid_api.devtools.connections.bench \
 		--sizes $(or $(SIZES),1000,10000,100000) --yes $(BENCH_ARGS)
+
+# Chat privado (Fase 9; docs/phases/09-private-chat.md). E2E real con WebSockets sobre una BD propia (cupid_e2e9).
+E2E9_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_e2e9
+
+chat-e2e-db: ## Crea y migra cupid_e2e9 (Docker; en volúmenes nuevos conviene crearla a mano si no existe)
+	docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d postgres -c "CREATE DATABASE cupid_e2e9" || true
+	docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d cupid_e2e9 -c "CREATE EXTENSION IF NOT EXISTS postgis"
+	cd $(API) && DATABASE_URL=$(E2E9_DATABASE_URL) uv run alembic upgrade head
+
+chat-e2e: ## E2E real de la Fase 9 (uvicorn + PostgreSQL cupid_e2e9 propia; antes make chat-e2e-db)
+	cd $(API) && DATABASE_URL=$(E2E9_DATABASE_URL) uv run alembic upgrade head
+	cd $(API) && DATABASE_URL=$(E2E9_DATABASE_URL) uv run python ../../infra/e2e/chat_e2e.py
 
 # Seguridad y moderación (Fase 8; docs/phases/08-trust-safety-and-moderation.md). Los roles SOLO se conceden aquí (nunca por API).
 MOD_CLI := cd $(API) && uv run python -m cupid_api.modules.moderation.cli

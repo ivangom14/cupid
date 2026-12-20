@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from cupid_api.core.config import get_settings
 from cupid_api.core.db import Base
+from cupid_api.modules.chat.infrastructure import models as _chat_models  # noqa: F401
 from cupid_api.modules.connections.infrastructure import models as _connections_models  # noqa: F401
 from cupid_api.modules.evaluations.infrastructure import models as _evaluations_models  # noqa: F401
 from cupid_api.modules.identity.infrastructure import models as _identity_models  # noqa: F401

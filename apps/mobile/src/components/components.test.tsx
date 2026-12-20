@@ -101,7 +101,7 @@ describe('shared components', () => {
 
 describe('TabBar', () => {
   it('labels tabs «Cupido», «Para ti», «Perfil» and hides href:null tabs', async () => {
-    expect(allowedTabs(['candidate'])).toEqual(['recommendations', 'profile']);
+    expect(allowedTabs(['candidate'])).toEqual(['recommendations', 'messages', 'profile']);
     expect(TAB_META.recommendations.title).toBe('Para ti');
     const routes = (['cupid', 'recommendations', 'profile'] as const).map((name) => ({
       key: name,

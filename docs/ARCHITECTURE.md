@@ -304,3 +304,14 @@ Decisiones: [ADR 0021](decisions/0021-seguridad-transversal-y-bloqueos.md) (pol�
 - el voto repetido se responde sin bloqueos;
 - índices de la cola de casos;
 - al eliminar una cuenta se borran sus bloqueos (`SafetyLifecycle`), porque las cuentas se conservan como lápida y el `CASCADE` nunca actúa.
+
+## 13. Chat privado entre matches (Fase 9)
+
+Decisión: [ADR 0024](decisions/0024-chat-privado-y-tiempo-real.md). Contrato: [09](phases/contracts/09-contract.md). Detalle: [phases/09](phases/09-private-chat.md).
+
+- **Dependencias:** `identity ← safety ← connections ← chat ← moderation`. `chat` entra en conexiones solo por `connections.application.chat_access` (autorización en vivo, proyección de la otra persona, outbox `connection_events`).
+- **Modelo:** `chat_conversations` (PK = id del match, FK compuesta con sus dos miembros; `last_seq`, lectura y no leídos por lado) y `chat_messages` (`seq` por conversación, `sender_side` low/high en lugar del id del emisor, idempotencia `UNIQUE(conversation, side, client_message_id)`, cuerpo 1..2000). Migración `0009_chat`.
+- **Autorización:** cada lectura y escritura (HTTP y WebSocket) revalida en BD: `member(contact)` + `authorize_match(...).accessible`. No miembro ⇒ 404 idéntico; miembro sin acceso ⇒ 410 sin motivo. Envíos con el bloqueo consultivo compartido de `safety` antes de autorizar.
+- **Tiempo real:** WebSocket `/api/v1/chat/socket`, autenticado con el primer frame (nunca token en URL), `Origin` en lista permitida; hub en memoria de la instancia que solo avisa tras el commit. PostgreSQL es la verdad: el cliente recupera con `after=<seq>`. Revalidación por operación, antes de cada entrega, periódica y por disparos tras commit (cierre de sesión, bloqueo, medidas, fin de match). **Una instancia** hasta `LISTEN/NOTIFY`.
+- **Moderación:** objetivos `conversation` y `message`; una denuncia de mensaje guarda solo ese mensaje como evidencia `message_snapshot`.
+- **Clasificación de datos (§7) ampliada:** los mensajes son datos privados de las dos personas; nunca en logs, métricas, eventos ni auditoría; la evidencia de moderación es sensible y con retención propia.

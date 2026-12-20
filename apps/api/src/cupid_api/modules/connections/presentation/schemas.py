@@ -226,7 +226,7 @@ class MatchPage(ApiModel):
 
 
 class ChatCapability(ApiModel):
-    """Prepared for Phase 9: no messaging exists yet (the app never pretends otherwise)."""
+    """Phase 9: `true` while the connection is accessible (the conversation has the match's id)."""
 
     available: bool = False
 

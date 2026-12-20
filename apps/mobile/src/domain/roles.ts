@@ -1,6 +1,6 @@
 import type { ModeChoice, Role } from './types';
 
-export type TabName = 'cupid' | 'recommendations' | 'profile';
+export type TabName = 'cupid' | 'recommendations' | 'messages' | 'profile';
 
 export const MODE_CHOICES: readonly ModeChoice[] = ['cupid', 'candidate', 'both'];
 
@@ -28,7 +28,8 @@ export function choiceFromRoles(roles: readonly Role[]): ModeChoice | null {
 export function allowedTabs(roles: readonly Role[]): TabName[] {
   const tabs: TabName[] = [];
   if (roles.includes('cupid')) tabs.push('cupid');
-  if (roles.includes('candidate')) tabs.push('recommendations');
+  // «Mensajes» (Fase 9) aparece para quien busca pareja, junto a «Para ti»: solo hay chat entre matches.
+  if (roles.includes('candidate')) tabs.push('recommendations', 'messages');
   tabs.push('profile');
   return tabs;
 }

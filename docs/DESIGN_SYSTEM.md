@@ -66,9 +66,16 @@ Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunt
 ### 7.2 Recomendaciones y conexiones (Fase 7)
 
 - **«Para ti»:** una persona por tarjeta con `PhotoGallery`; el origen comunitario se muestra como contexto («Los Cupidos creen que podríais encajar», con `FlechazoMark`); solo nombre, edad y municipio, sin distancia, **sin cifras ni porcentajes**. Acciones «Descartar» y «Me interesa» en el `Screen footer` (visibles a 320×568). «Me interesa» nunca se presenta como un match. Deshacer breve tras decidir y «Recuperar» en Revisadas, según la política del servidor.
-- **`MatchMoment` («¡Habéis conectado!»):** solo aparece si el servidor creó el match, una vez por persona. Entrada breve con `motion.slow` (las dos fotos se acercan y aparece el símbolo); con «reducir movimiento», sin desplazamientos. Sin confeti, sin rosa ni corazones, sin botón «Enviar mensaje» (el chat llega en la Fase 9). Acciones: «Ver conexión» y «Seguir descubriendo».
+- **`MatchMoment` («¡Habéis conectado!»):** solo aparece si el servidor creó el match, una vez por persona. Entrada breve con `motion.slow` (las dos fotos se acercan y aparece el símbolo); con «reducir movimiento», sin desplazamientos. Sin confeti, sin rosa ni corazones, sin botón «Enviar mensaje» en la celebración (desde la Fase 9 está en el detalle de la conexión). Acciones: «Ver conexión» y «Seguir descubriendo».
 - **Mis conexiones:** lista con foto, nombre y fecha; detalle con perfil público y «Finalizar conexión» (`Button variant="danger"` con confirmación honesta). Una conexión no disponible se muestra neutra, sin explicar por qué.
 - **«Mi impacto»** (Perfil del Cupido): solo agregados (conexiones en las que participó); nunca nombres, parejas concretas ni porcentajes.
+
+### 7.4 Mensajes (Fase 9)
+
+- **Pestaña «Mensajes»** (entre «Para ti» y Perfil, solo para quien busca pareja) con insignia de no leídos («9+» como máximo). En la demo, estado vacío con `DemoBadge`: no hay conversaciones simuladas.
+- **Lista:** foto (`ProfilePhoto`), nombre y edad, vista previa de una línea («Tú: …» si es tuyo), hora o fecha relativa y punto/contador de no leídos en violeta. Sin apellidos ni distancia.
+- **Conversación:** cabecera con foto y nombre (abre el perfil de la conexión) y «⋯» con Denunciar/Bloquear (`SafetyMenu`). Burbujas propias a la derecha en violeta con texto claro; recibidas a la izquierda sobre superficie clara. Separadores «Hoy», «Ayer» o fecha; hora en cada mensaje; estado solo en el último propio («Enviando…», «Enviado», «Leído», «No se ha enviado · Reintentar»). Texto siempre plano: ni enlaces automáticos ni formato.
+- **Compositor** en el pie con área segura: campo multilínea (≥ 16 px en web), contador cerca del límite y botón Enviar accesible; el teclado nunca lo tapa. Sin animaciones decorativas; «Mensajes nuevos ↓» si estás leyendo más arriba.
 
 ### 7.3 Seguridad (Fase 8)
 

@@ -333,7 +333,7 @@ export function toRecommendation(
 }
 
 /** Tarjeta de la otra persona en la lista de conexiones: solo nombre, edad, ciudad y foto principal. */
-function cardToProfile(
+export function cardToProfile(
   id: string,
   card: PersonCard,
   absoluteUrl: (path: string) => string,

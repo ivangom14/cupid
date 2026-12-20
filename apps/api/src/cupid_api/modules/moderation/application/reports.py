@@ -12,6 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cupid_api.modules.chat.application.moderation import message_evidence
 from cupid_api.modules.identity.application.facts import account_facts, account_facts_many
 from cupid_api.modules.moderation.application import audit
 from cupid_api.modules.moderation.application.context import OPEN_CASE_HOLD_DAYS, ModerationContext
@@ -403,6 +404,20 @@ async def _capture_evidence(
             captured_at=now,
         )
     )
+    if ref.kind == TargetKind.MESSAGE:
+        # Phase 9: ONLY the reported message (never the history), sensitive, moderation retention.
+        message = await message_evidence(session, report.reporter_id or _ZERO_UUID, ref.id)
+        if message is not None:
+            session.add(
+                EvidenceModel(
+                    case_id=case_id,
+                    report_id=report.id,
+                    kind=EvidenceKind.MESSAGE_SNAPSHOT.value,
+                    content=message,
+                    sensitive=True,
+                    captured_at=now,
+                )
+            )
     if photo_id is not None:
         session.add(
             EvidenceModel(

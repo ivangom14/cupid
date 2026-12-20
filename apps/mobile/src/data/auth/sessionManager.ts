@@ -130,6 +130,17 @@ export class SessionManager {
     return this.inflight;
   }
 
+  /**
+   * Token de acceso vigente para el primer frame del WebSocket del chat (nunca en URL ni en
+   * almacenamiento). Renueva si está a punto de caducar o si `force` (tras un cierre 4401).
+   * `null` si no hay sesión; si la renovación falla, lanza el `AuthError`.
+   */
+  async freshAccessToken(options: { force?: boolean } = {}): Promise<string | null> {
+    if (options.force && (this.accessToken || this.store.usesCookie)) await this.refresh();
+    else await this.ensureFresh();
+    return this.accessToken;
+  }
+
   /** Petición autenticada: renueva antes si procede y reintenta una vez ante `token_expired`. */
   authorized<T>(spec: Omit<RequestSpec, 'accessToken'>): Promise<T> {
     return this.withAccess((accessToken) => this.http.request<T>({ ...spec, accessToken }));

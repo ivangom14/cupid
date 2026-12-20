@@ -7,14 +7,14 @@
 
 | | |
 |---|---|
-| **Fase actual** | **8 — Seguridad, bloqueo, denuncias y moderación** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go; panel desde la tailnet) · detalle: [phases/08](docs/phases/08-trust-safety-and-moderation.md) |
-| **Último punto de control** | 2026-12-20 · `make check` salida 0 → API **1965 passed**, app **1033/1033** (89 suites), contratos al día. E2E real de la Fase 8 **69/69** (uvicorn + PostgreSQL, con reinicio). Chromium emulado contra la API real: app (bloquear, denunciar, centro) **21/21** y panel **25/25**. Seguridad: 57 pruebas adversarias; 7 hallazgos (3 altos), **todos corregidos** con regresión. Migración `0008` probada en limpio, en bajada y como actualización con datos de la Fase 7. Sin commit (pendiente de tu autorización). |
-| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 8) y la batería **S1–S24** (abajo). **No empezar la Fase 9** hasta tu validación. |
+| **Fase actual** | **9 — Chat privado entre matches** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go, con dos cuentas) · detalle: [phases/09](docs/phases/09-private-chat.md) |
+| **Último punto de control** | 2026-12-20 · `make check` salida 0 → API **2088 passed** (antes 1965), app **1123/1123** (97 suites; antes 1033/89), contratos al día. E2E real del chat `make chat-e2e` **32/32** (uvicorn + PostgreSQL + WebSocket, con reinicio de la API). Chromium emulado contra la API real (dos cuentas, tiempo real, lectura, denuncia, bloqueo, 320×568) **28/28**. Revisión independiente: 9 hallazgos (1 medio-alto), 6 corregidos con prueba, 1 aceptado y documentado, 2 informativos. Migración `0009_chat` probada en subida, bajada y sin deriva. Fase 8 validada «suficientemente» al autorizar la 9 (commits `69677b5`, `e64b63c`). Fase 9 con commit y push autorizados (2026-12-20). |
+| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 9) y la batería **M1–M17** (abajo). **No empezar la Fase 10** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
 - Monorepo y CI (API, contratos, app, Docker).
-- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0008_trust_safety`), errores RFC 9457, logs con `request_id`.
+- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0009_chat`), errores RFC 9457, logs con `request_id`.
 - **Identidad real en PostgreSQL** (Fase 3, [ADR 0013](docs/decisions/0013-identidad-integrada-en-el-backend.md)): registro con correo, verificación por código, inicio y cierre de sesión, sesiones persistentes con refresh rotatorio, recuperación de contraseña, edad declarada (18+), consentimientos versionados, cuenta y seguridad (sesiones, contraseña, eliminación), límites de frecuencia, verificación de ID tokens de Apple/Google en el servidor.
 - **Motor de emparejamiento** (Fase 5, [ADR 0016](docs/decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)): parejas candidatas reales con compatibilidad recíproca y estricta (género, edad, distancia), generación acotada en PostgreSQL/PostGIS, asignación temporal a Cupidos con límites de exposición, fotos solo por asignación; en la app, la pestaña Cupido muestra parejas reales. Herramientas de desarrollo: datos sintéticos, escenario del iPhone, simulaciones y benchmark ([docs/matchmaking/](docs/matchmaking/)).
 - **Evaluaciones comunitarias** (Fase 6, [ADR 0017](docs/decisions/0017-evaluaciones-comunitarias-y-respaldo.md), [ADR 0018](docs/decisions/0018-ciclos-de-evaluacion.md)): el Cupido vota «¡Flechazo!» o «No encajan» sobre parejas reales (gesto o botones, sin deshacer); cada voto se guarda una sola vez (idempotente y transaccional); el servidor agrega los votos por pareja y ciclo y decide el **respaldo comunitario** con una regla versionada (Wilson) e interna; ciclos de reevaluación tras cambios materiales; señales antiabuso (nunca bloquean solas), invalidación auditada y conciliación; «Mi actividad» real. Un Flechazo o una pareja respaldada **no** son un match. Herramientas: escenario, semilla, limpieza, simulaciones y benchmark ([docs/evaluations/](docs/evaluations/)).
@@ -24,7 +24,7 @@
   - **solo si las dos aceptan** nace un match, atómico, idempotente y único por pareja para siempre, con «¡Habéis conectado!» una vez por persona;
   - «Mis conexiones» permite ver y finalizar conexiones; el Cupido tiene «Mi impacto» con agregados;
   - eliminación de cuenta y retirada del consentimiento tratadas; fotos firmadas por conexión.
-  - Herramientas: escenario, semilla, limpieza, simulaciones, E2E y benchmark ([docs/connections/](docs/connections/)). Sin chat ni notificaciones (Fases 9 y 12).
+  - Herramientas: escenario, semilla, limpieza, simulaciones, E2E y benchmark ([docs/connections/](docs/connections/)). Desde la Fase 9, «Enviar mensaje» abre el chat.
 - **Seguridad y moderación** (Fase 8, [ADR 0021](docs/decisions/0021-seguridad-transversal-y-bloqueos.md), [ADR 0022](docs/decisions/0022-moderacion-denuncias-medidas-y-administracion.md), [ADR 0023](docs/decisions/0023-publicacion-y-moderacion-de-fotos-y-perfiles.md)):
   - bloquear desde Cupido, «Para ti» y las conexiones: sin avisos, sin match posible y sin elusión por la API; desbloquear no restaura nada;
   - denuncias con catálogo y revisión, sin sanción automática y con el denunciante siempre seudónimo; la salida de Cupido es sin voto;
@@ -34,16 +34,22 @@
   - panel ligero `/admin/` solo para la tailnet; roles solo por CLI;
   - fotos con revisión previa obligatoria en staging/producción; textos públicos sin enlaces ni correos;
   - investigación normativa y checklist de lanzamiento ([trust-safety/](docs/trust-safety/), [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md)).
+- **Chat privado entre matches** (Fase 9, [ADR 0024](docs/decisions/0024-chat-privado-y-tiempo-real.md)):
+  - pestaña «Mensajes» con las conversaciones de tus matches vigentes, insignia de no leídos y vista previa;
+  - conversación de texto (hasta 2000 caracteres) con separadores de fecha, horas y estados «Enviando», «Enviado», «Leído» y «No se ha enviado»; envío idempotente sin duplicados;
+  - tiempo real por WebSocket autenticado (token solo en el primer frame, comprobación de `Origin`), con reconexión y recuperación desde PostgreSQL;
+  - bloquear y denunciar la conversación o un mensaje (solo ese mensaje como evidencia); restricciones y suspensión cortan el chat al momento; sin motivos visibles para la otra persona;
+  - sin fotos, audio, reacciones, «escribiendo» ni notificaciones; **no** es cifrado de extremo a extremo (cifrado en tránsito; el servidor guarda los mensajes).
 - **Perfiles y fotos en el servidor** (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)): perfil, modos, preferencias, intereses, preguntas, borrador del asistente y hasta 6 fotos con su encuadre; municipios de España (GeoNames); consentimiento de datos sensibles para «Busco pareja»; conflictos de edición entre dispositivos; eliminación de cuenta con ficheros; mantenimiento, copia y restauración.
 - **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos.
-- App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
+- App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Mensajes, Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
 
 **Simulado / local (etiquetado «Demo»):**
 - catálogo de 27 identidades ficticias, parejas, propuestas, evaluaciones y «Para ti» de la demo (en cuentas reales, Cupido y «Para ti» son reales);
 - cuentas sintéticas de desarrollo (`make matchmaking-scenario` / `matchmaking-seed`), marcadas por dataset, con fotos ficticias de la demo; nunca en staging/producción;
 - modo demo sin cuenta: perfil, borrador, roles y actividad en el dispositivo (`cupii.scope.demo.*`).
 
-**No existe todavía:** chat (Fase 9), rankings, notificaciones, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
+**No existe todavía:** notificaciones (push o correo de mensajes), fotos/audio en el chat, rankings, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
 
 ## Stack
 
@@ -138,7 +144,7 @@ make tailnet                       # solo la primera vez (persiste): https://<TS
 
 # Cada sesión de pruebas
 make services                      # PostgreSQL + Mailpit (Docker, 127.0.0.1, datos conservados)
-make api                           # terminal 1: migraciones (… 0006 evaluaciones, 0007 conexiones, 0008 seguridad) + API (127.0.0.1:8000)
+make api                           # terminal 1: migraciones (… 0007 conexiones, 0008 seguridad, 0009 chat) + API (127.0.0.1:8000, WebSocket incluido)
 make app                           # terminal 2: Expo; la app llama a https://<TS_HOST>:8443
 make status                        # comprobar todo · al terminar: Ctrl+C en ambas terminales y `make stop`
 ```
@@ -150,6 +156,13 @@ make status                        # comprobar todo · al terminar: Ctrl+C en am
 - **Alternativa en contenedores:** `make up` levanta BD + Mailpit + API (lee `apps/api/.env`; migra al arrancar); en ese caso no ejecutes `make api` (ambos usan 127.0.0.1:8000).
 - **Límites por IP:** detrás de `tailscale serve` todas las peticiones llegan desde `127.0.0.1`, así que los límites por IP son compartidos por todos tus dispositivos (aceptable en desarrollo; los límites por correo siguen siendo individuales).
 - **Comprobaciones:** `curl https://<TS_HOST>:8443/api/v1/health` desde un equipo de la tailnet · `make identity-disable ID=<uuid>` para probar «cuenta deshabilitada». Consultas seguras de cuentas en PostgreSQL: [docs/phases/03-identity-and-authentication.md](docs/phases/03-identity-and-authentication.md) («Consultas de soporte»).
+- **Novedades de la Fase 9 en el servidor (chat):**
+  - `make api` aplica `0009_chat`: crea `chat_conversations` y `chat_messages`, una restricción única en `matches` y el tipo de evidencia `message_snapshot`. Crea la conversación de cada match activo existente; no borra datos.
+  - La API sirve el WebSocket del chat en la misma dirección: `wss://<TS_HOST>:8443/api/v1/chat/socket` a través del `tailscale serve` del :8443 (no hay que publicar nada más). `make api` y el contenedor arrancan uvicorn con `--ws-max-size 65536`; si lo arrancas a mano, añade esa opción.
+  - El socket comprueba `Origin` contra `CORS_ORIGINS` (ya incluye `https://<TS_HOST>` con `make env`). La app nativa (Expo Go) no envía `Origin` y se admite.
+  - **Una sola instancia de API** (el aviso en tiempo real vive en memoria): no arranques `make api` y `make up` a la vez.
+  - E2E opcional con sockets reales: `make chat-e2e-db` (una vez; base aparte `cupid_e2e9`) y `make chat-e2e`. App web contra la API (Chromium emulado): `SYNTHETIC_PASSWORD=<clave del escenario> node infra/e2e/phase9_app_browser.js` con la API en :8000 y el export web en :8081.
+  - Ver conversaciones sin leer contenido (solo recuentos): `docker compose exec db psql -U cupid cupid -c "SELECT match_id, last_seq, low_unread, high_unread FROM chat_conversations;"`. **No** consultes `chat_messages.body` salvo necesidad de moderación.
 - **Novedades de la Fase 8 en el servidor (seguridad y moderación):**
   - `make api` aplica `0008_trust_safety`: crea tablas de bloqueos, restricciones, denuncias, casos, medidas, apelaciones, roles y auditoría, y amplía los estados de moderación de fotos. No borra datos; tus fotos quedan `not_reviewed` y siguen visibles, porque en desarrollo la política es `post_review`.
   - **Roles (solo por CLI, nunca por la app):**
@@ -212,54 +225,43 @@ make photos-check                             # tras restaurar: 0 ficheros falta
 
 Restaurar sustituye el contenido de la base de datos por el de la copia. Las fotos actuales no se borran: se apartan a `photos.pre-restore.<fecha>`, que puedes borrar tú cuando compruebes el resultado. Al final se reconcilian filas y ficheros. Haz la prueba primero con una copia reciente, con la API detenida.
 
-### Batería manual Fase 8 (iPhone: Safari por HTTPS y Expo Go; panel en Safari o en el ordenador)
+### Batería manual Fase 9 (iPhone: Safari por HTTPS y Expo Go; dos cuentas, idealmente dos dispositivos o Safari + Expo Go)
 
-**Preparación en el servidor** (con `make services` y `make api` en marcha):
-1. `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía` (si ya existe: `make connections-scenario-reset PRE_ACCEPT=Lucía`).
-2. Tu cuenta de moderación: regístrate en la app con un correo inventado (no del escenario), mira su id con
-   `docker compose exec db psql -U cupid cupid -c "SELECT id FROM accounts WHERE email = '<correo>';"`
-   y ejecuta `make admin-grant ID=<id> ROLE=supervisor NOTE="pruebas"`. Repite con una segunda cuenta y `ROLE=moderator`.
-3. Panel: `https://<TS_HOST>:8443/admin/`. Solo funciona dentro de la tailnet, y aun así exige iniciar sesión y tener un rol.
-
-Las cuentas del escenario son `mm-escenario-<n>@example.com`; `make connections-scenario-show` las imprime.
+**Preparación en el servidor** (con `make services` y `make api` en marcha; `make api` aplica `0009_chat`):
+1. `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía` (si ya existe: `make connections-scenario-reset PRE_ACCEPT=Lucía`). Hugo = `mm-escenario-12@example.com`, Lucía = `mm-escenario-6@example.com` (`make connections-scenario-show`).
+2. `make tailnet` ya publicado: el WebSocket del chat va por `wss://<TS_HOST>:8443/api/v1/chat/socket` (el mismo `tailscale serve` del :8443; no hace falta nada nuevo).
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| S1 | **Hugo** → «Para ti» → «⋯» en Lucía → «Bloquear» → confirmar | La hoja explica los efectos. Lucía desaparece y **no** nace un match, aunque ella ya había pulsado «Me interesa» |
-| S2 | Entrar como **Lucía** → «Para ti» | Hugo ya no aparece. Ningún texto dice «te han bloqueado» ni da motivos |
-| S3 | Hugo → Perfil → **Centro de seguridad** → Bloqueados → Lucía → «Desbloquear» → confirmar | Sale de la lista. Lucía **no** vuelve a «Para ti» y no se restaura nada (enfriamiento de 90 días) |
-| S4 | **Cupido1** → Cupido → «⋯» → elige una persona por su nombre → «Bloquear» | La pareja sale **sin voto**: «Mi actividad» no suma. Esa pareja no vuelve |
-| S5 | **Cupido2** → «⋯» → «Denunciar» → persona → motivo → detalle (opcional) → revisar → enviar | «Hemos recibido tu denuncia» y la opción de bloquear también, sin obligar. La pareja sale sin voto |
-| S6 | Empieza otra denuncia y cancélala en cada paso | No se registra nada: Mis denuncias no cambia |
-| S7 | **Nuria** y **Diego**: «Me interesa» el uno al otro (match). Diego → Mis conexiones → Nuria → «⋯» → Denunciar «Acoso» → al final, «Bloquear» | La conexión desaparece para los dos. Nuria no ve por qué. Diego vuelve a la lista |
-| S8 | Diego → Centro de seguridad → **Mis denuncias** | La denuncia aparece como «Recibida», sin datos de medidas sobre Nuria |
-| S9 | Centro de seguridad → Normas, Consejos y Ayuda | Textos marcados como borrador. 112 para emergencias, sin GPS ni botón de emergencia |
-| S10 | En el panel, entra con la cuenta **supervisor** | Resumen con contadores. Cola con la denuncia de S7 (prioridad alta) y las de S5 |
-| S11 | Entra en el panel con una cuenta del escenario (sin rol) | Acceso denegado, sin ver datos. Tailscale no basta |
-| S12 | `make moderation-scenario` → recargar la cola | 7 casos sintéticos. «Spam» y «Estafa» sobre la misma persona se agrupan en **un** caso con 2 denuncias. El caso «Menor de edad» (prioridad crítica) solo lo ve el supervisor, no el moderador |
-| S13 | Abre el caso de S7 | Denunciante seudónimo (nunca su nombre). Las fotos solo se cargan al pulsar «Ver». Cada vista queda en Auditoría |
-| S14 | Asígnatelo → «Restringir contacto» 7 días, con motivo, a Nuria → confirmar. Después, Nuria abre la app | Nuria ve en «Para ti» un aviso de restricción y en Centro → **Mis medidas** la medida con su motivo |
-| S15 | Nuria → Mis medidas → «Apelar» con un texto. Panel → Apelaciones → «Aceptar» (con el supervisor) | Apelación «pendiente» y después «aceptada»; la restricción se levanta. El supervisor no puede resolver apelaciones de medidas sobre sí mismo |
-| S16 | **Marcos** denuncia a **Sara** («Para ti» → ⋯ → Denunciar). Panel: «Suspensión 7 días» a Sara | Sara pierde la sesión. Al volver a entrar ve «Cuenta suspendida» con la medida, la apelación, el Centro, la cuenta y cerrar sesión. Ni Cupido ni «Para ti» |
-| S17 | Supervisor con la sesión iniciada hace más de 15 min: intenta otra suspensión | El panel pide volver a iniciar sesión antes de aplicarla |
-| S18 | `make admin-revoke ID=<id moderador> ROLE=moderator` y el moderador recarga el panel | Acceso denegado en la siguiente petición |
-| S19 | Panel → Fotos → «Rechazar» una foto de **Marcos**. Marcos abre Perfil → Fotos | Marcos ve el aviso de foto no visible. Quien lo tenga en Cupido o «Para ti» ya no ve esa foto |
-| S20 | En tu perfil, escribe una web o un correo en la biografía | Error en el campo («No incluyas enlaces ni correos electrónicos en tu perfil público»); no se guarda |
-| S21 | Doble toque muy rápido en «Bloquear» o «Enviar denuncia» | Una sola acción (`make safety-stats` y `make moderation-stats ARGS=--include-synthetic`) |
-| S22 | Reinicia la API (Ctrl+C y `make api`) y `docker compose restart db` | Bloqueos, casos, medidas y apelaciones intactos. `make moderation-reconcile` sin cambios y `make moderation-audit-verify` → ok |
-| S23 | «Probar la demo sin cuenta» → Cupido o «Para ti» → «⋯» | Hoja marcada «Demo»; no llama a la API |
-| S24 | `make moderation-clean` y después `CONFIRM=yes` | El simulacro no borra nada. Con `CONFIRM=yes` solo se borran filas sintéticas; tus denuncias y medidas siguen. En un iPhone pequeño o con zoom, los botones del pie de las hojas se ven sin desplazarse |
+| M1 | **Hugo** → «Para ti» → Lucía → «Me interesa» | «¡Habéis conectado!»; en «Mis conexiones» → Lucía aparece «Enviar mensaje» |
+| M2 | Hugo y **Lucía** → pestaña **Mensajes** | La conversación aparece con «¡Rompe el hielo!»; sin insignia |
+| M3 | Hugo escribe «Hola» y envía | «Enviando» → «Enviado»; Lucía lo recibe **sin recargar** y su pestaña muestra la insignia «1» |
+| M4 | Lucía abre la conversación | La insignia desaparece; Hugo ve «Leído» bajo su mensaje |
+| M5 | Con el teclado de iOS abierto, escribir varias líneas | El campo y «Enviar» quedan sobre el teclado; Safari no hace zoom al enfocar; el historial sigue desplazable |
+| M6 | Pegar más de 2000 caracteres | Aparece el contador («Mensaje demasiado largo») y «Enviar» se desactiva |
+| M7 | Modo avión → enviar → quitar el modo avión | «No se ha enviado · Reintentar» y «Descartar»; al reintentar llega **una** vez |
+| M8 | Lucía bloquea la pantalla 1 min; Hugo envía 3 mensajes; Lucía vuelve | Los 3 aparecen en orden, sin huecos ni duplicados (también tras reiniciar la API con Ctrl+C y `make api`) |
+| M9 | Lucía mantiene pulsado un mensaje de Hugo → «Denunciar este mensaje» → motivo → enviar | Recibo de denuncia; no bloquea ni cierra nada. En el panel, la evidencia del caso («Ver») contiene **solo ese mensaje**, nunca el historial |
+| M10 | Mantener pulsado un mensaje **propio** | No ofrece denunciarlo |
+| M11 | Hugo → «⋯» en la conversación → «Bloquear» → confirmar | Hugo vuelve a Mensajes sin la conversación. Lucía ve «Esta conversación ya no está disponible», sin mención a un bloqueo, y no puede escribir |
+| M12 | Con otra pareja con match (Nuria y Diego, S7 de la Fase 8): panel → «Restringir contacto» a Nuria | Nuria no puede escribir (aviso de restricción) y Diego ve la conversación no disponible; al levantar la medida vuelve |
+| M13 | Cerrar sesión con el chat abierto; entrar con otra cuenta | Nada de la cuenta anterior (lista, insignia, mensajes) |
+| M14 | Perfil → Cuenta → Eliminar cuenta (cuenta de prueba con conversación) | La otra persona ve la conversación no disponible y sale de su lista |
+| M15 | iPhone pequeño (o zoom de pantalla) | Cuatro pestañas visibles; compositor y «Enviar» visibles sin desplazarse |
+| M16 | VoiceOver en la conversación | Cada burbuja se lee con autor, texto y hora (el estado de los propios, a continuación); en las ajenas, la acción «Denunciar este mensaje»; «Enviar mensaje» y «Escribe un mensaje» etiquetados |
+| M17 | «Probar la demo sin cuenta» → Mensajes | Estado vacío marcado «Demo»; no llama a la API |
 
 Regresión:
-- R1–R20 de la Fase 7 ([anexo de phases/07](docs/phases/07-recommendations-and-matches.md));
-- V1–V21 de la Fase 6 y Q1–Q21 de la Fase 5 (anexos de sus fases);
+- S1–S24 de la Fase 8 ([anexo de phases/08](docs/phases/08-trust-safety-and-moderation.md));
+- R1–R20 de la Fase 7, V1–V21 de la Fase 6 y Q1–Q21 de la Fase 5 (anexos de sus fases);
 - P1–P24 de la Fase 4 y A1–A27 de la Fase 3.
 
 Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
 ## Riesgos y pendientes
 
-- **Solo emulación:** en el contenedor cloud no se han probado Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale ni Apple/Google reales. Eso cubre las baterías S1–S24, R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27. Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Solo emulación:** en el contenedor cloud no se han probado Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale (`wss://`), el teclado de iOS ni Apple/Google reales. Eso cubre las baterías M1–M17, S1–S24, R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27. Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Chat:** una sola instancia de API (varias exigirán `LISTEN/NOTIFY`); historial sin virtualizar; plazo de conservación de conversaciones bloqueadas o terminadas pendiente de revisión jurídica (no se borra nada automáticamente); sin prueba de carga de sockets ([phases/09 §Limitaciones](docs/phases/09-private-chat.md)).
 - **Seguridad y moderación:**
   - sin MFA administrativa;
   - auditoría no inmune a un superusuario de la BD;
@@ -278,4 +280,4 @@ Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones, §12 seguridad y moderación) · [Seguridad y moderación](docs/trust-safety/) · [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones, §12 seguridad y moderación, §13 chat) · [Seguridad y moderación](docs/trust-safety/) · [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

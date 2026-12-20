@@ -141,6 +141,8 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
+    # Phase 9: global ceiling of simultaneous chat WebSockets of this (single) API instance.
+    chat_ws_max_connections: int = Field(default=2000, ge=1)
 
     @property
     def docs_enabled(self) -> bool:

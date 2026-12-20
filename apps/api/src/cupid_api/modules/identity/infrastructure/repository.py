@@ -9,6 +9,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cupid_api.modules.identity.application.signals import sessions_revoked_after_commit
 from cupid_api.modules.identity.infrastructure.models import (
     AccountModel,
     AuthIdentityModel,
@@ -125,7 +126,11 @@ class IdentityRepository:
         if only_session is not None:
             stmt = stmt.where(AuthSessionModel.id == only_session)
         result: Any = await self.s.execute(stmt)
-        return int(result.rowcount)
+        revoked = int(result.rowcount)
+        if revoked:
+            # Phase 9: live sockets of this account are revalidated right after the commit.
+            sessions_revoked_after_commit(self.s, account_id)
+        return revoked
 
     # ---- email challenges
     async def active_challenge(

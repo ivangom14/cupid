@@ -18,6 +18,8 @@ from cupid_api.core.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
+from cupid_api.modules.chat.bootstrap import install_chat
+from cupid_api.modules.chat.realtime.install import realtime_lifespan
 from cupid_api.modules.connections.bootstrap import connections_lifespan, install_connections
 from cupid_api.modules.evaluations.bootstrap import evaluations_lifespan, install_evaluations
 from cupid_api.modules.identity.bootstrap import build_identity_container
@@ -44,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             evaluations_lifespan(app),
             connections_lifespan(app),
             safety_lifespan(app),
+            realtime_lifespan(app),
         ):
             yield
         await engine.dispose()
@@ -97,6 +100,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_matchmaking(app, settings, app.state.identity)  # after profiles/photos (listener order)
     install_evaluations(app, settings, app.state.identity)  # after matchmaking (listener order)
     install_connections(app, settings, app.state.identity)  # after evaluations (listener first)
+    # Phase 9: after connections (it reads its facade and registers its resolver in safety) and
+    # before moderation (a reported message is captured through chat).
+    install_chat(app, settings, app.state.identity)
     install_moderation(app, settings, app.state.identity)  # after connections (deletion listener)
     app.include_router(build_api_router(settings))
     mount_admin_panel(app, settings)  # static panel at /admin/ (development/test by default)

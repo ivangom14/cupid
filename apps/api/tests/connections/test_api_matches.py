@@ -39,7 +39,7 @@ async def test_match_list_and_detail_show_the_other_person_only(bed: Bed) -> Non
     detail = await ana.get(f"/matches/{match_id}")
     assert detail.status_code == 200
     doc = detail.json()
-    assert doc["status"] == "active" and doc["chat"] == {"available": False}
+    assert doc["status"] == "active" and doc["chat"] == {"available": True}  # Phase 9
     assert doc["person"]["firstName"] == "Ben" and doc["person"]["photos"]
     labels = [sp["label"] for sp in doc["sparks"]]
     assert labels and "Viven cerca" not in labels

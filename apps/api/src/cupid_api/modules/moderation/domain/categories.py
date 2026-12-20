@@ -6,11 +6,16 @@ from cupid_api.modules.moderation.domain.vocabulary import Priority, ReportCateg
 from cupid_api.modules.safety.domain.vocabulary import TargetKind
 
 PERSON_TARGETS = frozenset(
-    {TargetKind.ASSIGNMENT_MEMBER, TargetKind.RECOMMENDATION, TargetKind.MATCH}
+    {
+        TargetKind.ASSIGNMENT_MEMBER,
+        TargetKind.RECOMMENDATION,
+        TargetKind.MATCH,
+        TargetKind.CONVERSATION,  # Phase 9: the person behind one of my chats
+        TargetKind.MESSAGE,  # Phase 9: a message the other person sent me
+    }
 )
 PHOTO_TARGETS = frozenset({TargetKind.PHOTO})
 PROFILE_TARGETS = frozenset({TargetKind.PROFILE})
-# `message` / `conversation` are reserved for Phase 9: not offered yet.
 ALL_TARGETS = PERSON_TARGETS | PHOTO_TARGETS | PROFILE_TARGETS
 
 

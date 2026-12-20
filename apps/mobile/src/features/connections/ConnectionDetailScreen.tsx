@@ -23,7 +23,7 @@ import { useConnection, useConnectionsRepository, useEndConnection } from './hoo
 /**
  * Detalle de una conexión (`/connections/[id]`): perfil autorizado de la otra persona, «Chispas en
  * común» y «Finalizar conexión» (con confirmación; unilateral y sin decir quién la finalizó).
- * Sin botón de mensajes: solo una nota discreta de que el chat llegará más adelante.
+ * «Enviar mensaje» (Fase 9) solo si el servidor dice que el chat está disponible (match accesible).
  */
 export function ConnectionDetailScreen({ id }: { id: string }) {
   const router = useRouter();
@@ -130,9 +130,6 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
             </View>
           </View>
         ) : null}
-        <AppText variant="caption" tone="muted" testID="chat-soon">
-          El chat llegará pronto.
-        </AppText>
       </View>
     );
   }
@@ -173,12 +170,23 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
           </View>
         </View>
       ) : (
-        <Button
-          label="Finalizar conexión"
-          variant="secondary"
-          onPress={() => setConfirming(true)}
-          testID="end-connection"
-        />
+        <>
+          {data.chatAvailable ? (
+            <Button
+              label="Enviar mensaje"
+              icon="chatbubble-ellipses-outline"
+              size="lg"
+              onPress={() => router.push(`/chat/${id}`)}
+              testID="send-message"
+            />
+          ) : null}
+          <Button
+            label="Finalizar conexión"
+            variant="secondary"
+            onPress={() => setConfirming(true)}
+            testID="end-connection"
+          />
+        </>
       )
     ) : undefined;
 

@@ -47,6 +47,8 @@ export interface SafetyTarget {
   ref: SafetyTargetRef;
   /** Solo nombre de pila (nunca apellidos). */
   name: string;
+  /** Referencia con la que se BLOQUEA si no es la propia (un mensaje se bloquea por su conversación). */
+  blockAs?: SafetyTargetRef;
 }
 
 export const pairMemberTarget = (
@@ -63,6 +65,19 @@ export const recommendationTarget = (id: string, name: string): SafetyTarget => 
 export const matchTarget = (id: string, name: string): SafetyTarget => ({
   ref: { kind: 'match', id },
   name,
+});
+
+/** Conversación del chat (Fase 9): el id es el del match; el servidor termina el match al bloquear. */
+export const conversationTarget = (id: string, name: string): SafetyTarget => ({
+  ref: { kind: 'conversation', id },
+  name,
+});
+
+/** Un mensaje RECIBIDO (solo ese mensaje, nunca el historial); bloquear a su autor va por la conversación. */
+export const messageTarget = (id: string, conversationId: string, name: string): SafetyTarget => ({
+  ref: { kind: 'message', id },
+  name,
+  blockAs: { kind: 'conversation', id: conversationId },
 });
 
 /** Foto concreta de una persona (por la vía por la que se ve) y su posición 0..5. */

@@ -50,6 +50,7 @@ export type IconName =
   | 'flag-outline'
   | 'shield-checkmark-outline'
   | 'chatbubble-ellipses-outline'
+  | 'chatbubble-ellipses'
   | 'camera-outline';
 
 interface Props {

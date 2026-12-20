@@ -15,8 +15,8 @@
 | 5 | Motor de emparejamiento y asignación a Cupidos | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 6, 2026-12-12) |
 | 6 | Evaluaciones comunitarias, votaciones y respaldo de parejas | 🧪 |
 | 7 | Recomendaciones comunitarias, aceptación mutua y matches reales | ✅ (validada suficientemente al autorizar la Fase 8, 2026-12-19) |
-| 8 | Seguridad entre usuarios: bloqueo, denuncia y moderación | ✅ 🧪 (pendiente de tu validación) |
-| 9 | Chat entre conexiones | ⏳ |
+| 8 | Seguridad entre usuarios: bloqueo, denuncia y moderación | ✅ (validada suficientemente al autorizar la Fase 9, 2026-12-20) |
+| 9 | Chat privado entre matches | ✅ 🧪 (pendiente de tu validación) |
 | 10 | Reputación, impacto y rankings de Cupidos | ⏳ |
 | 11 | Recompensas y visibilidad | ⏳ |
 | 12 | Notificaciones y funcionalidades sociales | ⏳ |
@@ -169,7 +169,7 @@ Detalle: [phases/07](phases/07-recommendations-and-matches.md) · [ADR 0019](dec
 
 > **Numeración desde la Fase 7** (confirmada por el propietario en el enunciado de la Fase 7): 8 seguridad y moderación, 9 chat, 10 reputación y rankings, 11 recompensas y visibilidad, 12 notificaciones.
 
-## Fase 8 — Seguridad entre usuarios: bloqueo, denuncia y moderación ✅ 🧪 (pendiente de validación)
+## Fase 8 — Seguridad entre usuarios: bloqueo, denuncia y moderación ✅ (validada suficientemente al autorizar la Fase 9)
 Detalle: [phases/08](phases/08-trust-safety-and-moderation.md) · [ADR 0021](decisions/0021-seguridad-transversal-y-bloqueos.md) · [ADR 0022](decisions/0022-moderacion-denuncias-medidas-y-administracion.md) · [ADR 0023](decisions/0023-publicacion-y-moderacion-de-fotos-y-perfiles.md) · [operación](trust-safety/operations.md).
 
 | ID | Tarea | Estado |
@@ -186,12 +186,29 @@ Detalle: [phases/08](phases/08-trust-safety-and-moderation.md) · [ADR 0021](dec
 - Denuncias sin voto ni sanción automática; denunciante protegido; casos sin duplicados; estados validados en servidor; medidas apelables y auditadas.
 - Roles solo por CLI; revocación inmediata; sin escalada de privilegios; auditoría inalterable desde la aplicación.
 - `make check` verde; E2E de los escenarios A–G; demo intacta.
-- **Validación:** batería S1–S24 del README en el iPhone y el panel. **No empezar la Fase 9 antes.**
+- **Validación:** batería S1–S24 ([anexo de phases/08](phases/08-trust-safety-and-moderation.md)) en el iPhone y el panel; validada suficientemente al autorizar la Fase 9.
 
 **Requisitos antes de una beta con usuarios externos** (no se cumplen todavía): MFA administrativa, verificación real de edad, procedimientos jurídicos (menores, contenido ilegal, requerimientos, art. 18 DSA), revisión de textos y plazos, publicación de fotos `pre_review` con capacidad real de revisión ([RELEASE_CHECKLIST](RELEASE_CHECKLIST.md)).
 
-## Fase 9 — Chat entre conexiones ⏳
-WebSockets, mensajes persistentes, chat **solo** entre conexiones activas y autorizadas (`connections.application.authorization.authorize_match`), sin depender de tablas de evaluaciones.
+## Fase 9 — Chat privado entre matches ✅ 🧪 (pendiente de validación)
+Detalle: [phases/09](phases/09-private-chat.md) · [ADR 0024](decisions/0024-chat-privado-y-tiempo-real.md) · [contrato](phases/contracts/09-contract.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F9-A | Módulo `chat`, `0009_chat`, API HTTP, idempotencia, lectura y contadores, integración con conexiones, seguridad y moderación | ✅ |
+| F9-B | WebSocket autenticado, hub en memoria, revalidación (sesión, bloqueo, medidas, outbox), señales de identidad, E2E real | ✅ |
+| F9-C | App: pestaña Mensajes, conversación, socket con reconexión, cola de envío, denunciar y bloquear desde el chat | ✅ |
+| F9-D | Revisión independiente y adversarial; correcciones (D-01…D-07) | ✅ |
+
+**Criterios de aceptación**
+- Solo las dos personas de un match vigente acceden; tercero ⇒ 404 idéntico; sin acceso ⇒ 410 sin motivo; identidad solo del token.
+- Un mensaje se guarda una vez (reintentos y reconexiones sin duplicados), en orden, y se notifica solo tras el commit; recuperación desde PostgreSQL tras desconexiones o reinicios.
+- Bloqueo, restricción, suspensión, cierre de sesión y eliminación cortan el chat y el socket al momento.
+- Denunciar un mensaje guarda solo ese mensaje; nada de contenido en logs, eventos ni métricas.
+- `make check` verde; `make chat-e2e` y E2E de navegador verdes; demo intacta.
+- **Validación:** batería M1–M17 del README en el iPhone (Safari por HTTPS y Expo Go). **No empezar la Fase 10 antes.**
+
+**Pendiente antes de usuarios reales:** plazo de conservación (revisión jurídica), prueba de carga de sockets, `wss://` en staging, `LISTEN/NOTIFY` si hay más de una instancia.
 
 ## Fase 10 — Reputación, impacto y rankings de Cupidos ⏳
 XP, niveles, insignias, reputación centrada en calidad (la atribución `attr-1` de la Fase 7 es su base), rankings opcionales, mecanismos antiabuso.
@@ -212,10 +229,10 @@ XP, niveles, insignias, reputación centrada en calidad (la atribución `attr-1`
 Recompensas simbólicas o funcionales ligadas a la calidad, Flechas, aumentos de visibilidad con límites. Nada que incentive evaluar rápido o en masa. Redis solo si las mediciones lo justifican.
 
 ## Fase 12 — Notificaciones y funcionalidades sociales ⏳
-Push (Expo Notifications / APNs / FCM) para nuevas recomendaciones y conexiones (consumidores de `connection_events`), preferencias de notificación, amigos.
+Push (Expo Notifications / APNs / FCM) para nuevas recomendaciones, conexiones y mensajes (consumidores de `connection_events` y de los avisos del chat; nunca el contenido del mensaje), preferencias de notificación, amigos.
 
 ## Fase 13 — Moderación avanzada, robustez y pruebas de carga ⏳
-Pruebas de carga con usuarios sintéticos (RPS, concurrencia, p50/p95/p99, CPU, memoria, PostgreSQL, matchmaking, chat), observabilidad completa, backups y restauración probados.
+Pruebas de carga con usuarios sintéticos (RPS, concurrencia, p50/p95/p99, CPU, memoria, PostgreSQL, matchmaking, chat y sockets; `LISTEN/NOTIFY` si hay varias instancias), observabilidad completa, backups y restauración probados.
 
 ## Fase 14 — Beta privada y publicación ⏳
 Revisión legal, políticas, fichas de tienda, EAS Build, TestFlight / pruebas internas de Google Play, checklist de seguridad y privacidad verificada.

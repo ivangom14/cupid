@@ -1,6 +1,6 @@
 # Fase 8 — Seguridad, bloqueo, denuncias y moderación
 
-Estado: ✅ 🧪 implementada y probada automáticamente (API real; app y panel en Chromium emulado; sin dispositivo) · **pendiente de tu validación: batería S1–S24 del README**
+Estado: ✅ 🧪 implementada y probada automáticamente (API real; app y panel en Chromium emulado; sin dispositivo) · validada «suficientemente» al autorizar la Fase 9 (2026-12-20; sin registro individual de S1–S24) · commits `69677b5`, `e64b63c`
 Fechas: 2026-12-19 → 2026-12-20 · Rama `claude/cupii-fase-1-dev-n21oq8` (base `483864f`) · Commits: — (sin autorización de commit todavía)
 Contrato: [contracts/08](contracts/08-contract.md) · Informes: [A](contracts/08-report-A.md) (integración) · [B](contracts/08-report-B.md) (moderación) · [C1](contracts/08-report-C1.md) (app) · [C2](contracts/08-report-C2.md) (panel) · [D2](contracts/08-report-D2.md) (revisión de seguridad, E2E y rendimiento) · Investigación de D1: [trust-safety/](../trust-safety/) y [RELEASE_CHECKLIST](../RELEASE_CHECKLIST.md)
 Decisiones:
@@ -333,11 +333,11 @@ El E2E de D2 los cubre contra la API real:
 | G | Seguridad administrativa |
 | H | Persistencia tras reiniciar |
 
-La versión manual es la batería S1–S24 del README.
+La versión manual es la batería S1–S24 (anexo al final).
 
 ## Instrucciones de validación
 
-En el README: «Novedades de la Fase 8 en el servidor» y la batería **S1–S24**. Primera cuenta de moderación y flujo de trabajo: [trust-safety/operations.md](../trust-safety/operations.md).
+En el README: «Novedades de la Fase 8 en el servidor»; la batería **S1–S24** está en el anexo de este documento. Primera cuenta de moderación y flujo de trabajo: [trust-safety/operations.md](../trust-safety/operations.md).
 
 ## Limitaciones
 
@@ -399,3 +399,48 @@ En el README: «Novedades de la Fase 8 en el servidor» y la batería **S1–S24
   - las contraseñas fijas de los E2E pasan a `SYNTHETIC_PASSWORD` o a una clave aleatoria por ejecución (las cuentas sintéticas reciben roles);
   - `make check` final con salida 0 (1965 y 1033);
   - documentación.
+
+## Anexo — Batería manual S1–S24 (movida del README al empezar la Fase 9) (iPhone: Safari por HTTPS y Expo Go; panel en Safari o en el ordenador)
+
+**Preparación en el servidor** (con `make services` y `make api` en marcha):
+1. `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía` (si ya existe: `make connections-scenario-reset PRE_ACCEPT=Lucía`).
+2. Tu cuenta de moderación: regístrate en la app con un correo inventado (no del escenario), mira su id con
+   `docker compose exec db psql -U cupid cupid -c "SELECT id FROM accounts WHERE email = '<correo>';"`
+   y ejecuta `make admin-grant ID=<id> ROLE=supervisor NOTE="pruebas"`. Repite con una segunda cuenta y `ROLE=moderator`.
+3. Panel: `https://<TS_HOST>:8443/admin/`. Solo funciona dentro de la tailnet, y aun así exige iniciar sesión y tener un rol.
+
+Las cuentas del escenario son `mm-escenario-<n>@example.com`; `make connections-scenario-show` las imprime.
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| S1 | **Hugo** → «Para ti» → «⋯» en Lucía → «Bloquear» → confirmar | La hoja explica los efectos. Lucía desaparece y **no** nace un match, aunque ella ya había pulsado «Me interesa» |
+| S2 | Entrar como **Lucía** → «Para ti» | Hugo ya no aparece. Ningún texto dice «te han bloqueado» ni da motivos |
+| S3 | Hugo → Perfil → **Centro de seguridad** → Bloqueados → Lucía → «Desbloquear» → confirmar | Sale de la lista. Lucía **no** vuelve a «Para ti» y no se restaura nada (enfriamiento de 90 días) |
+| S4 | **Cupido1** → Cupido → «⋯» → elige una persona por su nombre → «Bloquear» | La pareja sale **sin voto**: «Mi actividad» no suma. Esa pareja no vuelve |
+| S5 | **Cupido2** → «⋯» → «Denunciar» → persona → motivo → detalle (opcional) → revisar → enviar | «Hemos recibido tu denuncia» y la opción de bloquear también, sin obligar. La pareja sale sin voto |
+| S6 | Empieza otra denuncia y cancélala en cada paso | No se registra nada: Mis denuncias no cambia |
+| S7 | **Nuria** y **Diego**: «Me interesa» el uno al otro (match). Diego → Mis conexiones → Nuria → «⋯» → Denunciar «Acoso» → al final, «Bloquear» | La conexión desaparece para los dos. Nuria no ve por qué. Diego vuelve a la lista |
+| S8 | Diego → Centro de seguridad → **Mis denuncias** | La denuncia aparece como «Recibida», sin datos de medidas sobre Nuria |
+| S9 | Centro de seguridad → Normas, Consejos y Ayuda | Textos marcados como borrador. 112 para emergencias, sin GPS ni botón de emergencia |
+| S10 | En el panel, entra con la cuenta **supervisor** | Resumen con contadores. Cola con la denuncia de S7 (prioridad alta) y las de S5 |
+| S11 | Entra en el panel con una cuenta del escenario (sin rol) | Acceso denegado, sin ver datos. Tailscale no basta |
+| S12 | `make moderation-scenario` → recargar la cola | 7 casos sintéticos. «Spam» y «Estafa» sobre la misma persona se agrupan en **un** caso con 2 denuncias. El caso «Menor de edad» (prioridad crítica) solo lo ve el supervisor, no el moderador |
+| S13 | Abre el caso de S7 | Denunciante seudónimo (nunca su nombre). Las fotos solo se cargan al pulsar «Ver». Cada vista queda en Auditoría |
+| S14 | Asígnatelo → «Restringir contacto» 7 días, con motivo, a Nuria → confirmar. Después, Nuria abre la app | Nuria ve en «Para ti» un aviso de restricción y en Centro → **Mis medidas** la medida con su motivo |
+| S15 | Nuria → Mis medidas → «Apelar» con un texto. Panel → Apelaciones → «Aceptar» (con el supervisor) | Apelación «pendiente» y después «aceptada»; la restricción se levanta. El supervisor no puede resolver apelaciones de medidas sobre sí mismo |
+| S16 | **Marcos** denuncia a **Sara** («Para ti» → ⋯ → Denunciar). Panel: «Suspensión 7 días» a Sara | Sara pierde la sesión. Al volver a entrar ve «Cuenta suspendida» con la medida, la apelación, el Centro, la cuenta y cerrar sesión. Ni Cupido ni «Para ti» |
+| S17 | Supervisor con la sesión iniciada hace más de 15 min: intenta otra suspensión | El panel pide volver a iniciar sesión antes de aplicarla |
+| S18 | `make admin-revoke ID=<id moderador> ROLE=moderator` y el moderador recarga el panel | Acceso denegado en la siguiente petición |
+| S19 | Panel → Fotos → «Rechazar» una foto de **Marcos**. Marcos abre Perfil → Fotos | Marcos ve el aviso de foto no visible. Quien lo tenga en Cupido o «Para ti» ya no ve esa foto |
+| S20 | En tu perfil, escribe una web o un correo en la biografía | Error en el campo («No incluyas enlaces ni correos electrónicos en tu perfil público»); no se guarda |
+| S21 | Doble toque muy rápido en «Bloquear» o «Enviar denuncia» | Una sola acción (`make safety-stats` y `make moderation-stats ARGS=--include-synthetic`) |
+| S22 | Reinicia la API (Ctrl+C y `make api`) y `docker compose restart db` | Bloqueos, casos, medidas y apelaciones intactos. `make moderation-reconcile` sin cambios y `make moderation-audit-verify` → ok |
+| S23 | «Probar la demo sin cuenta» → Cupido o «Para ti» → «⋯» | Hoja marcada «Demo»; no llama a la API |
+| S24 | `make moderation-clean` y después `CONFIRM=yes` | El simulacro no borra nada. Con `CONFIRM=yes` solo se borran filas sintéticas; tus denuncias y medidas siguen. En un iPhone pequeño o con zoom, los botones del pie de las hojas se ven sin desplazarse |
+
+Regresión:
+- R1–R20 de la Fase 7 ([anexo de phases/07](07-recommendations-and-matches.md));
+- V1–V21 de la Fase 6 y Q1–Q21 de la Fase 5 (anexos de sus fases);
+- P1–P24 de la Fase 4 y A1–A27 de la Fase 3.
+
+Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.

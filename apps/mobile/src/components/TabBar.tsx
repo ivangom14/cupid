@@ -40,6 +40,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
           const options = descriptors[route.key]?.options;
           if (!options) return null;
           const focused = state.routes[state.index]?.key === route.key;
+          const badge = options.tabBarBadge;
+          const hasBadge = typeof badge === 'string' || typeof badge === 'number';
           const label =
             typeof options.tabBarLabel === 'string'
               ? options.tabBarLabel
@@ -60,7 +62,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
             <TabButton
               key={route.key}
               accessibilityRole="tab"
-              accessibilityLabel={label}
+              accessibilityLabel={hasBadge ? `${label}, ${badgeSpeech(badge)}` : label}
               aria-selected={focused}
               testID={options.tabBarButtonTestID ?? `tab-${route.name}`}
               onPress={onPress}
@@ -69,6 +71,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
             >
               <View style={[styles.pill, focused && styles.pillActive]}>
                 {options.tabBarIcon?.({ focused, color, size: 22 })}
+                {hasBadge ? (
+                  <View style={styles.badge} testID={`tab-badge-${route.name}`}>
+                    <AppText variant="caption" tone="onPrimary" style={styles.badgeText}>
+                      {String(badge)}
+                    </AppText>
+                  </View>
+                ) : null}
               </View>
               <AppText
                 variant="caption"
@@ -108,10 +117,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: spacing.sm,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accentPressed,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 11, lineHeight: 14, fontFamily: fonts.bodyExtraBold },
   pillActive: { backgroundColor: colors.primarySoft },
   label: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
   labelActive: { fontFamily: fonts.bodyExtraBold },
 });
+
+/** «3» → «3 sin leer»; «9+» → «más de 9 sin leer» (lectores de pantalla). */
+function badgeSpeech(badge: string | number | undefined): string {
+  return badge === '9+' ? 'más de 9 sin leer' : `${badge} sin leer`;
+}
 
 /** Pestaña con anillo de foco solo para teclado (nunca al tocar). */
 function TabButton({ style, ...props }: PressableProps & { style: StyleProp<ViewStyle> }) {

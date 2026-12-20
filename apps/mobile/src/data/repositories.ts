@@ -9,8 +9,16 @@ import type {
   SafetyCenter,
   SafetyStatus,
 } from '@/contracts/api.generated';
+import type { ChatRealtime } from './realtime/chatRealtime';
 import type {
   AssignedPair,
+  ConversationDetail,
+  ConversationPage,
+  ConversationsSummary,
+  MessagePage,
+  MessageQuery,
+  MessageReceipt,
+  ReadState,
   AssignmentBatch,
   ConnectionDetail,
   ConnectionPage,
@@ -135,6 +143,23 @@ export interface SafetyRepository {
   appeal(measureId: string, statement: string | null, operationId: string): Promise<AppealOut>;
 }
 
+/**
+ * Chat privado entre matches (Fase 9, solo fuente `api`). La autorización es siempre del servidor.
+ * `clientMessageId` lo genera el cliente UNA vez por mensaje y se repite en los reintentos
+ * (idempotencia). Nunca recurre al mock; tras `dispose` ninguna petición sale y el socket se cierra.
+ */
+export interface ChatRepository {
+  listConversations(cursor?: string | null): Promise<ConversationPage>;
+  /** Contadores para la insignia de «Mensajes». */
+  getSummary(): Promise<ConversationsSummary>;
+  getConversation(id: string): Promise<ConversationDetail>;
+  listMessages(id: string, query?: MessageQuery): Promise<MessagePage>;
+  sendMessage(id: string, clientMessageId: string, body: string): Promise<MessageReceipt>;
+  /** Monótono e idempotente en el servidor. */
+  markRead(id: string, upToSeq: number): Promise<ReadState>;
+  readonly realtime: ChatRealtime;
+}
+
 export interface RecommendationRepository {
   list(): Promise<Recommendation[]>;
   /** Decide sobre una propuesta. `pending` la devuelve a «Nuevas» (deshacer la última decisión). */
@@ -189,6 +214,8 @@ export interface Repositories {
   cupidAssignments?: CupidAssignmentsRepository;
   /** Solo en la fuente `api` (cuentas): «Para ti» real, decisiones y conexiones (Fase 7). */
   connections?: ConnectionsRepository;
+  /** Solo en la fuente `api` (cuentas): chat privado entre matches (Fase 9). */
+  chat?: ChatRepository;
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;

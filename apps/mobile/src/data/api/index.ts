@@ -8,6 +8,7 @@ import {
   createApiConnectionsRepository,
   type ApiConnectionsRepository,
 } from './apiConnectionsRepository';
+import { createApiChatRepository, type ApiChatRepository } from './apiChatRepository';
 import { createApiSafetyRepository, type ApiSafetyRepository } from './apiSafetyRepository';
 import type { ApiTransport } from './transport';
 
@@ -16,6 +17,7 @@ export { createApiMyProfileRepository, type ApiMyProfileRepository };
 export { createApiCupidRepository, type ApiCupidRepository } from './apiCupidRepository';
 export { createApiConnectionsRepository, type ApiConnectionsRepository };
 export { createApiSafetyRepository, type ApiSafetyRepository };
+export { createApiChatRepository, type ApiChatRepository };
 export { isSuspendedError } from './errors';
 
 export interface ApiRepositories extends Repositories {
@@ -23,6 +25,7 @@ export interface ApiRepositories extends Repositories {
   cupidAssignments: ApiCupidRepository;
   connections: ApiConnectionsRepository;
   safety: ApiSafetyRepository;
+  chat: ApiChatRepository;
   /** Cancela todo lo que esté en vuelo (cierre de sesión o cambio de cuenta). */
   dispose(): void;
 }
@@ -37,11 +40,13 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
   const cupidAssignments = createApiCupidRepository(transport);
   const connections = createApiConnectionsRepository(transport);
   const safety = createApiSafetyRepository(transport);
+  const chat = createApiChatRepository(transport);
   return {
     me,
     safety,
     cupidAssignments,
     connections,
+    chat,
     cupid: {
       getPairs: async () => ({ items: [], nextCursor: null }),
       submitEvaluation: async () => ({ accepted: false }),
@@ -58,6 +63,7 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
       cupidAssignments.dispose();
       connections.dispose();
       safety.dispose();
+      chat.dispose();
     },
   };
 }

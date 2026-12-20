@@ -33,6 +33,8 @@ export interface FakeMatch {
   name: string;
   status: 'active' | 'ended' | 'unavailable';
   celebrate: boolean;
+  /** `chat.available` del detalle (Fase 9); por defecto `false`. */
+  chat?: boolean;
 }
 
 export interface FakeConnections {
@@ -116,7 +118,7 @@ const summary = (m: FakeMatch): MatchSummary => ({
 });
 
 const detail = (m: FakeMatch): MatchDetail => ({
-  chat: { available: false },
+  chat: { available: m.chat === true },
   createdAt: NOW,
   id: m.id,
   mediaExpiresAt: new Date(Date.now() + 600_000).toISOString(),

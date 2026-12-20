@@ -14,6 +14,7 @@ import type { AssignmentBatch } from '@/domain/assignments';
 import type { ConnectionPage, RecommendationList } from '@/domain/connections';
 import type { ReportCategory, SafetyTarget } from '@/domain/safety';
 import { ASSIGNMENTS_KEY } from '@/features/cupid/useAssignmentDeck';
+import { dropConversation } from '@/features/chat/cache';
 import { CONNECTIONS_KEY, connectionKey, FEED_KEY, IMPACT_KEY } from '@/features/connections/hooks';
 
 /** Las claves no llevan la cuenta: la caché global se vacía al cambiar de ámbito (`ScopedProviders`). */
@@ -200,7 +201,9 @@ export function applySafetyEffects(
       l?.filter((r) => r.id !== id),
     );
   }
-  if (kind === 'match') {
+  if (kind === 'match' || kind === 'conversation') {
+    // Bloquear termina el match, y con él la conversación (mismo id): nada de ella queda en pantalla.
+    dropConversation(qc, id);
     qc.setQueryData<{ pages: ConnectionPage[]; pageParams: unknown[] }>(CONNECTIONS_KEY, (d) =>
       d
         ? {

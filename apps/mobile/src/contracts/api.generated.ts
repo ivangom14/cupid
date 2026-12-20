@@ -421,10 +421,126 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
-/** Prepared for Phase 9: no messaging exists yet (the app never pretends otherwise). */
+/** The send was stored: `ref` is the client's `clientMessageId`. */
+export interface ChatAckFrame {
+  message: ChatMessage;
+  ref: string;
+  replayed: boolean;
+  type: 'ack';
+}
+
+/** First frame of every socket: the short-lived access token (never in the URL). */
+export interface ChatAuthFrame {
+  token: string;
+  type: 'auth';
+}
+
+/** Phase 9: `true` while the connection is accessible (the conversation has the match's id). */
 export interface ChatCapability {
   available?: boolean;
 }
+
+/** Any frame the client may send. */
+export type ChatClientFrame = ChatAuthFrame | ChatPingFrame | ChatSendFrame | ChatReadFrame;
+
+/** Query the conversation again: ended, blocked, restricted or recovered (no reason). */
+export interface ChatConversationChangedFrame {
+  conversationId: string;
+  type: 'conversation.changed';
+}
+
+/** A read cursor moved. `unreadCount` only when `reader` is `me`. */
+export interface ChatConversationReadFrame {
+  conversationId: string;
+  reader: 'me' | 'other';
+  type: 'conversation.read';
+  unreadCount?: number | null;
+  upToSeq: number;
+}
+
+/** `code` is a `ChatErrorCode` or `invalid_frame` / `internal_error`; `ref` is the `clientMessageId` (send) or the conversation id (read) it answers. */
+export interface ChatErrorFrame {
+  code: string;
+  ref?: string | null;
+  retryAfterSeconds?: number | null;
+  type: 'error';
+}
+
+/** `clientMessageId` only on the caller's own messages. NEVER the sender's account id. */
+export interface ChatMessage {
+  body: string;
+  clientMessageId: string | null;
+  conversationId: string;
+  createdAt: string;
+  id: string;
+  sentByMe: boolean;
+  seq: number;
+}
+
+/** A committed message, to every socket of both members (`sentByMe` per recipient). */
+export interface ChatMessageCreatedFrame {
+  conversationId: string;
+  message: ChatMessage;
+  type: 'message.created';
+}
+
+/** The other person: public card only (no surname, distance, city or identifiers). */
+export interface ChatPerson {
+  age: number;
+  firstName: string;
+  photo: ConnectionPhoto | null;
+}
+
+export interface ChatPingFrame {
+  type: 'ping';
+}
+
+export interface ChatPongFrame {
+  type: 'pong';
+}
+
+/** RFC 9457 problem of the chat routes. */
+export interface ChatProblem {
+  code?: string | null;
+  detail: string;
+  instance: string;
+  requestId: string | null;
+  retryAfterSeconds?: number | null;
+  status: number;
+  title: string;
+  type: string;
+}
+
+/** Same semantics as `POST /conversations/{id}/read`. */
+export interface ChatReadFrame {
+  conversationId: string;
+  type: 'read';
+  upToSeq: number;
+}
+
+export interface ChatReadyFrame {
+  heartbeatSeconds: number;
+  policyVersion: string;
+  type: 'ready';
+}
+
+/** Same semantics as `POST /conversations/{id}/messages` (idempotent by `clientMessageId`). */
+export interface ChatSendFrame {
+  body: string;
+  clientMessageId: string;
+  conversationId: string;
+  type: 'message.send';
+}
+
+/** Any frame the server may send. */
+export type ChatServerFrame =
+  | ChatReadyFrame
+  | ChatPongFrame
+  | ChatAckFrame
+  | ChatMessageCreatedFrame
+  | ChatConversationReadFrame
+  | ChatConversationChangedFrame
+  | ChatErrorFrame;
 
 export type ClientType = 'native' | 'web';
 
@@ -511,6 +627,38 @@ export type ConsentStatus = 'accepted' | 'withdrawn';
 
 export interface ConsentsUpdate {
   decisions: ConsentDecision[];
+}
+
+export interface ConversationDetail {
+  createdAt: string;
+  id: string;
+  lastSeq: number;
+  mediaExpiresAt: string;
+  myReadSeq: number;
+  otherReadSeq: number;
+  person: ChatPerson;
+  status: 'active';
+  unreadCount: number;
+}
+
+export interface ConversationPage {
+  items: ConversationSummary[];
+  nextCursor: string | null;
+}
+
+export interface ConversationSummary {
+  id: string;
+  lastActivityAt: string;
+  lastMessage: LastMessage | null;
+  mediaExpiresAt: string;
+  person: ChatPerson;
+  unreadCount: number;
+}
+
+/** Counters of ACCESSIBLE conversations only (bounded to 200 conversations with unread). */
+export interface ConversationsSummary {
+  unreadConversations: number;
+  unreadMessages: number;
 }
 
 /** The caller's own activity as a Cupid, from the server (survives logout and devices). */
@@ -627,7 +775,8 @@ export interface EvaluationRequest {
   operationId: string;
 }
 
-export type EvidenceKind = 'profile_snapshot' | 'photo_reference' | 'interaction_reference';
+export type EvidenceKind =
+  'profile_snapshot' | 'photo_reference' | 'interaction_reference' | 'message_snapshot';
 
 export interface EvidenceOut {
   capturedAt: string;
@@ -754,6 +903,13 @@ export interface InterestOption {
   label: string;
 }
 
+export interface LastMessage {
+  createdAt: string;
+  preview: string;
+  sentByMe: boolean;
+  seq: number;
+}
+
 export interface LegalDocument {
   kind: ConsentKind;
   provisional: boolean;
@@ -824,6 +980,10 @@ export interface LoginRequest {
 
 export interface LogoutRequest {
   refreshToken?: string | null;
+}
+
+export interface MarkReadRequest {
+  upToSeq: number;
 }
 
 export interface MatchDetail {
@@ -907,6 +1067,17 @@ export interface MediaUrls {
 export interface MemberPrompt {
   answer: string;
   questionId: PromptId;
+}
+
+/** `items` by ascending `seq`. `hasMore`: older messages exist (no cursor / `before`) or newer ones exist (`after`). */
+export interface MessagePage {
+  hasMore: boolean;
+  items: ChatMessage[];
+}
+
+export interface MessageReceipt {
+  message: ChatMessage;
+  replayed: boolean;
 }
 
 export interface ModerationProblem {
@@ -1257,6 +1428,11 @@ export interface PublicProfileView {
   traits: TraitId[];
 }
 
+export interface ReadState {
+  myReadSeq: number;
+  unreadCount: number;
+}
+
 export interface ReadinessChecks {
   database: 'ok' | 'unavailable';
 }
@@ -1442,6 +1618,12 @@ export interface SearchPreferencesInput {
   expectedVersion?: number | null;
   genders: string[];
   maxDistanceKm: number;
+}
+
+/** `clientMessageId` is generated by the client ONCE per message and repeated on retries. */
+export interface SendMessageRequest {
+  body: string;
+  clientMessageId: string;
 }
 
 export interface SessionInfo {

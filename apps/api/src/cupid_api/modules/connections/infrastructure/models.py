@@ -1,4 +1,5 @@
-"""SQLAlchemy models of the connections module (mirror migration 0007_connections; contract 07 §4).
+"""SQLAlchemy models of the connections module (mirror migration 0007_connections; contract 07 §4;
+`uq_matches_id_members` added by 0009_chat).
 
 Only `connections` writes these tables. They never hold profile copies: people are referenced by
 account id and projected live. Lock order of the module: opportunity row -> participant rows ->
@@ -186,6 +187,8 @@ class MatchModel(Base):
             name="active_not_ended",
         ),
         sa.UniqueConstraint("account_low", "account_high", name="uq_matches_members"),
+        # Target of the composite FK of `chat_conversations` (Phase 9): its members ARE the match's.
+        sa.UniqueConstraint("id", "account_low", "account_high", name="uq_matches_id_members"),
         sa.UniqueConstraint("opportunity_id", name="uq_matches_opportunity"),
         sa.Index("ix_matches_account_high", "account_high"),
         sa.Index(

@@ -14,6 +14,8 @@ export interface ApiTransport {
   loadBlob(uri: string): Promise<Blob>;
   /** Ruta de la API o recurso firmado → URL absoluta (base de la API + ruta). */
   absoluteUrl(path: string): string;
+  /** Token de acceso vigente para el WebSocket del chat (Fase 9); ver `SessionManager.freshAccessToken`. */
+  freshAccessToken?(options?: { force?: boolean }): Promise<string | null>;
   /**
    * Avisa cuando CUALQUIER petición recibe 403 `account_suspended` / `capability_restricted`, para
    * que la app muestre el estado real (pantalla de cuenta suspendida o aviso genérico).
@@ -51,6 +53,7 @@ export function createApiTransport(manager: SessionManager, http: HttpClient): A
     upload: (spec) => observe(manager.authorizedUpload(spec)),
     loadBlob: (uri) => http.loadBlob(uri),
     absoluteUrl: (path) => http.absoluteUrl(path),
+    freshAccessToken: (options) => manager.freshAccessToken(options),
     subscribeSafety: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

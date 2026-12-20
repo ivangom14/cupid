@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from cupid_api.core.config import Settings
 from cupid_api.health.router import router as health_router
+from cupid_api.modules.chat.presentation.routers import conversations_router
 from cupid_api.modules.connections.presentation.routers import (
     connection_media_router,
     connections_router,
@@ -44,6 +45,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     api_router.include_router(connections_router)
     api_router.include_router(impact_router)
     api_router.include_router(connection_media_router)
+    api_router.include_router(conversations_router)  # Phase 9
     for router in (*safety_routers(), *moderation_routers()):  # Phase 8
         api_router.include_router(router)
     return api_router

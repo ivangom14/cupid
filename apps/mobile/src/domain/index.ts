@@ -6,3 +6,4 @@ export * from './profile';
 export * from './assignments';
 export * from './connections';
 export * from './safety';
+export * from './chat';

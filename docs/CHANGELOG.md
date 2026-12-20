@@ -2,7 +2,23 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-20 · Fase 8 — Seguridad, bloqueo, denuncias y moderación (pendiente de validación del propietario; sin commit)
+## 2026-12-20 · Fase 9 — Chat privado entre matches (pendiente de validación del propietario; commit autorizado)
+
+Detalle: [phases/09](phases/09-private-chat.md) · [ADR 0024](decisions/0024-chat-privado-y-tiempo-real.md) · [contrato e informes](phases/contracts/09-contract.md).
+
+- **Backend: módulo nuevo `chat`, migración `0009_chat`.**
+  - Una conversación por match (id del match, FK compuesta), emisor guardado como lado (`low|high`), `seq` por conversación, idempotencia por `clientMessageId`, lectura monótona y contadores de no leídos en la misma transacción; `reconcile_counters`.
+  - API `/api/v1/conversations` (lista, resumen, detalle, mensajes con `before`/`after`, enviar, marcar leído); 404 idéntico para terceros, 410 sin motivo sin acceso; política de límites `chat-1`.
+  - Texto normalizado (NFC, sin controles ni bidi, sin cuerpos invisibles), máximo 2000 caracteres; nunca en logs.
+  - Integración: acceso por `authorize_match` vía `connections.application.chat_access`; `MatchDetail.chat.available` real; denuncias de conversación y mensaje con evidencia `message_snapshot` (solo ese mensaje); bloqueos, restricciones `contact`, suspensión y eliminación de cuenta.
+- **Tiempo real:** WebSocket `/api/v1/chat/socket` con autenticación en el primer frame, comprobación de `Origin`, revalidación por operación y antes de entregar, barrido periódico, lector del outbox `connection_events`, señal de identidad tras `revoke_sessions` y oyente de safety tras el commit. Frames en OpenAPI y tipos TS generados. `--ws-max-size 65536` en `make api` y `entrypoint.sh`. `make chat-e2e-db` / `make chat-e2e`.
+- **App:** pestaña «Mensajes» con insignia; conversación con separadores de fecha, estados, cola de envío en memoria, reintentos sin duplicados, recuperación tras reconexión, lectura solo al ver; «Enviar mensaje» en el detalle de la conexión; denunciar y bloquear desde el chat; demo con estado vacío.
+- **Revisión independiente (D):** 9 hallazgos; D-01 (medio-alto, hueco en la fusión en vivo), D-02, D-03, D-04, D-06 y D-07 corregidos con prueba; D-05 aceptado y documentado; D-08 y D-09 informativos.
+- **Pruebas:** `make check` salida 0 → API **2088 passed** (antes 1965), app **1123/1123** (97 suites; antes 1033/89), contratos al día; `make chat-e2e` 32/32; navegador (Chromium emulado, dos cuentas contra la API real) 28/28 (`infra/e2e/phase9_app_browser.js`). Sin Safari real, Expo Go ni dispositivo.
+- **Documentación:** README (estado, novedades del servidor, batería M1–M17; la S1–S24 pasa al anexo de phases/08), CLAUDE.md, PRODUCT §6.4, ARCHITECTURE §13, DESIGN_SYSTEM §7.4, PROJECT_TREE, ROADMAP, QUALITY, INDEX (Fase 8 con sus commits `69677b5`, `e64b63c`), ADR 0024.
+- **Dependencias nuevas:** ninguna (`websockets` ya venía con `uvicorn[standard]`).
+
+## 2026-12-20 · Fase 8 — Seguridad, bloqueo, denuncias y moderación (validada suficientemente al autorizar la Fase 9; commits `69677b5`, `e64b63c`)
 
 Detalle: [phases/08](phases/08-trust-safety-and-moderation.md) · [ADR 0021](decisions/0021-seguridad-transversal-y-bloqueos.md) · [ADR 0022](decisions/0022-moderacion-denuncias-medidas-y-administracion.md) · [ADR 0023](decisions/0023-publicacion-y-moderacion-de-fotos-y-perfiles.md) · [operación](trust-safety/operations.md) · [normativa](trust-safety/regulatory.md) · [rendimiento](trust-safety/performance.md) · [RELEASE_CHECKLIST](RELEASE_CHECKLIST.md).
 

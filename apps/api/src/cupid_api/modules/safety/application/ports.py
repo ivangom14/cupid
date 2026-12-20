@@ -28,7 +28,7 @@ class TargetRef:
     - `match`: `id` = my match id;
     - `photo` / `profile`: `via` = one of the three above (+ `side` for assignments),
       `position` = photo position 0..5 (photo only). Resolved by moderation.
-    - `message` / `conversation`: reserved for Phase 9 (no resolver ⇒ not found).
+    - `message` / `conversation`: resolved by `chat` (Phase 9): a message I got / my chat.
     """
 
     kind: TargetKind

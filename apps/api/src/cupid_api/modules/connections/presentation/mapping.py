@@ -201,7 +201,7 @@ async def to_match_detail(
         "id": item.match.id,
         "status": status,
         "created_at": item.match.created_at,
-        "chat": s.ChatCapability(),
+        "chat": s.ChatCapability(available=item.accessible),  # Phase 9: same id as the conversation
     }
     profile: PublicProfile | None = None
     if item.accessible:

@@ -1978,8 +1978,62 @@
         "title": "ChangePasswordRequest",
         "type": "object"
       },
+      "ChatAckFrame": {
+        "description": "The send was stored: `ref` is the client's `clientMessageId`.",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          },
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "ack",
+            "default": "ack",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "ref",
+          "replayed",
+          "type"
+        ],
+        "title": "ChatAckFrame",
+        "type": "object"
+      },
+      "ChatAuthFrame": {
+        "additionalProperties": false,
+        "description": "First frame of every socket: the short-lived access token (never in the URL).",
+        "properties": {
+          "token": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          },
+          "type": {
+            "const": "auth",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "type"
+        ],
+        "title": "ChatAuthFrame",
+        "type": "object"
+      },
       "ChatCapability": {
-        "description": "Prepared for Phase 9: no messaging exists yet (the app never pretends otherwise).",
+        "description": "Phase 9: `true` while the connection is accessible (the conversation has the match's id).",
         "properties": {
           "available": {
             "default": false,
@@ -1989,6 +2043,465 @@
         },
         "title": "ChatCapability",
         "type": "object"
+      },
+      "ChatClientFrame": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ChatAuthFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatPingFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatSendFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatReadFrame"
+          }
+        ],
+        "description": "Any frame the client may send.",
+        "title": "ChatClientFrame"
+      },
+      "ChatConversationChangedFrame": {
+        "description": "Query the conversation again: ended, blocked, restricted or recovered (no reason).",
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "type": {
+            "const": "conversation.changed",
+            "default": "conversation.changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversationId",
+          "type"
+        ],
+        "title": "ChatConversationChangedFrame",
+        "type": "object"
+      },
+      "ChatConversationReadFrame": {
+        "description": "A read cursor moved. `unreadCount` only when `reader` is `me`.",
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "reader": {
+            "enum": [
+              "me",
+              "other"
+            ],
+            "title": "Reader",
+            "type": "string"
+          },
+          "type": {
+            "const": "conversation.read",
+            "default": "conversation.read",
+            "title": "Type",
+            "type": "string"
+          },
+          "unreadCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unreadcount"
+          },
+          "upToSeq": {
+            "title": "Uptoseq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversationId",
+          "reader",
+          "type",
+          "upToSeq"
+        ],
+        "title": "ChatConversationReadFrame",
+        "type": "object"
+      },
+      "ChatErrorFrame": {
+        "description": "`code` is a `ChatErrorCode` or `invalid_frame` / `internal_error`; `ref` is the\n`clientMessageId` (send) or the conversation id (read) it answers.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ref"
+          },
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Retryafterseconds"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "type"
+        ],
+        "title": "ChatErrorFrame",
+        "type": "object"
+      },
+      "ChatMessage": {
+        "description": "`clientMessageId` only on the caller's own messages. NEVER the sender's account id.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "clientMessageId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clientmessageid"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sentByMe": {
+            "title": "Sentbyme",
+            "type": "boolean"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "seq",
+          "sentByMe",
+          "body",
+          "createdAt",
+          "clientMessageId"
+        ],
+        "title": "ChatMessage",
+        "type": "object"
+      },
+      "ChatMessageCreatedFrame": {
+        "description": "A committed message, to every socket of both members (`sentByMe` per recipient).",
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          },
+          "type": {
+            "const": "message.created",
+            "default": "message.created",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversationId",
+          "message",
+          "type"
+        ],
+        "title": "ChatMessageCreatedFrame",
+        "type": "object"
+      },
+      "ChatPerson": {
+        "description": "The other person: public card only (no surname, distance, city or identifiers).",
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firstName",
+          "age",
+          "photo"
+        ],
+        "title": "ChatPerson",
+        "type": "object"
+      },
+      "ChatPingFrame": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "ping",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ChatPingFrame",
+        "type": "object"
+      },
+      "ChatPongFrame": {
+        "properties": {
+          "type": {
+            "const": "pong",
+            "default": "pong",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ChatPongFrame",
+        "type": "object"
+      },
+      "ChatProblem": {
+        "description": "RFC 9457 problem of the chat routes.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryafterseconds"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "title": "ChatProblem",
+        "type": "object"
+      },
+      "ChatReadFrame": {
+        "additionalProperties": false,
+        "description": "Same semantics as `POST /conversations/{id}/read`.",
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "type": {
+            "const": "read",
+            "title": "Type",
+            "type": "string"
+          },
+          "upToSeq": {
+            "maximum": 9007199254740992,
+            "minimum": 0,
+            "title": "Uptoseq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversationId",
+          "type",
+          "upToSeq"
+        ],
+        "title": "ChatReadFrame",
+        "type": "object"
+      },
+      "ChatReadyFrame": {
+        "properties": {
+          "heartbeatSeconds": {
+            "title": "Heartbeatseconds",
+            "type": "integer"
+          },
+          "policyVersion": {
+            "title": "Policyversion",
+            "type": "string"
+          },
+          "type": {
+            "const": "ready",
+            "default": "ready",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heartbeatSeconds",
+          "policyVersion",
+          "type"
+        ],
+        "title": "ChatReadyFrame",
+        "type": "object"
+      },
+      "ChatSendFrame": {
+        "additionalProperties": false,
+        "description": "Same semantics as `POST /conversations/{id}/messages` (idempotent by `clientMessageId`).",
+        "properties": {
+          "body": {
+            "maxLength": 8000,
+            "title": "Body",
+            "type": "string"
+          },
+          "clientMessageId": {
+            "format": "uuid",
+            "title": "Clientmessageid",
+            "type": "string"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "type": {
+            "const": "message.send",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body",
+          "clientMessageId",
+          "conversationId",
+          "type"
+        ],
+        "title": "ChatSendFrame",
+        "type": "object"
+      },
+      "ChatServerFrame": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ChatReadyFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatPongFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatAckFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatMessageCreatedFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatConversationReadFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatConversationChangedFrame"
+          },
+          {
+            "$ref": "#/components/schemas/ChatErrorFrame"
+          }
+        ],
+        "description": "Any frame the server may send.",
+        "title": "ChatServerFrame"
       },
       "ClientType": {
         "enum": [
@@ -2348,6 +2861,162 @@
           "decisions"
         ],
         "title": "ConsentsUpdate",
+        "type": "object"
+      },
+      "ConversationDetail": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lastSeq": {
+            "minimum": 0.0,
+            "title": "Lastseq",
+            "type": "integer"
+          },
+          "mediaExpiresAt": {
+            "format": "date-time",
+            "title": "Mediaexpiresat",
+            "type": "string"
+          },
+          "myReadSeq": {
+            "minimum": 0.0,
+            "title": "Myreadseq",
+            "type": "integer"
+          },
+          "otherReadSeq": {
+            "minimum": 0.0,
+            "title": "Otherreadseq",
+            "type": "integer"
+          },
+          "person": {
+            "$ref": "#/components/schemas/ChatPerson"
+          },
+          "status": {
+            "const": "active",
+            "title": "Status",
+            "type": "string"
+          },
+          "unreadCount": {
+            "minimum": 0.0,
+            "title": "Unreadcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "person",
+          "createdAt",
+          "lastSeq",
+          "myReadSeq",
+          "otherReadSeq",
+          "unreadCount",
+          "mediaExpiresAt"
+        ],
+        "title": "ConversationDetail",
+        "type": "object"
+      },
+      "ConversationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "ConversationPage",
+        "type": "object"
+      },
+      "ConversationSummary": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "title": "Lastactivityat",
+            "type": "string"
+          },
+          "lastMessage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mediaExpiresAt": {
+            "format": "date-time",
+            "title": "Mediaexpiresat",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/ChatPerson"
+          },
+          "unreadCount": {
+            "minimum": 0.0,
+            "title": "Unreadcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "person",
+          "lastMessage",
+          "unreadCount",
+          "lastActivityAt",
+          "mediaExpiresAt"
+        ],
+        "title": "ConversationSummary",
+        "type": "object"
+      },
+      "ConversationsSummary": {
+        "description": "Counters of ACCESSIBLE conversations only (bounded to 200 conversations with unread).",
+        "properties": {
+          "unreadConversations": {
+            "minimum": 0.0,
+            "title": "Unreadconversations",
+            "type": "integer"
+          },
+          "unreadMessages": {
+            "minimum": 0.0,
+            "title": "Unreadmessages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unreadConversations",
+          "unreadMessages"
+        ],
+        "title": "ConversationsSummary",
         "type": "object"
       },
       "CupidActivity": {
@@ -2841,7 +3510,8 @@
         "enum": [
           "profile_snapshot",
           "photo_reference",
-          "interaction_reference"
+          "interaction_reference",
+          "message_snapshot"
         ],
         "title": "EvidenceKind",
         "type": "string"
@@ -3116,6 +3786,36 @@
         "title": "InterestOption",
         "type": "object"
       },
+      "LastMessage": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "preview": {
+            "title": "Preview",
+            "type": "string"
+          },
+          "sentByMe": {
+            "title": "Sentbyme",
+            "type": "boolean"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "preview",
+          "sentByMe",
+          "createdAt",
+          "seq"
+        ],
+        "title": "LastMessage",
+        "type": "object"
+      },
       "LegalDocument": {
         "properties": {
           "kind": {
@@ -3371,6 +4071,22 @@
           }
         },
         "title": "LogoutRequest",
+        "type": "object"
+      },
+      "MarkReadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "upToSeq": {
+            "maximum": 9007199254740992.0,
+            "minimum": 0.0,
+            "title": "Uptoseq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "upToSeq"
+        ],
+        "title": "MarkReadRequest",
         "type": "object"
       },
       "MatchDetail": {
@@ -3747,6 +4463,45 @@
           "answer"
         ],
         "title": "MemberPrompt",
+        "type": "object"
+      },
+      "MessagePage": {
+        "description": "`items` by ascending `seq`. `hasMore`: older messages exist (no cursor / `before`) or newer\nones exist (`after`).",
+        "properties": {
+          "hasMore": {
+            "title": "Hasmore",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "hasMore"
+        ],
+        "title": "MessagePage",
+        "type": "object"
+      },
+      "MessageReceipt": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          },
+          "replayed": {
+            "title": "Replayed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message",
+          "replayed"
+        ],
+        "title": "MessageReceipt",
         "type": "object"
       },
       "ModerationProblem": {
@@ -5440,6 +6195,26 @@
         "title": "PublicProfileView",
         "type": "object"
       },
+      "ReadState": {
+        "properties": {
+          "myReadSeq": {
+            "minimum": 0.0,
+            "title": "Myreadseq",
+            "type": "integer"
+          },
+          "unreadCount": {
+            "minimum": 0.0,
+            "title": "Unreadcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "myReadSeq",
+          "unreadCount"
+        ],
+        "title": "ReadState",
+        "type": "object"
+      },
       "ReadinessChecks": {
         "properties": {
           "database": {
@@ -6227,6 +7002,28 @@
           "maxDistanceKm"
         ],
         "title": "SearchPreferencesInput",
+        "type": "object"
+      },
+      "SendMessageRequest": {
+        "additionalProperties": false,
+        "description": "`clientMessageId` is generated by the client ONCE per message and repeated on retries.",
+        "properties": {
+          "body": {
+            "maxLength": 8000,
+            "title": "Body",
+            "type": "string"
+          },
+          "clientMessageId": {
+            "format": "uuid",
+            "title": "Clientmessageid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientMessageId",
+          "body"
+        ],
+        "title": "SendMessageRequest",
         "type": "object"
       },
       "SessionInfo": {
@@ -10890,6 +11687,749 @@
         "summary": "Result of one of my connection operations",
         "tags": [
           "connections"
+        ]
+      }
+    },
+    "/api/v1/conversations": {
+      "get": {
+        "operationId": "list_conversations_api_v1_conversations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or `contact` restricted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours): identical answers."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "`clientMessageId` reused with another body."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "The conversation is no longer available (no reason given)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Validation failed (`message_empty`, `message_too_long`...)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Too many requests (`Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My conversations (accessible ones, recent activity first)",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/conversations/summary": {
+      "get": {
+        "operationId": "unread_summary_api_v1_conversations_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationsSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or `contact` restricted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours): identical answers."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "`clientMessageId` reused with another body."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "The conversation is no longer available (no reason given)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Validation failed (`message_empty`, `message_too_long`...)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Too many requests (`Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unread totals of my accessible conversations",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}": {
+      "get": {
+        "operationId": "get_conversation_api_v1_conversations__conversation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or `contact` restricted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours): identical answers."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "`clientMessageId` reused with another body."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "The conversation is no longer available (no reason given)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Validation failed (`message_empty`, `message_too_long`...)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Too many requests (`Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One of my conversations",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/messages": {
+      "get": {
+        "operationId": "list_messages_api_v1_conversations__conversation_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740992,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740992,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or `contact` restricted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours): identical answers."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "`clientMessageId` reused with another body."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "The conversation is no longer available (no reason given)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Validation failed (`message_empty`, `message_too_long`...)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Too many requests (`Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "History (latest, or before/after a `seq`)",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "operationId": "send_message_api_v1_conversations__conversation_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReceipt"
+                }
+              }
+            },
+            "description": "Already processed (replayed)."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReceipt"
+                }
+              }
+            },
+            "description": "Stored."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or `contact` restricted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours): identical answers."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "`clientMessageId` reused with another body."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "The conversation is no longer available (no reason given)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Validation failed (`message_empty`, `message_too_long`...)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Too many requests (`Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send a text message — idempotent by clientMessageId",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/read": {
+      "post": {
+        "operationId": "mark_read_api_v1_conversations__conversation_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or `contact` restricted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Not found (or not yours): identical answers."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "`clientMessageId` reused with another body."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "The conversation is no longer available (no reason given)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Validation failed (`message_empty`, `message_too_long`...)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatProblem"
+                }
+              }
+            },
+            "description": "Too many requests (`Retry-After`)."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark as read up to a `seq` (never moves back)",
+        "tags": [
+          "chat"
         ]
       }
     },

@@ -1,6 +1,7 @@
 // Traducción de errores de la API (`AuthError`) a errores tipados del perfil.
 import { AssignmentError, type AssignmentFailureCode } from '@/domain/assignments';
 import { AuthError } from '@/domain/auth/types';
+import { ChatError, type ChatFailureCode } from '@/domain/chat';
 import { ConnectionsError, type ConnectionFailureCode } from '@/domain/connections';
 import { SafetyError, type SafetyFailureCode } from '@/domain/safety';
 import {
@@ -177,6 +178,35 @@ export function translateSafetyError(error: unknown): unknown {
   if (f.status === 410) return new SafetyError('measure_not_applicable');
   if (f.status === 404) return new SafetyError('target_not_found');
   if (f.status === 422) return new SafetyError('invalid_request');
+  if (f.status >= 500 || f.status === 408) return new ConnectionError('unavailable');
+  return error;
+}
+
+const CHAT_CODES: readonly ChatFailureCode[] = [
+  'conversation_not_found',
+  'conversation_unavailable',
+  'message_empty',
+  'message_too_long',
+  'client_message_id_reused',
+  'rate_limited',
+  'validation_failed',
+];
+
+/**
+ * Errores de `/conversations/*` (Fase 9): por `code`; 404 ⇒ no encontrada; 410 ⇒ no disponible (sin
+ * motivo); 429 ⇒ límite; 5xx/408/red ⇒ `ConnectionError` (recuperable). Nunca lleva el texto del
+ * servidor ni el del mensaje. Los 403 de suspensión/restricción pasan tal cual (el transporte avisa).
+ */
+export function translateChatError(error: unknown): unknown {
+  if (!(error instanceof AuthError)) return error;
+  const f = error.failure;
+  if (f.kind !== 'api') return new ConnectionError(f.kind);
+  const code = CHAT_CODES.find((c) => c === (f.code as string));
+  if (code) return new ChatError(code, f.retryAfterSeconds ?? null);
+  if (f.status === 429) return new ChatError('rate_limited', f.retryAfterSeconds ?? null);
+  if (f.status === 410) return new ChatError('conversation_unavailable');
+  if (f.status === 404) return new ChatError('conversation_not_found');
+  if (f.status === 422) return new ChatError('validation_failed');
   if (f.status >= 500 || f.status === 408) return new ConnectionError('unavailable');
   return error;
 }

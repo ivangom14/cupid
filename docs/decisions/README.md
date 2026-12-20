@@ -27,3 +27,4 @@ Formato breve: contexto, decisión, consecuencias. Un archivo por decisión, num
 | [0021](0021-seguridad-transversal-y-bloqueos.md) | Seguridad transversal: módulo `safety`, política central sin caché, bloqueos personales, restricciones de cuenta y bloqueos consultivos | Aceptada (Fase 8) |
 | [0022](0022-moderacion-denuncias-medidas-y-administracion.md) | Denuncias, casos, prioridades, evidencias mínimas, medidas, apelaciones, roles administrativos por CLI, panel y auditoría encadenada | Aceptada (Fase 8) |
 | [0023](0023-publicacion-y-moderacion-de-fotos-y-perfiles.md) | Publicación de fotos híbrida (`post_review`/`pre_review`), retirada de fotos y campos, validaciones de texto fiables | Aceptada (Fase 8) |
+| [0024](0024-chat-privado-y-tiempo-real.md) | Chat privado entre matches: conversación = match, `seq` por conversación, autorización en vivo, WebSocket con hub en proceso y PostgreSQL como verdad, conservación | Aceptada (Fase 9; pendiente de validación) |

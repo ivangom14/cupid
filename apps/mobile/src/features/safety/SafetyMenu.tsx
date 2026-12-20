@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, ErrorState, IconButton, LoadingState } from '@/components';
@@ -52,7 +52,17 @@ export interface ExtraMenuItem {
   testID?: string;
 }
 
+/** Apertura desde fuera (p. ej. mantener pulsado un mensaje): abre el menú sobre estos objetivos. */
+export interface SafetyMenuHandle {
+  open(targets: SafetyTarget[]): void;
+}
+
 interface Props {
+  /** Control desde fuera; con `hideTrigger` el menú no pinta su botón «⋯». */
+  menuRef?: Ref<SafetyMenuHandle>;
+  hideTrigger?: boolean;
+  /** Texto de la opción de denunciar (p. ej. «Denunciar este mensaje»). */
+  reportLabel?: string;
   /** Una persona, o las dos de una pareja de Cupido (se elige por nombre). */
   targets: SafetyTarget[];
   /** Se llama al CERRAR el flujo, después de retirar el contenido afectado de las pantallas. */
@@ -84,6 +94,9 @@ const newSession = (targets: SafetyTarget[]): Session => ({
  * retira al cerrar. En la demo todo es local y la hoja lleva la marca «Demo».
  */
 export function SafetyMenu({
+  menuRef,
+  hideTrigger,
+  reportLabel = 'Denunciar',
   targets,
   onFinished,
   onOpenChange,
@@ -135,6 +148,11 @@ export function SafetyMenu({
     if (targets.length === 0) return;
     setSession(newSession(targets));
   };
+  useImperativeHandle(menuRef, () => ({
+    open: (list) => {
+      if (list.length > 0) setSession(newSession(list));
+    },
+  }));
 
   const single = session?.targets.length === 1 ? session.targets[0]! : null;
   const choose = (intent: Intent) => {
@@ -146,8 +164,12 @@ export function SafetyMenu({
     else go({ name: 'pick', intent });
   };
 
-  const doBlock = async (target: SafetyTarget) => {
+  const doBlock = async (reported: SafetyTarget) => {
     if (!session) return;
+    // Un mensaje se bloquea por su conversación (el servidor termina el match).
+    const target: SafetyTarget = reported.blockAs
+      ? { ...reported, ref: reported.blockAs, blockAs: undefined }
+      : reported;
     try {
       await block.mutateAsync({ target, operationId: session.blockOp });
       effects.current.blocked.push(target);
@@ -190,7 +212,7 @@ export function SafetyMenu({
         title = 'Más opciones';
         body = (
           <View style={styles.rows}>
-            <MenuRow label="Denunciar" onPress={() => choose('report')} testID="safety-report" />
+            <MenuRow label={reportLabel} onPress={() => choose('report')} testID="safety-report" />
             <MenuRow
               label="Bloquear"
               onPress={() => choose('block')}
@@ -424,14 +446,16 @@ export function SafetyMenu({
 
   return (
     <>
-      <IconButton
-        icon="ellipsis-horizontal"
-        label={label}
-        size="sm"
-        disabled={disabled || targets.length === 0}
-        onPress={openMenu}
-        testID={testID}
-      />
+      {hideTrigger ? null : (
+        <IconButton
+          icon="ellipsis-horizontal"
+          label={label}
+          size="sm"
+          disabled={disabled || targets.length === 0}
+          onPress={openMenu}
+          testID={testID}
+        />
+      )}
       <SafetySheet
         visible={open}
         title={title}

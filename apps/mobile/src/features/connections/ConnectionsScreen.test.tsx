@@ -88,7 +88,7 @@ describe('Mis conexiones', () => {
 });
 
 describe('Detalle de la conexión', () => {
-  it('shows the authorised profile, common sparks and a discreet chat note without a message button', async () => {
+  it('shows the authorised profile and common sparks, and no message button while the server says chat is unavailable', async () => {
     const { repositories } = setup([active('m1', 'Lucía')]);
     await renderWithProviders(<ConnectionDetailScreen id="m1" />, {
       auth: signedIn,
@@ -98,9 +98,20 @@ describe('Detalle de la conexión', () => {
     expect(within(detail).getByText('Lucía, 31')).toBeTruthy();
     expect(within(detail).getByText('Chispas en común')).toBeTruthy();
     expect(within(detail).getAllByText('Senderismo').length).toBeGreaterThan(0);
-    expect(within(detail).getByTestId('chat-soon')).toBeTruthy();
+    expect(screen.queryByText(/llegará pronto/)).toBeNull();
     expect(screen.queryByRole('button', { name: /mensaje|chat|escribir/i })).toBeNull();
     expect(screen.queryByText(/km|%/)).toBeNull();
+  });
+
+  it('offers «Enviar mensaje» only when the server says chat is available, and opens /chat/[id]', async () => {
+    const { repositories } = setup([{ ...active('m1', 'Lucía'), chat: true }]);
+    await renderWithProviders(<ConnectionDetailScreen id="m1" />, {
+      auth: signedIn,
+      repositories,
+    });
+    await screen.findByTestId('connection-detail');
+    await fireEvent.press(screen.getByTestId('send-message'));
+    expect(mockPush).toHaveBeenCalledWith('/chat/m1');
   });
 
   it('ends the connection only after confirming, and leaves for the list', async () => {

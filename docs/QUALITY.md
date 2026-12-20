@@ -20,38 +20,39 @@
 | Copias | `make backup` / `make restore DIR=…` + `make photos-check` | local, por fase |
 | Seguridad | Pruebas adversariales `apps/api/tests/security/` (en `make check-api`) + revisión por fase | CI + local |
 | Seguridad y moderación | `make moderation-audit-verify` (cadena de auditoría) · `make moderation-e2e` (Fase 8, `cupid_e2e8`) · `make moderation-bench` + `infra/e2e/phase8_bench.py` → [docs/trust-safety/](trust-safety/) · panel: `apps/admin/tests/admin.e2e.mjs` | local / cloud, por fase |
+| Chat y tiempo real | `tests/chat/` y `tests/chat/realtime/` (uvicorn real en proceso + cliente `websockets`, en `make check-api`) · `make chat-e2e` (Fase 9, `cupid_e2e9`, con reinicio) · `infra/e2e/phase9_app_browser.js` (export web + API real, dos contextos) · `reconcile_counters` | CI + local / cloud, por fase |
 | Dispositivo físico | Batería manual del README (iPhone del propietario) | propietario |
 
 **Emulación ≠ dispositivo.** En el entorno cloud solo hay Chromium: «emulado» significa ventana y UA de móvil en Chromium de escritorio. Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack y texto grande del sistema solo se validan en el móvil del propietario.
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-20, Fase 8: cierre de la implementación** (entorno cloud; `make check` con salida 0; sin commit). Detalle en [phases/08](phases/08-trust-safety-and-moderation.md).
+Última ejecución: **2026-12-20, Fase 9: cierre de la implementación** (entorno cloud; `make check` con salida 0). Detalle en [phases/09](phases/09-private-chat.md).
 
 | Comprobación | Resultado |
 |---|---|
-| `make check-api` | ✅ Ruff, mypy estricto (462 ficheros), pytest **1965 passed, 0 skipped** (27 min 43 s; PostgreSQL 16 + PostGIS reales, `fsync` desactivado solo en el clúster de pruebas del contenedor). Incluye `tests/safety/`, `tests/moderation/` y `tests/security/phase8/` (57 adversariales) |
-| `make contracts-check` | ✅ OpenAPI (`/safety/*`, `/reports*`, `/me/measures*`, `/admin/*`) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1033/1033** (89 suites) |
+| `make check-api` | ✅ Ruff, `ruff format` (530 ficheros), mypy estricto (518 ficheros), pytest **2088 passed, 0 skipped** (35 min 34 s; PostgreSQL 16 + PostGIS reales; 8 avisos preexistentes). Incluye `tests/chat/` (dominio, HTTP, lectura, seguridad, moderación, migración, logs, revisión adversarial) y `tests/chat/realtime/` (uvicorn real en proceso + cliente `websockets`) |
+| `make contracts-check` | ✅ OpenAPI (`/conversations*`, frames del socket) y tipos TS al día |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1123/1123** (97 suites) |
 | Export web | ✅ (`expo export --platform web`) |
 | `npx expo-doctor` | No repetido (sin dependencias nuevas) |
-| Migraciones | ✅ `0008_trust_safety`: instalación limpia, bajada a `0007` y nueva subida, `alembic check` sin deriva; **actualización desde la Fase 7 con datos** (escenario sembrado con el código de la Fase 7 y migrado; recuentos idénticos) |
-| Revisión de seguridad D2 (Fase 8) | 7 hallazgos: D-01, D-02 y D-04 altos; D-03 medio; D-05 medio-bajo; D-06 y D-07 bajos de rendimiento. **Todos corregidos**, con regresión salvo D-06/D-07 (rendimiento, sin volver a medir) ([informe D2](phases/contracts/08-report-D2.md)) |
-| **E2E real de la Fase 8** (uvicorn + PostgreSQL, roles por CLI, con reinicio) | ✅ 69/69 (`make moderation-e2e`) |
-| **Emulado** · app en Chromium (iPhone 13) contra la API real | ✅ 21/21 (`infra/e2e/phase8_app_browser.js`): bloquear desde «Para ti», centro, bloqueados, normas, denuncia desde Cupido sin voto, 320×568 |
-| **Emulado** · panel `/admin/` en Chromium contra la API real | ✅ 25/25 (`apps/admin/tests/admin.e2e.mjs`; foto, reautenticación, 409 y 503 simulados) |
-| Rendimiento | ✅ 1k/10k/100k bloqueos: comprobación plana (`authorize_pairs` de 50 pares ≈ 10 ms, `safety_of_many` ≈ 2,4 ms). Feed, decisión y voto entre 1,2× y 1,9× la Fase 7, en una máquina cargada (no aislado). Votos hasta 1.249; sin 1M ([performance.md](trust-safety/performance.md)) |
-| **WebKit / Safari real** · Expo Go · Tailscale real | ❌ no probados (no disponibles en el contenedor) |
-| CI de GitHub | Sin ejecutar: no hay commit (pendiente de autorización) |
-| **Dispositivo físico** | ⏳ pendiente: batería S1–S24 del README |
+| Migraciones | ✅ `0009_chat`: subida, bajada con datos y nueva subida, `alembic check` sin deriva; relleno de conversaciones para matches activos |
+| Revisión independiente D (Fase 9) | 9 hallazgos: D-01 medio-alto (hueco en la fusión en vivo de la app); D-02, D-03, D-04, D-06, D-07 bajos — **corregidos con prueba**; D-05 aceptado y documentado; D-08, D-09 informativos ([informe D](phases/contracts/09-report-D.md)) |
+| **E2E real de la Fase 9** (uvicorn + PostgreSQL + WebSocket, con reinicio de la API) | ✅ 32/32 (`make chat-e2e`) |
+| **Emulado** · app en Chromium (iPhone 13), dos cuentas contra la API real | ✅ 28/28 (`infra/e2e/phase9_app_browser.js`): match, lista, envío, tiempo real, «Leído», 320×568, recarga sin duplicados, denuncia de mensaje, bloqueo desde el chat, log sin contenido |
+| Carga de sockets | ❌ no medida (pendiente de la Fase 13) |
+| **WebKit / Safari real** · Expo Go · Tailscale real (`wss://`) | ❌ no probados (no disponibles en el contenedor) |
+| CI de GitHub | Se lanza con el push de la Fase 9 (resultado no registrado aquí) |
+| **Dispositivo físico** | ⏳ pendiente: batería M1–M17 del README |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 
 - Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil frente a scroll (todas las fases).
 - `docker build apps/api` con el `Dockerfile` original fuera del entorno cloud (lo cubre la CI).
-- Batería manual de la fase activa (README, «Batería manual Fase 8», S1–S24) y regresión R1–R20 ([phases/07, anexo](phases/07-recommendations-and-matches.md)), V1–V21 ([phases/06, anexo](phases/06-community-evaluations.md)), Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Batería manual de la fase activa (README, «Batería manual Fase 9», M1–M17) y regresión S1–S24 ([phases/08, anexo](phases/08-trust-safety-and-moderation.md)), R1–R20 ([phases/07, anexo](phases/07-recommendations-and-matches.md)), V1–V21 ([phases/06, anexo](phases/06-community-evaluations.md)), Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Chat: teclado de iOS y zona segura con el compositor, `wss://` por `tailscale serve`, reconexión al volver de segundo plano y con red móvil, VoiceOver en burbujas, Expo Go sin `Origin`, dos dispositivos reales a la vez; carga con muchos sockets.
 - Seguridad: hojas de bloquear/denunciar con VoiceOver y texto grande, pantalla de cuenta suspendida y apelación en el iPhone; panel `/admin/` en Safari por la tailnet; reautenticación con un navegador real; repetir el benchmark en reposo.
 - Conexiones: pantalla de match con «reducir movimiento», confirmación de finalizar, cola de decisiones con red cortada en el iPhone; recalibrar la caducidad con datos reales.
 - Evaluaciones: gesto, animación, háptica y reintentos con red cortada en el iPhone; recalibrar umbrales con datos reales.
