@@ -299,3 +299,39 @@ Comandos en el README («Probar la Fase 7 en tu servidor Ubuntu») y batería ma
 - Tu validación en el iPhone (Safari por HTTPS y Expo Go), con la batería R1–R20 del README.
 - Tu autorización para el commit y el push (y luego la CI de GitHub).
 - No empezar la Fase 8 hasta tu validación.
+
+## Anexo — Batería manual R1–R20 (iPhone: Safari por HTTPS y Expo Go)
+
+(Movida del README al abrir la Fase 8. Tras la Fase 8, R13 también se puede hacer con «Bloquear» en lugar de «Finalizar conexión».)
+
+Preparación en el servidor: `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía`. Usa el escenario de las Fases 5 y 6: los Cupidos votan por los servicios reales hasta respaldar Lucía+Hugo, Nuria+Diego y Sara+Marcos, y la generación real crea sus recomendaciones; Lucía ya ha pulsado «Me interesa». `make connections-scenario-show` es la vista de operador; la app nunca muestra esto. Rehacerlo: `make connections-scenario-reset PRE_ACCEPT=Lucía`. Las cuentas son `mm-escenario-<n>@example.com` (las imprime el escenario).
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| R1 | Entrar como **Hugo** → «Para ti» | Lucía, con «Los Cupidos creen que podríais encajar»; nombre, edad y municipio; sin porcentajes, distancia ni apellidos; sin «Enviar mensaje» |
+| R2 | Pulsar **Me interesa** | «¡Habéis conectado!» con las dos fotos (Lucía ya estaba interesada); «Ver conexión» y «Seguir descubriendo» |
+| R3 | «Ver conexión» | Detalle de Lucía con su perfil público, «El chat llegará pronto» (sin botón) y «Finalizar conexión» |
+| R4 | Cerrar del todo Safari/Expo Go y reabrir; Perfil → Mis conexiones | Lucía sigue ahí; la celebración **no** se repite |
+| R5 | Entrar como **Lucía** (otro dispositivo o tras cerrar sesión) | Ve «¡Habéis conectado!» una sola vez al abrir; al recargar ya no sale; Lucía en Mis conexiones |
+| R6 | Entrar con Hugo en Safari **y** en Expo Go a la vez | La misma conexión en los dos; ninguna celebración repetida |
+| R7 | Entrar como **Diego** → «Para ti» → **Descartar** a Nuria | La tarjeta pasa a «Revisadas»; aviso con «Deshacer» durante un rato |
+| R8 | Entrar como **Nuria** | Sigue viendo a Diego igual que antes (nada revela el descarte); «Me interesa» ⇒ «Le avisaremos si también le interesas», **sin** match |
+| R9 | Como Diego, en Revisadas: «Recuperar» a Nuria y después «Me interesa» | Ahora sí: «¡Habéis conectado!» (Nuria ya estaba interesada) |
+| R10 | Como **Sara**: «Me interesa» a Marcos y, al momento, «Deshacer» | Vuelve a «Nuevas»; en Revisadas, con una aceptación, aparece «Retirar interés» |
+| R11 | Doble toque muy rápido en «Me interesa» (Marcos con Sara) | Una sola decisión (`make connections-stats`: sin duplicados) |
+| R12 | Modo avión, «Me interesa», esperar unos 6 s, quitarlo y «Reintentar» | La tarjeta vuelve con el aviso; al reintentar se guarda una sola vez |
+| R13 | Hugo → Mis conexiones → Lucía → «Finalizar conexión» → confirmar | Desaparece de Mis conexiones de los dos; nada dice quién la finalizó y sus fotos dejan de servirse; la pareja no vuelve a proponerse |
+| R14 | Entrar como **Cupido1** → Perfil | «Has contribuido a N conexiones», parejas respaldadas y recomendaciones; sin nombres, parejas ni porcentajes |
+| R15 | `make matchmaking-scenario-seeking-off WHO=Marcos` y Sara abre «Para ti» | Marcos ya no aparece (sin explicar por qué); después `-seeking-on WHO=Marcos` |
+| R16 | Como **Nuria** (conectada con Diego en R9): Perfil → Privacidad → retirar el consentimiento de datos sensibles | Su conexión se finaliza (desaparece para los dos); «Para ti» le indica que no está buscando pareja, sin recomendaciones |
+| R17 | Reiniciar la API (Ctrl+C y `make api`) y `docker compose restart db` | Conexiones, decisiones y celebraciones iguales; `make connections-reconcile` limpio |
+| R18 | iPhone pequeño o Safari con zoom: «Para ti» y la pantalla de match | Los botones del pie se ven sin desplazarse |
+| R19 | «Probar la demo sin cuenta» → «Para ti» | La demo de siempre (etiquetada «Demo»); no llama a la API de recomendaciones |
+| R20 | `make connections-clean` y después `CONFIRM=yes` | El simulacro no borra nada; con `CONFIRM=yes` solo las conexiones entre cuentas sintéticas del escenario; tus cuentas siguen |
+
+Regresión:
+- V1–V21 de la Fase 6 ([anexo de phases/06](docs/phases/06-community-evaluations.md)); V15 cambia: Lucía ya ve recomendaciones reales;
+- Q1–Q21 de la Fase 5 ([anexo de phases/05](docs/phases/05-matchmaking-engine.md));
+- P1–P24 de la Fase 4 y A1–A27 de la Fase 3.
+
+Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.

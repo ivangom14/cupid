@@ -12,7 +12,6 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.core.db import get_session
-from cupid_api.modules.identity.application.dependencies import require_ready_account
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
 from cupid_api.modules.matchmaking.application import assignment as svc
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
@@ -22,6 +21,8 @@ from cupid_api.modules.matchmaking.presentation import schemas as s
 from cupid_api.modules.matchmaking.presentation.mapping import to_assignments
 from cupid_api.modules.photos.application.container import PhotosContainer
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
+from cupid_api.modules.safety.domain.vocabulary import Capability
+from cupid_api.modules.safety.presentation.dependencies import member
 
 _PROBLEM = {"model": s.MatchmakingProblem}
 _RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -40,7 +41,6 @@ assignment_media_router = APIRouter(
     responses={422: {**_PROBLEM, "description": "Invalid query."}},
 )
 
-Caller = Annotated[AuthenticatedAccount, Depends(require_ready_account)]
 Session = Annotated[AsyncSession, Depends(get_session)]
 
 
@@ -55,7 +55,11 @@ Ctx = Annotated[MatchmakingContext, Depends(get_ctx)]
 def _limited(scope: str, limit: int) -> Any:
     """Per-account limit (`limit` per minute) on top of authentication (401 comes first)."""
 
-    async def dependency(auth: Caller, request: Request, ctx: Ctx) -> AuthenticatedAccount:
+    async def dependency(
+        auth: Annotated[AuthenticatedAccount, member(Capability.EVALUATE)],
+        request: Request,
+        ctx: Ctx,
+    ) -> AuthenticatedAccount:
         retry = request.app.state.identity.limiter.hit(
             f"matchmaking:{scope}:{auth.account.id}", limit, 60, ctx.now()
         )

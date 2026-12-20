@@ -44,6 +44,7 @@ interface ProblemBody {
   errors?: unknown;
   currentVersion?: unknown;
   matchId?: unknown;
+  field?: unknown;
 }
 
 /** Subida binaria (Fase 4): cuerpo = fichero tal cual, con su `Content-Type` real. */
@@ -95,6 +96,7 @@ function problemToError(
     ...(errors && errors.length > 0 ? { errors } : {}),
     ...(typeof body.currentVersion === 'number' ? { currentVersion: body.currentVersion } : {}),
     ...(typeof body.matchId === 'string' ? { matchId: body.matchId } : {}),
+    ...(typeof body.field === 'string' ? { field: body.field } : {}),
   });
 }
 

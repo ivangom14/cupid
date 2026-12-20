@@ -27,7 +27,9 @@ export TS_HOST
         evaluations-policy evaluations-seed evaluations-clean evaluations-scenario evaluations-scenario-show \
         evaluations-scenario-reset evaluations-bench-db evaluations-bench evaluations-e2e \
         connections-generate connections-expire connections-stats connections-reconcile connections-purge connections-simulate \
-        connections-scenario connections-scenario-show connections-scenario-reset connections-seed connections-clean connections-e2e connections-bench connections-bench-db
+        connections-scenario connections-scenario-show connections-scenario-reset connections-seed connections-clean connections-e2e connections-bench connections-bench-db \
+        admin-grant admin-revoke admin-list admin-panel moderation-stats moderation-reconcile moderation-purge moderation-audit-verify \
+        moderation-seed moderation-scenario moderation-clean moderation-bench-db moderation-bench safety-stats
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -294,6 +296,66 @@ connections-e2e: ## E2E real de la Fase 7 (uvicorn + PostgreSQL cupid_e2e7 propi
 connections-bench: ## Rendimiento de recomendaciones y matches en cupid_bench7: SIZES=1000,10000,100000[,1000000] (BENCH_ARGS="--out /tmp/conn.json")
 	cd $(API) && DATABASE_URL=$(BENCH7_DATABASE_URL) uv run python -m cupid_api.devtools.connections.bench \
 		--sizes $(or $(SIZES),1000,10000,100000) --yes $(BENCH_ARGS)
+
+# Seguridad y moderación (Fase 8; docs/phases/08-trust-safety-and-moderation.md). Los roles SOLO se conceden aquí (nunca por API).
+MOD_CLI := cd $(API) && uv run python -m cupid_api.modules.moderation.cli
+MOD_DEV := cd $(API) && uv run python -m cupid_api.devtools.moderation
+BENCH8_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_bench8
+E2E8_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_e2e8
+
+admin-grant: ## Concede un rol de moderación: ID=<accountId> ROLE=moderator|supervisor|admin [NOTE=…]
+	@test -n "$(ID)" -a -n "$(ROLE)" || (echo "Uso: make admin-grant ID=<accountId> ROLE=moderator|supervisor|admin" && exit 2)
+	$(MOD_CLI) grant $(ID) $(ROLE) $(if $(NOTE),--note "$(NOTE)",)
+
+admin-revoke: ## Revoca un rol (efecto en la siguiente petición): ID=<accountId> ROLE=…
+	@test -n "$(ID)" -a -n "$(ROLE)" || (echo "Uso: make admin-revoke ID=<accountId> ROLE=…" && exit 2)
+	$(MOD_CLI) revoke $(ID) $(ROLE) $(if $(NOTE),--note "$(NOTE)",)
+
+admin-list: ## Roles de moderación vigentes
+	$(MOD_CLI) list
+
+admin-panel: ## Muestra la URL del panel administrativo (solo tailnet; requiere ADMIN_PANEL_ENABLED=true en el servidor)
+	@echo "Panel: https://$(TS_HOST):8443/admin/   (inicia sesión con una cuenta a la que hayas concedido un rol)"
+
+moderation-stats: ## Agregados de moderación (ARGS="--days 30 --json --include-synthetic")
+	$(MOD_CLI) stats $(ARGS)
+
+moderation-reconcile: ## Cierra medidas vencidas y reconcilia restricciones (moderación + seguridad)
+	$(MOD_CLI) reconcile
+	cd $(API) && uv run python -m cupid_api.modules.safety.cli reconcile
+
+moderation-purge: ## Purga pruebas, notas y descripciones vencidas y el registro de auditoría vencido
+	$(MOD_CLI) purge
+
+moderation-audit-verify: ## Recalcula la cadena de hashes de la auditoría (sale con 1 si se ha roto)
+	$(MOD_CLI) audit-verify
+
+safety-stats: ## Agregados de bloqueos y restricciones
+	cd $(API) && uv run python -m cupid_api.modules.safety.cli stats $(ARGS)
+
+moderation-seed: ## Denuncias sintéticas con el servicio real sobre el escenario de la Fase 7 (SCENARIOS=A,B,C,D,E; DRY_RUN=1 simula)
+	$(MOD_DEV).seed --dataset $(EV_DATASET) $(if $(SCENARIOS),--scenario $(SCENARIOS),) $(if $(DRY_RUN),--dry-run,--yes)
+
+moderation-scenario: ## Escenario de moderación (denuncias A-E) sobre el dataset del iPhone
+	$(MOD_DEV).scenario setup --dataset $(EV_DATASET) --yes
+
+moderation-clean: ## Borra SOLO filas synthetic de moderación; sin CONFIRM=yes es un simulacro
+	$(MOD_DEV).clean $(if $(filter yes,$(CONFIRM)),--yes,)
+
+moderation-bench-db: ## Crea y migra cupid_bench8 y cupid_e2e8 (Docker)
+	for db in cupid_bench8 cupid_e2e8; do \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d postgres -c "CREATE DATABASE $$db" || true; \
+		docker compose exec -T db psql -U $${POSTGRES_USER:-cupid} -d $$db -c "CREATE EXTENSION IF NOT EXISTS postgis"; \
+	done
+	cd $(API) && DATABASE_URL=$(BENCH8_DATABASE_URL) uv run alembic upgrade head
+	cd $(API) && DATABASE_URL=$(E2E8_DATABASE_URL) uv run alembic upgrade head
+
+moderation-e2e: ## E2E real de la Fase 8 (uvicorn + PostgreSQL cupid_e2e8 propia; antes make moderation-bench-db)
+	cd $(API) && DATABASE_URL=$(E2E8_DATABASE_URL) uv run alembic upgrade head
+	cd $(API) && DATABASE_URL=$(E2E8_DATABASE_URL) uv run python ../../infra/e2e/phase8_trust_safety.py
+
+moderation-bench: ## Rendimiento de las lecturas de moderación en cupid_bench8 (BENCH_ARGS="--out /tmp/mod.json")
+	cd $(API) && DATABASE_URL=$(BENCH8_DATABASE_URL) uv run python -m cupid_api.devtools.moderation.bench $(BENCH_ARGS)
 
 backup: ## Copia BD (pg_dump -Fc) y después fotos + manifiesto en backups/<fecha>/ (Docker o CUPII_DB_URL)
 	$(BACKUP_MEDIA) infra/scripts/backup.sh $(BACKUP_DIR)

@@ -37,6 +37,10 @@ class ProfilePhotoModel(Base):
     moderation_status: Mapped[str] = mapped_column(
         sa.Text, nullable=False, server_default="not_reviewed"
     )
+    # Phase 8 (ADR 0023): when moderation last changed `moderation_status`, and a legal/evidence
+    # hold that keeps the ORIGINAL file (never a copy) until this instant even after deletion.
+    moderated_at: Mapped[datetime | None] = mapped_column(_TZ)
+    moderation_hold_until: Mapped[datetime | None] = mapped_column(_TZ)
     failure_code: Mapped[str | None] = mapped_column(sa.Text)
     created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
     updated_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
@@ -49,7 +53,8 @@ class ProfilePhotoModel(Base):
             name="status",
         ),
         sa.CheckConstraint(
-            "moderation_status IN ('not_reviewed', 'approved', 'rejected')",
+            "moderation_status IN ('not_reviewed', 'approved', 'rejected', 'restricted',"
+            " 'removed', 'needs_review')",
             name="moderation_status",
         ),
         sa.CheckConstraint("position BETWEEN 0 AND 5", name="position_range"),
@@ -82,6 +87,12 @@ class ProfilePhotoModel(Base):
             initially="IMMEDIATE",
         ),
         sa.Index("ix_profile_photos_account_status", "account_id", "status"),
+        # Phase 8: moderators' review queue of new photos (ADR 0023).
+        sa.Index(
+            "ix_profile_photos_review_queue",
+            "created_at",
+            postgresql_where=sa.text("status = 'ready' AND moderation_status = 'not_reviewed'"),
+        ),
         sa.Index(
             "ix_profile_photos_deleted_at",
             "deleted_at",

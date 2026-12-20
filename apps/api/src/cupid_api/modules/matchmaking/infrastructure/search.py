@@ -10,7 +10,7 @@ Python and passed as parameters: `now()` never appears in these queries.
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any, cast
 
 import sqlalchemy as sa
@@ -22,6 +22,8 @@ from cupid_api.modules.matchmaking.domain.model import CandidateFacts
 from cupid_api.modules.matchmaking.infrastructure.models import CandidateModel, PairModel
 from cupid_api.modules.profiles.domain.catalog import Gender, InterestId, LifestyleId, TraitId
 from cupid_api.modules.profiles.infrastructure.models import LocalityModel
+from cupid_api.modules.safety.application.policy import not_blocked, restricted_accounts
+from cupid_api.modules.safety.domain.vocabulary import Capability, InteractionContext
 
 
 def facts_of_row(row: CandidateModel) -> CandidateFacts:
@@ -101,8 +103,13 @@ def search_statement(
     cursor: uuid.UUID | None,
     budget: int,
     max_active_pairs: int,
+    now: datetime | None = None,
 ) -> sa.Select[Any]:
-    """The bounded search query (also used by the performance measurements: `EXPLAIN`)."""
+    """The bounded search query (also used by the performance measurements: `EXPLAIN`).
+
+    With `now` (production) the safety policy is part of the SQL (Phase 8): nobody blocked by or
+    blocking the seed (lifted blocks count during their cool-down) and nobody without `discover`
+    is ever returned, even if the index row were stale."""
     c = CandidateModel
     location = _seed_location(seed)
     distance = (sa.func.ST_Distance(c.location, location) / 1000.0).label("distance_km")
@@ -119,6 +126,16 @@ def search_statement(
     )
     if cursor is not None:
         stmt = stmt.where(c.account_id > cursor)
+    if now is not None:
+        stmt = stmt.where(
+            not_blocked(
+                cast("sa.ColumnElement[uuid.UUID]", c.account_id),
+                sa.literal(seed.account_id, sa.Uuid),
+                now,
+                context=InteractionContext.PAIR_GENERATION,
+            ),
+            c.account_id.notin_(restricted_accounts(Capability.DISCOVER, now)),
+        )
     return cast("sa.Select[Any]", stmt)
 
 
@@ -130,11 +147,12 @@ async def search_partners(
     cursor: uuid.UUID | None,
     budget: int,
     max_active_pairs: int,
+    now: datetime | None = None,
 ) -> list[FoundPartner]:
     """At most `budget` mutually compatible people without a pair with the seed, in `account_id`
     order after `cursor` (one indexed query; never all-against-all)."""
     stmt = search_statement(
-        seed, today, cursor=cursor, budget=budget, max_active_pairs=max_active_pairs
+        seed, today, cursor=cursor, budget=budget, max_active_pairs=max_active_pairs, now=now
     )
     rows = (await session.execute(stmt)).all()
     return [FoundPartner(r[0], float(r[1])) for r in rows]

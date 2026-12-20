@@ -44,6 +44,60 @@ export type AccountRequirement = 'verify_email' | 'accept_documents' | 'declare_
 
 export type AccountStatus = 'active' | 'disabled' | 'deleted';
 
+export interface AccountViewOut {
+  accountId: string;
+  cases: CaseSummaryOut[];
+  measures: ActionOut[];
+  restrictions: {
+    [key: string]: unknown;
+  }[];
+  status: string;
+}
+
+export interface ActionIn {
+  confirm: true;
+  durationHours?: number | null;
+  expectedVersion: number;
+  kind: ActionKind;
+  preventive?: boolean;
+  reasonCode: ReportCategory;
+  target?: ActionTargetIn | null;
+}
+
+export type ActionKind =
+  | 'no_violation'
+  | 'warning'
+  | 'correction_request'
+  | 'content_removal'
+  | 'restrict_publish'
+  | 'restrict_evaluate'
+  | 'restrict_discover'
+  | 'restrict_contact'
+  | 'suspension_temporary'
+  | 'suspension_indefinite'
+  | 'permanent_disable';
+
+export interface ActionOut {
+  appliedBy?: string | null;
+  createdAt: string;
+  endsAt?: string | null;
+  id: string;
+  kind: ActionKind;
+  preventive: boolean;
+  reasonCode: string;
+  revokeReason?: string | null;
+  revokedAt?: string | null;
+  startsAt: string;
+  status: 'active' | 'completed' | 'expired' | 'revoked';
+  targetField?: string | null;
+  targetPhotoId?: string | null;
+}
+
+export interface ActionTargetIn {
+  field?: string | null;
+  photoId?: string | null;
+}
+
 export interface ActivityCounts {
   evaluated: number;
   fits: number;
@@ -57,7 +111,68 @@ export interface ActivityDay {
   noFits: number;
 }
 
+export interface AdminMeOut {
+  accountId: string;
+  permissions: string[];
+  reauthWindowMinutes: number;
+  roles: string[];
+}
+
+export interface AdminOverviewOut {
+  assignedToMe: number;
+  casesByStatus: {
+    [key: string]: number;
+  };
+  openByPriority: {
+    [key: string]: number;
+  };
+  pendingAppeals: number;
+  photosToReview: number;
+  unassigned: number;
+}
+
 export type AgeStatus = 'undeclared' | 'declared' | 'verified';
+
+export interface AppealAdminOut {
+  actionId: string;
+  caseId?: string | null;
+  createdAt: string;
+  id: string;
+  measureKind?: ActionKind | null;
+  resolutionNote?: string | null;
+  resolvedAt?: string | null;
+  reviewer?: string | null;
+  statement?: string | null;
+  status: 'pending' | 'in_review' | 'upheld' | 'rejected' | 'closed';
+}
+
+export interface AppealAdminPage {
+  items: AppealAdminOut[];
+  nextCursor?: string | null;
+}
+
+export interface AppealIn {
+  operationId: string;
+  statement?: string | null;
+}
+
+export interface AppealOut {
+  createdAt: string;
+  id: string;
+  status: 'pending' | 'in_review' | 'upheld' | 'rejected' | 'closed';
+}
+
+export interface AppealSummary {
+  createdAt: string;
+  id: string;
+  outcome?: 'upheld' | 'rejected' | null;
+  resolvedAt?: string | null;
+  status: 'pending' | 'in_review' | 'upheld' | 'rejected' | 'closed';
+}
+
+export interface AssignIn {
+  assignee: string;
+}
 
 export interface AssignmentPhoto {
   crop: PhotoCrop | null;
@@ -80,6 +195,24 @@ export interface AssignmentRequest {
 
 /** Public subset: only OPEN assignments are ever returned to their Cupid. */
 export type AssignmentStatus = 'assigned' | 'viewed';
+
+export interface AuditEntryOut {
+  action: string;
+  actor?: string | null;
+  actorKind: string;
+  caseId?: string | null;
+  id: number;
+  occurredAt: string;
+  reason?: string | null;
+  resourceId?: string | null;
+  resourceKind: string;
+  result: string;
+}
+
+export interface AuditPage {
+  items: AuditEntryOut[];
+  nextCursor?: string | null;
+}
 
 export type AuthErrorCode =
   | 'invalid_request'
@@ -163,6 +296,124 @@ export interface BasicsInput {
   cityId?: string | null;
   firstName?: string | null;
   gender?: string | null;
+}
+
+export interface BlockOut {
+  createdAt: string;
+  id: string;
+  person: BlockedPerson;
+  source: BlockSource;
+}
+
+export interface BlockPage {
+  items: BlockOut[];
+  nextCursor: string | null;
+}
+
+export interface BlockRequest {
+  operationId: string;
+  target: TargetRefIn;
+}
+
+export type BlockSource =
+  'profile' | 'cupid_pair' | 'recommendation' | 'connection' | 'safety_center' | 'report';
+
+export interface BlockedPerson {
+  firstName: string | null;
+}
+
+/** What a restriction can take away from an account (checked in the backend, never the UI). */
+export type Capability = 'discover' | 'evaluate' | 'contact' | 'publish';
+
+export interface CaseDetailOut {
+  actions: ActionOut[];
+  appeals: AppealAdminOut[];
+  case: CaseSummaryOut;
+  events: CaseEventOut[];
+  evidence: EvidenceSummaryOut[];
+  notes: NoteOut[];
+  reports: CaseReportOut[];
+  subject: CaseSubjectOut;
+}
+
+export interface CaseEventOut {
+  actor?: string | null;
+  detail: {
+    [key: string]: unknown;
+  };
+  fromStatus?: string | null;
+  id: number;
+  kind: string;
+  occurredAt: string;
+  toStatus?: string | null;
+}
+
+export interface CasePage {
+  items: CaseSummaryOut[];
+  nextCursor?: string | null;
+}
+
+export interface CaseReportOut {
+  category: ReportCategory;
+  createdAt: string;
+  description?: string | null;
+  id: string;
+  reporter: string;
+  signals: string[];
+  targetKind: TargetKind;
+}
+
+export type CaseStatus =
+  | 'open'
+  | 'in_review'
+  | 'awaiting_info'
+  | 'escalated'
+  | 'resolved_no_violation'
+  | 'resolved_actioned'
+  | 'closed';
+
+export interface CaseSubjectOut {
+  accountId?: string | null;
+  accountStatus?: string | null;
+  activeRestrictions: string[];
+  profile?: {
+    [key: string]: unknown;
+  } | null;
+}
+
+export interface CaseSummaryOut {
+  assignee?: string | null;
+  category: ReportCategory;
+  createdAt: string;
+  decision?: string | null;
+  id: string;
+  priority: number;
+  reportCount: number;
+  restricted: boolean;
+  status: CaseStatus;
+  subjectKind: 'account' | 'photo' | 'profile_field';
+  synthetic: boolean;
+  updatedAt: string;
+  version: number;
+}
+
+export interface CategoryOut {
+  id: ReportCategory;
+  targets: TargetKind[];
+}
+
+export interface CenterHelpLine {
+  body: string;
+  emergency: boolean;
+  id: string;
+  phone: string | null;
+  title: string;
+}
+
+export interface CenterNorm {
+  body: string;
+  id: string;
+  title: string;
 }
 
 export interface ChangePasswordRequest {
@@ -376,8 +627,35 @@ export interface EvaluationRequest {
   operationId: string;
 }
 
+export type EvidenceKind = 'profile_snapshot' | 'photo_reference' | 'interaction_reference';
+
+export interface EvidenceOut {
+  capturedAt: string;
+  caseId: string;
+  content: {
+    [key: string]: unknown;
+  };
+  hasPhoto: boolean;
+  id: string;
+  kind: EvidenceKind;
+  sensitive: boolean;
+}
+
+export interface EvidenceSummaryOut {
+  capturedAt: string;
+  id: string;
+  kind: EvidenceKind;
+  purged: boolean;
+  sensitive: boolean;
+}
+
 export interface FieldError {
   code: ValidationCode;
+  field: string;
+}
+
+export interface FieldNoticeOut {
+  createdAt: string;
   field: string;
 }
 
@@ -563,7 +841,7 @@ export interface MatchPage {
   nextCursor: string | null;
 }
 
-export type MatchStatus = 'active' | 'ended' | 'unavailable';
+export type MatchStatus = 'active' | 'ended' | 'restricted' | 'unavailable';
 
 export interface MatchSummary {
   celebrate: boolean;
@@ -598,6 +876,24 @@ export interface MatchmakingProblem {
   type: string;
 }
 
+export interface MeasureOut {
+  appeal?: AppealSummary | null;
+  appealable: boolean;
+  endsAt?: string | null;
+  id: string;
+  kind: ActionKind;
+  notice: string;
+  reason: ReportCategory;
+  startsAt: string;
+  status: 'active' | 'completed' | 'expired' | 'revoked';
+}
+
+export interface MeasuresOut {
+  hiddenPhotos: PhotoNoticeOut[];
+  items: MeasureOut[];
+  removedFields: FieldNoticeOut[];
+}
+
 export type MediaKind = 'recommendations' | 'matches';
 
 export type MediaSide = 'other' | 'low' | 'high';
@@ -611,6 +907,16 @@ export interface MediaUrls {
 export interface MemberPrompt {
   answer: string;
   questionId: PromptId;
+}
+
+export interface ModerationProblem {
+  code?: string | null;
+  detail: string;
+  instance: string;
+  requestId?: string | null;
+  status: number;
+  title: string;
+  type: string;
 }
 
 /** Owner projection (private). Photos are listed by GET /me/photos. */
@@ -628,6 +934,17 @@ export interface MyProfile {
   roles: Roles;
   updatedAt: string | null;
   version: number;
+}
+
+export interface NoteIn {
+  body: string;
+}
+
+export interface NoteOut {
+  author?: string | null;
+  body: string;
+  createdAt: string;
+  id: string;
 }
 
 export interface OidcLinkRequest {
@@ -755,13 +1072,39 @@ export interface PhotoMeta {
 /** Accepted uploads. HEIC/HEIF is converted to JPEG by the clients (ADR 0014). */
 export type PhotoMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
 
-export type PhotoModerationStatus = 'not_reviewed' | 'approved' | 'rejected';
+export type PhotoModerationStatus =
+  'not_reviewed' | 'approved' | 'rejected' | 'restricted' | 'removed' | 'needs_review';
+
+export interface PhotoNoticeOut {
+  photoId: string;
+  state: 'rejected' | 'restricted' | 'removed' | 'needs_review';
+}
 
 export interface PhotoOrder {
   photoIds: string[];
 }
 
 export type PhotoProcessingStatus = 'pending_upload' | 'processing' | 'ready' | 'failed';
+
+export interface PhotoReviewIn {
+  status: 'approved' | 'rejected' | 'needs_review';
+}
+
+export interface PhotoReviewItem {
+  createdAt: string;
+  photoId: string;
+  position?: number | null;
+}
+
+export interface PhotoReviewOut {
+  photoId: string;
+  status: 'approved' | 'rejected' | 'needs_review';
+}
+
+export interface PhotoReviewPage {
+  items: PhotoReviewItem[];
+  nextCursor?: string | null;
+}
 
 export interface PhotoUpload {
   expiresAt: string;
@@ -942,7 +1285,7 @@ export interface Recommendation {
 
 /** Why the caller does (not) receive recommendations (natural states in the app). */
 export type RecommendationEligibility =
-  'ready' | 'not_seeking' | 'consent_required' | 'profile_incomplete';
+  'ready' | 'not_seeking' | 'consent_required' | 'profile_incomplete' | 'restricted';
 
 /** `items`: undecided recommendations, best first (at most `limit`). `reviewed`: the caller's decided recommendations whose opportunity is still open (interest waiting / recoverable). */
 export interface RecommendationFeed {
@@ -968,6 +1311,55 @@ export interface RegisterRequest {
   password: string;
 }
 
+export type ReportCategory =
+  | 'fake_profile'
+  | 'underage'
+  | 'harassment'
+  | 'threats'
+  | 'hate'
+  | 'inappropriate_photos'
+  | 'sexual_content'
+  | 'unauthorized_photos'
+  | 'scam'
+  | 'spam'
+  | 'abusive_behaviour'
+  | 'safety_risk'
+  | 'other';
+
+export interface ReportIn {
+  category: ReportCategory;
+  description?: string | null;
+  operationId: string;
+  target: ReportTargetIn;
+}
+
+export interface ReportOut {
+  category: ReportCategory;
+  createdAt: string;
+  id: string;
+  status: 'received' | 'in_review' | 'closed';
+  targetKind: TargetKind;
+}
+
+export interface ReportPage {
+  items: ReportOut[];
+  nextCursor?: string | null;
+}
+
+export interface ReportReceiptOut {
+  createdAt: string;
+  id: string;
+  status: 'received' | 'in_review' | 'closed';
+}
+
+export interface ReportTargetIn {
+  id: string;
+  kind: TargetKind;
+  position?: number | null;
+  side?: 'a' | 'b' | null;
+  via?: TargetKind | null;
+}
+
 export type RequirementId =
   | 'first_name'
   | 'birth_date'
@@ -987,6 +1379,15 @@ export interface ResetPasswordRequest {
   newPassword: string;
 }
 
+export interface ResolveAppealIn {
+  note?: string | null;
+  outcome: 'upheld' | 'rejected';
+}
+
+export interface RevokeIn {
+  reason: string;
+}
+
 export interface Roles {
   cupid: boolean;
   seeking: boolean;
@@ -995,6 +1396,43 @@ export interface Roles {
 export interface RolesUpdate {
   cupid: boolean;
   seeking: boolean;
+}
+
+export interface SafetyCenter {
+  draft: boolean;
+  draftNotice: string;
+  emergencyNotice: string;
+  helpLines: CenterHelpLine[];
+  norms: CenterNorm[];
+  tips: CenterNorm[];
+  version: string;
+}
+
+export type SafetyErrorCode =
+  | 'target_not_found'
+  | 'block_not_found'
+  | 'cannot_block_self'
+  | 'account_suspended'
+  | 'capability_restricted'
+  | 'rate_limited';
+
+/** RFC 9457 problem of the safety routes. */
+export interface SafetyProblem {
+  code?: SafetyErrorCode | null;
+  detail: string;
+  instance: string;
+  requestId: string | null;
+  retryAfterSeconds?: number | null;
+  status: number;
+  title: string;
+  type: string;
+}
+
+/** The caller's OWN state (never anybody else's). */
+export interface SafetyStatus {
+  policyVersion: string;
+  restricted: Capability[];
+  suspended: boolean;
 }
 
 export interface SearchPreferencesInput {
@@ -1033,6 +1471,30 @@ export interface Spark {
 
 export type SparkKind = 'interest' | 'lifestyle' | 'trait' | 'nearby';
 
+export interface StatsOut {
+  accountsWithRepeatMeasures: number;
+  activeRestrictions: number;
+  appeals: number;
+  appealsUpheld: number;
+  casesOpen: number;
+  casesResolved: number;
+  confirmedInfractions: number;
+  includeSynthetic: boolean;
+  measuresApplicationsTotal: number;
+  measuresApplied: {
+    [key: string]: number;
+  };
+  measuresRevoked: number;
+  photosRemoved: number;
+  reportsByCategory: {
+    [key: string]: number;
+  };
+  reportsReceived: number;
+  secondsToFirstReviewAvg?: number | null;
+  secondsToResolutionAvg?: number | null;
+  windowDays: number;
+}
+
 export interface StoredSearchPreferences {
   ageMax: number;
   ageMin: number;
@@ -1040,6 +1502,25 @@ export interface StoredSearchPreferences {
   genders: Gender[];
   maxDistanceKm: number;
   version: number;
+}
+
+/** What a block or a report points at. The client never sends another person's account id. */
+export type TargetKind =
+  | 'assignment_member'
+  | 'recommendation'
+  | 'match'
+  | 'photo'
+  | 'profile'
+  | 'message'
+  | 'conversation';
+
+/** A handle the caller legitimately holds (never another person's account id). */
+export interface TargetRefIn {
+  id: string;
+  kind: TargetKind;
+  position?: number | null;
+  side?: string | null;
+  via?: TargetKind | null;
 }
 
 export type TraitId =
@@ -1057,6 +1538,12 @@ export type TraitId =
 export interface TraitOption {
   id: TraitId;
   label: string;
+}
+
+export interface TransitionIn {
+  expectedVersion: number;
+  reason?: string | null;
+  to: CaseStatus;
 }
 
 export type ValidationCode =

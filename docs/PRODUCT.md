@@ -98,7 +98,7 @@ Experiencia, niveles, rankings (semanal/mensual/histórico, local, amigos), insi
 ## 6. Seguridad y privacidad (requisitos de producto)
 
 - Solo mayores de 18 años.
-- Bloqueo y denuncia disponibles antes de cualquier beta con usuarios reales.
+- Bloqueo y denuncia disponibles antes de cualquier beta con usuarios reales (implementados en la Fase 8, §6.3).
 - Eliminación de cuenta y exportación de datos (RGPD).
 - Consentimiento explícito para datos sensibles (orientación sexual, etc.).
 - Ubicación exacta nunca expuesta: solo distancia aproximada o ciudad.
@@ -123,7 +123,16 @@ Experiencia, niveles, rankings (semanal/mensual/histórico, local, amigos), insi
 - Eliminar la cuenta borra también el perfil, las preferencias, el borrador y los ficheros de las fotos.
 - Cupido y «Para ti» muestran estados vacíos en cuentas reales hasta las Fases 5–7 (no hay parejas reales todavía).
 
-**Pendiente antes de usuarios reales (además de lo de abajo):** exportación de datos (RGPD), moderación de fotos,  textos legales definitivos y su versión, base legal y consentimiento explícito para género/preferencias (art. 9), mecanismo de verificación de edad adecuado (los requisitos de tiendas y de la normativa aplicable, p. ej. guías de verificación de edad), proveedor de correo con dominio propio (SPF/DKIM/DMARC), credenciales de Apple/Google, política de conservación aprobada, CAPTCHA o atestación de app frente a registros automatizados.
+### 6.3 Seguridad, bloqueo, denuncias y moderación (Fase 8)
+
+- **Bloquear** a cualquier persona que hayas visto (en una pareja de Cupido, en «Para ti» o en Mis conexiones), sin necesidad de match. Desde ese momento no podéis ser propuestos ni conectar; si había conexión, termina para siempre; no aparece en las parejas que evalúas ni tú en las suyas. La otra persona **no** recibe ningún aviso. Se desbloquea desde el Centro de seguridad, pero desbloquear no restaura nada y durante 90 días no se os vuelve a proponer.
+- **Denunciar** un perfil, una foto o un comportamiento con un motivo y, si quieres, una descripción. Es rápido y discreto, no obliga a bloquear, no registra ningún voto y, desde Cupido, te saca de esa pareja sin votar. Una denuncia se revisa: **no** es una infracción confirmada.
+- **Centro de seguridad:** personas bloqueadas, normas de la comunidad (borrador), consejos para conocer gente, vías de ayuda y 112 ante un peligro inmediato, estado de tus denuncias y tus medidas con apelación. cupii no es un servicio de emergencias.
+- **Medidas proporcionadas:** advertencia, corrección, retirada de contenido, restricciones (publicar, evaluar, ser propuesto, contactar) y suspensiones. Todas se pueden apelar y una persona distinta revisa la apelación. Nunca se sanciona automáticamente por número de denuncias.
+- **Fotos:** se publican tras validarse y entran en una cola de revisión. Antes de usuarios externos, solo se publicarán las aprobadas (ADR 0023). Los textos públicos no admiten enlaces ni correos.
+- **Administración:** panel web privado para moderar, con roles separados de los de la app, concedidos solo desde el servidor y auditados.
+
+**Pendiente antes de usuarios reales (además de lo de abajo):** exportación de datos (RGPD), MFA administrativa, procedimientos jurídicos de moderación (menores, contenido ilegal, art. 18 DSA),  textos legales definitivos y su versión, base legal y consentimiento explícito para género/preferencias (art. 9), mecanismo de verificación de edad adecuado (los requisitos de tiendas y de la normativa aplicable, p. ej. guías de verificación de edad), proveedor de correo con dominio propio (SPF/DKIM/DMARC), credenciales de Apple/Google, política de conservación aprobada, CAPTCHA o atestación de app frente a registros automatizados.
 
 **Requiere asesoramiento jurídico profesional** (no resuelto por el equipo técnico): base legal y consentimiento para datos de categoría especial (art. 9 RGPD: orientación sexual), verificación de edad, términos y política de privacidad, evaluación de impacto (EIPD/DPIA), transferencias internacionales según proveedor cloud, conservación de datos, obligaciones de moderación (DSA), normativa de consumo si se monetiza, y requisitos específicos de App Store / Google Play para apps de citas y contenido generado por usuarios.
 

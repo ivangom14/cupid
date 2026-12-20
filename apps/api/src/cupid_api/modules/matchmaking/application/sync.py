@@ -39,6 +39,8 @@ from cupid_api.modules.matchmaking.infrastructure.models import (
 from cupid_api.modules.matchmaking.infrastructure.search import compatible_among, facts_of_row
 from cupid_api.modules.profiles.application import matchmaking_facts as profiles_facts
 from cupid_api.modules.profiles.infrastructure.models import LocalityModel
+from cupid_api.modules.safety.application.policy import blocked_pairs
+from cupid_api.modules.safety.domain.vocabulary import InteractionContext
 
 logger = logging.getLogger("cupid_api.matchmaking")
 
@@ -136,7 +138,7 @@ async def refresh_candidate(
     """Bring the index row of `account_id` in line with the source of truth (and revalidate its
     pairs when something relevant changed)."""
     today = now.date()
-    facts = await profiles_facts.candidate_facts(session, account_id, today)
+    facts = await profiles_facts.candidate_facts(session, account_id, today, now)
     if facts is not None and ctx.exclude_synthetic and await _is_synthetic(session, account_id):
         facts = None
     locked, pairs = await _lock_person_and_partners(session, account_id)
@@ -234,6 +236,15 @@ async def revalidate_pairs(
     candidates = [p for p in pairs if p.id not in reasons and p.other in compatible]
     stay = [p for p in candidates if p.status == "active"]
     revive = [p for p in candidates if p.status == "invalidated"]
+    if revive:
+        # A pair closed by a block (or still in its cool-down) is NEVER revived (ADR 0021 §6.5).
+        barred = await blocked_pairs(
+            session,
+            [(me, p.other) for p in revive],
+            now,
+            context=InteractionContext.PAIR_GENERATION,
+        )
+        revive = [p for p in revive if frozenset((me, p.other)) not in barred]
     me_row = rows.get(me)
     active_now = (
         int(

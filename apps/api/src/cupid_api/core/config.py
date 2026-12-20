@@ -125,6 +125,19 @@ class Settings(BaseSettings):
     # Phase 7 (ADR 0019 §5): recommendation policy preset ("default" | "small-community").
     connections_policy_preset: str = "default"
 
+    # ---- trust & safety (Phase 8; ADR 0022/0023) ----
+    # `post_review`: technically valid photos are visible to authorised third parties while they
+    # wait for review; `pre_review`: only `approved` ones are. Mandatory in staging/production.
+    photo_publication_policy: Literal["post_review", "pre_review"] | None = None
+    # Static admin panel served by the API at /admin/. None = on in development/test only.
+    admin_panel_enabled: bool | None = None
+    admin_panel_dir: Path = Field(default=_API_DIR.parent / "admin")
+    # Sign-in must be this recent for high-impact measures (403 `reauthentication_required`).
+    admin_reauth_window_minutes: int = Field(default=15, ge=1, le=240)
+    # Environments where the admin API answers 503 `admin_mfa_required` until MFA exists.
+    admin_mfa_enforced_envs: list[str] = Field(default_factory=lambda: ["staging", "production"])
+    admin_requests_per_minute: int = Field(default=240, ge=1)
+
     rate_limit_enabled: bool = True
     # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
@@ -177,6 +190,19 @@ class Settings(BaseSettings):
             if self.password_hash_memory_cost_kib < 19456 or self.password_hash_time_cost < 2:
                 msg = "staging/production require Argon2id m>=19456 KiB and t>=2"
                 raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _moderation_guard(self) -> Self:
+        if self.admin_panel_enabled is None:
+            self.admin_panel_enabled = self.app_env in _DEV_ENVS
+        if self.photo_publication_policy is None:
+            self.photo_publication_policy = (
+                "pre_review" if self.app_env in _DEPLOYED_ENVS else "post_review"
+            )
+        if self.app_env in _DEPLOYED_ENVS and self.photo_publication_policy != "pre_review":
+            msg = "staging/production require PHOTO_PUBLICATION_POLICY=pre_review"
+            raise ValueError(msg)
         return self
 
     @model_validator(mode="after")

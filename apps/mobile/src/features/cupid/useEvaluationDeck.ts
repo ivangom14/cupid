@@ -96,6 +96,14 @@ export function useEvaluationDeck() {
     [apply, recordVerdict, submit],
   );
 
+  /**
+   * Salida de seguridad (demo, Fase 8): la pareja sale de la baraja SIN voto (no cuenta como
+   * evaluada ni como Flechazo). La siguiente ocupa su lugar.
+   */
+  const exit = useCallback((pairId: string) => {
+    setHiddenIds((prev) => new Set([...(prev ?? []), pairId]));
+  }, []);
+
   /** Vuelve a recorrer todas las parejas (también las evaluadas antes): la actividad se conserva. */
   const restart = useCallback(() => {
     setHiddenIds(new Set());
@@ -114,6 +122,7 @@ export function useEvaluationDeck() {
     next,
     locked: state.locked,
     decide,
+    exit,
     restart,
     refetch: () => void pairsQuery.refetch(),
   };

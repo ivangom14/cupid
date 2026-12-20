@@ -10,7 +10,6 @@ from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.core.db import get_session
-from cupid_api.modules.identity.application.dependencies import require_ready_account
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
 from cupid_api.modules.profiles.application.service import ProfileService, ProfileUpdateInput
 from cupid_api.modules.profiles.domain.rules import RawPrompt
@@ -25,6 +24,8 @@ from cupid_api.modules.profiles.presentation.mapping import (
     to_raw_basics,
     to_raw_preferences,
 )
+from cupid_api.modules.safety.domain.vocabulary import Capability
+from cupid_api.modules.safety.presentation.dependencies import member
 
 _PROBLEM = {"model": s.ProblemDetail}
 _ME_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -41,7 +42,11 @@ catalog_router = APIRouter(
 )
 me_router = APIRouter(prefix="/me", tags=["me"], responses=_ME_RESPONSES)
 
-Caller = Annotated[AuthenticatedAccount, Depends(require_ready_account)]
+# Phase 8: every `/me` route stays behind the safety guard. A suspended account is refused (403
+# `account_suspended`); changing PUBLIC content (texts) also needs the `publish` capability.
+# Reading the own profile and the other writes (roles, preferences, draft) only need no suspension.
+Caller = Annotated[AuthenticatedAccount, member()]
+Publisher = Annotated[AuthenticatedAccount, member(Capability.PUBLISH)]
 
 
 async def get_profile_service(
@@ -79,7 +84,9 @@ async def get_my_profile(auth: Caller, service: Service) -> s.MyProfile:
 
 
 @me_router.patch("/profile", summary="Create or update profile sections")
-async def update_my_profile(body: s.ProfileUpdate, auth: Caller, service: Service) -> s.MyProfile:
+async def update_my_profile(
+    body: s.ProfileUpdate, auth: Publisher, service: Service
+) -> s.MyProfile:
     data = ProfileUpdateInput(
         expected_version=body.expected_version,
         basics=to_raw_basics(body.basics) if body.basics is not None else None,

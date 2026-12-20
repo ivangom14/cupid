@@ -283,3 +283,24 @@ Migración `0007_connections` ([ADR 0019](decisions/0019-oportunidades-de-conexi
 - Generación: el bucle de la API (60 s, candado consultivo `50_007`) recorre con cursor solo las parejas `supported` **sin** `recommendation_lock` (`supported_pairs(only_unlocked=True)`) y cierra las vencidas; «Para ti» genera de forma perezosa para la persona que lo abre. Una cuenta inactiva es un motivo de revalidación **transitorio** (`account_inactive`): la oportunidad no se entrega ni admite decisiones, pero no se cierra.
 - Orden de bloqueo: oportunidad → participaciones → match → pareja. Autorización central: `connections.application.safety.can_connect` (cuentas activas; bloqueos en la Fase 8) y `authorization.authorize_match` (para el chat de la Fase 9).
 - Fotos de terceros: `/media/assignments/…` (Cupido) y `/media/connections/{recommendations|matches}/…` (candidatos y conexiones). Cada superficie tiene su clave derivada y comprueba en BD en cada petición.
+
+## 12. Seguridad, bloqueo, denuncias y moderación (Fase 8)
+
+Decisiones: [ADR 0021](decisions/0021-seguridad-transversal-y-bloqueos.md) (política central, bloqueos, restricciones), [ADR 0022](decisions/0022-moderacion-denuncias-medidas-y-administracion.md) (denuncias, casos, medidas, apelaciones, administración, auditoría), [ADR 0023](decisions/0023-publicacion-y-moderacion-de-fotos-y-perfiles.md) (fotos y perfiles). Detalle: [phases/08](phases/08-trust-safety-and-moderation.md).
+
+- **Dependencias:** `identity ← safety ← {profiles, photos, matchmaking, evaluations, connections} ← moderation`. `safety` es la única fuente de «¿pueden interactuar?»; los módulos registran resolutores y oyentes al arrancar.
+- **Política central sin caché**, por lotes y con fragmentos SQL; vigencia de medidas evaluada en lectura; bloqueos consultivos de seguridad antes de cualquier bloqueo de fila.
+- **Capacidades:** `discover`, `evaluate`, `contact`, `publish`; la suspensión quita todas y revoca sesiones, pero deja entrar para ver la medida, apelar, el centro de seguridad y la cuenta.
+- **Bloqueo:** termina el match para siempre, cierra la oportunidad, invalida la pareja y las asignaciones incompatibles; las fotos se revalidan en cada petición; enfriamiento de 90 días tras desbloquear.
+- **Moderación:** denuncias por manija (solo lo que se pudo ver), casos agrupados por (sujeto, familia), estados validados en servidor, medidas proporcionadas y apelables, evidencias mínimas con retención, auditoría solo inserción encadenada con SHA-256.
+- **Administración:** roles separados de los funcionales y concedidos solo por CLI local; comprobación en BD en cada petición; reautenticación para alto impacto; guarda MFA en staging/producción; panel estático `apps/admin` servido en `/admin/` con CSP estricta.
+- **Clasificación de datos (§7) ampliada:** bloqueos, denuncias, casos, evidencias, medidas y auditoría son datos internos; nunca se exponen a la persona denunciada ni a terceros. El denunciante es seudónimo incluso para los moderadores.
+
+**Ajustes tras la revisión de seguridad (D-01..D-07):**
+- conflicto de interés en moderación: 404 uniforme para casos propios o denunciados por uno mismo;
+- nunca se resuelven apelaciones propias;
+- la cola de fotos no permite navegar libremente ni reinstaurar fotos retiradas por una medida;
+- las réplicas de decisiones leen en vivo el estado del match;
+- el voto repetido se responde sin bloqueos;
+- índices de la cola de casos;
+- al eliminar una cuenta se borran sus bloqueos (`SafetyLifecycle`), porque las cuentas se conservan como lápida y el `CASCADE` nunca actúa.

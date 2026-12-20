@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.modules.identity.application.facts import AccountFacts, account_facts
 from cupid_api.modules.identity.domain.vocabulary import AgeStatus
+from cupid_api.modules.profiles.application.moderation import clear_rewritten_notices
 from cupid_api.modules.profiles.application.ports import PhotoDirectory
 from cupid_api.modules.profiles.domain.catalog import (
     PROFILE_LIMITS,
@@ -31,6 +32,7 @@ from cupid_api.modules.profiles.domain.errors import (
     DomainValidationError,
     FieldError,
     ProfileNotFoundError,
+    ProfileTextNotAllowedError,
     VersionConflictError,
 )
 from cupid_api.modules.profiles.domain.localities import normalize_search
@@ -62,6 +64,7 @@ from cupid_api.modules.profiles.domain.rules import (
     validate_preferences,
     validate_prompts,
 )
+from cupid_api.modules.profiles.domain.text_rules import contains_link_or_email
 from cupid_api.modules.profiles.infrastructure.models import (
     ProfileInterestModel,
     ProfileLifestyleModel,
@@ -217,6 +220,7 @@ class ProfileService:
             errors += validate_prompts(data.prompts)
         if errors:
             raise DomainValidationError(errors)
+        self._reject_links(data)
         facts = await self._facts(account_id)
 
         locality: Locality | None = None
@@ -258,10 +262,23 @@ class ProfileService:
         if data.prompts is not None:
             await self.repo.replace_prompts(account_id, build_prompts(data.prompts))
         self._touch(row, created)
+        await clear_rewritten_notices(self.s, account_id, self._now())
         view = await self._view(account_id, facts)  # still under the row lock: this write's state
         await self._publish(account_id, "profile")
         await self.s.commit()
         return view
+
+    @staticmethod
+    def _reject_links(data: ProfileUpdateInput) -> None:
+        """Phase 8 (ADR 0023): no links or e-mail addresses in public texts."""
+        if data.about is not None:
+            if contains_link_or_email(data.about.bio):
+                raise ProfileTextNotAllowedError("about.bio")
+            if contains_link_or_email(data.about.occupation):
+                raise ProfileTextNotAllowedError("about.occupation")
+        for index, prompt in enumerate(data.prompts or []):
+            if contains_link_or_email(prompt.answer):
+                raise ProfileTextNotAllowedError(f"prompts[{index}].answer")
 
     async def set_roles(self, account_id: UUID, cupid: bool, seeking: bool) -> OwnerView:
         if not (cupid or seeking):

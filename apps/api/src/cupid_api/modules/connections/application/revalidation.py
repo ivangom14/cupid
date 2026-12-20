@@ -16,7 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.connections.application.context import ConnectionsContext
 from cupid_api.modules.connections.application.events import EventKind, emit
-from cupid_api.modules.connections.application.safety import active_accounts, can_connect_many
+from cupid_api.modules.connections.application.safety import (
+    DEFAULT_CONTEXT,
+    ConnectVerdict,
+    connect_verdicts,
+)
 from cupid_api.modules.connections.domain.rules import (
     CloseReason,
     OpportunityStatus,
@@ -30,8 +34,11 @@ from cupid_api.modules.connections.infrastructure.models import (
 )
 from cupid_api.modules.evaluations.application.support_queries import cycle_support
 from cupid_api.modules.matchmaking.application import connection_hooks as hooks
+from cupid_api.modules.safety.domain.vocabulary import InteractionContext
 
-ACCOUNT_INACTIVE = "account_inactive"  # transient: never closes the opportunity (D-01)
+# Transient: never closes the opportunity (D-01). Covers a disabled account AND a person under a
+# `discover`/`contact`/suspension measure (Phase 8: the opportunity is paused, not closed).
+ACCOUNT_INACTIVE = "account_inactive"
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,8 +96,10 @@ async def check_opportunities(
     ctx: ConnectionsContext,
     opportunities: Sequence[OpportunityModel],
     now: datetime,
+    contexts: Sequence[InteractionContext] = (DEFAULT_CONTEXT,),
 ) -> dict[uuid.UUID, OpportunityCheck]:
-    """Verdict per opportunity, in a fixed number of queries (no N+1)."""
+    """Verdict per opportunity, in a fixed number of queries (no N+1). `contexts` are the safety
+    contexts that must ALL allow the pair (deliveries: recommendation; decisions: also decision)."""
     out: dict[uuid.UUID, OpportunityCheck] = {}
     live: list[OpportunityModel] = []
     for opp in opportunities:
@@ -105,27 +114,20 @@ async def check_opportunities(
     if not live:
         return out
     pair_ids = [o.pair_id for o in live if o.pair_id is not None]
-    verdicts = await hooks.validate_pairs(session, pair_ids, now.date())
+    verdicts = await hooks.validate_pairs(session, pair_ids, now.date(), now)
     support = await cycle_support(session, [(o.pair_id, o.cycle) for o in live if o.pair_id])
-    safety = await can_connect_many(session, [(o.account_low, o.account_high) for o in live])
-    refused = [o for o in live if not safety[(o.account_low, o.account_high)]]
-    # An inactive (e.g. temporarily disabled) account is a TRANSIENT reason: the opportunity is
-    # neither delivered nor decidable, but it is not closed either (expiry closes it if the
-    # account does not come back; deletion closes it explicitly). Finding D-01.
-    active = (
-        await active_accounts(
-            session, {m for o in refused for m in (o.account_low, o.account_high)}
-        )
-        if refused
-        else set()
+    safety = await connect_verdicts(
+        session, [(o.account_low, o.account_high) for o in live], now, contexts
     )
     for opp in live:
         assert opp.pair_id is not None  # noqa: S101 - filtered above
         verdict = verdicts[opp.pair_id]
         cycle = support.get((opp.pair_id, opp.cycle))
-        if not safety[(opp.account_low, opp.account_high)]:
-            both_active = opp.account_low in active and opp.account_high in active
-            out[opp.id] = OpportunityCheck(False, "safety" if both_active else ACCOUNT_INACTIVE)
+        refusal = safety[(opp.account_low, opp.account_high)]
+        if refusal is ConnectVerdict.BLOCKED:
+            out[opp.id] = OpportunityCheck(False, "safety")  # permanent: the caller closes it
+        elif refusal is not ConnectVerdict.OK:
+            out[opp.id] = OpportunityCheck(False, ACCOUNT_INACTIVE)  # transient: paused
         elif not verdict.ok:
             out[opp.id] = OpportunityCheck(False, verdict.reason)
         elif cycle is None or cycle.support_state != "supported":

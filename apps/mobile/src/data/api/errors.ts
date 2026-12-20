@@ -2,6 +2,7 @@
 import { AssignmentError, type AssignmentFailureCode } from '@/domain/assignments';
 import { AuthError } from '@/domain/auth/types';
 import { ConnectionsError, type ConnectionFailureCode } from '@/domain/connections';
+import { SafetyError, type SafetyFailureCode } from '@/domain/safety';
 import {
   ConnectionError,
   ConsentRequiredError,
@@ -34,6 +35,10 @@ export function translateError(error: unknown): unknown {
   }
   if (f.status === 403 && f.code === ('consent_required' as typeof f.code)) {
     return new ConsentRequiredError();
+  }
+  if (f.status === 422 && (f.code as string) === 'profile_text_not_allowed') {
+    // Enlaces y correos en textos públicos (Fase 8): error en el campo concreto.
+    return new ProfileValidationError([{ field: f.field ?? '', code: 'invalid_format' }]);
   }
   if (f.status === 422) return new ProfileValidationError(f.errors ?? []);
   return error;
@@ -69,6 +74,7 @@ const ASSIGNMENT_CODES: readonly AssignmentFailureCode[] = [
   'operation_id_reused',
   'operation_not_found',
   'daily_limit_reached',
+  'capability_restricted',
 ];
 
 /** Errores de `/cupid/*`: por `code` (o 429 sin código); red/timeout ⇒ `ConnectionError`. */
@@ -92,6 +98,8 @@ export function translateEvaluationError(error: unknown): unknown {
   if (!(translated instanceof AuthError)) return translated;
   const f = translated.failure;
   if (f.kind !== 'api') return translated;
+  // La suspensión la gestiona la pantalla de cuenta suspendida, no un «sin rol de Cupido».
+  if ((f.code as string) === 'account_suspended') return translated;
   if (f.status === 410) return new AssignmentError('assignment_unavailable');
   if (f.status === 404) return new AssignmentError('assignment_not_found');
   if (f.status === 403) return new AssignmentError('cupid_role_required');
@@ -127,6 +135,48 @@ export function translateConnectionsError(error: unknown): unknown {
   if (code) return new ConnectionsError(code, f.retryAfterSeconds ?? null, f.matchId ?? null);
   if (f.status === 429) return new ConnectionsError('rate_limited', f.retryAfterSeconds ?? null);
   if (f.status === 410) return new ConnectionsError('recommendation_unavailable');
+  if (f.status >= 500 || f.status === 408) return new ConnectionError('unavailable');
+  return error;
+}
+
+const SAFETY_CODES: readonly SafetyFailureCode[] = [
+  'target_not_found',
+  'block_not_found',
+  'cannot_block_self',
+  'account_suspended',
+  'capability_restricted',
+  'rate_limited',
+  'invalid_report_category',
+  'appeal_exists',
+  'measure_not_found',
+  'measure_not_applicable',
+];
+
+/** `true` si el error es el rechazo de una cuenta suspendida (403 `account_suspended`). */
+export function isSuspendedError(error: unknown): boolean {
+  return (
+    error instanceof AuthError &&
+    error.failure.kind === 'api' &&
+    error.failure.status === 403 &&
+    (error.failure.code as string) === 'account_suspended'
+  );
+}
+
+/**
+ * Errores de `/safety/*`, `/reports*` y `/me/measures*` (Fase 8): por `code`; 410 ⇒ la medida ya no
+ * aplica; 404 ⇒ no encontrado; 422 ⇒ solicitud no válida; 5xx/408/red ⇒ `ConnectionError`
+ * (recuperable). Nunca lleva el texto del servidor.
+ */
+export function translateSafetyError(error: unknown): unknown {
+  if (!(error instanceof AuthError)) return error;
+  const f = error.failure;
+  if (f.kind !== 'api') return new ConnectionError(f.kind);
+  const code = SAFETY_CODES.find((c) => c === (f.code as string));
+  if (code) return new SafetyError(code, f.retryAfterSeconds ?? null);
+  if (f.status === 429) return new SafetyError('rate_limited', f.retryAfterSeconds ?? null);
+  if (f.status === 410) return new SafetyError('measure_not_applicable');
+  if (f.status === 404) return new SafetyError('target_not_found');
+  if (f.status === 422) return new SafetyError('invalid_request');
   if (f.status >= 500 || f.status === 408) return new ConnectionError('unavailable');
   return error;
 }

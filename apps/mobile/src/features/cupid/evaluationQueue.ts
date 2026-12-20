@@ -32,6 +32,7 @@ export type EvaluationFailure =
   | 'daily_limit'
   | 'rate_limited'
   | 'no_role'
+  | 'restricted'
   | 'network'
   | 'unknown';
 
@@ -79,6 +80,8 @@ function classify(error: unknown): { status: 'rejected' | 'failed'; reason: Eval
         return { status: 'rejected', reason: 'daily_limit' };
       case 'cupid_role_required':
         return { status: 'rejected', reason: 'no_role' };
+      case 'capability_restricted':
+        return { status: 'rejected', reason: 'restricted' };
       case 'rate_limited':
         return { status: 'failed', reason: 'rate_limited' };
       default:
@@ -91,7 +94,8 @@ function classify(error: unknown): { status: 'rejected' | 'failed'; reason: Eval
 /** Operaciones que la persona puede volver a lanzar: fallo definitivo o rechazo que no consumió la tarjeta. */
 const isReusable = (op: EvaluationOp) =>
   op.status === 'failed' ||
-  (op.status === 'rejected' && (op.reason === 'daily_limit' || op.reason === 'no_role'));
+  (op.status === 'rejected' &&
+    (op.reason === 'daily_limit' || op.reason === 'no_role' || op.reason === 'restricted'));
 
 export class EvaluationQueue {
   private ops = new Map<string, EvaluationOp>();

@@ -32,6 +32,10 @@ export function errorMessage(code: ValidationCode, field = ''): string {
         return `La respuesta admite hasta ${L.promptAnswerMax} caracteres`;
       return 'Es demasiado largo';
     case 'invalid_format':
+      // Enlaces o correos en un texto público (422 `profile_text_not_allowed`).
+      if (is('about.bio') || is('about.occupation') || /^prompts\[\d+\]\.answer/.test(field)) {
+        return 'No incluyas enlaces ni correos electrónicos en tu perfil público';
+      }
       if (is('basics.firstName')) {
         return 'Usa solo letras, espacios, guiones o apóstrofos, y empieza por una letra';
       }

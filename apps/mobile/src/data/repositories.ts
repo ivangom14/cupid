@@ -1,4 +1,15 @@
 import type {
+  AppealOut,
+  BlockOut,
+  BlockPage,
+  CategoryOut,
+  MeasuresOut,
+  ReportPage,
+  ReportReceiptOut,
+  SafetyCenter,
+  SafetyStatus,
+} from '@/contracts/api.generated';
+import type {
   AssignedPair,
   AssignmentBatch,
   ConnectionDetail,
@@ -25,7 +36,9 @@ import type {
   PhotoUploadOptions,
   ProfileDraft,
   Recommendation,
+  ReportCategory,
   RoleFlags,
+  SafetyTargetRef,
   SearchPreferences,
   UserSummary,
   WriteOptions,
@@ -96,6 +109,32 @@ export interface ConnectionsRepository {
   getImpact(): Promise<CupidImpact>;
 }
 
+/**
+ * Seguridad, bloqueos, denuncias y medidas propias (Fase 8). Fuente `api` (servidor, cuentas) o
+ * `mock` (demo: acciones locales, nunca llaman a la API ni afectan a cuentas reales). Cada escritura
+ * lleva un `operationId` que el cliente genera UNA vez por acción y repite en los reintentos.
+ * Nada de lo que devuelve revela qué hizo o qué sabe la otra persona.
+ */
+export interface SafetyRepository {
+  readonly source: 'mock' | 'api';
+  getStatus(): Promise<SafetyStatus>;
+  getCenter(): Promise<SafetyCenter>;
+  listBlocks(cursor?: string | null): Promise<BlockPage>;
+  /** `name` solo lo usa la demo (para listar el bloqueo local); la API lo ignora. */
+  block(target: SafetyTargetRef, operationId: string, name?: string): Promise<BlockOut>;
+  unblock(blockId: string): Promise<void>;
+  getCategories(): Promise<CategoryOut[]>;
+  report(input: {
+    target: SafetyTargetRef;
+    category: ReportCategory;
+    description: string | null;
+    operationId: string;
+  }): Promise<ReportReceiptOut>;
+  listReports(cursor?: string | null): Promise<ReportPage>;
+  getMeasures(): Promise<MeasuresOut>;
+  appeal(measureId: string, statement: string | null, operationId: string): Promise<AppealOut>;
+}
+
 export interface RecommendationRepository {
   list(): Promise<Recommendation[]>;
   /** Decide sobre una propuesta. `pending` la devuelve a «Nuevas» (deshacer la última decisión). */
@@ -153,6 +192,8 @@ export interface Repositories {
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;
+  /** Seguridad (Fase 8): `api` en cuentas, local en la demo. */
+  safety: SafetyRepository;
   /** Solo en la fuente mock: restablece el estado de la demo. */
   demo?: { reset(): Promise<void> };
 }

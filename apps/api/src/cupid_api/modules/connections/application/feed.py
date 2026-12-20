@@ -50,6 +50,8 @@ from cupid_api.modules.matchmaking.domain.model import Spark
 from cupid_api.modules.profiles.application.matchmaking_facts import load_profiles
 from cupid_api.modules.profiles.application.service import account_state
 from cupid_api.modules.profiles.domain.rules import compute_completeness, compute_eligibility
+from cupid_api.modules.safety.application.policy import safety_of
+from cupid_api.modules.safety.domain.vocabulary import Capability
 
 
 async def recommendation_eligibility(
@@ -58,6 +60,10 @@ async def recommendation_eligibility(
     """Why the caller does (not) receive recommendations, from the SAME rules as the engine
     (`compute_eligibility`): «Busco pareja» on, sensitive-data consent, complete visible profile."""
     today = now.date()
+    state = await safety_of(session, account_id, now)
+    if not (state.allows(Capability.CONTACT) and state.allows(Capability.DISCOVER)):
+        # Under a `discover`/`contact` measure or suspended: the person themself may know it.
+        return RecommendationEligibility.RESTRICTED
     profile = (await load_profiles(session, [account_id])).get(account_id)
     facts = (await account_facts_many(session, [account_id])).get(account_id)
     if profile is None or facts is None:
@@ -168,7 +174,7 @@ async def build_feed(
     policy = ctx.policy
     limit = max(1, min(limit, policy.max_page_size))
     eligibility = await recommendation_eligibility(session, account_id, now)
-    celebrations = await matches_app.pending_celebrations(session, account_id)
+    celebrations = await matches_app.pending_celebrations(session, account_id, now)
     if eligibility is not RecommendationEligibility.READY:
         await session.commit()
         return Feed(eligibility=eligibility, pending_celebrations=celebrations)

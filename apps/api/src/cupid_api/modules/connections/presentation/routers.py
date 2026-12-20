@@ -20,10 +20,11 @@ from cupid_api.modules.connections.application.serving import serve_connection_p
 from cupid_api.modules.connections.domain.rules import Decision, RevertKind
 from cupid_api.modules.connections.presentation import mapping
 from cupid_api.modules.connections.presentation import schemas as s
-from cupid_api.modules.identity.application.dependencies import require_ready_account
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
 from cupid_api.modules.photos.application.container import PhotosContainer
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
+from cupid_api.modules.safety.domain.vocabulary import Capability
+from cupid_api.modules.safety.presentation.dependencies import member
 
 _PROBLEM = {"model": s.ConnectionProblem}
 _RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -52,7 +53,6 @@ connection_media_router = APIRouter(
     responses={422: {**_PROBLEM, "description": "Invalid query."}},
 )
 
-Caller = Annotated[AuthenticatedAccount, Depends(require_ready_account)]
 Session = Annotated[AsyncSession, Depends(get_session)]
 
 
@@ -64,10 +64,14 @@ def get_ctx(request: Request) -> ConnectionsContext:
 Ctx = Annotated[ConnectionsContext, Depends(get_ctx)]
 
 
-def _limited(scope: str, limit: int) -> Any:
-    """Per-account limit (`limit` per minute) on top of authentication (401 comes first)."""
+def _limited(scope: str, limit: int, capability: Capability | None = None) -> Any:
+    """Per-account limit (`limit` per minute) on top of authentication (401 comes first) and the
+    safety guard: a suspended account gets 403 `account_suspended`; `capability` (decisions need
+    `contact`) gets 403 `capability_restricted` (both describe the caller's OWN state)."""
 
-    async def dependency(auth: Caller, request: Request, ctx: Ctx) -> AuthenticatedAccount:
+    async def dependency(
+        auth: Annotated[AuthenticatedAccount, member(capability)], request: Request, ctx: Ctx
+    ) -> AuthenticatedAccount:
         retry = request.app.state.identity.limiter.hit(
             f"connections:{scope}:{auth.account.id}", limit, 60, ctx.now()
         )
@@ -134,7 +138,7 @@ async def view_recommendation(
 async def decide(
     recommendation_id: UUID,
     body: s.DecisionRequest,
-    auth: Annotated[AuthenticatedAccount, _limited("decide", 60)],
+    auth: Annotated[AuthenticatedAccount, _limited("decide", 60, Capability.CONTACT)],
     session: Session,
     ctx: Ctx,
     response: Response,
@@ -155,7 +159,7 @@ def _revert_route(kind: RevertKind, summary: str) -> Any:
     async def route(
         recommendation_id: UUID,
         body: s.OperationRequest,
-        auth: Annotated[AuthenticatedAccount, _limited("revert", 30)],
+        auth: Annotated[AuthenticatedAccount, _limited("revert", 30, Capability.CONTACT)],
         session: Session,
         ctx: Ctx,
         response: Response,

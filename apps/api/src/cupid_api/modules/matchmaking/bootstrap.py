@@ -21,6 +21,10 @@ from cupid_api.modules.matchmaking.application.assignment import expire_assignme
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
 from cupid_api.modules.matchmaking.application.generation import run_generation
 from cupid_api.modules.matchmaking.application.media import AssignmentMediaSigner
+from cupid_api.modules.matchmaking.application.safety_hooks import (
+    AssignmentTargetResolver,
+    MatchmakingSafetyListener,
+)
 from cupid_api.modules.matchmaking.application.sync import (
     MatchmakingChangeListener,
     MatchmakingLifecycle,
@@ -29,6 +33,7 @@ from cupid_api.modules.matchmaking.domain.config import load_engine_config
 from cupid_api.modules.matchmaking.presentation.errors import (
     register_matchmaking_exception_handlers,
 )
+from cupid_api.modules.safety.application.context import SafetyContext
 
 logger = logging.getLogger("cupid_api.matchmaking")
 
@@ -55,6 +60,11 @@ def install_matchmaking(app: FastAPI, settings: Settings, identity: IdentityCont
     hub: AccountChangeHub = app.state.account_changes
     hub.listeners.append(MatchmakingChangeListener(ctx))
     identity.listeners.append(MatchmakingLifecycle(ctx))
+    # Phase 8: «assignment + side» handles and the effects of blocks/restrictions on pairs,
+    # assignments and the candidate index (connections' listener runs before this one).
+    safety: SafetyContext = app.state.safety
+    safety.register_resolver(AssignmentTargetResolver(ctx))
+    safety.listeners.append(MatchmakingSafetyListener(ctx))
 
 
 async def _loop(app: FastAPI) -> None:

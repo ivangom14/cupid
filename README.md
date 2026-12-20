@@ -7,14 +7,14 @@
 
 | | |
 |---|---|
-| **Fase actual** | **7 — Recomendaciones comunitarias, aceptación mutua y matches reales** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go) · detalle: [phases/07](docs/phases/07-recommendations-and-matches.md) |
-| **Último punto de control** | 2026-12-19 · `make check` salida 0 → API **1770 passed**, app **998/998** (87 suites), contratos al día. E2E real de la Fase 7 **83/83** (uvicorn + PostgreSQL, con reinicio). Chromium emulado (iPhone 13 y 320×568) contra la API real **25/25**. Seguridad: 99 pruebas adversarias y 0 hallazgos altos; 3 corregidos (D-06 medio, D-01 y D-05 bajos). Benchmark de 1k a 100k (1M sin ejecutar). Commit `1517ca0` en la rama; la CI de ese commit agotó el límite de 15 min de la API, subido a 30 en `150551d`, con la CI en verde (API, móvil y Docker). |
-| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 7) y la batería **R1–R20** (abajo). **No empezar la Fase 8** hasta tu validación. |
+| **Fase actual** | **8 — Seguridad, bloqueo, denuncias y moderación** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go; panel desde la tailnet) · detalle: [phases/08](docs/phases/08-trust-safety-and-moderation.md) |
+| **Último punto de control** | 2026-12-20 · `make check` salida 0 → API **1965 passed**, app **1033/1033** (89 suites), contratos al día. E2E real de la Fase 8 **69/69** (uvicorn + PostgreSQL, con reinicio). Chromium emulado contra la API real: app (bloquear, denunciar, centro) **21/21** y panel **25/25**. Seguridad: 57 pruebas adversarias; 7 hallazgos (3 altos), **todos corregidos** con regresión. Migración `0008` probada en limpio, en bajada y como actualización con datos de la Fase 7. Sin commit (pendiente de tu autorización). |
+| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 8) y la batería **S1–S24** (abajo). **No empezar la Fase 9** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
 - Monorepo y CI (API, contratos, app, Docker).
-- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0007_connections`), errores RFC 9457, logs con `request_id`.
+- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0008_trust_safety`), errores RFC 9457, logs con `request_id`.
 - **Identidad real en PostgreSQL** (Fase 3, [ADR 0013](docs/decisions/0013-identidad-integrada-en-el-backend.md)): registro con correo, verificación por código, inicio y cierre de sesión, sesiones persistentes con refresh rotatorio, recuperación de contraseña, edad declarada (18+), consentimientos versionados, cuenta y seguridad (sesiones, contraseña, eliminación), límites de frecuencia, verificación de ID tokens de Apple/Google en el servidor.
 - **Motor de emparejamiento** (Fase 5, [ADR 0016](docs/decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)): parejas candidatas reales con compatibilidad recíproca y estricta (género, edad, distancia), generación acotada en PostgreSQL/PostGIS, asignación temporal a Cupidos con límites de exposición, fotos solo por asignación; en la app, la pestaña Cupido muestra parejas reales. Herramientas de desarrollo: datos sintéticos, escenario del iPhone, simulaciones y benchmark ([docs/matchmaking/](docs/matchmaking/)).
 - **Evaluaciones comunitarias** (Fase 6, [ADR 0017](docs/decisions/0017-evaluaciones-comunitarias-y-respaldo.md), [ADR 0018](docs/decisions/0018-ciclos-de-evaluacion.md)): el Cupido vota «¡Flechazo!» o «No encajan» sobre parejas reales (gesto o botones, sin deshacer); cada voto se guarda una sola vez (idempotente y transaccional); el servidor agrega los votos por pareja y ciclo y decide el **respaldo comunitario** con una regla versionada (Wilson) e interna; ciclos de reevaluación tras cambios materiales; señales antiabuso (nunca bloquean solas), invalidación auditada y conciliación; «Mi actividad» real. Un Flechazo o una pareja respaldada **no** son un match. Herramientas: escenario, semilla, limpieza, simulaciones y benchmark ([docs/evaluations/](docs/evaluations/)).
@@ -25,6 +25,15 @@
   - «Mis conexiones» permite ver y finalizar conexiones; el Cupido tiene «Mi impacto» con agregados;
   - eliminación de cuenta y retirada del consentimiento tratadas; fotos firmadas por conexión.
   - Herramientas: escenario, semilla, limpieza, simulaciones, E2E y benchmark ([docs/connections/](docs/connections/)). Sin chat ni notificaciones (Fases 9 y 12).
+- **Seguridad y moderación** (Fase 8, [ADR 0021](docs/decisions/0021-seguridad-transversal-y-bloqueos.md), [ADR 0022](docs/decisions/0022-moderacion-denuncias-medidas-y-administracion.md), [ADR 0023](docs/decisions/0023-publicacion-y-moderacion-de-fotos-y-perfiles.md)):
+  - bloquear desde Cupido, «Para ti» y las conexiones: sin avisos, sin match posible y sin elusión por la API; desbloquear no restaura nada;
+  - denuncias con catálogo y revisión, sin sanción automática y con el denunciante siempre seudónimo; la salida de Cupido es sin voto;
+  - Centro de seguridad: bloqueados, normas provisionales, consejos, ayuda (112), mis denuncias, mis medidas y apelación;
+  - restricciones y suspensión: al suspender se revocan las sesiones, pero siguen la cuenta, la privacidad y la apelación;
+  - moderación con casos, prioridades, medidas proporcionadas, apelaciones con otro revisor y auditoría encadenada (SHA-256);
+  - panel ligero `/admin/` solo para la tailnet; roles solo por CLI;
+  - fotos con revisión previa obligatoria en staging/producción; textos públicos sin enlaces ni correos;
+  - investigación normativa y checklist de lanzamiento ([trust-safety/](docs/trust-safety/), [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md)).
 - **Perfiles y fotos en el servidor** (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)): perfil, modos, preferencias, intereses, preguntas, borrador del asistente y hasta 6 fotos con su encuadre; municipios de España (GeoNames); consentimiento de datos sensibles para «Busco pareja»; conflictos de edición entre dispositivos; eliminación de cuenta con ficheros; mantenimiento, copia y restauración.
 - **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos.
 - App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
@@ -34,7 +43,7 @@
 - cuentas sintéticas de desarrollo (`make matchmaking-scenario` / `matchmaking-seed`), marcadas por dataset, con fotos ficticias de la demo; nunca en staging/producción;
 - modo demo sin cuenta: perfil, borrador, roles y actividad en el dispositivo (`cupii.scope.demo.*`).
 
-**No existe todavía:** bloqueo, denuncias y moderación (Fase 8), chat (Fase 9), rankings, notificaciones, exportación de datos (RGPD), moderación de fotos, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
+**No existe todavía:** chat (Fase 9), rankings, notificaciones, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
 
 ## Stack
 
@@ -129,7 +138,7 @@ make tailnet                       # solo la primera vez (persiste): https://<TS
 
 # Cada sesión de pruebas
 make services                      # PostgreSQL + Mailpit (Docker, 127.0.0.1, datos conservados)
-make api                           # terminal 1: migraciones (… 0005 emparejamiento, 0006 evaluaciones, 0007 conexiones) + API (127.0.0.1:8000)
+make api                           # terminal 1: migraciones (… 0006 evaluaciones, 0007 conexiones, 0008 seguridad) + API (127.0.0.1:8000)
 make app                           # terminal 2: Expo; la app llama a https://<TS_HOST>:8443
 make status                        # comprobar todo · al terminar: Ctrl+C en ambas terminales y `make stop`
 ```
@@ -141,6 +150,26 @@ make status                        # comprobar todo · al terminar: Ctrl+C en am
 - **Alternativa en contenedores:** `make up` levanta BD + Mailpit + API (lee `apps/api/.env`; migra al arrancar); en ese caso no ejecutes `make api` (ambos usan 127.0.0.1:8000).
 - **Límites por IP:** detrás de `tailscale serve` todas las peticiones llegan desde `127.0.0.1`, así que los límites por IP son compartidos por todos tus dispositivos (aceptable en desarrollo; los límites por correo siguen siendo individuales).
 - **Comprobaciones:** `curl https://<TS_HOST>:8443/api/v1/health` desde un equipo de la tailnet · `make identity-disable ID=<uuid>` para probar «cuenta deshabilitada». Consultas seguras de cuentas en PostgreSQL: [docs/phases/03-identity-and-authentication.md](docs/phases/03-identity-and-authentication.md) («Consultas de soporte»).
+- **Novedades de la Fase 8 en el servidor (seguridad y moderación):**
+  - `make api` aplica `0008_trust_safety`: crea tablas de bloqueos, restricciones, denuncias, casos, medidas, apelaciones, roles y auditoría, y amplía los estados de moderación de fotos. No borra datos; tus fotos quedan `not_reviewed` y siguen visibles, porque en desarrollo la política es `post_review`.
+  - **Roles (solo por CLI, nunca por la app):**
+    - id de una cuenta: `docker compose exec db psql -U cupid cupid -c "SELECT id FROM accounts WHERE email = '<correo>';"`;
+    - conceder: `make admin-grant ID=<id> ROLE=moderator|supervisor|admin NOTE="…"`;
+    - revocar: `make admin-revoke ID=<id> ROLE=…` (efecto inmediato);
+    - ver los vigentes: `make admin-list`.
+  - **Panel:** `https://<TS_HOST>:8443/admin/` (`make admin-panel TS_HOST=…`).
+    - En desarrollo está activo (`ADMIN_PANEL_ENABLED`). Exige iniciar sesión con una cuenta con rol; Tailscale no basta.
+    - Las medidas graves piden haber iniciado sesión hace menos de 15 min.
+    - En staging/producción responde 503 hasta que exista MFA.
+  - **Escenario:** `make moderation-scenario`, sobre `connections-scenario`, crea 8 denuncias sintéticas en 7 casos. Simulacro: `make moderation-seed DRY_RUN=1`.
+  - **Operación:**
+    - `make moderation-stats` y `make safety-stats` (con `ARGS=--include-synthetic` incluyen los datos sintéticos);
+    - `make moderation-reconcile`, `make moderation-purge` y `make moderation-audit-verify` (cadena de auditoría).
+  - **Limpieza:** `make moderation-clean` es un simulacro; con `CONFIRM=yes` borra **solo** filas sintéticas y nunca denuncias, evidencias ni medidas reales.
+  - **Pruebas largas opcionales:**
+    - `make moderation-bench-db` y `make moderation-bench` (base aparte `cupid_bench8`);
+    - E2E: `make moderation-e2e` (base aparte `cupid_e2e8`, creada por `make moderation-bench-db`) ([performance.md](docs/trust-safety/performance.md)).
+  - Operación diaria, menores y contenido ilegal: [trust-safety/operations.md](docs/trust-safety/operations.md).
 - **Novedades de la Fase 7 en el servidor (recomendaciones y matches):**
   - `make api` aplica `0007_connections`: tablas nuevas y la columna `recommendation_lock` en `matchmaking_pairs`, sin borrar datos. La API genera recomendaciones y cierra las caducadas cada 60 s; preset `CONNECTIONS_POLICY_PRESET=small-community` para comunidades pequeñas (ver `.env.example`).
   - Escenario: `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía`, `make connections-scenario-show` y `make connections-scenario-reset PRE_ACCEPT=Lucía`. Semilla a medida: `make connections-seed TARGETS="Lucía:Hugo" PRE_ACCEPT=Lucía` (`DRY_RUN=1` simula).
@@ -183,52 +212,70 @@ make photos-check                             # tras restaurar: 0 ficheros falta
 
 Restaurar sustituye el contenido de la base de datos por el de la copia. Las fotos actuales no se borran: se apartan a `photos.pre-restore.<fecha>`, que puedes borrar tú cuando compruebes el resultado. Al final se reconcilian filas y ficheros. Haz la prueba primero con una copia reciente, con la API detenida.
 
-### Batería manual Fase 7 (iPhone: Safari por HTTPS y Expo Go)
+### Batería manual Fase 8 (iPhone: Safari por HTTPS y Expo Go; panel en Safari o en el ordenador)
 
-Preparación en el servidor: `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía`. Usa el escenario de las Fases 5 y 6: los Cupidos votan por los servicios reales hasta respaldar Lucía+Hugo, Nuria+Diego y Sara+Marcos, y la generación real crea sus recomendaciones; Lucía ya ha pulsado «Me interesa». `make connections-scenario-show` es la vista de operador; la app nunca muestra esto. Rehacerlo: `make connections-scenario-reset PRE_ACCEPT=Lucía`. Las cuentas son `mm-escenario-<n>@example.com` (las imprime el escenario).
+**Preparación en el servidor** (con `make services` y `make api` en marcha):
+1. `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario PRE_ACCEPT=Lucía` (si ya existe: `make connections-scenario-reset PRE_ACCEPT=Lucía`).
+2. Tu cuenta de moderación: regístrate en la app con un correo inventado (no del escenario), mira su id con
+   `docker compose exec db psql -U cupid cupid -c "SELECT id FROM accounts WHERE email = '<correo>';"`
+   y ejecuta `make admin-grant ID=<id> ROLE=supervisor NOTE="pruebas"`. Repite con una segunda cuenta y `ROLE=moderator`.
+3. Panel: `https://<TS_HOST>:8443/admin/`. Solo funciona dentro de la tailnet, y aun así exige iniciar sesión y tener un rol.
+
+Las cuentas del escenario son `mm-escenario-<n>@example.com`; `make connections-scenario-show` las imprime.
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| R1 | Entrar como **Hugo** → «Para ti» | Lucía, con «Los Cupidos creen que podríais encajar»; nombre, edad y municipio; sin porcentajes, distancia ni apellidos; sin «Enviar mensaje» |
-| R2 | Pulsar **Me interesa** | «¡Habéis conectado!» con las dos fotos (Lucía ya estaba interesada); «Ver conexión» y «Seguir descubriendo» |
-| R3 | «Ver conexión» | Detalle de Lucía con su perfil público, «El chat llegará pronto» (sin botón) y «Finalizar conexión» |
-| R4 | Cerrar del todo Safari/Expo Go y reabrir; Perfil → Mis conexiones | Lucía sigue ahí; la celebración **no** se repite |
-| R5 | Entrar como **Lucía** (otro dispositivo o tras cerrar sesión) | Ve «¡Habéis conectado!» una sola vez al abrir; al recargar ya no sale; Lucía en Mis conexiones |
-| R6 | Entrar con Hugo en Safari **y** en Expo Go a la vez | La misma conexión en los dos; ninguna celebración repetida |
-| R7 | Entrar como **Diego** → «Para ti» → **Descartar** a Nuria | La tarjeta pasa a «Revisadas»; aviso con «Deshacer» durante un rato |
-| R8 | Entrar como **Nuria** | Sigue viendo a Diego igual que antes (nada revela el descarte); «Me interesa» ⇒ «Le avisaremos si también le interesas», **sin** match |
-| R9 | Como Diego, en Revisadas: «Recuperar» a Nuria y después «Me interesa» | Ahora sí: «¡Habéis conectado!» (Nuria ya estaba interesada) |
-| R10 | Como **Sara**: «Me interesa» a Marcos y, al momento, «Deshacer» | Vuelve a «Nuevas»; en Revisadas, con una aceptación, aparece «Retirar interés» |
-| R11 | Doble toque muy rápido en «Me interesa» (Marcos con Sara) | Una sola decisión (`make connections-stats`: sin duplicados) |
-| R12 | Modo avión, «Me interesa», esperar unos 6 s, quitarlo y «Reintentar» | La tarjeta vuelve con el aviso; al reintentar se guarda una sola vez |
-| R13 | Hugo → Mis conexiones → Lucía → «Finalizar conexión» → confirmar | Desaparece de Mis conexiones de los dos; nada dice quién la finalizó y sus fotos dejan de servirse; la pareja no vuelve a proponerse |
-| R14 | Entrar como **Cupido1** → Perfil | «Has contribuido a N conexiones», parejas respaldadas y recomendaciones; sin nombres, parejas ni porcentajes |
-| R15 | `make matchmaking-scenario-seeking-off WHO=Marcos` y Sara abre «Para ti» | Marcos ya no aparece (sin explicar por qué); después `-seeking-on WHO=Marcos` |
-| R16 | Como **Nuria** (conectada con Diego en R9): Perfil → Privacidad → retirar el consentimiento de datos sensibles | Su conexión se finaliza (desaparece para los dos); «Para ti» le indica que no está buscando pareja, sin recomendaciones |
-| R17 | Reiniciar la API (Ctrl+C y `make api`) y `docker compose restart db` | Conexiones, decisiones y celebraciones iguales; `make connections-reconcile` limpio |
-| R18 | iPhone pequeño o Safari con zoom: «Para ti» y la pantalla de match | Los botones del pie se ven sin desplazarse |
-| R19 | «Probar la demo sin cuenta» → «Para ti» | La demo de siempre (etiquetada «Demo»); no llama a la API de recomendaciones |
-| R20 | `make connections-clean` y después `CONFIRM=yes` | El simulacro no borra nada; con `CONFIRM=yes` solo las conexiones entre cuentas sintéticas del escenario; tus cuentas siguen |
+| S1 | **Hugo** → «Para ti» → «⋯» en Lucía → «Bloquear» → confirmar | La hoja explica los efectos. Lucía desaparece y **no** nace un match, aunque ella ya había pulsado «Me interesa» |
+| S2 | Entrar como **Lucía** → «Para ti» | Hugo ya no aparece. Ningún texto dice «te han bloqueado» ni da motivos |
+| S3 | Hugo → Perfil → **Centro de seguridad** → Bloqueados → Lucía → «Desbloquear» → confirmar | Sale de la lista. Lucía **no** vuelve a «Para ti» y no se restaura nada (enfriamiento de 90 días) |
+| S4 | **Cupido1** → Cupido → «⋯» → elige una persona por su nombre → «Bloquear» | La pareja sale **sin voto**: «Mi actividad» no suma. Esa pareja no vuelve |
+| S5 | **Cupido2** → «⋯» → «Denunciar» → persona → motivo → detalle (opcional) → revisar → enviar | «Hemos recibido tu denuncia» y la opción de bloquear también, sin obligar. La pareja sale sin voto |
+| S6 | Empieza otra denuncia y cancélala en cada paso | No se registra nada: Mis denuncias no cambia |
+| S7 | **Nuria** y **Diego**: «Me interesa» el uno al otro (match). Diego → Mis conexiones → Nuria → «⋯» → Denunciar «Acoso» → al final, «Bloquear» | La conexión desaparece para los dos. Nuria no ve por qué. Diego vuelve a la lista |
+| S8 | Diego → Centro de seguridad → **Mis denuncias** | La denuncia aparece como «Recibida», sin datos de medidas sobre Nuria |
+| S9 | Centro de seguridad → Normas, Consejos y Ayuda | Textos marcados como borrador. 112 para emergencias, sin GPS ni botón de emergencia |
+| S10 | En el panel, entra con la cuenta **supervisor** | Resumen con contadores. Cola con la denuncia de S7 (prioridad alta) y las de S5 |
+| S11 | Entra en el panel con una cuenta del escenario (sin rol) | Acceso denegado, sin ver datos. Tailscale no basta |
+| S12 | `make moderation-scenario` → recargar la cola | 7 casos sintéticos. «Spam» y «Estafa» sobre la misma persona se agrupan en **un** caso con 2 denuncias. El caso «Menor de edad» (prioridad crítica) solo lo ve el supervisor, no el moderador |
+| S13 | Abre el caso de S7 | Denunciante seudónimo (nunca su nombre). Las fotos solo se cargan al pulsar «Ver». Cada vista queda en Auditoría |
+| S14 | Asígnatelo → «Restringir contacto» 7 días, con motivo, a Nuria → confirmar. Después, Nuria abre la app | Nuria ve en «Para ti» un aviso de restricción y en Centro → **Mis medidas** la medida con su motivo |
+| S15 | Nuria → Mis medidas → «Apelar» con un texto. Panel → Apelaciones → «Aceptar» (con el supervisor) | Apelación «pendiente» y después «aceptada»; la restricción se levanta. El supervisor no puede resolver apelaciones de medidas sobre sí mismo |
+| S16 | **Marcos** denuncia a **Sara** («Para ti» → ⋯ → Denunciar). Panel: «Suspensión 7 días» a Sara | Sara pierde la sesión. Al volver a entrar ve «Cuenta suspendida» con la medida, la apelación, el Centro, la cuenta y cerrar sesión. Ni Cupido ni «Para ti» |
+| S17 | Supervisor con la sesión iniciada hace más de 15 min: intenta otra suspensión | El panel pide volver a iniciar sesión antes de aplicarla |
+| S18 | `make admin-revoke ID=<id moderador> ROLE=moderator` y el moderador recarga el panel | Acceso denegado en la siguiente petición |
+| S19 | Panel → Fotos → «Rechazar» una foto de **Marcos**. Marcos abre Perfil → Fotos | Marcos ve el aviso de foto no visible. Quien lo tenga en Cupido o «Para ti» ya no ve esa foto |
+| S20 | En tu perfil, escribe una web o un correo en la biografía | Error en el campo («No incluyas enlaces ni correos electrónicos en tu perfil público»); no se guarda |
+| S21 | Doble toque muy rápido en «Bloquear» o «Enviar denuncia» | Una sola acción (`make safety-stats` y `make moderation-stats ARGS=--include-synthetic`) |
+| S22 | Reinicia la API (Ctrl+C y `make api`) y `docker compose restart db` | Bloqueos, casos, medidas y apelaciones intactos. `make moderation-reconcile` sin cambios y `make moderation-audit-verify` → ok |
+| S23 | «Probar la demo sin cuenta» → Cupido o «Para ti» → «⋯» | Hoja marcada «Demo»; no llama a la API |
+| S24 | `make moderation-clean` y después `CONFIRM=yes` | El simulacro no borra nada. Con `CONFIRM=yes` solo se borran filas sintéticas; tus denuncias y medidas siguen. En un iPhone pequeño o con zoom, los botones del pie de las hojas se ven sin desplazarse |
 
 Regresión:
-- V1–V21 de la Fase 6 ([anexo de phases/06](docs/phases/06-community-evaluations.md)); V15 cambia: Lucía ya ve recomendaciones reales;
-- Q1–Q21 de la Fase 5 ([anexo de phases/05](docs/phases/05-matchmaking-engine.md));
+- R1–R20 de la Fase 7 ([anexo de phases/07](docs/phases/07-recommendations-and-matches.md));
+- V1–V21 de la Fase 6 y Q1–Q21 de la Fase 5 (anexos de sus fases);
 - P1–P24 de la Fase 4 y A1–A27 de la Fase 3.
 
 Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
 ## Riesgos y pendientes
 
-- **Solo emulación:** Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale y Apple/Google reales no se han probado en el contenedor cloud (baterías R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27). Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Solo emulación:** en el contenedor cloud no se han probado Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale ni Apple/Google reales. Eso cubre las baterías S1–S24, R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27. Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Seguridad y moderación:**
+  - sin MFA administrativa;
+  - auditoría no inmune a un superusuario de la BD;
+  - normas y textos legales provisionales;
+  - normativa con puntos «sin verificar»;
+  - rendimiento medido con la máquina cargada; D-06 y D-07 corregidos pero sin volver a medir;
+  - detalle en [phases/08 §Limitaciones](docs/phases/08-trust-safety-and-moderation.md).
 - **Rendimiento medido, sin capacidad afirmada:** motor de emparejamiento medido de 100 a 100.000 registrados en un contenedor pequeño, con el cliente y la BD en la misma máquina ([performance.md](docs/matchmaking/performance.md)). La búsqueda en zonas muy densas y las 57 SQL por asignación son la deuda principal. Procesado de fotos: unos 0,7 s y 340 MB por foto de 12 MP.
 - **Evaluaciones:** umbrales calibrados solo con simulaciones (recalibrar con datos reales); voto inmutable por la aplicación (no por la BD); límite por minuto por instancia; `top_up` ~160 ms y ~52 SQL ([phases/06 §Limitaciones](docs/phases/06-community-evaluations.md), [performance.md](docs/evaluations/performance.md)).
 - **Recomendaciones y matches:** 1M sin medir y benchmark sin HTTP; topes por persona «blandos» (+1 en carreras); riesgo residual de inferencia en «Mi impacto» con muy poca actividad ([phases/07 §Limitaciones](docs/phases/07-recommendations-and-matches.md), [performance.md](docs/connections/performance.md)).
 - **Motor:** la vista la declara el cliente. Las cuentas sintéticas son solo de desarrollo. Riesgos residuales en [phases/05 §Limitaciones](docs/phases/05-matchmaking-engine.md).
 - **Fotos en disco local:** una sola instancia de API hasta el adaptador S3; copias sin cifrar en el propio servidor ([phases/04 §Limitaciones](docs/phases/04-profile-persistence-and-storage.md)).
-- **Antes de usuarios reales:** revisión jurídica (condiciones, privacidad, consentimiento art. 9, conservación, EIPD), exportación de datos (RGPD), moderación de fotos, verificación real de edad, proveedor de correo con dominio propio, CAPTCHA o atestación de app, límites de frecuencia compartidos si hay varias réplicas, exclusión del catálogo de demo del paquete de producción, licencia de las fotos de IA. **No** se afirma cumplimiento del RGPD.
+- **Antes de usuarios reales:** revisión jurídica (condiciones, privacidad, consentimiento art. 9, conservación, EIPD), exportación de datos (RGPD), un equipo de moderación operativo (`pre_review`), verificación real de edad, MFA administrativa, procedimiento CSAM con autoridades, punto de contacto DSA ([RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md)), proveedor de correo con dominio propio, CAPTCHA o atestación de app, límites de frecuencia compartidos si hay varias réplicas, exclusión del catálogo de demo del paquete de producción, licencia de las fotos de IA. **No** se afirma cumplimiento del RGPD.
 - **Parche de dependencia:** `react-native-web` 0.21.4 parcheado con `patch-package` ([ADR 0012](docs/decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md)).
 - `npm audit`: 22 avisos moderados en herramientas de desarrollo (clasificados en [QUALITY](docs/QUALITY.md)). Imagen Docker de la API: en el contenedor cloud solo se construye con la CA del proxy (entorno); probada así y la valida la CI.
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones, §12 seguridad y moderación) · [Seguridad y moderación](docs/trust-safety/) · [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

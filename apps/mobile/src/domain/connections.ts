@@ -39,7 +39,7 @@ export class ConnectionsError extends Error {
 
 /** Por qué la persona recibe (o no) recomendaciones: estados naturales de «Para ti». */
 export type RecommendationEligibility =
-  'ready' | 'not_seeking' | 'consent_required' | 'profile_incomplete';
+  'ready' | 'not_seeking' | 'consent_required' | 'profile_incomplete' | 'restricted';
 
 /** Feed real: nuevas (`pending`) y revisadas juntas; la pantalla las separa por `status`. */
 export interface RecommendationList {
@@ -54,7 +54,8 @@ export type DecisionKind = 'interested' | 'declined';
 export type RevertKind = 'undo' | 'withdraw' | 'recover';
 export type ConnectionOperationKind = 'decide' | RevertKind | 'end_match';
 export type ConnectionState = 'pending' | 'interested' | 'declined';
-export type ConnectionStatus = 'active' | 'ended' | 'unavailable';
+/** `restricted` (Fase 8): la propia cuenta tiene limitado el contacto; la conexión no se termina. */
+export type ConnectionStatus = 'active' | 'ended' | 'restricted' | 'unavailable';
 
 /** Resultado confirmado por el servidor de una operación (el original si `replayed`). */
 export interface ConnectionReceipt {

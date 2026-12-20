@@ -8,17 +8,21 @@ import {
   createApiConnectionsRepository,
   type ApiConnectionsRepository,
 } from './apiConnectionsRepository';
+import { createApiSafetyRepository, type ApiSafetyRepository } from './apiSafetyRepository';
 import type { ApiTransport } from './transport';
 
 export { createApiTransport, type ApiTransport } from './transport';
 export { createApiMyProfileRepository, type ApiMyProfileRepository };
 export { createApiCupidRepository, type ApiCupidRepository } from './apiCupidRepository';
 export { createApiConnectionsRepository, type ApiConnectionsRepository };
+export { createApiSafetyRepository, type ApiSafetyRepository };
+export { isSuspendedError } from './errors';
 
 export interface ApiRepositories extends Repositories {
   me: ApiMyProfileRepository;
   cupidAssignments: ApiCupidRepository;
   connections: ApiConnectionsRepository;
+  safety: ApiSafetyRepository;
   /** Cancela todo lo que esté en vuelo (cierre de sesión o cambio de cuenta). */
   dispose(): void;
 }
@@ -32,8 +36,10 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
   const me = createApiMyProfileRepository(transport);
   const cupidAssignments = createApiCupidRepository(transport);
   const connections = createApiConnectionsRepository(transport);
+  const safety = createApiSafetyRepository(transport);
   return {
     me,
+    safety,
     cupidAssignments,
     connections,
     cupid: {
@@ -51,6 +57,7 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
       me.dispose();
       cupidAssignments.dispose();
       connections.dispose();
+      safety.dispose();
     },
   };
 }

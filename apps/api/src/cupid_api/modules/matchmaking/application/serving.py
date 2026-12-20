@@ -21,6 +21,7 @@ from cupid_api.modules.matchmaking.infrastructure.models import AssignmentModel,
 from cupid_api.modules.photos.application.ports import ObjectStorage
 from cupid_api.modules.photos.application.queries import read_ready_variant, ready_photo_id_at
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
+from cupid_api.modules.safety.application.policy import authorize_cupid_members
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +79,11 @@ async def serve_assignment_photo(
         facts = facts_by_id.get(who)
         if facts is None or not facts.active:
             return None
+    # Phase 8: on EVERY request the Cupid must still be allowed to see this person (no block either
+    # way, Cupid may evaluate, person discoverable): a URL signed before a block stops working.
+    allowed = await authorize_cupid_members(session, row.cupid_account_id, [member], now)
+    if not allowed.get(member):
+        return None
     photo_id = await ready_photo_id_at(session, member, position)
     if photo_id is None:
         return None

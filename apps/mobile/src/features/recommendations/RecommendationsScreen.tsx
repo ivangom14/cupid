@@ -28,6 +28,8 @@ import { ConnectionError, ScopeDisposedError } from '@/domain/profile';
 import { MatchMoment } from '@/features/connections/MatchMoment';
 import { useCelebration } from '@/features/connections/useCelebration';
 import { useConnectionsRepository } from '@/features/connections/hooks';
+import { recommendationTarget } from '@/domain/safety';
+import { SafetyMenu } from '@/features/safety/SafetyMenu';
 import { haptic, swipeTouchAction, useSwipeCard, type SwipeDirection } from '@/lib';
 
 import {
@@ -63,6 +65,12 @@ const ELIGIBILITY_COPY: Record<
     title: 'Falta tu consentimiento para recibir propuestas',
     message: 'Sin él no podemos buscar personas para ti. Puedes darlo desde tu perfil.',
     action: 'Ir a mi perfil',
+  },
+  restricted: {
+    title: 'Ahora mismo no puedes recibir propuestas',
+    message:
+      'Tu cuenta tiene limitada esta función. Puedes consultar tus medidas y, si quieres, apelar.',
+    action: 'Ver mis medidas',
   },
 };
 
@@ -322,7 +330,9 @@ export function RecommendationsScreen({ active = true }: { active?: boolean } = 
         title={copy.title}
         message={copy.message}
         actionLabel={copy.action}
-        onAction={() => router.push('/profile')}
+        onAction={() =>
+          router.push(query.eligibility === 'restricted' ? '/safety/measures' : '/profile')
+        }
       />
     );
   } else if (filter === 'reviewed') {
@@ -488,7 +498,22 @@ export function RecommendationsScreen({ active = true }: { active?: boolean } = 
 
   return (
     <Screen
-      header={<ScreenHeader title="Para ti" />}
+      header={
+        <ScreenHeader
+          title="Para ti"
+          right={
+            <SafetyMenu
+              targets={
+                current && !query.isPending
+                  ? [recommendationTarget(current.id, current.profile.displayName)]
+                  : []
+              }
+              label="Más opciones de la propuesta"
+              testID="rec-safety-menu"
+            />
+          }
+        />
+      }
       footer={footer}
       onViewportHeight={onViewportHeight}
     >
@@ -515,6 +540,16 @@ export function RecommendationsScreen({ active = true }: { active?: boolean } = 
         context="Propuesta de la comunidad"
         showDistance={!sheetReal}
         footer={sheetFooter}
+        headerAction={
+          sheetRec ? (
+            <SafetyMenu
+              targets={[recommendationTarget(sheetRec.id, sheetRec.profile.displayName)]}
+              label="Más opciones del perfil"
+              testID="rec-detail-safety-menu"
+              onFinished={() => setSheetId(null)}
+            />
+          ) : undefined
+        }
       />
     </Screen>
   );

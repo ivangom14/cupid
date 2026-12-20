@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 import anyio
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cupid_api.core.config import Settings
@@ -128,7 +128,12 @@ async def _purge(
     cutoff = now - timedelta(seconds=grace)
     rows = (
         await session.execute(
-            select(P.id, P.storage_key).where(P.status == "deleted", P.deleted_at <= cutoff)
+            select(P.id, P.storage_key).where(
+                P.status == "deleted",
+                P.deleted_at <= cutoff,
+                # Phase 8: evidence hold (ADR 0022 §6): the ORIGINAL stays until the hold ends.
+                or_(P.moderation_hold_until.is_(None), P.moderation_hold_until <= now),
+            )
         )
     ).all()
     done: list[uuid.UUID] = []

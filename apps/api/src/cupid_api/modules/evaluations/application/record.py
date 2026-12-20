@@ -1,10 +1,10 @@
 """Record ONE evaluation: idempotent, transactional, serialised per Cupid (ADR 0017 §4-5).
 
-Lock order: Cupid (advisory) -> exposure rows -> pair -> cycle -> assignment -> vote. A vote is
-immutable: a repeated or concurrent request never creates a second one and a different decision
-on an already-evaluated pair is a 409 (never a replacement). Anti-abuse signals are RECORDED
-(for an operator) and NEVER block or invalidate anything; only the per-minute limit (router) and
-the daily cap (here) refuse a request.
+Lock order: safety (shared advisory) -> Cupid (advisory) -> exposure rows -> pair -> cycle ->
+assignment -> vote. A vote is immutable: a repeated or concurrent request never creates a second
+one and a different decision on an already-evaluated pair is a 409 (never a replacement).
+Anti-abuse signals are RECORDED (for an operator) and NEVER block or invalidate anything; only
+the per-minute limit (router) and the daily cap (here) refuse a request.
 """
 
 import logging
@@ -41,6 +41,7 @@ from cupid_api.modules.identity.application.facts import account_facts_many
 from cupid_api.modules.matchmaking.application import errors as mm_err
 from cupid_api.modules.matchmaking.application import evaluation_hooks as hooks
 from cupid_api.modules.matchmaking.application.assignment import authorize_assignment
+from cupid_api.modules.matchmaking.application.safety_locks import lock_assignment_scope
 from cupid_api.modules.profiles.application.evaluation_facts import presentation_facts_many
 
 logger = logging.getLogger("cupid_api.evaluations")
@@ -168,6 +169,24 @@ async def _record_once(
     operation_id: uuid.UUID,
     now: datetime,
 ) -> Receipt:
+    # 0a. Exact replay, read without locks (D-07): a recorded vote is immutable, so its receipt
+    # needs no safety lock. Anything else (new vote, reused id) goes through the locked path.
+    known = await session.scalar(
+        sa.select(EvaluationModel).where(
+            EvaluationModel.cupid_account_id == cupid_id,
+            EvaluationModel.operation_id == operation_id,
+            EvaluationModel.assignment_id == assignment_id,
+            EvaluationModel.decision == decision.value,
+        )
+    )
+    if known is not None:
+        receipt = await _receipt(session, known, operation_id, True)
+        await session.rollback()
+        return receipt
+
+    # 0b. Shared safety locks first (Phase 8): Cupid, both members and their pairings. A block or
+    # an `evaluate` restriction either commits before this vote (and is seen below) or after it.
+    await lock_assignment_scope(session, cupid_id, assignment_id)
     await hooks.lock_cupid(session, cupid_id)
 
     # 1. Is this operation already known? Same evaluation => its original result.

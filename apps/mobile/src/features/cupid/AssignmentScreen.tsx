@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -23,6 +24,8 @@ import {
 } from '@/components';
 import { colors, motion, radii, spacing } from '@/design';
 import { VERDICT_LABELS, type EvaluationVerdict, type PublicProfile } from '@/domain';
+import { pairMemberTarget } from '@/domain/safety';
+import { SafetyMenu } from '@/features/safety/SafetyMenu';
 import { haptic, swipeTouchAction, useSwipeCard } from '@/lib';
 
 import { ActionBar } from './ActionBar';
@@ -71,6 +74,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
   const [areaH, setAreaH] = useState(0);
   const [sheetProfile, setSheetProfile] = useState<PublicProfile | null>(null);
   const [moment, setMoment] = useState<MomentRequest | null>(null);
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const momentSeq = useRef(0);
   const busy = useRef(false);
   /** true tras avanzar: la tarjeta nueva aparece al instante cuando React la monte. */
@@ -94,7 +98,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
   /** Punto único de entrada: gesto, botones y teclado terminan aquí. Una operación por tarjeta. */
   const commit = useCallback(
     async (action: DeckAction, fromX = 0) => {
-      if (busy.current || status !== 'ready' || sheetProfile || !current) return;
+      if (busy.current || status !== 'ready' || sheetProfile || safetyOpen || !current) return;
       busy.current = true;
       let advanced = false;
       try {
@@ -119,13 +123,13 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
         busy.current = false;
       }
     },
-    [animateOut, current, enter, evaluate, hide, sheetProfile, status],
+    [animateOut, current, enter, evaluate, hide, safetyOpen, sheetProfile, status],
   );
   useEffect(() => {
     commitRef.current = commit;
   }, [commit]);
 
-  const sheetOpen = sheetProfile !== null;
+  const sheetOpen = sheetProfile !== null || safetyOpen;
   useEffect(() => {
     if (Platform.OS !== 'web' || !active || sheetOpen || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
@@ -171,6 +175,15 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
     body = <LoadingState label="Buscando parejas para ti…" />;
   } else if (status === 'error') {
     body = <ErrorState onRetry={deck.retry} message={deck.errorMessage} />;
+  } else if (status === 'restricted') {
+    body = (
+      <EmptyState
+        title="Cupido no está disponible ahora mismo"
+        message="Tu cuenta tiene limitada esta función. Puedes consultar tus medidas y, si quieres, apelar."
+        actionLabel="Ver mis medidas"
+        onAction={() => router.push('/safety/measures')}
+      />
+    );
   } else if (status === 'no_role') {
     body = (
       <EmptyState
@@ -233,13 +246,28 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
       <AppText variant="h2" accessibilityRole="header">
         Cupido
       </AppText>
-      {deck.saving ? (
-        <View accessibilityLiveRegion="polite" testID="saving-indicator">
-          <AppText variant="caption" tone="muted">
-            {SAVING_LABEL}
-          </AppText>
-        </View>
-      ) : null}
+      <View style={styles.headerEnd}>
+        {deck.saving ? (
+          <View accessibilityLiveRegion="polite" testID="saving-indicator">
+            <AppText variant="caption" tone="muted">
+              {SAVING_LABEL}
+            </AppText>
+          </View>
+        ) : null}
+        <SafetyMenu
+          targets={
+            status === 'ready' && current
+              ? [
+                  pairMemberTarget(current.assignmentId, 'a', current.first.displayName),
+                  pairMemberTarget(current.assignmentId, 'b', current.second.displayName),
+                ]
+              : []
+          }
+          label="Más opciones de la pareja"
+          testID="pair-safety-menu"
+          onOpenChange={setSafetyOpen}
+        />
+      </View>
     </View>
   );
 
@@ -336,6 +364,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { paddingBottom: 0 },
+  headerEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

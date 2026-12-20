@@ -26,12 +26,12 @@ cupii
 │     ├── Mi actividad (Cupido) .... ✅ [6]  contadores del servidor (total, hoy, 7/30 días, 14 días); demo local
 │     └── Antiabuso ................ 🟡 [6]  límites por minuto (memoria) y diario (BD), señales sin bloqueo, invalidación auditada; reputación 🔜
 ├── Recomendaciones («Para ti») .... 🟡 [1C] demo con apoyo comunitario simulado; real [7]
-├── Matches ........................ 🔜 [7–8]
-├── Chat ........................... 🔜 [8]
+├── Matches ........................ ✅ [7]  aceptación mutua real, «Mis conexiones», finalizar
+├── Chat ........................... 🔜 [9]
 ├── Ranking y niveles .............. 🔜 [9–10]
 ├── Recompensas .................... 🔜 [10]
 ├── Notificaciones ................. 🔜 [11]
-└── Seguridad y moderación ......... 🟡 guardas de demo en producción [1–1C]; clasificación de datos y vista pública [2]; bloqueo/denuncia [8]; moderación [12]
+└── Seguridad y moderación ......... ✅ [8]  bloqueo (sin aviso ni elusión), denuncias, centro de seguridad, restricciones y suspensión, medidas, apelaciones, panel /admin/ (roles solo por CLI), auditoría encadenada; moderación de fotos (pre_review en producción); MFA administrativa 🔜
 ```
 
 ## 2. Árbol de directorios relevante
@@ -86,15 +86,27 @@ cupid/
 │   │   ├── devtools/matchmaking/ [5] SOLO desarrollo: population (población sintética), simulate (estrategias A/B/C), seed / clean / scenario / bench (BD de pruebas)
 │   │   ├── devtools/evaluations/ [6] SOLO desarrollo: simulate (reglas de respaldo), seed / clean / scenario / bench
 │   │   │   (profiles/application/matchmaking_facts.py es la interfaz de profiles para el motor [5]; identity `account_facts_many` y photos `ready_photo_refs_many` / `read_ready_variant` [5])
-│   │   └── modules/photos/     [4] fotos — ADR 0014
+│   │   ├── modules/safety/     [8] seguridad transversal — ADR 0021, contrato 08
+│   │   │   ├── domain/         vocabulary (capacidades, restricciones, objetivos, contextos), policy (reglas puras: DENIES, REQUIRES, enfriamiento 90 días), errors, content (normas, consejos y ayuda; borrador)
+│   │   │   ├── application/    policy.py (POLÍTICA CENTRAL: authorize_pairs, authorize_cupid_members, safety_of_many, fragmentos SQL not_blocked/restricted_accounts; sin caché) · locks.py (consultivos) · blocks.py · restrictions.py (aplicar/revocar/conciliar; suspensión revoca sesiones) · targets.py + ports.py (manijas, resolutores y oyentes registrados por otros módulos) · events.py (outbox `safety_events`) · stats.py
+│   │   │   ├── presentation/   /safety/blocks, /safety/status, /safety/center · dependencies.member(capability) (403 account_suspended / capability_restricted)
+│   │   │   └── cli.py          safety stats | reconcile
+│   │   ├── modules/moderation/ [8] denuncias, casos, evidencias, medidas, apelaciones, permisos y auditoría — ADR 0022/0023
+│   │   │   ├── domain/         categories (catálogo, prioridad, familia), cases (máquina de estados), actions (medidas → restricciones, permisos), permissions (roles), abuse (señales)
+│   │   │   ├── application/    reports, cases, evidence, actions, appeals, grants, audit (SHA-256 encadenado), accounts, stats, retention, lifecycle (eliminación de cuenta)
+│   │   │   ├── presentation/   usuario: /reports, /reports/categories, /me/measures[/{id}/appeal] · admin: /admin/* (require_admin por petición, reautenticación, guarda MFA) · panel.py (monta apps/admin en /admin/)
+│   │   │   └── cli.py          grant | revoke | list | stats | reconcile | purge | audit-verify (concesión de roles SOLO aquí)
+│   │   ├── devtools/moderation/ [8] SOLO desarrollo: seed / scenario / clean (solo sintéticos) / bench
+│   │   └── modules/photos/     [4] fotos — ADR 0014 · [8] application/moderation.py (estados de moderación, retenciones), visibilidad según PHOTO_PUBLICATION_POLICY
 │   │       ├── domain/         errors.py, crop.py
 │   │       ├── application/    service.py (reserva, subida, sustitución, encuadre, orden, borrado), signing.py (HMAC), queries.py (para profiles), maintenance.py, lifecycle.py, ports.py, container.py
 │   │       ├── infrastructure/ storage.py (LocalFileStorage ⇐ ObjectStorage), processing.py (Pillow → WebP), models.py
 │   │       ├── presentation/   routers.py (/me/photos…, /media/photos/{id}/{variant}), errors.py, mapping.py
 │   │       └── bootstrap.py (bucle de mantenimiento) · cli.py (maintenance | check)
-│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4] · 0005_matchmaking [5] (candidatos, parejas, asignaciones, exposición, marca de cuentas sintéticas) · 0006_evaluations [6] (votos, ciclos, actividad, políticas, señales, auditoría) · 0007_connections [7] (oportunidades, participaciones, matches, evidencias, operaciones, eventos; `recommendation_lock`)
+│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4] · 0005_matchmaking [5] (candidatos, parejas, asignaciones, exposición, marca de cuentas sintéticas) · 0006_evaluations [6] (votos, ciclos, actividad, políticas, señales, auditoría) · 0007_connections [7] (oportunidades, participaciones, matches, evidencias, operaciones, eventos; `recommendation_lock`) · 0008_trust_safety [8] (bloqueos, restricciones, eventos de seguridad, denuncias, casos, historial, notas, evidencias, medidas, apelaciones, permisos administrativos, auditoría solo inserción, avisos de perfil; estados de moderación de fotos y retenciones)
 │   ├── var/media/              [4] fotos en desarrollo (ignorado por Git)
-│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5→6]; tests/evaluations/ [6] (domain/ sin BD); tests/security/phase6/ [6]; tests/connections/ [7] (domain/ sin BD; motor, decisiones, concurrencia, deshacer, matches, ciclo de vida, fotos, API); tests/security/phase7/ [7]
+│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5→6]; tests/evaluations/ [6] (domain/ sin BD); tests/security/phase6/ [6]; tests/connections/ [7] (domain/ sin BD; motor, decisiones, concurrencia, deshacer, matches, ciclo de vida, fotos, API); tests/security/phase7/ [7]; tests/safety/ [8]; tests/moderation/ [8]; tests/security/phase8/ [8]
+├── apps/admin/                 [8] panel de moderación: SPA estática sin compilación, servida por la API en /admin/ (CSP estricta, solo textContent, token en memoria) · js/{main,api,dom,ui,labels}.js · js/views/ (overview, cases, case, account, appeals, photos, audit, stats) · tests/admin.e2e.mjs + setup-e2e.sh (Playwright contra uvicorn real)
 ├── apps/mobile/                                            Expo + React Native
 │   ├── app.config.ts           configuración Expo (permiso de fotos [2])
 │   ├── patches/                [2E] react-native-web+0.21.4.patch (patch-package; `postinstall`)
@@ -109,7 +121,8 @@ cupid/
 │       │   ├── welcome.tsx · onboarding.tsx   (welcome = elegir modo, tras la identidad)
 │       │   ├── (tabs)/         cupid · recommendations («Para ti») · profile
 │       │   ├── profile/        [2] setup · preview · edit/[section]
-│       │   └── connections/    [7] index («Mis conexiones») · [id] (detalle de una conexión)
+│       │   ├── connections/    [7] index («Mis conexiones») · [id] (detalle de una conexión)
+│       │   └── safety/         [8] index (Centro de seguridad) · blocked · guide (normas, consejos, ayuda) · reports · measures (medidas y apelación)
 │       ├── features/           pantallas y hooks por funcionalidad
 │       │   ├── auth/           [3] pantallas de acceso, guardas (AuthGate/AppGate/AccountGate), ScopedProviders; social/ (puerto + Apple; Google no configurado)
 │       │   ├── account/        [3] cuenta y seguridad
@@ -120,7 +133,8 @@ cupid/
 │       │   ├── profile/        [1B→2] pestaña Perfil: cabecera, completitud, mi perfil, actividad, conexiones, modos, configuración
 │       │   ├── profile-editor/ [2] asistente (6 pasos [2E]), edición por secciones, vista previa, hooks, mensajes de error
 │       │   │                   [4] sync, autosave, consent (tarjeta de consentimiento), localImport, saveErrors
-│       │   └── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo; [4] subida al servidor (hooks)
+│       │   ├── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo; [4] subida al servidor (hooks); [8] aviso de fotos propias no visibles
+│       │   └── safety/         [8] SafetyMenu («⋯» en Cupido, Para ti y conexión) + SafetySheet (bloquear / denunciar en pasos), Centro de seguridad, bloqueados, guía, mis denuncias, medidas y apelación, SuspendedScreen + SuspensionGuard (dentro de AppGate), hooks, mensajes
 │       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath; 4: CityField]
 │       ├── platform/           [2E] viewportGuard (teclado/scroll) y focusVisible (foco solo con teclado), con variantes `.web`
 │       ├── domain/             auth/ [3] (tipos, resolveAuthRoute, validación, mensajes); reglas puras: roles, afinidad, etiquetas [1–1C]; profile/ [2] (tipos, catálogo, edad, fechas y `crop` [2E], validación, completitud, vista pública)
@@ -131,7 +145,7 @@ cupid/
 │       └── test/               utils.tsx (render con proveedores), fakeApi.ts [4], phase4Security.test.ts [4]
 ├── infra/postgres/init/        [1] 01: crea cupid_test · [5] 02: cupid_bench y cupid_e2e5 (con PostGIS; solo en volúmenes nuevos)
 ├── infra/scripts/              [3] dev-env.sh (`make env`) · [4] backup.sh / restore.sh (BD + fotos + manifiesto), build-localities.py (CSV de municipios)
-├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación) · [7] phase7_connections.py (aceptación mutua y match de extremo a extremo)
+├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación) · [7] phase7_connections.py (aceptación mutua y match de extremo a extremo) · [8] phase8_trust_safety.py (bloqueos, denuncias, medidas, apelaciones, administración, reinicio) y phase8_bench.py (1k–100k bloqueos)
 ├── docker-compose.yml          [1] PostGIS 16 + API · [3] Mailpit (127.0.0.1:1025/8025) · [4] volumen `cupii_media`
 ├── .github/workflows/ci.yml    [1] API, contratos [2], app, Docker
 └── docs/                       PRODUCT · ARCHITECTURE · PROJECT_TREE · ROADMAP · DESIGN_SYSTEM · CHANGELOG · QUALITY · DEMO_CATALOG
@@ -155,6 +169,9 @@ Motor [5]: matchmaking ──matchmaking_facts──▶ profiles.application · 
            Nadie importa matchmaking (sin dependencias circulares); el motor puede extraerse con su índice propio.
 Conexiones [7]: connections ──connection_hooks──▶ matchmaking.application · ──support_queries──▶ evaluations.application · ──account_facts_many / ready_photo_refs──▶ identity, photos · identity ──oyentes──▶ connections.lifecycle
            Nadie importa connections; la Fase 9 (chat) entrará solo por `authorize_match`.
+Seguridad [8]: identity ◀── safety ◀── {profiles, photos, matchmaking, evaluations, connections} ◀── moderation
+           safety no importa a nadie salvo identity; matchmaking y connections registran resolutores (manijas) y oyentes (efectos de bloqueos y medidas) al arrancar.
+           moderation aplica medidas solo por safety.application.restrictions y retira contenido por photos/profiles application (moderation.py).
 Identidad: pantallas ──useAuth()──▶ AuthProvider ──▶ SessionManager (single-flight) ──▶ AuthApi ──▶ http client ──HTTPS──▶ /api/v1/auth|account
            AuthProvider.scope ──▶ DataSourceProvider / SessionProvider (claves `cupii.scope.<id|demo>.*`)
 ```
@@ -177,6 +194,7 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | `form/CityField` | 4 | Municipio del catálogo del servidor (búsqueda por prefijo, sin texto libre) |
 | `ConsentCard` (`features/profile-editor/consent`) | 4 | Consentimiento de datos sensibles (bienvenida, asistente, perfil) |
 | `MatchMoment`, `ImpactCard`, `ConnectionsSummary` (`features/connections`) | 7 | Celebración de un match real, «Mi impacto» y resumen de conexiones en el Perfil |
+| `SafetyMenu`, `SafetySheet`, `SafetyPage`, `SuspendedScreen` (`features/safety`) | 8 | Menú «⋯» contextual, hoja de bloquear/denunciar, páginas del Centro de seguridad y pantalla de cuenta suspendida |
 
 ## 5. Pruebas, migraciones y contratos
 

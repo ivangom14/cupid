@@ -34,7 +34,8 @@ API_ROOT = Path(__file__).resolve().parents[2]
 TEST_DB = Settings().test_database_url.get_secret_value()
 TABLES = (
     "security_events, consent_records, oidc_nonces, email_challenges, auth_refresh_tokens, "
-    "auth_sessions, auth_identities, password_credentials, accounts"
+    "auth_sessions, auth_identities, password_credentials, accounts, "
+    "safety_events, moderation_audit_log"
 )
 PASSWORD = "horse-staple-lantern-42"
 OTHER_PASSWORD = "violet-anchor-meadow-77"

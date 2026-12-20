@@ -14,6 +14,8 @@ import {
 import { colors, PHOTO_ASPECT, radii, spacing } from '@/design';
 import { ConnectionsError } from '@/domain/connections';
 import { ConnectionError } from '@/domain/profile';
+import { matchTarget } from '@/domain/safety';
+import { SafetyMenu } from '@/features/safety/SafetyMenu';
 
 import { ConnectionsFrame, connectedSince } from './ConnectionsScreen';
 import { useConnection, useConnectionsRepository, useEndConnection } from './hooks';
@@ -35,7 +37,10 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
   const profile = data?.profile ?? null;
   const gone =
     (query.error instanceof ConnectionsError && query.error.code === 'match_not_found') ||
-    (data !== undefined && (data.status !== 'active' || profile === null));
+    (data !== undefined &&
+      data.status !== 'restricted' &&
+      (data.status !== 'active' || profile === null));
+  const restricted = data?.status === 'restricted';
 
   const finish = () => {
     setFailure(null);
@@ -60,6 +65,15 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
         title="Esta conexión ya no está disponible"
         actionLabel="Ver mis conexiones"
         onAction={() => router.replace('/connections')}
+      />
+    );
+  } else if (restricted) {
+    body = (
+      <EmptyState
+        title="El contacto está limitado ahora mismo"
+        message="La conexión se conserva. Puedes consultar tus medidas en el Centro de seguridad."
+        actionLabel="Ver mis medidas"
+        onAction={() => router.push('/safety/measures')}
       />
     );
   } else if (query.isError || !data || !profile) {
@@ -169,7 +183,28 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
     ) : undefined;
 
   return (
-    <ConnectionsFrame title="Conexión" footer={footer} testID="connection-screen">
+    <ConnectionsFrame
+      title="Conexión"
+      footer={footer}
+      testID="connection-screen"
+      headerAction={
+        data && profile && !gone && !restricted ? (
+          <SafetyMenu
+            targets={[matchTarget(id, profile.displayName)]}
+            label="Más opciones de la conexión"
+            testID="connection-safety-menu"
+            extraItems={[
+              {
+                label: 'Finalizar conexión',
+                onPress: () => setConfirming(true),
+                testID: 'safety-end-connection',
+              },
+            ]}
+            onFinished={() => router.replace('/connections')}
+          />
+        ) : undefined
+      }
+    >
       {body}
     </ConnectionsFrame>
   );

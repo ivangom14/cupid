@@ -13,8 +13,10 @@ from cupid_api.modules.connections.infrastructure import models as _connections_
 from cupid_api.modules.evaluations.infrastructure import models as _evaluations_models  # noqa: F401
 from cupid_api.modules.identity.infrastructure import models as _identity_models  # noqa: F401
 from cupid_api.modules.matchmaking.infrastructure import models as _matchmaking_models  # noqa: F401
+from cupid_api.modules.moderation.infrastructure import models as _moderation_models  # noqa: F401
 from cupid_api.modules.photos.infrastructure import models as _photo_models  # noqa: F401
 from cupid_api.modules.profiles.infrastructure import models as _profiles_models  # noqa: F401
+from cupid_api.modules.safety.infrastructure import models as _safety_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

@@ -24,8 +24,11 @@ from cupid_api.modules.identity.bootstrap import build_identity_container
 from cupid_api.modules.identity.presentation.cookies import CLIENT_HEADER
 from cupid_api.modules.identity.presentation.errors import register_identity_exception_handlers
 from cupid_api.modules.matchmaking.bootstrap import install_matchmaking, matchmaking_lifespan
+from cupid_api.modules.moderation.bootstrap import install_moderation
+from cupid_api.modules.moderation.presentation.panel import mount_admin_panel
 from cupid_api.modules.photos.bootstrap import install_photos, photos_lifespan
 from cupid_api.modules.profiles.bootstrap import install_profiles
+from cupid_api.modules.safety.bootstrap import install_safety, safety_lifespan
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -40,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             matchmaking_lifespan(app),
             evaluations_lifespan(app),
             connections_lifespan(app),
+            safety_lifespan(app),
         ):
             yield
         await engine.dispose()
@@ -87,12 +91,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     register_identity_exception_handlers(app)
+    install_safety(app, settings, app.state.identity)  # first: others register resolvers/listeners
     install_profiles(app, settings, app.state.identity)
     install_photos(app, settings, app.state.identity)
     install_matchmaking(app, settings, app.state.identity)  # after profiles/photos (listener order)
     install_evaluations(app, settings, app.state.identity)  # after matchmaking (listener order)
     install_connections(app, settings, app.state.identity)  # after evaluations (listener first)
+    install_moderation(app, settings, app.state.identity)  # after connections (deletion listener)
     app.include_router(build_api_router(settings))
+    mount_admin_panel(app, settings)  # static panel at /admin/ (development/test by default)
     return app
 
 

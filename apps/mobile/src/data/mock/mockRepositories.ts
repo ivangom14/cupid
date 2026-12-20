@@ -13,6 +13,7 @@ import type {
 import { DEMO_SCOPE, scopedKey } from '../storageScope';
 import { me, pairs, recommendations } from './fixtures';
 import { createMockMyProfileRepository } from './myProfileRepository';
+import { createMockSafetyRepository } from './mockSafetyRepository';
 
 export interface MockOptions {
   /** Ámbito de almacenamiento local (por defecto demo). */
@@ -137,15 +138,18 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
   };
 
   const myProfile = createMockMyProfileRepository({ delay, persist, scope });
+  const safety = createMockSafetyRepository({ delay });
 
   return {
     cupid,
     recommendations: recommendationsRepo,
     profile,
     me: myProfile,
+    safety,
     demo: {
       async reset() {
         await myProfile.reset();
+        safety.reset();
         evaluated.clear();
         for (const rec of recs) rec.status = 'pending';
         loaded = Promise.resolve();

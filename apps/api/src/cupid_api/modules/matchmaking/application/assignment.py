@@ -31,6 +31,7 @@ from cupid_api.modules.matchmaking.application.pairs import (
     invalidate_pairs,
     lock_pairs,
 )
+from cupid_api.modules.matchmaking.application.safety_locks import lock_assignment_scope
 from cupid_api.modules.matchmaking.application.sync import withdraw_if_not_cupid
 from cupid_api.modules.matchmaking.domain.compatibility import check_pair
 from cupid_api.modules.matchmaking.domain.config import EngineConfig
@@ -44,6 +45,16 @@ from cupid_api.modules.matchmaking.infrastructure.models import (
     PairModel,
 )
 from cupid_api.modules.profiles.application import matchmaking_facts as profiles_facts
+from cupid_api.modules.safety.application import locks as safety_locks
+from cupid_api.modules.safety.application.policy import (
+    authorize_cupid_members,
+    blocked_pairs,
+    blocked_with_select,
+    has_capability,
+    restricted_accounts,
+)
+from cupid_api.modules.safety.domain.errors import capability_restricted
+from cupid_api.modules.safety.domain.vocabulary import Capability, InteractionContext
 
 logger = logging.getLogger("cupid_api.matchmaking")
 
@@ -93,6 +104,8 @@ def slot_order(
 
 
 async def _lock_cupid(session: AsyncSession, cupid_id: uuid.UUID) -> None:
+    # Safety lock first (shared: a restriction or block of this account serialises with us).
+    await safety_locks.lock_accounts(session, [cupid_id])
     await session.execute(
         sa.text("SELECT pg_advisory_xact_lock(:ns, hashtext(:c))"),
         {"ns": CUPID_LOCK_NAMESPACE, "c": str(cupid_id)},
@@ -156,7 +169,16 @@ async def _validate(
         ).all()
     }
     members = {m for p in pairs.values() for m in (p.account_low, p.account_high)}
-    facts = await profiles_facts.candidate_facts_many(session, members, today)
+    facts = await profiles_facts.candidate_facts_many(session, members, today, now)
+    # Safety (Phase 8): the Cupid must be allowed to evaluate and to see each member (no block
+    # either way, member discoverable) and the two members must not be blocked from each other.
+    allowed = await authorize_cupid_members(session, cupid_id, members, now)
+    pair_blocks = await blocked_pairs(
+        session,
+        [(p.account_low, p.account_high) for p in pairs.values()],
+        now,
+        context=InteractionContext.PAIR_GENERATION,
+    )
     wanted = [
         (facts[p.account_low].locality_id, facts[p.account_high].locality_id)
         for p in pairs.values()
@@ -176,6 +198,9 @@ async def _validate(
         if cupid_id in (pair.account_low, pair.account_high):
             result.dead_assignments.append(row.id)
             continue
+        if frozenset((pair.account_low, pair.account_high)) in pair_blocks:
+            result.bad_pairs[pair.id] = "blocked"
+            continue
         low, high = facts.get(pair.account_low), facts.get(pair.account_high)
         if low is None or high is None:
             result.bad_pairs[pair.id] = "not_visible"
@@ -185,6 +210,9 @@ async def _validate(
         if not verdict.ok or distance is None:
             reason = verdict.reasons[0].value if verdict.reasons else "incompatible"
             result.bad_pairs[pair.id] = reason
+            continue
+        if not (allowed.get(pair.account_low) and allowed.get(pair.account_high)):
+            result.dead_assignments.append(row.id)  # this Cupid only; the pair stays for others
             continue
         first_id, second_id = slot_order(row.id, pair.account_low, pair.account_high)
         result.valid.append(
@@ -215,6 +243,10 @@ async def _require_cupid(
         await withdraw_if_not_cupid(session, ctx, cupid_id, now)
         await session.commit()
         raise err.cupid_role_required()
+    # Phase 8: a Cupid under an `evaluate` restriction (or suspended) gets no assignments.
+    if not await has_capability(session, cupid_id, Capability.EVALUATE, now):
+        await session.rollback()
+        raise capability_restricted()
 
 
 # ------------------------------------------------------------------------------ list / get
@@ -249,7 +281,11 @@ async def authorize_assignment(
 
     404 `assignment_not_found` for unknown or someone else's; 410 `assignment_expired`; 410
     `assignment_unavailable` (the pair is no longer authorised: it is invalidated); 403 when the
-    Cupid role is gone. State changes caused by a failure are committed before raising."""
+    Cupid role is gone, 403 `capability_restricted` under an `evaluate` restriction. State changes
+    caused by a failure are committed before raising. The shared safety locks (Cupid, both members
+    and their pairings) are taken FIRST: a concurrent block either commits before this runs (and
+    is seen) or after this transaction (and closes the assignment)."""
+    await lock_assignment_scope(session, cupid_id, assignment_id)
     await _lock_cupid(session, cupid_id)
     row = await session.scalar(
         sa.select(AssignmentModel)
@@ -407,7 +443,7 @@ async def _assign_new(
 ) -> list[OpenAssignment]:
     config = ctx.config
     today = now.date()
-    window = await _selection_window(session, config, cupid_id)
+    window = await _selection_window(session, config, cupid_id, now)
     if not window:
         return []
     members = sorted({m for p in window for m in (p.account_low, p.account_high)})
@@ -467,9 +503,9 @@ async def _assign_new(
             and _exposure_cap_ok(ctx, exposures, c.account_low)
             and _exposure_cap_ok(ctx, exposures, c.account_high)
         ]
-        facts = await profiles_facts.candidate_facts_many(
-            session, {m for c in usable for m in (c.account_low, c.account_high)}, today
-        )
+        chunk_members = {m for c in usable for m in (c.account_low, c.account_high)}
+        facts = await profiles_facts.candidate_facts_many(session, chunk_members, today, now)
+        allowed = await authorize_cupid_members(session, cupid_id, chunk_members, now)
         distances = await profiles_facts.locality_distances_km(
             session,
             [
@@ -483,6 +519,8 @@ async def _assign_new(
                 break
             if {c.account_low, c.account_high} & used:
                 continue
+            if not (allowed.get(c.account_low) and allowed.get(c.account_high)):
+                continue  # not for THIS Cupid (block / restriction); the pair stays for others
             low, high = facts.get(c.account_low), facts.get(c.account_high)
             if low is None or high is None:
                 bad[c.pair_id] = "not_visible"
@@ -499,6 +537,16 @@ async def _assign_new(
     if bad:
         await invalidate_pairs(session, bad, now)
     created: list[OpenAssignment] = []
+    if chosen:
+        # Shared safety locks, then a last look: a block committed since the selection is seen.
+        chosen_members = {m for c in chosen for m in (c[0].account_low, c[0].account_high)}
+        await safety_locks.lock_scope(
+            session,
+            accounts=[cupid_id, *chosen_members],
+            pairs=[(cupid_id, m) for m in chosen_members],
+        )
+        final = await authorize_cupid_members(session, cupid_id, chosen_members, now)
+        chosen = [c for c in chosen if final.get(c[0].account_low) and final.get(c[0].account_high)]
     await _prelock(session, [c[0] for c in chosen], start, now)
     for pair, low, high, distance in sorted(chosen, key=lambda t: t[0].id):
         item = await _persist_assignment(
@@ -509,7 +557,9 @@ async def _assign_new(
     return created
 
 
-def _selection_filter(config: EngineConfig, cupid_id: uuid.UUID) -> list[sa.ColumnElement[bool]]:
+def _selection_filter(
+    config: EngineConfig, cupid_id: uuid.UUID, now: datetime
+) -> list[sa.ColumnElement[bool]]:
     """Active pairs that still ask for evaluations and that this Cupid has not evaluated, nor seen,
     in the pair's CURRENT cycle (an old cycle's assignment does not exclude)."""
     reopenable = sa.and_(
@@ -522,6 +572,11 @@ def _selection_filter(config: EngineConfig, cupid_id: uuid.UUID) -> list[sa.Colu
         PairModel.recommendation_lock.is_(None),  # Phase 7: recommended/matched/declined pairs
         PairModel.account_low != cupid_id,
         PairModel.account_high != cupid_id,
+        # Phase 8: nobody the Cupid blocked or who blocked the Cupid, nobody without `discover`.
+        PairModel.account_low.notin_(blocked_with_select(cupid_id)),
+        PairModel.account_high.notin_(blocked_with_select(cupid_id)),
+        PairModel.account_low.notin_(restricted_accounts(Capability.DISCOVER, now)),
+        PairModel.account_high.notin_(restricted_accounts(Capability.DISCOVER, now)),
         PairModel.assigned_count < config.max_assignments_per_pair,
         ~sa.exists().where(
             AssignmentModel.pair_id == PairModel.id,
@@ -533,12 +588,12 @@ def _selection_filter(config: EngineConfig, cupid_id: uuid.UUID) -> list[sa.Colu
 
 
 async def _selection_window(
-    session: AsyncSession, config: EngineConfig, cupid_id: uuid.UUID
+    session: AsyncSession, config: EngineConfig, cupid_id: uuid.UUID, now: datetime
 ) -> list[PairModel]:
     """The candidate window: the least-assigned pairs (as in Phase 5) PLUS, up to half a window,
     the pairs with evaluations in progress (priority > 0), which a flood of fresh pairs would
     otherwise keep out of it. `rank_for_cupid` decides the final order."""
-    base = _selection_filter(config, cupid_id)
+    base = _selection_filter(config, cupid_id, now)
     window = list(
         (
             await session.scalars(

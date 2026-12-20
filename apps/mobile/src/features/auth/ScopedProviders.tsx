@@ -2,6 +2,7 @@ import { focusManager, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { useSafetySignals } from '@/features/safety/hooks';
 import { DataSourceProvider } from '@/data/DataSourceProvider';
 import { resolveAuthRoute } from '@/domain/auth';
 import { useAuth } from '@/session/authContext';
@@ -28,6 +29,8 @@ export function ScopedProviders({ children }: { children: ReactNode }) {
     void queryClient.cancelQueries();
     queryClient.clear();
   }
+  // Un 403 `account_suspended` / `capability_restricted` de cualquier ruta actualiza el estado real.
+  useSafetySignals();
   // Al volver la app a primer plano se recargan los datos obsoletos (en web lo hace el navegador).
   useEffect(() => {
     if (Platform.OS === 'web') return;

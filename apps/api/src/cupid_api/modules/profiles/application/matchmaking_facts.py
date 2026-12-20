@@ -8,7 +8,7 @@ nothing here writes. Sensitive data (gender, preferences, birth date, locality) 
 
 import uuid
 from collections.abc import Collection, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import sqlalchemy as sa
@@ -48,6 +48,8 @@ from cupid_api.modules.profiles.infrastructure.models import (
     ProfileTraitModel,
     SearchPreferencesModel,
 )
+from cupid_api.modules.safety.application.policy import safety_of_many
+from cupid_api.modules.safety.domain.vocabulary import Capability
 
 
 async def _photo_counts(session: AsyncSession, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, int]:
@@ -205,15 +207,26 @@ def _facts_of(profile: Profile, account: AccountFacts, today: date) -> Candidate
 
 
 async def candidate_facts_many(
-    session: AsyncSession, ids: Collection[uuid.UUID], today: date
+    session: AsyncSession,
+    ids: Collection[uuid.UUID],
+    today: date,
+    now: datetime | None = None,
 ) -> dict[uuid.UUID, CandidateFacts]:
-    """Facts of the VISIBLE people among `ids`; the rest are absent (never relaxed)."""
+    """Facts of the VISIBLE people among `ids`; the rest are absent (never relaxed).
+
+    Always applied (fail-safe: without `now`, the current instant). A person under a
+    `discover`, `contact` or suspension measure is NOT a candidate (Phase 8, ADR 0021 §3):
+    the engine never indexes, pairs, assigns or recommends them (expiry read at query time)."""
     profiles = await load_profiles(session, ids)
+    discoverable: set[uuid.UUID] | None = None
+    if profiles:
+        states = await safety_of_many(session, list(profiles), now or datetime.now(UTC))
+        discoverable = {i for i, st in states.items() if st.allows(Capability.DISCOVER)}
     accounts = await account_facts_many(session, list(profiles))
     out: dict[uuid.UUID, CandidateFacts] = {}
     for account_id, profile in profiles.items():
         account = accounts.get(account_id)
-        if account is None:
+        if account is None or (discoverable is not None and account_id not in discoverable):
             continue
         facts = _facts_of(profile, account, today)
         if facts is not None:
@@ -222,9 +235,9 @@ async def candidate_facts_many(
 
 
 async def candidate_facts(
-    session: AsyncSession, account_id: uuid.UUID, today: date
+    session: AsyncSession, account_id: uuid.UUID, today: date, now: datetime | None = None
 ) -> CandidateFacts | None:
-    return (await candidate_facts_many(session, [account_id], today)).get(account_id)
+    return (await candidate_facts_many(session, [account_id], today, now)).get(account_id)
 
 
 async def seeking_account_ids(

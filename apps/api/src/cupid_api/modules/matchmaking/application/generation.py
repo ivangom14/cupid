@@ -35,6 +35,9 @@ from cupid_api.modules.matchmaking.infrastructure.search import (
     search_partners,
 )
 from cupid_api.modules.profiles.application import matchmaking_facts as profiles_facts
+from cupid_api.modules.safety.application import locks as safety_locks
+from cupid_api.modules.safety.application.policy import blocked_pairs
+from cupid_api.modules.safety.domain.vocabulary import InteractionContext
 
 logger = logging.getLogger("cupid_api.matchmaking")
 
@@ -101,6 +104,7 @@ async def seed_one(
         cursor=row.scan_cursor,
         budget=config.scan_budget_rows,
         max_active_pairs=config.max_active_pairs_per_person,
+        now=now,
     )
     report.scanned += len(found)
     choices: list[PartnerChoice] = []
@@ -121,6 +125,24 @@ async def seed_one(
         choices = choose_partners(seed, options, config, salt=f"{config.version}|{start}")
     # Lock the seed and the chosen partners (sorted), then re-check under the locks: the people
     # may have changed between the search and now. Nothing is ever relaxed.
+    # Safety locks FIRST (shared, one sorted pass), then the rows: a block that commits meanwhile
+    # is seen below, and a block that starts later finds the pair and invalidates it.
+    partner_ids = [c.option.facts.account_id for c in choices]
+    if partner_ids:
+        await safety_locks.lock_scope(
+            session,
+            accounts=[seed_id, *partner_ids],
+            pairs=[(seed_id, p) for p in partner_ids],
+        )
+        barred = await blocked_pairs(
+            session,
+            [(seed_id, p) for p in partner_ids],
+            now,
+            context=InteractionContext.PAIR_GENERATION,
+        )
+        choices = [
+            c for c in choices if frozenset((seed_id, c.option.facts.account_id)) not in barred
+        ]
     locked = await lock_candidates(
         session, [seed_id, *(c.option.facts.account_id for c in choices)]
     )

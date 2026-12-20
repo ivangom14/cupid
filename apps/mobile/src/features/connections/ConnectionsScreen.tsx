@@ -42,11 +42,14 @@ export function ConnectionsFrame({
   title,
   children,
   footer,
+  headerAction,
   testID,
 }: {
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Acción discreta a la derecha de «Atrás» (menú «⋯» de seguridad en el detalle). */
+  headerAction?: React.ReactNode;
   testID?: string;
 }) {
   const router = useRouter();
@@ -57,13 +60,16 @@ export function ConnectionsFrame({
       footer={footer}
       header={
         <View style={styles.header}>
-          <Button
-            label="Atrás"
-            variant="ghost"
-            icon="chevron-back"
-            onPress={back}
-            testID="connections-back"
-          />
+          <View style={styles.headerRow}>
+            <Button
+              label="Atrás"
+              variant="ghost"
+              icon="chevron-back"
+              onPress={back}
+              testID="connections-back"
+            />
+            {headerAction}
+          </View>
           <AppText variant="h1" accessibilityRole="header">
             {title}
           </AppText>
@@ -164,7 +170,8 @@ export function ConnectionsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { gap: spacing.xs, alignItems: 'flex-start' },
+  header: { gap: spacing.xs, alignItems: 'stretch' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

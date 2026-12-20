@@ -52,6 +52,16 @@ from cupid_api.modules.connections.infrastructure.models import (
     ParticipantModel,
 )
 from cupid_api.modules.matchmaking.application import connection_hooks as hooks
+from cupid_api.modules.safety.application.locks import lock_interaction
+from cupid_api.modules.safety.domain.vocabulary import InteractionContext
+
+# A decision (or its reversal) needs the recommendation to be deliverable AND both people able to
+# contact; the match is born under the same requirements (contract 08 §A3).
+DECISION_CONTEXTS = (
+    InteractionContext.RECOMMENDATION,
+    InteractionContext.DECISION,
+    InteractionContext.MATCH,
+)
 
 
 async def receipt_of_operation(
@@ -61,7 +71,7 @@ async def receipt_of_operation(
     op = await operations.find(session, account_id, operation_id)
     if op is None:
         raise err.operation_not_found()
-    return operations.to_result(op, replayed=True)
+    return await operations.live_result(session, op)
 
 
 # ------------------------------------------------------------------------------ shared steps
@@ -91,13 +101,23 @@ async def _lock(
     request with the same operation id turned out to have finished already.
     """
     op_id, kind, key = replay
-    opportunity_id = await session.scalar(
-        sa.select(ParticipantModel.opportunity_id).where(
-            ParticipantModel.id == recommendation_id, ParticipantModel.account_id == account_id
+    row = (
+        await session.execute(
+            sa.select(
+                ParticipantModel.opportunity_id,
+                ParticipantModel.other_account_id,
+            ).where(
+                ParticipantModel.id == recommendation_id, ParticipantModel.account_id == account_id
+            )
         )
-    )
-    if opportunity_id is None:
+    ).one_or_none()
+    if row is None:
         raise err.recommendation_not_found()
+    opportunity_id = row.opportunity_id
+    # Safety first (ADR 0021 §5): the shared account/pair locks BEFORE any row lock. A concurrent
+    # block either commits before this decision (and is seen by the revalidation below) or after
+    # it commits (and then closes the opportunity / ends the match).
+    await lock_interaction(session, account_id, row.other_account_id)
     locked = await lock_opportunities(session, [opportunity_id])
     opportunity = locked.get(opportunity_id)
     if opportunity is None:
@@ -132,7 +152,7 @@ async def _revalidate(
             if opportunity.expires_at <= now
             else (err.recommendation_unavailable())
         )
-    checks = await check_opportunities(session, ctx, [opportunity], now)
+    checks = await check_opportunities(session, ctx, [opportunity], now, DECISION_CONTEXTS)
     check = checks[opportunity.id]
     if check.ok:
         return
@@ -190,7 +210,11 @@ async def decide(
         if opp.status == OpportunityStatus.MATCHED.value:
             # Already a connection: the same «Me interesa» is a replay, anything else cannot apply.
             match = await _match_of(session, opp.id)
-            if match is None or own.state != ParticipantState.INTERESTED.value:
+            if (
+                match is None
+                or match.status != "active"  # ended (finalised, blocked...): never «active» (D-05)
+                or own.state != ParticipantState.INTERESTED.value
+            ):
                 raise err.recommendation_unavailable()
             if decision != Decision.INTERESTED:
                 raise err.already_matched(match.id)

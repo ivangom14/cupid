@@ -46,6 +46,8 @@ export type AuthFailure =
       currentVersion?: number;
       /** 409 `already_matched` (Fase 7): el match que ya existe. */
       matchId?: string;
+      /** 422 `profile_text_not_allowed` (Fase 8): campo del texto rechazado. */
+      field?: string;
     }
   | { kind: 'network' }
   | { kind: 'timeout' }

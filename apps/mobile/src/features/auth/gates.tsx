@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { LoadingState, Screen } from '@/components';
 import { resolveAuthRoute, type AuthRoute } from '@/domain/auth';
+import { SuspensionGuard } from '@/features/safety/SuspendedScreen';
 import { useAuth } from '@/session/authContext';
 
 /**
@@ -29,9 +30,16 @@ export function AuthGate({
   return <>{children}</>;
 }
 
-/** Protege las rutas de la app: solo con acceso completo (cuenta lista o demo). */
+/**
+ * Protege las rutas de la app: solo con acceso completo (cuenta lista o demo). Una cuenta suspendida
+ * (Fase 8) ve la pantalla de suspensión en lugar de la app.
+ */
 export function AppGate({ children }: { children: ReactNode }) {
-  return <AuthGate allow={['app']}>{children}</AuthGate>;
+  return (
+    <AuthGate allow={['app']}>
+      <SuspensionGuard>{children}</SuspensionGuard>
+    </AuthGate>
+  );
 }
 
 /** Rutas de cuenta: requieren sesión real, aunque haya requisitos pendientes. */

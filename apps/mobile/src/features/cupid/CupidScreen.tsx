@@ -23,6 +23,8 @@ import {
 } from '@/components';
 import { colors, motion, radii, spacing } from '@/design';
 import { VERDICT_LABELS, type EvaluationVerdict, type PublicProfile } from '@/domain';
+import { pairMemberTarget } from '@/domain/safety';
+import { SafetyMenu } from '@/features/safety/SafetyMenu';
 import { haptic, swipeTouchAction, useSwipeCard } from '@/lib';
 import { useIsServerSource } from '@/features/profile-editor/hooks';
 import { useSession } from '@/session/SessionProvider';
@@ -77,6 +79,7 @@ function DemoCupidScreen({ active = true }: Props) {
   const [sheetProfile, setSheetProfile] = useState<PublicProfile | null>(null);
   const [areaH, setAreaH] = useState(0);
   const [moment, setMoment] = useState<MomentRequest | null>(null);
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const momentSeq = useRef(0);
   const [toast, setToast] = useState<string | null>(null);
   const busy = useRef(false);
@@ -119,7 +122,7 @@ function DemoCupidScreen({ active = true }: Props) {
    */
   const commit = useCallback(
     async (action: DeckAction, fromX = 0) => {
-      if (busy.current || status !== 'ready' || sheetProfile) return;
+      if (busy.current || status !== 'ready' || sheetProfile || safetyOpen) return;
       busy.current = true;
       let advanced = false;
       try {
@@ -149,13 +152,13 @@ function DemoCupidScreen({ active = true }: Props) {
         busy.current = false;
       }
     },
-    [animateOut, current, decide, enter, hide, showToast, sheetProfile, status],
+    [animateOut, current, decide, enter, hide, safetyOpen, showToast, sheetProfile, status],
   );
   useEffect(() => {
     commitRef.current = commit;
   }, [commit]);
 
-  const sheetOpen = sheetProfile !== null;
+  const sheetOpen = sheetProfile !== null || safetyOpen;
   useEffect(() => {
     if (Platform.OS !== 'web' || !active || sheetOpen || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
@@ -260,7 +263,25 @@ function DemoCupidScreen({ active = true }: Props) {
         <AppText variant="h2" accessibilityRole="header">
           Cupido
         </AppText>
-        {server ? null : <DemoBadge />}
+        <View style={styles.headerEnd}>
+          {server ? null : <DemoBadge />}
+          <SafetyMenu
+            targets={
+              deck.status === 'ready' && current
+                ? [
+                    pairMemberTarget(current.id, 'a', current.first.displayName),
+                    pairMemberTarget(current.id, 'b', current.second.displayName),
+                  ]
+                : []
+            }
+            label="Más opciones de la pareja"
+            testID="pair-safety-menu"
+            onOpenChange={setSafetyOpen}
+            onFinished={() => {
+              if (current) deck.exit(current.id);
+            }}
+          />
+        </View>
       </View>
       <View
         style={styles.pill}
@@ -325,6 +346,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   screen: { paddingBottom: 0 },
   headerBox: { gap: spacing.xs },
+  headerEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

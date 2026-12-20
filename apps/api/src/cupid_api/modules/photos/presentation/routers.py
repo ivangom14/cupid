@@ -14,7 +14,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.core.db import get_session
-from cupid_api.modules.identity.application.dependencies import require_ready_account
 from cupid_api.modules.identity.application.facts import account_facts
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
 from cupid_api.modules.photos.application.container import PhotosContainer
@@ -26,6 +25,8 @@ from cupid_api.modules.photos.presentation import schemas as s
 from cupid_api.modules.photos.presentation.mapping import to_meta
 from cupid_api.modules.profiles.domain.catalog import PhotoProcessingStatus, PhotoVariant
 from cupid_api.modules.profiles.presentation.schemas import ProblemDetail
+from cupid_api.modules.safety.domain.vocabulary import Capability
+from cupid_api.modules.safety.presentation.dependencies import member
 
 _PROBLEM = {"model": ProblemDetail}
 _RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -45,7 +46,10 @@ media_router = APIRouter(
     responses={422: {**_PROBLEM, "description": "Invalid query."}},
 )
 
-Caller = Annotated[AuthenticatedAccount, Depends(require_ready_account)]
+# Phase 8: reading my photos and deleting one only need an unsuspended account; reserving or
+# uploading, reframing and reordering change PUBLIC content and need the `publish` capability.
+Caller = Annotated[AuthenticatedAccount, member()]
+Publisher = Annotated[AuthenticatedAccount, member(Capability.PUBLISH)]
 
 
 def get_photos(request: Request) -> PhotosContainer:
@@ -74,7 +78,7 @@ async def list_photos(auth: Caller, session: Session, c: Container) -> list[s.Ph
     summary="Reserve an upload slot (idempotent by clientUploadId)",
 )
 async def reserve_upload(
-    body: s.PhotoUploadRequest, auth: Caller, session: Session, c: Container, response: Response
+    body: s.PhotoUploadRequest, auth: Publisher, session: Session, c: Container, response: Response
 ) -> s.PhotoUpload:
     result = await PhotoService(session, c).reserve(
         auth.account.id,
@@ -113,7 +117,7 @@ async def reserve_upload(
     },
 )
 async def upload_content(
-    photo_id: UUID, request: Request, auth: Caller, session: Session, c: Container
+    photo_id: UUID, request: Request, auth: Publisher, session: Session, c: Container
 ) -> s.PhotoMeta:
     length_header = request.headers.get("content-length")
     length = int(length_header) if length_header and length_header.isdigit() else None
@@ -129,7 +133,7 @@ async def upload_content(
 
 @photos_router.patch("/{photo_id}", summary="Set the framing (crop) of a photo")
 async def update_crop(
-    photo_id: UUID, body: s.PhotoCropUpdate, auth: Caller, session: Session, c: Container
+    photo_id: UUID, body: s.PhotoCropUpdate, auth: Publisher, session: Session, c: Container
 ) -> s.PhotoMeta:
     crop = _crop(body.crop)
     assert crop is not None  # noqa: S101
@@ -139,7 +143,7 @@ async def update_crop(
 
 @photos_router.put("/order", summary="Reorder photos (exact permutation; first = main)")
 async def put_order(
-    body: s.PhotoOrder, auth: Caller, session: Session, c: Container
+    body: s.PhotoOrder, auth: Publisher, session: Session, c: Container
 ) -> list[s.PhotoMeta]:
     rows = await PhotoService(session, c).reorder(auth.account.id, body.photo_ids)
     now = c.now()

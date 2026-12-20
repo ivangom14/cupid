@@ -32,6 +32,8 @@ interface Props {
    * sería ambigua (¿respecto a quién?), así que por defecto no se muestra.
    */
   showDistance?: boolean;
+  /** Acción discreta a la derecha de la barra superior (p. ej. el menú «⋯» de seguridad). */
+  headerAction?: ReactNode;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -58,6 +60,7 @@ export function ProfileDetailSheet({
   footer,
   context,
   showDistance = false,
+  headerAction,
 }: Props) {
   if (!profile) return null;
   return (
@@ -75,6 +78,7 @@ export function ProfileDetailSheet({
           footer={footer}
           context={context}
           showDistance={showDistance}
+          headerAction={headerAction}
         />
       ) : null}
     </Modal>
@@ -87,6 +91,7 @@ function SheetBody({
   footer,
   context,
   showDistance,
+  headerAction,
 }: Omit<Props, 'profile' | 'visible'> & { profile: PublicProfile }) {
   const insets = useSafeAreaInsets();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
@@ -132,6 +137,7 @@ function SheetBody({
           >
             {profile.displayName}
           </AppText>
+          {headerAction}
         </View>
       </View>
 

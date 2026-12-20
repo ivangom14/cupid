@@ -37,3 +37,11 @@ class ConsentRequiredError(Exception):
 
     def __init__(self) -> None:
         super().__init__("Consent to sensitive profile data is required.")
+
+
+class ProfileTextNotAllowedError(Exception):
+    """A public text contains a link or an e-mail address (422 `profile_text_not_allowed`)."""
+
+    def __init__(self, field: str) -> None:
+        super().__init__("Profile text not allowed.")
+        self.field = field

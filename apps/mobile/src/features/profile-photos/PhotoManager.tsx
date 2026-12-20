@@ -315,6 +315,13 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
           style={StyleSheet.absoluteFill}
         />
       </Pressable>
+      {HIDDEN_LABELS[photo.moderationStatus] ? (
+        <View style={styles.hiddenBadge} pointerEvents="none" testID={`${t}-hidden-${index}`}>
+          <AppText variant="overline" tone="onPrimary">
+            {HIDDEN_LABELS[photo.moderationStatus]}
+          </AppText>
+        </View>
+      ) : null}
       {index === 0 ? (
         <View style={styles.badge} pointerEvents="none">
           <AppText variant="overline" tone="onPrimary">
@@ -443,6 +450,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     return upload ? renderUpload(upload, i) : renderEmpty(i);
   });
   const failed = queue.items.find((i) => i.status === 'error');
+  const hiddenCount = photos.filter((p) => HIDDEN_LABELS[p.moderationStatus] !== undefined).length;
 
   const closeOverlay = () => setOverlay(null);
 
@@ -457,6 +465,19 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         </AppText>
       </View>
       <View style={styles.grid}>{slots}</View>
+      {hiddenCount > 0 ? (
+        <AppText
+          variant="caption"
+          tone="accent"
+          accessibilityRole="alert"
+          testID={`${t}-hidden-notice`}
+        >
+          {hiddenCount === 1
+            ? 'Una de tus fotos no se muestra a otras personas ahora mismo.'
+            : `${hiddenCount} de tus fotos no se muestran a otras personas ahora mismo.`}{' '}
+          Puedes cambiarla o eliminarla; en el Centro de seguridad (Perfil) ves tus medidas.
+        </AppText>
+      ) : null}
 
       {demo && !full ? (
         <Pressable
@@ -868,6 +889,14 @@ function PhotoViewer({
   );
 }
 
+/** Fotos propias que otras personas no ven (Fase 8): etiqueta corta sobre la miniatura. */
+const HIDDEN_LABELS: Partial<Record<string, string>> = {
+  rejected: 'No visible',
+  restricted: 'Restringida',
+  removed: 'Retirada',
+  needs_review: 'En revisión',
+};
+
 const styles = StyleSheet.create({
   root: { gap: spacing.md },
   flex: { flex: 1 },
@@ -899,6 +928,15 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
   },
   more: { position: 'absolute', top: spacing.xxs, right: spacing.xxs },
+  hiddenBadge: {
+    position: 'absolute',
+    left: spacing.xs,
+    top: spacing.xs,
+    backgroundColor: colors.dangerStrong,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    borderRadius: radii.pill,
+  },
   demoLink: { alignSelf: 'flex-start', minHeight: spacing.xl },
   underline: { textDecorationLine: 'underline' },
   dim: {

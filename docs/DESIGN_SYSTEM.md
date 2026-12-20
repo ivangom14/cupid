@@ -70,6 +70,19 @@ Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunt
 - **Mis conexiones:** lista con foto, nombre y fecha; detalle con perfil público y «Finalizar conexión» (`Button variant="danger"` con confirmación honesta). Una conexión no disponible se muestra neutra, sin explicar por qué.
 - **«Mi impacto»** (Perfil del Cupido): solo agregados (conexiones en las que participó); nunca nombres, parejas concretas ni porcentajes.
 
+### 7.3 Seguridad (Fase 8)
+
+- **Menú «⋯» (`SafetyMenu`):** va en la cabecera, nunca en la tarjeta, para que no compita con las acciones principales. En Cupido se elige primero a la persona, con su nombre (A o B). Las opciones son siempre «Bloquear» y «Denunciar»; en la conexión se añade «Finalizar conexión». Mientras está abierto, los atajos de teclado de Cupido se pausan.
+- **Hoja (`SafetySheet`):**
+  - acciones en el pie (visibles a 320×568) y «Cancelar» en cualquier paso;
+  - con la etiqueta «Demo» en la demostración;
+  - el contenido se retira de la pantalla **al cerrar** la hoja, no al confirmar.
+- **Bloquear:** la confirmación explica los efectos en lenguaje claro. Nunca dice «te han bloqueado», ni en ese flujo ni en lo que ve la otra persona. Los contenidos no disponibles se muestran neutros.
+- **Denunciar:** motivo → detalle opcional (contador hasta 1000) → revisión → enviar → «Hemos recibido tu denuncia». Después se ofrece bloquear, sin obligar. No se promete ningún resultado ni se informa de las medidas sobre otras personas.
+- **Centro de seguridad (`SafetyPage`):** tono sereno e informativo; textos provisionales marcados como borrador. El 112 aparece como texto, sin botón de emergencia ni GPS.
+- **Cuenta suspendida (`SuspendedScreen`):** explica la medida y su duración y ofrece la apelación. Mantiene el acceso al centro, a la cuenta y a cerrar sesión. Sin rojo alarmante ni lenguaje acusatorio.
+- **Panel de moderación (`apps/admin`):** herramienta interna y sobria con la paleta de la app (crema y violeta, alto contraste) y densidad de información mayor; sin rosas ni corazones. Las fotos denunciadas no se cargan hasta pulsar «Ver». Las medidas graves piden confirmación explícita.
+
 ## 8. Movimiento y microinteracciones (`motion`)
 - Duraciones `fast 150`, `base 250` y `slow 420`, con muelles suaves (`motion.spring`).
 - **Swipe:** la tarjeta sigue al dedo con una rotación máxima de 10°. La decisión se toma al llegar al 28 % del ancho o al superar 900 px/s. Si no se alcanza el umbral, vuelve con un muelle; si se alcanza, sale de la pantalla en 260 ms y entra la siguiente pareja.

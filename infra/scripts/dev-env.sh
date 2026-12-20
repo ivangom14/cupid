@@ -25,7 +25,8 @@ if [[ -e apps/api/.env ]]; then
 else
   secret="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
   origins='"http://localhost:8081","http://localhost:19006"'
-  [[ -n "$TS_HOST" ]] && origins="\"https://$TS_HOST\",$origins"
+  # Phase 8: the moderation panel is served by the API itself (https://TS_HOST:8443/admin/).
+  [[ -n "$TS_HOST" ]] && origins="\"https://$TS_HOST\",\"https://$TS_HOST:8443\",$origins"
   sed -e "s|^# AUTH_TOKEN_SECRET=.*|AUTH_TOKEN_SECRET=$secret|" \
       -e "s|^AUTH_COOKIE_SECURE=.*|AUTH_COOKIE_SECURE=true|" \
       -e "s|^CORS_ORIGINS=.*|CORS_ORIGINS=[$origins]|" \

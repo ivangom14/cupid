@@ -24,3 +24,6 @@ Formato breve: contexto, decisión, consecuencias. Un archivo por decisión, num
 | [0018](0018-ciclos-de-evaluacion.md) | Ciclos de evaluación: identidad estable de la pareja y reevaluación por cambios materiales | Aceptada (Fase 6) |
 | [0019](0019-oportunidades-de-conexion-y-recomendaciones.md) | Oportunidades de conexión compartidas: generación híbrida desde parejas respaldadas, priorización `rec-1`, caducidad y atribución `attr-1` | Aceptada (Fase 7) |
 | [0020](0020-decisiones-matches-y-conexiones.md) | Decisiones privadas, deshacer controlado, match atómico y único por pareja, conexiones, eventos, eliminación e impacto | Aceptada (Fase 7) |
+| [0021](0021-seguridad-transversal-y-bloqueos.md) | Seguridad transversal: módulo `safety`, política central sin caché, bloqueos personales, restricciones de cuenta y bloqueos consultivos | Aceptada (Fase 8) |
+| [0022](0022-moderacion-denuncias-medidas-y-administracion.md) | Denuncias, casos, prioridades, evidencias mínimas, medidas, apelaciones, roles administrativos por CLI, panel y auditoría encadenada | Aceptada (Fase 8) |
+| [0023](0023-publicacion-y-moderacion-de-fotos-y-perfiles.md) | Publicación de fotos híbrida (`post_review`/`pre_review`), retirada de fotos y campos, validaciones de texto fiables | Aceptada (Fase 8) |

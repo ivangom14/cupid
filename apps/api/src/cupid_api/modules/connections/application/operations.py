@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.connections.application import errors as err
 from cupid_api.modules.connections.application.views import OperationResult
-from cupid_api.modules.connections.infrastructure.models import OperationModel
+from cupid_api.modules.connections.infrastructure.models import MatchModel, OperationModel
 
 _RETRIES = 3
 
@@ -83,8 +83,27 @@ async def replay_of(
     if op is None:
         return None
     if op.kind == kind and op.subject_id == subject_id and op.request_key == request_key:
-        return to_result(op, replayed=True)
+        return await live_result(session, op)
     raise err.operation_id_reused()
+
+
+async def live_result(session: AsyncSession, op: OperationModel) -> OperationResult:
+    """The stored result with the match status read NOW: a replay never reports as `active` a
+    match that has since ended (finalised, blocked, deleted account...)."""
+    result = to_result(op, replayed=True)
+    if op.kind == "end_match" or op.match_id is None:
+        return result
+    status = await session.scalar(sa.select(MatchModel.status).where(MatchModel.id == op.match_id))
+    return OperationResult(
+        operation_id=result.operation_id,
+        kind=result.kind,
+        recommendation_id=result.recommendation_id,
+        state=result.state,
+        match_id=result.match_id,
+        match_status="active" if status == "active" else "ended",  # no other detail leaks
+        recorded_at=result.recorded_at,
+        replayed=True,
+    )
 
 
 def store(

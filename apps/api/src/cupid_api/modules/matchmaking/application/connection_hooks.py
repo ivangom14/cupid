@@ -10,7 +10,7 @@ roles, consent, visibility, completeness, account state and reciprocal preferenc
 import uuid
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -76,14 +76,18 @@ async def pair_states(
 
 
 async def validate_members(
-    session: AsyncSession, members: Collection[tuple[uuid.UUID, uuid.UUID]], today: date
+    session: AsyncSession,
+    members: Collection[tuple[uuid.UUID, uuid.UUID]],
+    today: date,
+    now: datetime | None = None,
 ) -> dict[tuple[uuid.UUID, uuid.UUID], PairVerdict]:
-    """Live verdict for `(low, high)` people pairs, in a fixed number of queries (no N+1)."""
+    """Live verdict for `(low, high)` people pairs, in a fixed number of queries (no N+1).
+    A person without the `discover` capability is never visible (Phase 8; always applied)."""
     wanted = list(dict.fromkeys(members))
     if not wanted:
         return {}
     people = {m for pair in wanted for m in pair}
-    facts = await profiles_facts.candidate_facts_many(session, people, today)
+    facts = await profiles_facts.candidate_facts_many(session, people, today, now)
     distances = await profiles_facts.locality_distances_km(
         session,
         [
@@ -109,14 +113,17 @@ async def validate_members(
 
 
 async def validate_pairs(
-    session: AsyncSession, ids: Collection[uuid.UUID], today: date
+    session: AsyncSession,
+    ids: Collection[uuid.UUID],
+    today: date,
+    now: datetime | None = None,
 ) -> dict[uuid.UUID, PairVerdict]:
     """Live verdict per matchmaking pair id: the pair must exist and be `active`, and its members
     visible and compatible. Unknown ids get `pair_missing`."""
     states = await pair_states(session, ids)
     live = {pid: st for pid, st in states.items() if st.status == "active"}
     verdicts = await validate_members(
-        session, [(st.account_low, st.account_high) for st in live.values()], today
+        session, [(st.account_low, st.account_high) for st in live.values()], today, now
     )
     out: dict[uuid.UUID, PairVerdict] = {}
     for pid in set(ids):

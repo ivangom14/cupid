@@ -14,8 +14,8 @@
 | 4 | Persistencia e integración de perfiles con el backend | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 5, 2026-12-11) |
 | 5 | Motor de emparejamiento y asignación a Cupidos | ✅ (validada de forma suficiente por el propietario al autorizar la Fase 6, 2026-12-12) |
 | 6 | Evaluaciones comunitarias, votaciones y respaldo de parejas | 🧪 |
-| 7 | Recomendaciones comunitarias, aceptación mutua y matches reales | ✅ 🧪 (pendiente de tu validación) |
-| 8 | Seguridad entre usuarios: bloqueo, denuncia y moderación | ⏳ |
+| 7 | Recomendaciones comunitarias, aceptación mutua y matches reales | ✅ (validada suficientemente al autorizar la Fase 8, 2026-12-19) |
+| 8 | Seguridad entre usuarios: bloqueo, denuncia y moderación | ✅ 🧪 (pendiente de tu validación) |
 | 9 | Chat entre conexiones | ⏳ |
 | 10 | Reputación, impacto y rankings de Cupidos | ⏳ |
 | 11 | Recompensas y visibilidad | ⏳ |
@@ -149,7 +149,7 @@ Detalle: [phases/06](phases/06-community-evaluations.md) · [ADR 0017](decisions
 - Contadores solo tras la confirmación del servidor; demo intacta; `make check` verde; E2E real.
 - **Validación:** escenario de aceptación en el iPhone (README). **No empezar la Fase 7 antes.**
 
-## Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales ✅ 🧪 (pendiente de validación)
+## Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales ✅ (validada suficientemente al autorizar la Fase 8)
 Detalle: [phases/07](phases/07-recommendations-and-matches.md) · [ADR 0019](decisions/0019-oportunidades-de-conexion-y-recomendaciones.md) · [ADR 0020](decisions/0020-decisiones-matches-y-conexiones.md).
 
 | ID | Tarea | Estado |
@@ -169,8 +169,26 @@ Detalle: [phases/07](phases/07-recommendations-and-matches.md) · [ADR 0019](dec
 
 > **Numeración desde la Fase 7** (confirmada por el propietario en el enunciado de la Fase 7): 8 seguridad y moderación, 9 chat, 10 reputación y rankings, 11 recompensas y visibilidad, 12 notificaciones.
 
-## Fase 8 — Seguridad entre usuarios: bloqueo, denuncia y moderación ⏳
-Bloqueos entre usuarios, denuncias, suspensiones, restricciones de contacto, moderación de perfiles y fotos, panel mínimo de moderación. Se conectan a `connections.application.safety.can_connect` (punto central ya preparado en la Fase 7) y a los eventos `connection_events`. Requisito previo para abrir el contacto a usuarios externos (junto con la verificación real de edad).
+## Fase 8 — Seguridad entre usuarios: bloqueo, denuncia y moderación ✅ 🧪 (pendiente de validación)
+Detalle: [phases/08](phases/08-trust-safety-and-moderation.md) · [ADR 0021](decisions/0021-seguridad-transversal-y-bloqueos.md) · [ADR 0022](decisions/0022-moderacion-denuncias-medidas-y-administracion.md) · [ADR 0023](decisions/0023-publicacion-y-moderacion-de-fotos-y-perfiles.md) · [operación](trust-safety/operations.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F8-A | Arquitectura: módulo `safety`, política central, bloqueos, restricciones, contratos, roles administrativos, `0008_trust_safety` | ✅ |
+| F8-B | Denuncias, evidencias, casos, prioridades, medidas, apelaciones, auditoría encadenada, API administrativa, CLI | ✅ |
+| F8-C | Integración en identidad, perfiles, fotos, motor, evaluaciones, recomendaciones, matches y consentimientos | ✅ |
+| F8-D | App (bloquear, denunciar, centro de seguridad, apelaciones, cuenta suspendida) y panel de moderación `apps/admin` | ✅ |
+| F8-E | Revisión independiente, adversarial, concurrencia, privacidad, rendimiento, normativa y documentación | ✅ (ver phases/08) |
+
+**Criterios de aceptación**
+- Bloqueos, restricciones y suspensiones aplicados en el backend en todos los módulos, incluidas peticiones directas, pantallas antiguas y URL de fotos ya firmadas.
+- Un bloqueo termina el match para siempre y nunca se restaura; ningún match nuevo tras un bloqueo, ni siquiera en carrera.
+- Denuncias sin voto ni sanción automática; denunciante protegido; casos sin duplicados; estados validados en servidor; medidas apelables y auditadas.
+- Roles solo por CLI; revocación inmediata; sin escalada de privilegios; auditoría inalterable desde la aplicación.
+- `make check` verde; E2E de los escenarios A–G; demo intacta.
+- **Validación:** batería S1–S24 del README en el iPhone y el panel. **No empezar la Fase 9 antes.**
+
+**Requisitos antes de una beta con usuarios externos** (no se cumplen todavía): MFA administrativa, verificación real de edad, procedimientos jurídicos (menores, contenido ilegal, requerimientos, art. 18 DSA), revisión de textos y plazos, publicación de fotos `pre_review` con capacidad real de revisión ([RELEASE_CHECKLIST](RELEASE_CHECKLIST.md)).
 
 ## Fase 9 — Chat entre conexiones ⏳
 WebSockets, mensajes persistentes, chat **solo** entre conexiones activas y autorizadas (`connections.application.authorization.authorize_match`), sin depender de tablas de evaluaciones.

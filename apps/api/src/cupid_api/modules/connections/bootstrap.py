@@ -20,12 +20,17 @@ from cupid_api.modules.connections.application.expiry import expire_due
 from cupid_api.modules.connections.application.generation import run_generation
 from cupid_api.modules.connections.application.lifecycle import ConnectionsLifecycle
 from cupid_api.modules.connections.application.media import ConnectionMediaSigner
+from cupid_api.modules.connections.application.safety_hooks import (
+    ConnectionsSafetyListener,
+    ConnectionTargetResolver,
+)
 from cupid_api.modules.connections.domain.policy import load_recommendation_policy
 from cupid_api.modules.connections.presentation.errors import (
     register_connections_exception_handlers,
 )
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
+from cupid_api.modules.safety.application.context import SafetyContext
 
 logger = logging.getLogger("cupid_api.connections")
 
@@ -52,6 +57,11 @@ def install_connections(app: FastAPI, settings: Settings, identity: IdentityCont
     register_connections_exception_handlers(app)
     # First of all lifecycle listeners that touch pairs/votes: it needs them intact.
     identity.listeners.insert(0, ConnectionsLifecycle(ctx))
+    # Phase 8: resolvers for «recommendation»/«match» handles and the block listener, which must run
+    # BEFORE matchmaking's (the opportunity and the match are closed before the pair is).
+    safety: SafetyContext = app.state.safety
+    safety.register_resolver(ConnectionTargetResolver())
+    safety.listeners.insert(0, ConnectionsSafetyListener())
 
 
 async def _loop(app: FastAPI) -> None:

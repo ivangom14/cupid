@@ -367,6 +367,13 @@ export function ProfileScreen() {
           Privado: tu fecha de nacimiento exacta, tu género y tus preferencias de búsqueda nunca se
           muestran a otras personas; solo se ven tu edad declarada y tu ciudad.
         </AppText>
+        <Button
+          label="Centro de seguridad"
+          variant="secondary"
+          icon="shield-checkmark-outline"
+          onPress={() => router.push('/safety')}
+          testID="open-safety"
+        />
         {auth && auth.status === 'signedIn' ? (
           <>
             <Button

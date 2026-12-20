@@ -2,6 +2,45 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-20 · Fase 8 — Seguridad, bloqueo, denuncias y moderación (pendiente de validación del propietario; sin commit)
+
+Detalle: [phases/08](phases/08-trust-safety-and-moderation.md) · [ADR 0021](decisions/0021-seguridad-transversal-y-bloqueos.md) · [ADR 0022](decisions/0022-moderacion-denuncias-medidas-y-administracion.md) · [ADR 0023](decisions/0023-publicacion-y-moderacion-de-fotos-y-perfiles.md) · [operación](trust-safety/operations.md) · [normativa](trust-safety/regulatory.md) · [rendimiento](trust-safety/performance.md) · [RELEASE_CHECKLIST](RELEASE_CHECKLIST.md).
+
+- **Backend: módulos nuevos `safety` y `moderation`, migración `0008_trust_safety`.**
+  - Política central de autorización entre personas:
+    - sin caché y sin N+1;
+    - vigencia evaluada al leer;
+    - bloqueos consultivos en orden.
+  - Bloqueos por manijas (nunca ids de cuenta):
+    - idempotentes y sin aviso;
+    - terminan el match, cierran la oportunidad, invalidan la pareja y liberan las asignaciones sin voto;
+    - desbloquear no restaura nada; enfriamiento de 90 días.
+  - Restricciones `publish`, `evaluate`, `discover`, `contact` y `suspension`; la suspensión revoca las sesiones. Se comprueban en rutas y en servicios.
+  - Denuncias con catálogo de 13 categorías, topes y señales de abuso, sin sanción automática. El denunciante es seudónimo.
+  - Casos agrupados por familia, con estados y prioridades, evidencias con retención, 11 tipos de medida y apelaciones con otro revisor.
+  - Roles administrativos solo por CLI. `require_admin` consulta la BD en cada petición; las acciones de alto impacto piden reautenticación; sin MFA responde 503 en staging/producción.
+  - Auditoría de solo inserción, encadenada con SHA-256.
+- **Fotos y perfiles:**
+  - publicación `post_review` (desarrollo) y `pre_review` (obligatoria en staging/producción);
+  - estados de moderación nunca visibles para terceros;
+  - retención como evidencia sin copias;
+  - los textos públicos rechazan enlaces y correos.
+- **Integración:** motor, evaluaciones, recomendaciones, matches, fotos firmadas y consentimientos. La eliminación de cuenta borra los bloqueos de la cuenta.
+- **Panel `apps/admin`** (servido por la API en `/admin/`, solo en la tailnet):
+  - pantallas: resumen, cola, caso, cuenta, apelaciones, fotos bajo demanda, auditoría y estadísticas;
+  - CSP estricta, sin `innerHTML`.
+- **App:**
+  - menú «⋯» en Cupido, «Para ti» y conexiones;
+  - hojas de bloquear y denunciar en pasos;
+  - Centro de seguridad (bloqueados, normas, consejos, ayuda, mis denuncias, mis medidas y apelación);
+  - pantalla de cuenta suspendida;
+  - errores de restricción y de texto;
+  - aviso de fotos propias no visibles.
+- **Herramientas** (`make`): `admin-grant`, `admin-revoke`, `admin-list`, `admin-panel`, `moderation-stats`, `moderation-reconcile`, `moderation-purge`, `moderation-audit-verify`, `safety-stats`, `moderation-seed`, `moderation-scenario`, `moderation-clean` (solo sintéticos), `moderation-bench-db`, `moderation-bench` y `moderation-e2e`.
+- **Revisión de seguridad independiente:** 57 pruebas adversariales. Hallazgos D-01..D-07 (tres altos: conflicto de interés del moderador, autoapelación y reinstauración de fotos retiradas), todos corregidos con regresión. E2E real 69/69.
+- **Investigación normativa con fuentes:** RGPD, LOPDGDD, DSA, LSSI, menores, App Store y Google Play; verificación de edad; checklist de lanzamiento.
+- **Dependencias nuevas:** ninguna.
+
 ## 2026-12-19 · Fase 7 — Recomendaciones comunitarias, aceptación mutua y matches reales (pendiente de validación del propietario; commit `1517ca0`)
 
 Detalle: [phases/07](phases/07-recommendations-and-matches.md) · [ADR 0019](decisions/0019-oportunidades-de-conexion-y-recomendaciones.md) · [ADR 0020](decisions/0020-decisiones-matches-y-conexiones.md) · [simulaciones](connections/simulations.md) · [rendimiento](connections/performance.md).

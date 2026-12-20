@@ -24,9 +24,10 @@ from cupid_api.modules.evaluations.application.record import (
 )
 from cupid_api.modules.evaluations.domain.model import Decision
 from cupid_api.modules.evaluations.presentation import schemas as s
-from cupid_api.modules.identity.application.dependencies import require_ready_account
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
 from cupid_api.modules.matchmaking.presentation.schemas import MatchmakingProblem
+from cupid_api.modules.safety.domain.vocabulary import Capability
+from cupid_api.modules.safety.presentation.dependencies import member
 
 _PROBLEM = {"model": MatchmakingProblem}
 _RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -38,7 +39,6 @@ _RESPONSES: dict[int | str, dict[str, Any]] = {
 
 evaluations_router = APIRouter(prefix="/cupid", tags=["cupid"], responses=_RESPONSES)
 
-Caller = Annotated[AuthenticatedAccount, Depends(require_ready_account)]
 Session = Annotated[AsyncSession, Depends(get_session)]
 
 
@@ -50,11 +50,13 @@ def get_ctx(request: Request) -> EvaluationsContext:
 Ctx = Annotated[EvaluationsContext, Depends(get_ctx)]
 
 
-def _limited(scope: str, limit: int | None = None) -> Any:
+def _limited(scope: str, limit: int | None = None, capability: Capability | None = None) -> Any:
     """Per-account limit per minute on top of authentication (401 comes first). Votes use the
     policy's `votes_per_minute`; reads a generous fixed one. Identity limiter (per instance)."""
 
-    async def dependency(auth: Caller, request: Request, ctx: Ctx) -> AuthenticatedAccount:
+    async def dependency(
+        auth: Annotated[AuthenticatedAccount, member(capability)], request: Request, ctx: Ctx
+    ) -> AuthenticatedAccount:
         allowed = limit if limit is not None else ctx.policy.abuse.votes_per_minute
         retry = request.app.state.identity.limiter.hit(
             f"evaluations:{scope}:{auth.account.id}", allowed, 60, ctx.now()
@@ -91,7 +93,7 @@ def _receipt(receipt: Receipt) -> s.EvaluationReceipt:
 async def evaluate_assignment(
     assignment_id: UUID,
     body: s.EvaluationRequest,
-    auth: Annotated[AuthenticatedAccount, _limited("vote")],
+    auth: Annotated[AuthenticatedAccount, _limited("vote", None, Capability.EVALUATE)],
     session: Session,
     ctx: Ctx,
     response: Response,

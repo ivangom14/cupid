@@ -28,6 +28,7 @@ from cupid_api.modules.connections.application.views import AuthorizedMatch, Ope
 from cupid_api.modules.connections.domain.rules import MatchEndReason, MatchStatus
 from cupid_api.modules.connections.infrastructure.models import MatchModel
 from cupid_api.modules.matchmaking.application import connection_hooks as hooks
+from cupid_api.modules.safety.domain.vocabulary import InteractionContext
 
 _END_KEY = "end"
 _MAX_CELEBRATIONS = 100
@@ -76,7 +77,9 @@ async def list_matches(
         rows = list((await session.scalars(stmt)).all())
         if not rows:
             break
-        out.extend(a for a in await authorize_matches(session, account_id, rows) if a.accessible)
+        out.extend(
+            a for a in await authorize_matches(session, account_id, rows, now) if a.accessible
+        )
         after = (rows[-1].created_at, rows[-1].id)
         if len(rows) < chunk:
             break
@@ -100,7 +103,7 @@ async def get_match(
     if not item.accessible:
         return item
     verdicts = await hooks.validate_members(
-        session, [(item.match.account_low, item.match.account_high)], now.date()
+        session, [(item.match.account_low, item.match.account_high)], now.date(), now
     )
     verdict = verdicts[(item.match.account_low, item.match.account_high)]
     return AuthorizedMatch(
@@ -190,7 +193,9 @@ async def mark_celebrated(
     await session.commit()
 
 
-async def pending_celebrations(session: AsyncSession, account_id: uuid.UUID) -> int:
+async def pending_celebrations(
+    session: AsyncSession, account_id: uuid.UUID, now: datetime | None = None
+) -> int:
     """Unseen celebrations of ACCESSIBLE active matches (the app shows each once)."""
     rows = (
         await session.execute(
@@ -214,5 +219,7 @@ async def pending_celebrations(session: AsyncSession, account_id: uuid.UUID) -> 
     ).all()
     if not rows:
         return 0
-    verdicts = await can_connect_many(session, [(r.account_low, r.account_high) for r in rows])
+    verdicts = await can_connect_many(
+        session, [(r.account_low, r.account_high) for r in rows], now, InteractionContext.MATCH
+    )
     return sum(1 for ok in verdicts.values() if ok)

@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 
 import anyio
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.identity.domain.vocabulary import ConsentKind
@@ -47,7 +47,13 @@ class PhotosLifecycle:
             rows = (
                 await session.execute(
                     select(P.id, P.storage_key).where(
-                        P.account_id == account_id, P.status == "deleted"
+                        P.account_id == account_id,
+                        P.status == "deleted",
+                        # Phase 8: files held as moderation evidence wait for maintenance.
+                        or_(
+                            P.moderation_hold_until.is_(None),
+                            P.moderation_hold_until <= self._c.now(),
+                        ),
                     )
                 )
             ).all()
@@ -62,7 +68,12 @@ class PhotosLifecycle:
             if done:
                 await session.execute(delete(P).where(P.id.in_(done)))
             await session.commit()
-            return len(done) < len(rows)
+            held = await session.scalar(
+                select(func.count())
+                .select_from(P)
+                .where(P.account_id == account_id, P.status == "deleted")
+            )
+            return bool(held)
         except Exception:
             logger.warning("photo cleanup after account deletion failed", exc_info=True)
             return True

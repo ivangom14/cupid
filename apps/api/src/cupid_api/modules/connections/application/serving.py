@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.connections.application.context import ConnectionsContext
 from cupid_api.modules.connections.application.media import MediaKind, MediaSide
-from cupid_api.modules.connections.application.safety import active_accounts
+from cupid_api.modules.connections.application.safety import can_connect
 from cupid_api.modules.connections.domain.rules import MatchStatus, OpportunityStatus
 from cupid_api.modules.connections.infrastructure.models import (
     MatchModel,
@@ -25,6 +25,7 @@ from cupid_api.modules.connections.infrastructure.models import (
 from cupid_api.modules.photos.application.ports import ObjectStorage
 from cupid_api.modules.photos.application.queries import read_ready_variant, ready_photo_id_at
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
+from cupid_api.modules.safety.domain.vocabulary import InteractionContext
 
 _SIG_LENGTH = 64  # hex SHA-256
 
@@ -59,14 +60,18 @@ async def _recommendation_target(
     ).one_or_none()
     if row is None or row.status != OpportunityStatus.OPEN.value or row.expires_at <= now:
         return None
-    live = await active_accounts(session, [row.account_id, row.other_account_id])
-    if row.account_id not in live or row.other_account_id not in live:
+    # Phase 8, on EVERY request: both accounts active, no block either way (a lifted block still
+    # counts during its cool-down) and `discover` held by both. A URL signed before a block, a
+    # restriction or a suspension stops serving at once.
+    if not await can_connect(
+        session, row.account_id, row.other_account_id, now, InteractionContext.RECOMMENDATION
+    ):
         return None
     return row.other_account_id, max(0, int((row.expires_at - now).total_seconds()))
 
 
 async def _match_target(
-    session: AsyncSession, handle: uuid.UUID, side: MediaSide
+    session: AsyncSession, handle: uuid.UUID, side: MediaSide, now: datetime
 ) -> tuple[uuid.UUID, int | None] | None:
     row = (
         await session.execute(
@@ -77,8 +82,9 @@ async def _match_target(
     ).one_or_none()
     if row is None or row.status != MatchStatus.ACTIVE.value:
         return None
-    live = await active_accounts(session, [row.account_low, row.account_high])
-    if row.account_low not in live or row.account_high not in live:
+    if not await can_connect(
+        session, row.account_low, row.account_high, now, InteractionContext.MATCH_PHOTO
+    ):
         return None
     return (row.account_low if side == MediaSide.LOW else row.account_high), None
 
@@ -107,7 +113,7 @@ async def serve_connection_photo(
     else:
         if side == MediaSide.OTHER:
             return None
-        target = await _match_target(session, handle, side)
+        target = await _match_target(session, handle, side, now)
     if target is None:
         return None
     member, remaining = target

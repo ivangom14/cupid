@@ -10,7 +10,9 @@ export type AssignmentFailureCode =
   | 'evaluation_conflict'
   | 'operation_id_reused'
   | 'operation_not_found'
-  | 'daily_limit_reached';
+  | 'daily_limit_reached'
+  /** Fase 8: la cuenta tiene limitada la valoración (403 `capability_restricted`). */
+  | 'capability_restricted';
 
 /** Error tipado de las asignaciones: nunca lleva el texto del servidor (`detail`). */
 export class AssignmentError extends Error {

@@ -250,6 +250,10 @@ class PhotoModerationStatus(StrEnum):
     NOT_REVIEWED = "not_reviewed"
     APPROVED = "approved"
     REJECTED = "rejected"
+    # Phase 8 (ADR 0023): never visible to third parties; the owner sees a notice.
+    RESTRICTED = "restricted"
+    REMOVED = "removed"
+    NEEDS_REVIEW = "needs_review"  # escalated: hidden from third parties until reviewed
 
 
 class PhotoMimeType(StrEnum):

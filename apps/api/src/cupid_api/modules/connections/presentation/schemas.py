@@ -58,6 +58,7 @@ class RecommendationEligibility(StrEnum):
     NOT_SEEKING = "not_seeking"  # «Busco pareja» off
     CONSENT_REQUIRED = "consent_required"  # sensitive-data consent missing
     PROFILE_INCOMPLETE = "profile_incomplete"  # not visible yet (photos, preferences…)
+    RESTRICTED = "restricted"  # Phase 8: a measure on the caller's own account (never others')
 
 
 class RecommendationState(StrEnum):
@@ -185,7 +186,8 @@ class OperationRequest(ApiModel):
 class MatchStatus(StrEnum):
     ACTIVE = "active"
     ENDED = "ended"  # no longer active (who ended it is never said)
-    UNAVAILABLE = "unavailable"  # account deleted/disabled or restricted
+    RESTRICTED = "restricted"  # Phase 8: shown only to the person under a `contact` measure
+    UNAVAILABLE = "unavailable"  # account deleted/disabled (or the OTHER person restricted)
 
 
 class ConnectionReceipt(ApiModel):

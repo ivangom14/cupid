@@ -19,7 +19,7 @@ export const ASSIGNMENTS_KEY = ['cupid', 'assignments'] as const;
 export const WANT_OPEN = 2;
 
 export type AssignmentDeckStatus =
-  'loading' | 'ready' | 'empty' | 'error' | 'no_role' | 'daily_limit';
+  'loading' | 'ready' | 'empty' | 'error' | 'no_role' | 'daily_limit' | 'restricted';
 
 /** Las URL firmadas de las fotos caducan antes que la asignación: se renuevan poco antes. */
 export const MEDIA_REFRESH_MARGIN_MS = 60_000;
@@ -113,6 +113,7 @@ export function useAssignmentDeck(active: boolean) {
   const failedOp = ops.find((o) => o.status === 'failed');
   const limitHit = ops.some((o) => o.status === 'rejected' && o.reason === 'daily_limit');
   const noRoleOp = ops.some((o) => o.status === 'rejected' && o.reason === 'no_role');
+  const restrictedOp = ops.some((o) => o.status === 'rejected' && o.reason === 'restricted');
 
   const items = (batch?.items.slice(0, batch.maxOpen) ?? []).filter(
     (i) => !hidden.has(i.assignmentId),
@@ -346,6 +347,7 @@ export function useAssignmentDeck(active: boolean) {
   const failure: unknown = query.isError ? query.error : refillError;
   let status: AssignmentDeckStatus;
   if (!repo) status = 'empty';
+  else if (code(failure) === 'capability_restricted' || restrictedOp) status = 'restricted';
   else if (code(failure) === 'cupid_role_required' || noRoleOp) status = 'no_role';
   else if (limitHit) status = 'daily_limit';
   else if (current) status = 'ready';

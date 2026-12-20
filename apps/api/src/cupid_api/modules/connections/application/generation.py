@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cupid_api.modules.connections.application.context import ConnectionsContext
 from cupid_api.modules.connections.application.events import EventKind, emit
-from cupid_api.modules.connections.application.safety import can_connect_many
+from cupid_api.modules.connections.application.safety import can_connect, can_connect_many
 from cupid_api.modules.connections.domain.rules import (
     CloseReason,
     PairLock,
@@ -44,6 +44,8 @@ from cupid_api.modules.evaluations.application.support_queries import (
     supported_pairs_of,
 )
 from cupid_api.modules.matchmaking.application import connection_hooks as hooks
+from cupid_api.modules.safety.application.locks import lock_interaction
+from cupid_api.modules.safety.domain.vocabulary import InteractionContext
 
 logger = logging.getLogger("cupid_api.connections")
 
@@ -171,9 +173,14 @@ async def plan_batch(
     if not free:
         return [], skipped
     verdicts = await hooks.validate_members(
-        session, [(p.account_low, p.account_high) for p in free], now.date()
+        session, [(p.account_low, p.account_high) for p in free], now.date(), now
     )
-    safety = await can_connect_many(session, [(p.account_low, p.account_high) for p in free])
+    safety = await can_connect_many(
+        session,
+        [(p.account_low, p.account_high) for p in free],
+        now,
+        InteractionContext.RECOMMENDATION,
+    )
     ready: list[SupportedPair] = []
     for p in free:
         key = (p.account_low, p.account_high)
@@ -203,6 +210,12 @@ async def generate_one(
     make the loser a no-op."""
     policy = ctx.policy
     members = (pair.account_low, pair.account_high)
+    # Safety first (shared locks, before any row): a block that commits meanwhile is seen here.
+    await lock_interaction(session, pair.account_low, pair.account_high)
+    if not await can_connect(
+        session, pair.account_low, pair.account_high, now, InteractionContext.RECOMMENDATION
+    ):
+        return "safety"
     if await session.scalar(
         sa.select(
             sa.exists().where(
