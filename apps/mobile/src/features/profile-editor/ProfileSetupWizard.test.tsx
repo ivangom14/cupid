@@ -297,27 +297,46 @@ describe('ProfileSetupWizard', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('saves the draft and leaves with "Guardar y seguir luego"', async () => {
+  it('"Guardar y seguir luego" saves the basics to the profile and leaves', async () => {
     const repositories = newRepos();
-    await renderWizard(repositories, ['cupid']);
-    await type('field-firstName', 'Lucía');
+    await renderWizard(repositories, ['candidate']);
+    await fillBasics(birthYearFor(30));
+    await press('wizard-next'); // paso de fotos, aún sin fotos
     await press('wizard-save-later');
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/cupid'));
-    expect((await repositories.me.getDraft())?.values.firstName).toBe('Lucía');
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/recommendations'));
+    const saved = await repositories.me.getMyProfile();
+    expect(saved?.basics.firstName).toBe('Lucía');
+    expect(saved?.basics.city).toBe('Madrid');
+    // El borrador sigue: al volver, el asistente continúa donde se dejó.
+    expect((await repositories.me.getDraft())?.step).toBe('photos');
   });
 
-  it('saves an incomplete draft (partial date) with "Guardar y seguir luego"', async () => {
+  it('does not leave with "Guardar y seguir luego" while «Lo básico» is incomplete', async () => {
     const repositories = newRepos();
     await renderWizard(repositories, ['candidate']);
     await type('field-firstName', 'Lu');
     await pickOption('field-birthDate-day', '5');
-    expect(screen.getByTestId('wizard-next')).toBeDisabled();
     await press('wizard-save-later');
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/recommendations'));
-    const draft = await repositories.me.getDraft();
-    expect(draft?.step).toBe('basics');
-    expect(draft?.values.birthDate).toEqual({ day: '5', month: '', year: '' });
+    expect(await screen.findByTestId('wizard-save-later-blocked')).toHaveTextContent(
+      'Para seguir luego, completa antes «Lo básico»: así tu perfil no queda vacío.',
+    );
+    expect(mockReplace).not.toHaveBeenCalled();
     expect(await repositories.me.getMyProfile()).toBeNull();
+    // Sigue en «Lo básico» con la ayuda de qué falta.
+    expect(screen.getByTestId('wizard-step-title')).toHaveTextContent('Lo básico');
+    expect(screen.getByTestId('wizard-next-help')).toBeTruthy();
+  });
+
+  it('does not leave with an empty profile (no name)', async () => {
+    const repositories = newRepos();
+    await renderWizard(repositories, ['cupid']);
+    await press('wizard-save-later');
+    expect(await screen.findByTestId('wizard-save-later-blocked')).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(await repositories.me.getMyProfile()).toBeNull();
+    // Al escribir, el aviso desaparece.
+    await type('field-firstName', 'Lucía');
+    expect(screen.queryByTestId('wizard-save-later-blocked')).toBeNull();
   });
 
   it('recovers a draft in the saved step of the six-step wizard', async () => {

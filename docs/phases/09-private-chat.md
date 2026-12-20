@@ -132,6 +132,10 @@ El E2E de navegador cubre: match creado por la API real; id desconocido ⇒ 404;
 
 Además, el orquestador movió la lectura directa `max(id)` del outbox (B) a la fachada `chat_access.latest_match_event_id`.
 
+## Correcciones durante la validación
+
+- **Perfil vacío tras «Guardar y seguir luego»** (detectado por el propietario en el iPhone): el botón salía a las pestañas sin comprobar nada y solo guardaba el borrador, así que el perfil quedaba sin nombre («, 34», Cupido «no activado»). Ahora exige «Lo básico» completo, guarda esos datos en el perfil y las pestañas devuelven al asistente si falta el mínimo (`ProfileSetupWizard.tsx`, `app/(tabs)/_layout.tsx`; pruebas en `ProfileSetupWizard.test.tsx` y `tabsGuard.test.tsx`). App: 98 suites / 1127 tests.
+
 ## Limitaciones conocidas
 
 - Una sola instancia de API (hub en memoria). Escalar exige `LISTEN/NOTIFY`.

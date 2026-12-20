@@ -1,4 +1,5 @@
 import { Redirect } from 'expo-router';
+import { useMemo } from 'react';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { Icon, InTabsContext, TabBar, TAB_META } from '@/components';
@@ -6,6 +7,8 @@ import { colors } from '@/design';
 import { AppGate } from '@/features/auth';
 import { badgeText, useChatRealtime, useChatRepository, useUnreadBadge } from '@/features/chat';
 import { allowedTabs, type TabName } from '@/domain';
+import { computeCompleteness, roleFlags } from '@/domain/profile';
+import { useMyProfile } from '@/features/profile-editor';
 import { useSession } from '@/session/SessionProvider';
 
 const TAB_ORDER: readonly TabName[] = ['cupid', 'recommendations', 'messages', 'profile'];
@@ -18,7 +21,18 @@ function TabsNavigator() {
   const chatOn = ready && hasChat && allowed.includes('messages');
   useChatRealtime(chatOn);
   const unread = useUnreadBadge(chatOn);
+  // Igual que el arranque (`app/index.tsx`): sin el mínimo del perfil (nombre y fecha) no se usan
+  // las pestañas; se vuelve al asistente. Un error al leer el perfil no deja a nadie atrapado.
+  const profile = useMyProfile();
+  const today = useMemo(() => new Date(), []);
+  const profileIncomplete =
+    ready &&
+    roles.length > 0 &&
+    profile.isSuccess &&
+    (profile.data == null ||
+      !computeCompleteness(profile.data, roleFlags(roles), today).cupidReady);
   if (ready && roles.length === 0) return <Redirect href="/welcome" />;
+  if (profileIncomplete) return <Redirect href="/profile/setup" />;
 
   return (
     <InTabsContext.Provider value>

@@ -45,6 +45,7 @@ import {
   CONNECTION_ERROR_MESSAGE,
   DEMO_PROFILE_NOTE,
   SAVE_ERROR_MESSAGE,
+  SAVE_LATER_BLOCKED_MESSAGE,
   VERSION_CONFLICT_MESSAGE,
   STEP_TITLES,
   ensurePreferences,
@@ -174,6 +175,9 @@ function WizardBody({
   const [serverErrors, setServerErrors] = useState<FieldError[]>([]);
   const [rolesError, setRolesError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // «Guardar y seguir luego» exige antes «Lo básico»: sin nombre (y el resto del primer paso) la
+  // app quedaría con un perfil vacío («, 34», Cupido sin activar).
+  const [saveLaterBlocked, setSaveLaterBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
   // Importación de datos locales anteriores: pendiente de decidir, usada o descartada.
@@ -228,6 +232,7 @@ function WizardBody({
     const next = { ...values, ...patch };
     setValues(next);
     setSaveError(null);
+    setSaveLaterBlocked(false);
     setServerErrors([]);
     for (const key of Object.keys(patch) as (keyof ProfileFormValues)[]) {
       // Las preferencias se marcan desde el propio paso (los deslizadores no «tocan» los géneros).
@@ -323,33 +328,37 @@ function WizardBody({
         flags.cupid && !onboardingSeen ? '/onboarding' : `/${firstAllowedTab(finalRoles)}`,
       );
     } catch (error) {
-      const failure = classifySaveError(error);
-      switch (failure.kind) {
-        case 'validation': {
-          setServerErrors(failure.errors);
-          setAttempted(true);
-          const first = failure.errors[0];
-          const target = first ? steps.indexOf(stepOfField(first.field)) : -1;
-          if (target >= 0) setIndex(target);
-          break;
-        }
-        case 'conflict':
-          setSaveError(VERSION_CONFLICT_MESSAGE);
-          await refreshAfterConflict(failure.currentVersion).catch(() => undefined);
-          break;
-        case 'consent':
-          setConsentOpen(true);
-          setFlags((f) => ({ ...f, seeking: false }));
-          setIndex(0);
-          break;
-        case 'connection':
-          setSaveError(CONNECTION_ERROR_MESSAGE);
-          break;
-        default:
-          setSaveError(SAVE_ERROR_MESSAGE);
-      }
+      await handleSaveFailure(error);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSaveFailure = async (error: unknown) => {
+    const failure = classifySaveError(error);
+    switch (failure.kind) {
+      case 'validation': {
+        setServerErrors(failure.errors);
+        setAttempted(true);
+        const first = failure.errors[0];
+        const target = first ? steps.indexOf(stepOfField(first.field)) : -1;
+        if (target >= 0) setIndex(target);
+        break;
+      }
+      case 'conflict':
+        setSaveError(VERSION_CONFLICT_MESSAGE);
+        await refreshAfterConflict(failure.currentVersion).catch(() => undefined);
+        break;
+      case 'consent':
+        setConsentOpen(true);
+        setFlags((f) => ({ ...f, seeking: false }));
+        setIndex(0);
+        break;
+      case 'connection':
+        setSaveError(CONNECTION_ERROR_MESSAGE);
+        break;
+      default:
+        setSaveError(SAVE_ERROR_MESSAGE);
     }
   };
 
@@ -364,8 +373,27 @@ function WizardBody({
   };
 
   const saveForLater = async () => {
-    await persist(stepId, values);
-    router.replace(`/${firstAllowedTab(rolesFromFlags(flags))}`);
+    if (submitting) return;
+    // Sin «Lo básico» completo no se sale: se vuelve a ese paso y se enseñan sus errores.
+    if (validateStep('basics', values, ctx()).length > 0) {
+      setSaveLaterBlocked(true);
+      setAttempted(true);
+      setServerErrors([]);
+      setIndex(Math.max(0, steps.indexOf('basics')));
+      return;
+    }
+    setSubmitting(true);
+    setSaveError(null);
+    try {
+      // Se guarda el perfil (no solo el borrador): las pestañas leen el perfil, no el borrador.
+      await saveProfile.mutateAsync(toProfileInput(values));
+      await persist(stepId, values);
+      router.replace(`/${firstAllowedTab(rolesFromFlags(flags))}`);
+    } catch (error) {
+      await handleSaveFailure(error);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const offerImport =
@@ -416,6 +444,16 @@ function WizardBody({
       }
       footer={
         <View style={styles.footerBox}>
+          {saveLaterBlocked ? (
+            <AppText
+              variant="caption"
+              tone="accent"
+              accessibilityLiveRegion="polite"
+              testID="wizard-save-later-blocked"
+            >
+              {SAVE_LATER_BLOCKED_MESSAGE}
+            </AppText>
+          ) : null}
           {help ? (
             <AppText
               variant="caption"

@@ -33,7 +33,7 @@
 |---|---|
 | `make check-api` | ✅ Ruff, `ruff format` (530 ficheros), mypy estricto (518 ficheros), pytest **2088 passed, 0 skipped** (35 min 34 s; PostgreSQL 16 + PostGIS reales; 8 avisos preexistentes). Incluye `tests/chat/` (dominio, HTTP, lectura, seguridad, moderación, migración, logs, revisión adversarial) y `tests/chat/realtime/` (uvicorn real en proceso + cliente `websockets`) |
 | `make contracts-check` | ✅ OpenAPI (`/conversations*`, frames del socket) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1123/1123** (97 suites) |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1127/1127** (98 suites; tras la corrección del asistente) |
 | Export web | ✅ (`expo export --platform web`) |
 | `npx expo-doctor` | No repetido (sin dependencias nuevas) |
 | Migraciones | ✅ `0009_chat`: subida, bajada con datos y nueva subida, `alembic check` sin deriva; relleno de conversaciones para matches activos |

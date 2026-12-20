@@ -2,6 +2,13 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-20 · Fase 9 — Corrección durante la validación: no salir del asistente con el perfil vacío
+
+Detectado por el propietario en el iPhone: con una cuenta nueva, «Guardar y seguir luego» llevaba a las pestañas sin datos (cabecera «, 34», Cupido «no activado» con el modo encendido, actividad sin cargar).
+- «Guardar y seguir luego» exige ahora «Lo básico» completo (nombre, fecha, ciudad y, con «Busco pareja», género); si falta algo, se queda en ese paso con sus errores y un aviso. Además guarda esos datos en el perfil (antes solo en el borrador, que las pestañas no leen); el resto del asistente sigue en el borrador.
+- Las pestañas comprueban el mínimo del perfil igual que el arranque: sin él, vuelven al asistente.
+- Pruebas: 3 del asistente reescritas/añadidas y `tabsGuard.test.tsx` (3). App: 98 suites / 1127 tests OK; lint, formato y tipos limpios. Sin probar en el iPhone ni contra la API real.
+
 ## 2026-12-20 · Fase 9 — Chat privado entre matches (pendiente de validación del propietario; commit autorizado)
 
 Detalle: [phases/09](phases/09-private-chat.md) · [ADR 0024](decisions/0024-chat-privado-y-tiempo-real.md) · [contrato e informes](phases/contracts/09-contract.md).

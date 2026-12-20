@@ -190,6 +190,10 @@ export const DEMO_PROFILE_NOTE = 'Perfil de prueba · solo en este dispositivo';
 
 export const SAVE_ERROR_MESSAGE = 'No hemos podido guardar tu perfil. Inténtalo de nuevo.';
 
+/** «Guardar y seguir luego» sin «Lo básico» completo: no se sale con un perfil vacío. */
+export const SAVE_LATER_BLOCKED_MESSAGE =
+  'Para seguir luego, completa antes «Lo básico»: así tu perfil no queda vacío.';
+
 /** Campo del formulario al que pertenece un error (para saber si la persona lo ha tocado). */
 export function formKeyOfField(field: string): keyof ProfileFormValues {
   if (field.startsWith('basics.')) {
