@@ -15,8 +15,8 @@ jobs:
   api:
     name: API (ruff, mypy, pytest)
     runs-on: ubuntu-latest
-    # The suite takes ~19 min since Phase 7 (real PostgreSQL, concurrency and migration tests).
-    timeout-minutes: 30
+    # The suite takes ~28 min since Phase 8 (real PostgreSQL, concurrency, migration and security tests).
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: apps/api
