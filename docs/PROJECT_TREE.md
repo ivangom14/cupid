@@ -103,6 +103,7 @@ cupid/
 │   │   │   ├── presentation/   /conversations…, schemas, mapping, errors
 │   │   │   └── realtime/       WebSocket /chat/socket: hub en memoria, protocolo y frames, revalidación, outbox, señales
 │   │   ├── devtools/moderation/ [8] SOLO desarrollo: seed / scenario / clean (solo sintéticos) / bench
+│   │   ├── devtools/people.py  [9] SOLO desarrollo: personas de prueba (maria1@…) para las cuentas del propietario (`make personas`) y borrado de datasets (`escenario-purge`)
 │   │   └── modules/photos/     [4] fotos — ADR 0014 · [8] application/moderation.py (estados de moderación, retenciones), visibilidad según PHOTO_PUBLICATION_POLICY
 │   │       ├── domain/         errors.py, crop.py
 │   │       ├── application/    service.py (reserva, subida, sustitución, encuadre, orden, borrado), signing.py (HMAC), queries.py (para profiles), maintenance.py, lifecycle.py, ports.py, container.py

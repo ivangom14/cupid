@@ -135,6 +135,7 @@ Además, el orquestador movió la lectura directa `max(id)` del outbox (B) a la 
 ## Correcciones durante la validación
 
 - **Perfil vacío tras «Guardar y seguir luego»** (detectado por el propietario en el iPhone): el botón salía a las pestañas sin comprobar nada y solo guardaba el borrador, así que el perfil quedaba sin nombre («, 34», Cupido «no activado»). Ahora exige «Lo básico» completo, guarda esos datos en el perfil y las pestañas devuelven al asistente si falta el mínimo (`ProfileSetupWizard.tsx`, `app/(tabs)/_layout.tsx`; pruebas en `ProfileSetupWizard.test.tsx` y `tabsGuard.test.tsx`). App: 98 suites / 1127 tests.
+- **Personas de prueba para las cuentas del propietario** (petición del propietario; solo desarrollo, sin cambios en la app ni en la API). `make personas PARA=… COUNT=…` sustituye al escenario `mm-escenario-N` (`make escenario-purge CONFIRM=yes`). Detalle en README («Personas de prueba») y CHANGELOG. Pruebas: `tests/devtools/test_people.py` (7).
 
 ## Limitaciones conocidas
 
@@ -148,6 +149,8 @@ Además, el orquestador movió la lectura directa `max(id)` del outbox (B) a la 
 ## Validación manual pendiente (iPhone, Safari y Expo Go)
 
 Preparación (Ubuntu): `make env TS_HOST=…`, `make db-up`, `make api` (aplica `0009_chat`), `SYNTHETIC_PASSWORD=<clave> make connections-scenario PRE_ACCEPT=Lucía`, `make tailnet` (comprobar que `tailscale serve` reenvía el WebSocket del :8443 a la API) y la app web o Expo Go según README.
+
+Alternativa sin el escenario antiguo: `SYNTHETIC_PASSWORD=<clave> make personas PARA="tu@correo" INTERESADAS=1`. Pulsar «Me interesa» en «Para ti» crea el match; la otra persona (p. ej. `maria1@example.com`, misma clave) entra desde otro navegador. En M1–M17, «Hugo» y «Lucía» pasan a ser tu cuenta y esa persona.
 
 | # | Prueba | Esperado |
 |---|---|---|

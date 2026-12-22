@@ -2,6 +2,17 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-22 · Herramienta de desarrollo — Personas de prueba para tus cuentas (sin cambios en la app ni en la API)
+
+A petición del propietario: sustituir el escenario `mm-escenario-N` por personas con correos legibles que lleguen a sus cuentas de prueba.
+- `cupid_api/devtools/people.py` y `make personas / personas-show / personas-clean / escenario-purge` (README, «Personas de prueba»).
+  - Dataset `personas`: `maria1@example.com`, `javier1@…`, `elena1@…`; `COUNT` entre 1 y 200; contraseña `SYNTHETIC_PASSWORD`; ambos roles; fotos de la demo.
+  - Para cada cuenta de `PARA`: el motor crea sus parejas con estas personas (`seed_one`, preferencias de la cuenta sin relajar). Ellas las respaldan con votos reales (`top_up` + `record_evaluation`; con `on_demand_seeds=0` mientras votan, para que solo reciban esas parejas) y `generate_for_account` abre «Para ti». `INTERESADAS=1`: `decisions.decide` «Me interesa».
+  - Después, la generación normal crea las parejas entre ellas para Cupido; ningún voto las toca.
+  - Limpieza en cadena: conexiones → votos → denuncias sintéticas → devolución de la exposición semanal a las cuentas reales → cuentas (cascada). Comprobado sobre una copia del escenario antiguo, con match, chat, bloqueo y denuncia incluidos.
+- Hallazgo: el tope semanal de exposición (150) es un contador; antes, borrar un dataset dejaba gastada la exposición de las cuentas reales. `personas-clean` / `escenario-purge` la devuelven ahora. El tope no cambia.
+- Pruebas: `tests/devtools/test_people.py` (7, PostgreSQL real). Ejecución manual sobre una BD local de prueba con cuentas propias simuladas: 20 personas → 10/10 parejas respaldadas y 10 recomendaciones por cuenta, 190 parejas para Cupido. 50 personas → 18 respaldadas por cuenta, exposición 95/150. Sin probar en el iPhone.
+
 ## 2026-12-20 · Fase 9 — Corrección durante la validación: no salir del asistente con el perfil vacío
 
 Detectado por el propietario en el iPhone: con una cuenta nueva, «Guardar y seguir luego» llevaba a las pestañas sin datos (cabecera «, 34», Cupido «no activado» con el modo encendido, actividad sin cargar).

@@ -97,6 +97,7 @@ make photos-maintenance  # caduca subidas, borra ficheros pendientes y huérfano
 make matchmaking-generate / matchmaking-stats / matchmaking-reconcile   # motor de emparejamiento (la API genera cada 60 s)
 make matchmaking-scenario   # SOLO desarrollo: escenario ficticio del iPhone (ver «Novedades de la Fase 5»)
 make evaluations-scenario   # SOLO desarrollo: escenario de votos de la Fase 6 (incluye el anterior)
+make personas PARA="tu@correo" COUNT=20   # SOLO desarrollo: personas de prueba para TUS cuentas (ver «Personas de prueba»)
 make backup         # copia de BD + fotos en backups/<fecha>/ (ver «Copias de seguridad»)
 make restore DIR=backups/<fecha>   # restaura una copia (pide escribir el nombre de la BD)
 ```
@@ -104,6 +105,22 @@ make restore DIR=backups/<fecha>   # restaura una copia (pide escribir el nombre
 Variables de entorno: `make env` crea `.env` (Compose y `TS_HOST`) y `apps/api/.env` (API: `AUTH_TOKEN_SECRET` aleatorio, cookie `Secure`, CORS) a partir de los `.env.example`, con permisos 600 y **sin sobrescribir** nunca un fichero existente. `apps/mobile/.env` es opcional (`make app` fija la URL de la API). Los `.env` nunca se suben a Git.
 
 **API:** liveness `GET /api/v1/health` · readiness `GET /api/v1/health/ready` · OpenAPI `/api/v1/openapi.json` · Swagger `/docs` (desactivado en producción).
+
+### Personas de prueba para tus cuentas (solo desarrollo)
+
+Personas ficticias con correos legibles (`maria1@example.com`, `javier1@…`, `elena1@…`, …, luego `maria2@…`), perfil completo, fotos de la demo y los dos roles (Cupido y «Busco pareja»). Tienen preferencias amplias (cualquier género, edad compatible con tus cuentas, distancia máxima) y viven en el municipio de la primera cuenta de `PARA`.
+
+```bash
+make escenario-purge CONFIRM=yes          # una vez: borra el escenario antiguo (mm-escenario-N, sus votos, conexiones y chats)
+SYNTHETIC_PASSWORD='<clave>' make personas PARA="tu@correo,otra@cuenta" COUNT=20   # INTERESADAS=1: ya pulsaron «Me interesa»
+make personas-show PARA="tu@correo"       # lista de cuentas y qué ve cada una de tus cuentas
+make personas-clean CONFIRM=yes           # borra todas las personas de prueba y lo que generaron
+```
+
+- **Qué verás.** En **Cupido**, las parejas entre ellas y las parejas de tus cuentas con ellas (para tus *otras* cuentas). En **«Para ti»** de cada cuenta de `PARA`, hasta 10 recomendaciones pendientes a la vez (límite de la política; llegan más al decidir). Esas parejas las respaldan las propias personas con votos «¡Flechazo!» reales. Con `INTERESADAS=1`, pulsar «Me interesa» crea el match y se abre el chat.
+- **Requisitos de tus cuentas.** Deben existir (créalas en la app). Para aparecer en «Para ti», cada una tiene que ser candidata completa (Busco pareja, perfil, foto y preferencias). Sus preferencias **no se relajan**: quien no encaje con ellas no aparece. Una cuenta solo Cupido las ve en Cupido.
+- **Contraseña y correos.** La contraseña sale de `SYNTHETIC_PASSWORD` (nunca va en Git; sin ella se genera una y se imprime una vez). `COUNT` va de 1 a 200; repetir con un `COUNT` mayor solo añade las que faltan. Los correos usan `example.com`, un dominio reservado que no recibe correo (`ejemplo.com` es un dominio real: no se usa por defecto). Otro dominio: `DOMINIO=…`. Si ya existe una cuenta tuya con uno de esos correos, se niega.
+- **Límites.** Se respaldan como mucho 20 parejas por cuenta: cada una gasta 5 asignaciones del tope semanal de exposición (150 por persona). `personas-clean` devuelve esa exposición. Todo pasa por los servicios reales (motor, votos, oportunidades, decisiones); nunca se insertan parejas, votos ni matches a mano. Se niega con `APP_ENV` staging/production o con una BD que no sea local `cupid*`.
 
 ### Windows con WSL 2 y Docker Desktop
 

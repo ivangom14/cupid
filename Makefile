@@ -29,7 +29,8 @@ export TS_HOST
         connections-generate connections-expire connections-stats connections-reconcile connections-purge connections-simulate \
         connections-scenario connections-scenario-show connections-scenario-reset connections-seed connections-clean connections-e2e connections-bench connections-bench-db \
         admin-grant admin-revoke admin-list admin-panel moderation-stats moderation-reconcile moderation-purge moderation-audit-verify \
-        moderation-seed moderation-scenario moderation-clean moderation-bench-db moderation-bench safety-stats
+        moderation-seed moderation-scenario moderation-clean moderation-bench-db moderation-bench safety-stats \
+        personas personas-show personas-clean escenario-purge
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -296,6 +297,24 @@ connections-e2e: ## E2E real de la Fase 7 (uvicorn + PostgreSQL cupid_e2e7 propi
 connections-bench: ## Rendimiento de recomendaciones y matches en cupid_bench7: SIZES=1000,10000,100000[,1000000] (BENCH_ARGS="--out /tmp/conn.json")
 	cd $(API) && DATABASE_URL=$(BENCH7_DATABASE_URL) uv run python -m cupid_api.devtools.connections.bench \
 		--sizes $(or $(SIZES),1000,10000,100000) --yes $(BENCH_ARGS)
+
+# Personas de prueba para TUS cuentas (solo desarrollo; dataset `personas`, cupid_api/devtools/people.py).
+# Correos maria1@, javier1@, elena1@… (DOMINIO=example.com), contraseña SYNTHETIC_PASSWORD, ambos roles y
+# fotos de la demo. Aparecen en el Cupido de PARA y, respaldadas por votos reales, en su «Para ti».
+PEOPLE_DEV := cd $(API) && uv run python -m cupid_api.devtools.people
+
+personas: ## Crea (o amplía hasta) COUNT=20 personas para PARA="tu@correo,otra@cuenta" (INTERESADAS=1: ya pulsaron «Me interesa»; DOMINIO=example.com)
+	$(PEOPLE_DEV) setup --count $(or $(COUNT),20) --domain $(or $(DOMINIO),example.com) \
+		$(if $(PARA),--para "$(PARA)",) $(if $(INTERESADAS),--interesados,) --yes
+
+personas-show: ## Lista las personas de prueba y qué ve cada cuenta de PARA
+	$(PEOPLE_DEV) show $(if $(PARA),--para "$(PARA)",)
+
+personas-clean: ## Borra TODAS las personas de prueba y lo que generaron (sin CONFIRM=yes es un simulacro)
+	$(PEOPLE_DEV) clean $(if $(filter yes,$(CONFIRM)),--yes,)
+
+escenario-purge: ## Borra el escenario antiguo (cuentas mm-escenario-N, sus votos y conexiones); sin CONFIRM=yes es un simulacro
+	$(PEOPLE_DEV) purge-dataset escenario $(if $(filter yes,$(CONFIRM)),--yes,)
 
 # Chat privado (Fase 9; docs/phases/09-private-chat.md). E2E real con WebSockets sobre una BD propia (cupid_e2e9).
 E2E9_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_e2e9
