@@ -22,6 +22,12 @@ fi
 
 if [[ -e apps/api/.env ]]; then
   echo "· apps/api/.env ya existe: no se toca (revisa CORS_ORIGINS y AUTH_TOKEN_SECRET a mano)."
+  # Phase 9: the iPhone (Expo Go) opens the chat socket with Origin = the API itself
+  # (https://TS_HOST:8443). Older .env files (before Phase 8) lack it: the chat stays «Reconectando…».
+  if [[ -n "$TS_HOST" ]] && ! grep -q "https://$TS_HOST:8443\"" apps/api/.env; then
+    echo "  ⚠ CORS_ORIGINS no incluye \"https://$TS_HOST:8443\": sin él, el chat del iPhone no conecta"
+    echo "    en tiempo real («Reconectando…») y el panel /admin/ falla. Añádelo a mano y reinicia la API."
+  fi
 else
   secret="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
   origins='"http://localhost:8081","http://localhost:19006"'

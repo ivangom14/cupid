@@ -57,10 +57,14 @@ async def serve(app: FastAPI, hub: ChatHub, ws: WebSocket) -> None:
     ctx = hub.ctx
     policy = ctx.policy
     settings = ctx.settings
-    # 1. Origin: a browser always sends it; native clients do not. Not allowed ⇒ refused before
-    # the handshake completes (HTTP 403). There are no cookies on the socket, so no CSWSH either.
+    # 1. Origin: a browser always sends its page's origin; native iOS/Android (React Native) send
+    # the API's own origin (e.g. https://TS_HOST:8443), so it must be in CORS_ORIGINS too. Not
+    # allowed ⇒ refused before the handshake completes (HTTP 403). No cookies on the socket.
     origin = ws.headers.get("origin")
     if origin is not None and origin not in settings.cors_origins:
+        # The origin is not personal data; without this line a misconfigured CORS_ORIGINS only
+        # shows up as an app that keeps «Reconectando…».
+        logger.warning("chat socket refused: origin not in CORS_ORIGINS", extra={"origin": origin})
         await ws.close(code=1008)
         return
     await ws.accept()

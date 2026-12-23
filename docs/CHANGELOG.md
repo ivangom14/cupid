@@ -2,6 +2,13 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-23 · Fase 9 — Chat del iPhone siempre en «Reconectando…»
+
+- Causa probable: el iPhone (React Native) abre el socket con `Origin` = la propia API (`https://TS_HOST:8443`), en contra de lo que suponía el comentario del servidor. `make env` solo añade ese origen desde la Fase 8 y nunca reescribe un `apps/api/.env` existente, así que en un `.env` anterior el socket se rechaza (1008) y la app reintenta sin fin. Los mensajes siguen saliendo por HTTP.
+- Solución en la instalación: añadir `"https://TS_HOST:8443"` a `CORS_ORIGINS` y reiniciar la API. No se relaja la comprobación.
+- Diagnóstico: la API registra `chat socket refused: origin not in CORS_ORIGINS` con el origen rechazado (nunca contenido ni tokens). `make env` avisa si al `.env` existente le falta ese origen. Comentario del servidor corregido.
+- Pruebas: `tests/chat` 123 passed; ruff y mypy limpios. Sin probar en el iPhone.
+
 ## 2026-12-23 · Fase 9 — Correcciones durante la validación (iPhone del propietario)
 
 - **Aviso al cerrar sesión** («Cannot update a component (`TabsNavigator`) while rendering `DataSourceProvider`»). Al cambiar de ámbito, el proveedor de datos desecha los repositorios durante el render; el socket del chat avisaba entonces de su estado `stopped` a la pantalla. Ahora `dispose` suelta antes a los suscriptores (`data/realtime/chatRealtime.ts`). Prueba nueva: `chatRealtime.test.ts`.
