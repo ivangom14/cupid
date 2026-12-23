@@ -135,7 +135,9 @@ Además, el orquestador movió la lectura directa `max(id)` del outbox (B) a la 
 ## Correcciones durante la validación
 
 - **Perfil vacío tras «Guardar y seguir luego»** (detectado por el propietario en el iPhone): el botón salía a las pestañas sin comprobar nada y solo guardaba el borrador, así que el perfil quedaba sin nombre («, 34», Cupido «no activado»). Ahora exige «Lo básico» completo, guarda esos datos en el perfil y las pestañas devuelven al asistente si falta el mínimo (`ProfileSetupWizard.tsx`, `app/(tabs)/_layout.tsx`; pruebas en `ProfileSetupWizard.test.tsx` y `tabsGuard.test.tsx`). App: 98 suites / 1127 tests.
-- **Personas de prueba para las cuentas del propietario** (petición del propietario; solo desarrollo, sin cambios en la app ni en la API). `make personas PARA=… COUNT=…` sustituye al escenario `mm-escenario-N` (`make escenario-purge CONFIRM=yes`). Detalle en README («Personas de prueba») y CHANGELOG. Pruebas: `tests/devtools/test_people.py` (7).
+- **Personas de prueba para las cuentas del propietario** (petición del propietario; solo desarrollo, sin cambios en la app ni en la API). `make personas PARA=… COUNT=…` sustituye al escenario `mm-escenario-N` (`make escenario-purge CONFIRM=yes`). Detalle en README («Personas de prueba») y CHANGELOG. Pruebas: `tests/devtools/test_people.py` (8). Si una cuenta de `PARA` aún no es candidata, se niega y explica qué le falta.
+- **Aviso al cerrar sesión** (`setState` durante el render): el socket del chat avisaba de su cierre mientras se desechaban los repositorios. `chatRealtime.dispose` suelta antes a los suscriptores; prueba en `chatRealtime.test.ts`.
+- **429 en Cupido al votar deprisa:** una sola petición de parejas por voto en vez de dos; ante un 429 al pedir parejas, se espera y se reintenta sola, sin pantalla de error (`useAssignmentDeck.ts`; 2 pruebas). App: 99 suites / 1130 tests.
 
 ## Limitaciones conocidas
 

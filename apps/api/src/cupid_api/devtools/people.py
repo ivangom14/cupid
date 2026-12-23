@@ -35,7 +35,7 @@ import sys
 import unicodedata
 import uuid
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +72,7 @@ from cupid_api.modules.connections.domain.rules import Decision as ConnectionDec
 from cupid_api.modules.evaluations.application.record import record_evaluation
 from cupid_api.modules.evaluations.bootstrap import build_context as build_evaluations
 from cupid_api.modules.evaluations.domain.model import Decision
+from cupid_api.modules.identity.application.facts import account_facts_many
 from cupid_api.modules.matchmaking.application.assignment import (
     confirm_view,
     expire_assignments,
@@ -86,7 +87,11 @@ from cupid_api.modules.matchmaking.application.generation import (
 )
 from cupid_api.modules.matchmaking.domain.exposure import period_start
 from cupid_api.modules.profiles.application import matchmaking_facts as facts_api
+from cupid_api.modules.profiles.application.service import account_state
 from cupid_api.modules.profiles.domain.catalog import PROFILE_LIMITS
+from cupid_api.modules.profiles.domain.rules import compute_completeness, compute_eligibility
+from cupid_api.modules.safety.application.policy import safety_of_many
+from cupid_api.modules.safety.domain.vocabulary import Capability
 
 DATASET = "personas"
 SEED = 1
@@ -144,6 +149,47 @@ class Target:
     age_min: int | None  # strict preferences of the account (None: not a candidate)
     age_max: int | None
     candidate: bool
+    blockers: tuple[str, ...] = ()  # why it is not a candidate (Spanish, for the console)
+
+
+_REQUIREMENT_ES = {
+    "first_name": "nombre", "birth_date": "fecha de nacimiento", "city": "ciudad",
+    "gender": "género", "photo": "al menos una foto lista",
+    "preference_genders": "géneros que buscas (preferencias)",
+}  # fmt: skip
+
+
+async def why_not_candidate(session: AsyncSession, account_id: uuid.UUID, today: date) -> list[str]:
+    """The same rules the engine applies (`compute_eligibility` + safety), explained."""
+    profiles = await facts_api.load_profiles(session, [account_id])
+    profile = profiles.get(account_id)
+    if profile is None:
+        return ["no tiene perfil guardado (completa el asistente en la app)"]
+    facts = (await account_facts_many(session, [account_id])).get(account_id)
+    if facts is None:
+        return ["la cuenta no está activa"]
+    profile.basics.birth_date = facts.birth_date
+    completeness = compute_completeness(profile, today)
+    eligibility = compute_eligibility(profile, completeness, account_state(facts), today)
+    out: list[str] = []
+    if not eligibility.seeking_requested:
+        out.append("«Busco pareja» está desactivado (Perfil → Ajustes del perfil)")
+    # With «Busco pareja» off, `missing_required` lists only the Cupid requirements.
+    if eligibility.seeking_requested and not eligibility.profile_complete:
+        missing = [_REQUIREMENT_ES.get(r.value, r.value) for r in completeness.missing_required]
+        out.append("falta en el perfil: " + (", ".join(missing) or "datos obligatorios"))
+    if not eligibility.consent_granted:
+        out.append("falta el consentimiento de datos sensibles (se da al activar «Busco pareja»)")
+    if not eligibility.account_active:
+        out.append("la cuenta no está activa")
+    if not eligibility.age_confirmed:
+        out.append("falta la declaración de mayoría de edad")
+    if profile.preferences is None and eligibility.profile_complete:
+        out.append("no tiene preferencias guardadas")
+    state = (await safety_of_many(session, [account_id], datetime.now(UTC))).get(account_id)
+    if state is not None and not state.allows(Capability.DISCOVER):
+        out.append("tiene una medida de moderación o suspensión que la oculta")
+    return out or ["no aparece como candidata (revisa el perfil en la app)"]
 
 
 def age_window(targets: list[Target]) -> tuple[int, int]:
@@ -224,6 +270,7 @@ async def load_targets(session: AsyncSession, emails: list[str], today: date) ->
             raise GuardError(f"--para: {email} es una cuenta sintética, no una tuya.")
         facts = await facts_api.candidate_facts_many(session, [row.id], today)
         fact = facts.get(row.id)
+        blockers = () if fact else tuple(await why_not_candidate(session, row.id, today))
         out.append(
             Target(
                 email=email,
@@ -232,6 +279,7 @@ async def load_targets(session: AsyncSession, emails: list[str], today: date) ->
                 age_min=fact.age_min if fact else None,
                 age_max=fact.age_max if fact else None,
                 candidate=fact is not None,
+                blockers=blockers,
             )
         )
     return out
@@ -514,12 +562,15 @@ async def setup(
         async with sm() as session:
             targets = await load_targets(session, parse_emails(emails), utcnow().date())
             await session.rollback()
-        for t in targets:
-            if not t.candidate:
-                result.notes.append(
-                    f"{t.email} no es candidata completa (Busco pareja, perfil, fotos, preferencias): "
-                    "verá a las personas en Cupido, pero no en «Para ti»."
-                )
+        blocked = [t for t in targets if not t.candidate]
+        if blocked:
+            # Creating people now would be useless for these accounts (no pairs, wrong ages):
+            # say exactly what is missing and stop before writing anything.
+            raise GuardError(
+                "estas cuentas aún no son candidatas, así que nadie les aparecería:\n"
+                + "\n".join(f"  · {t.email}: " + "; ".join(t.blockers) for t in blocked)
+                + "\nCorrígelo en la app y vuelve a ejecutar (o quítalas de PARA)."
+            )
         ids = await create_people(
             settings, sm, count, password, domain=domain, targets=targets,
             media_root=media_root, result=result,
@@ -598,6 +649,16 @@ async def show(settings: Settings, emails: list[str], domain_hint: str | None = 
         print(
             f"{email}: {pairs} parejas con estas personas, {backed} respaldadas por la comunidad, "
             f"{recs} recomendaciones abiertas en «Para ti»."
+        )
+    for t in targets:
+        if not t.candidate:
+            print(
+                f"  ⚠ {t.email} NO es candidata, por eso no le sale nadie: " + "; ".join(t.blockers)
+            )
+    if any(t.candidate for t in targets) and summary and all(p == 0 for _e, p, _b, _r in summary):
+        print(
+            "  Tus cuentas ya son candidatas pero aún no tienen parejas con estas personas: vuelve "
+            "a ejecutar `make personas` con el mismo PARA (no duplica a nadie)."
         )
 
 

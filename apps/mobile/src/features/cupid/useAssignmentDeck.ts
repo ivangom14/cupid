@@ -184,6 +184,24 @@ export function useAssignmentDeck(active: boolean) {
     }
   }, [loaded, openCount, exhausted, maxOpen, refillError, refill]);
 
+  // 429 al pedir parejas (límite por minuto del servidor): se espera lo que indica y se vuelve a
+  // pedir una vez; mientras tanto se muestra «cargando», no un error. No es un bucle: cada nuevo 429
+  // trae su propia espera y el límite se libera en menos de un minuto.
+  const throttled = code(refillError) === 'rate_limited';
+  const throttleWait =
+    refillError instanceof AssignmentError ? (refillError.retryAfterSeconds ?? 0) : 0;
+  useEffect(() => {
+    if (!throttled || !active) return;
+    const timer = setTimeout(
+      () => {
+        setRefillError(null);
+        void refill();
+      },
+      Math.min(Math.max(throttleWait, 1), 60) * 1000,
+    );
+    return () => clearTimeout(timer);
+  }, [throttled, throttleWait, active, refill]);
+
   // Sin parejas: se vuelve a preguntar al volver a la pestaña o a la app (o al montar con el
   // «agotado» ya en caché), y después cada EMPTY_RECHECK_MS mientras siga visible. Nunca en segundo
   // plano. Justo tras la respuesta «agotado» no se repite al instante.
@@ -298,6 +316,24 @@ export function useAssignmentDeck(active: boolean) {
     feedbackTimer.current = setTimeout(() => setFeedback(null), FEEDBACK_MS);
   }, []);
 
+  /**
+   * Tras retirar una tarjeta resuelta, ¿falta reserva? La petición hecha al ocultarla ya pidió la
+   * plaza de la pendiente (`WANT_OPEN + pendientes`): repetirla en cada confirmación duplicaba las
+   * peticiones por voto y, votando deprisa, agotaba el límite del servidor (429).
+   */
+  const reserveShort = useCallback(() => {
+    const b = client.getQueryData<AssignmentBatch>(ASSIGNMENTS_KEY);
+    if (!b) return true;
+    const gone = new Set(
+      queue
+        ?.getSnapshot()
+        .filter(hides)
+        .map((o) => o.assignmentId) ?? [],
+    );
+    const visible = b.items.slice(0, b.maxOpen).filter((i) => !gone.has(i.assignmentId)).length;
+    return visible < Math.min(WANT_OPEN, b.maxOpen);
+  }, [client, queue]);
+
   // Resultado de cada envío: confirmada ⇒ aviso y reposición; rechazada ⇒ se retira sin ruido.
   useEffect(() => {
     for (const op of ops) {
@@ -309,18 +345,24 @@ export function useAssignmentDeck(active: boolean) {
         const text = op.decision === 'fit' ? SAVED_FIT_NOTICE : SAVED_NO_FIT_NOTICE;
         later(() => showFeedback(text));
         drop(op.assignmentId);
-        later(() => void refill());
+        later(() => {
+          if (reserveShort()) void refill();
+        });
       } else if (op.reason === 'already_recorded') {
         later(() => showFeedback(ALREADY_RECORDED_NOTICE));
         drop(op.assignmentId);
-        later(() => void refill());
+        later(() => {
+          if (reserveShort()) void refill();
+        });
       } else if (op.reason === 'unavailable') {
         later(() => setNotice(UNAVAILABLE_NOTICE));
         drop(op.assignmentId);
-        later(() => void refill());
+        later(() => {
+          if (reserveShort()) void refill();
+        });
       }
     }
-  }, [drop, ops, refill, showFeedback]);
+  }, [drop, ops, refill, reserveShort, showFeedback]);
 
   /**
    * Registra la decisión sobre la pareja actual y avanza al instante (optimista). Una sola
@@ -351,6 +393,7 @@ export function useAssignmentDeck(active: boolean) {
   else if (code(failure) === 'cupid_role_required' || noRoleOp) status = 'no_role';
   else if (limitHit) status = 'daily_limit';
   else if (current) status = 'ready';
+  else if (throttled && !query.isError) status = 'loading';
   else if (failure && !isDisposed(failure)) status = 'error';
   else if (query.isPending || !exhausted) status = 'loading';
   else status = 'empty';

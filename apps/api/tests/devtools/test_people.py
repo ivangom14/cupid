@@ -177,3 +177,37 @@ def test_cli_refuses_bad_count_domain_and_dataset(settings: Settings) -> None:
     assert people.main(["--database-url", url, "setup", "--domain", "x", "--yes"]) == 2
     assert people.main(["--database-url", url, "purge-dataset", "Mal Nombre"]) == 2
     assert people.main(["--database-url", url, "setup", "--count", "3"]) == 2  # without --yes
+
+
+async def test_an_owner_that_is_not_a_candidate_is_told_why_and_nothing_is_created(
+    settings: Settings, sm: async_sessionmaker[AsyncSession], tmp_path: Path
+) -> None:
+    owner = await owner_account(settings, sm, tmp_path, "solo.cupido@example.org")
+    async with sm() as session:
+        await session.execute(
+            sa.text("UPDATE profiles SET is_seeking = false WHERE account_id = :o"), {"o": owner}
+        )
+        await session.commit()
+    async with sm() as session:
+        reasons = await people.why_not_candidate(session, owner, utcnow().date())
+        await session.rollback()
+    assert any("Busco pareja" in r for r in reasons)
+    with pytest.raises(GuardError):
+        await people.setup(
+            settings, 3, PASSWORD, emails=["solo.cupido@example.org"], domain="example.com",
+            interested=False, media_root=tmp_path / "media",
+        )  # fmt: skip
+    marked = "SELECT count(*) FROM dev_synthetic_accounts WHERE dataset = 'personas'"
+    assert await scalar(sm, marked) == 0
+    async with sm() as session:
+        await session.execute(
+            sa.text("DELETE FROM profile_photos WHERE account_id = :o"), {"o": owner}
+        )
+        await session.execute(
+            sa.text("UPDATE profiles SET is_seeking = true WHERE account_id = :o"), {"o": owner}
+        )
+        await session.commit()
+    async with sm() as session:
+        reasons = await people.why_not_candidate(session, owner, utcnow().date())
+        await session.rollback()
+    assert any("foto" in r for r in reasons)

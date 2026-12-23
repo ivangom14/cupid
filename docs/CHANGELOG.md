@@ -2,6 +2,13 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-23 · Fase 9 — Correcciones durante la validación (iPhone del propietario)
+
+- **Aviso al cerrar sesión** («Cannot update a component (`TabsNavigator`) while rendering `DataSourceProvider`»). Al cambiar de ámbito, el proveedor de datos desecha los repositorios durante el render; el socket del chat avisaba entonces de su estado `stopped` a la pantalla. Ahora `dispose` suelta antes a los suscriptores (`data/realtime/chatRealtime.ts`). Prueba nueva: `chatRealtime.test.ts`.
+- **«Demasiadas peticiones seguidas» en Cupido.** La app pedía parejas dos veces por voto (al ocultar la tarjeta y al confirmarse el voto) y el servidor admite 20 peticiones por minuto, así que votando deprisa se llegaba al 429 y se quedaba en la pantalla de error. Ahora pide una vez por voto (solo repone si falta reserva). Ante un 429 al pedir parejas, la app muestra «cargando», espera lo que indica el servidor y vuelve a pedir sola, una vez por cada 429. El límite del servidor no cambia. Pruebas nuevas en `AssignmentScreen.test.tsx` (2): sin la corrección hacía 5 peticiones para 3 votos, con ella 3.
+- **`make personas` con una cuenta que aún no es candidata:** ahora se niega antes de crear nada y dice qué falta (Busco pareja, campos del perfil, foto, consentimiento, edad o una medida de moderación), con las mismas reglas del motor. `personas-show` lo indica también. Prueba nueva en `test_people.py` (8 en total).
+- Resultados: app 99 suites / 1130 tests; tsc, ESLint y Prettier limpios. API: ruff, formato y mypy (520 ficheros) limpios; `tests/devtools/test_people.py` 8 passed. Sin probar en el iPhone.
+
 ## 2026-12-22 · Herramienta de desarrollo — Personas de prueba para tus cuentas (sin cambios en la app ni en la API)
 
 A petición del propietario: sustituir el escenario `mm-escenario-N` por personas con correos legibles que lleguen a sus cuentas de prueba.

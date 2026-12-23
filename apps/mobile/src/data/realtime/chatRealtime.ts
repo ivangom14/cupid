@@ -78,8 +78,12 @@ export function createChatRealtime(deps: ChatRealtimeDeps): ChatRealtime & { dis
     dispose() {
       disposed = true;
       uses = 0;
-      socket.stop();
+      // Primero se sueltan los suscriptores: `dispose` se llama durante el render del proveedor de
+      // datos (cambio de ámbito o cierre de sesión) y avisar ahí del estado `stopped` actualizaría
+      // otros componentes en mitad del render (aviso «Cannot update a component while rendering»).
+      // El árbol pasa a los repositorios nuevos; nadie necesita ese último aviso.
       listeners.clear();
+      socket.stop();
     },
   };
 }

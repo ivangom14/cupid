@@ -194,6 +194,28 @@ describe('Cupido en cuentas: baraja de asignaciones', () => {
     expect(await screen.findByText(heading('Pa1'))).toBeTruthy();
   });
 
+  it('429 when asking for pairs: no error screen, waits retryAfter and asks again by itself', async () => {
+    jest.useFakeTimers();
+    try {
+      const { api, repositories } = setup({ pool: [] });
+      api.failNext(
+        'POST /cupid/assignments',
+        apiError(429, 'rate_limited', { retryAfterSeconds: 2 }),
+      );
+      await show(api, repositories);
+      await waitFor(() => expect(paths(api)).toContain('POST /cupid/assignments'));
+      await act(async () => undefined);
+      expect(screen.queryByText('No hemos podido cargar los datos')).toBeNull();
+      api.cupid.pool.push(...ids('b1'));
+      await act(async () => {
+        jest.advanceTimersByTime(2100);
+      });
+      expect(await screen.findByText(heading('Pb1'))).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('explains the missing Cupid role on 403', async () => {
     const { api, repositories } = setup();
     api.failNext('GET /cupid/assignments', apiError(403, 'cupid_role_required'));
@@ -500,6 +522,21 @@ describe('Cupido en cuentas: evaluaciones (Fase 6)', () => {
     expect(await screen.findByText(DAILY_LIMIT_TITLE)).toBeTruthy();
     expect(screen.queryByTestId('action-bar')).toBeNull();
     expect(evaluations(api)).toHaveLength(1);
+  });
+
+  it('one top-up request per vote (not two): fast voting stays under the server limit', async () => {
+    const { api, repositories } = setup({ pool: ids('a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7') });
+    await ready(api, repositories);
+    const posts = () => paths(api).filter((p) => p === 'POST /cupid/assignments').length;
+    const before = posts();
+    for (const n of ['Pa2', 'Pa3', 'Pa4']) {
+      press('No encajan');
+      expect(await screen.findByText(heading(n))).toBeTruthy();
+      await waitFor(() => expect(screen.queryByText(SAVING_LABEL)).toBeNull());
+    }
+    await act(async () => undefined);
+    expect(evaluations(api)).toHaveLength(3);
+    expect(posts() - before).toBeLessThanOrEqual(3);
   });
 
   it('429 rate_limited: asks to wait and offers Reintentar (no automatic loop)', async () => {

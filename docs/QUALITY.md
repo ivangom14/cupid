@@ -15,7 +15,7 @@
 | Navegador | Playwright (Chromium emulado con UA de iPhone); desde la Fase 3 también contra la API real; desde la Fase 4 con dos contextos (dos «dispositivos») | local / cloud, por fase |
 | E2E de API | `infra/e2e/phase4_multidevice.py --phase setup|after-restart|delete` (API real + Mailpit; dos cuentas, reinicios, eliminación) · `make matchmaking-e2e` (Fase 5: motor, asignaciones, invalidación, reinicio) · `make evaluations-e2e` (Fase 6: votos, idempotencia, respaldo, invalidación, reinicio, conciliación) · `make connections-e2e` (Fase 7: aceptación mutua, match único, celebración, caducidad, retirada, consentimiento, cuenta eliminada, reinicio) | local / cloud |
 | Motor de emparejamiento | `make matchmaking-simulate` (estrategias A/B/C, en memoria) · `make matchmaking-bench` (PostgreSQL real, `cupid_bench`) → [docs/matchmaking/](matchmaking/) | local / cloud, por fase |
-| Personas de prueba (desarrollo) | `tests/devtools/test_people.py` (7, PostgreSQL real): correos, guardas, alcance a Cupido y «Para ti» con votos reales, limpieza y devolución de la exposición | local / cloud |
+| Personas de prueba (desarrollo) | `tests/devtools/test_people.py` (8, PostgreSQL real): correos, guardas, alcance a Cupido y «Para ti» con votos reales, limpieza y devolución de la exposición | local / cloud |
 | Evaluaciones | `make evaluations-reconcile` (agregados ≡ votos) · `python -m cupid_api.devtools.evaluations.simulate` (regla de respaldo, en memoria) · `make evaluations-bench` (PostgreSQL real, `cupid_bench`) → [docs/evaluations/](evaluations/) | local / cloud, por fase |
 | Recomendaciones y matches | `make connections-reconcile` · `make connections-simulate` (en memoria) · `make connections-bench` (PostgreSQL real, `cupid_bench7`) → [docs/connections/](connections/) | local / cloud, por fase |
 | Copias | `make backup` / `make restore DIR=…` + `make photos-check` | local, por fase |
@@ -34,7 +34,7 @@
 |---|---|
 | `make check-api` | ✅ Ruff, `ruff format` (530 ficheros), mypy estricto (518 ficheros), pytest **2088 passed, 0 skipped** (35 min 34 s; PostgreSQL 16 + PostGIS reales; 8 avisos preexistentes). Incluye `tests/chat/` (dominio, HTTP, lectura, seguridad, moderación, migración, logs, revisión adversarial) y `tests/chat/realtime/` (uvicorn real en proceso + cliente `websockets`) |
 | `make contracts-check` | ✅ OpenAPI (`/conversations*`, frames del socket) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1127/1127** (98 suites; tras la corrección del asistente) |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1130/1130** (99 suites; tras las correcciones de la validación del 23-12) |
 | Export web | ✅ (`expo export --platform web`) |
 | `npx expo-doctor` | No repetido (sin dependencias nuevas) |
 | Migraciones | ✅ `0009_chat`: subida, bajada con datos y nueva subida, `alembic check` sin deriva; relleno de conversaciones para matches activos |
