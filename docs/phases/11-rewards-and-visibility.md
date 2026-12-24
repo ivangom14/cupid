@@ -1,6 +1,6 @@
 # Fase 11 — Recompensas y ventajas de visibilidad
 
-Estado: ✅🧪 Implementada y probada (automatizado + Chromium emulado) — **pendiente de validación del propietario** (batería W1–W14 en el iPhone); **no aceptada** · Inicio: 2026-12-24 (encargo del propietario «Cupii — Fase 11: recompensas y ventajas de visibilidad») · Commits: — (sin autorización)
+Estado: ✅🧪 Implementada y probada (automatizado + Chromium emulado) — **pendiente de validación del propietario** (batería W1–W14 en el iPhone); **no aceptada** · Inicio: 2026-12-24 (encargo del propietario «Cupii — Fase 11: recompensas y ventajas de visibilidad») · Commits: `45a5bf4`
 Contrato: [11](contracts/11-contract.md) · ADR: [0026](../decisions/0026-recompensas-y-visibilidad-de-cupidos.md)
 
 ## Objetivo

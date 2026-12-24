@@ -8,8 +8,8 @@
 | | |
 |---|---|
 | **Fase actual** | **11 — Recompensas y ventajas de visibilidad** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go); **no aceptada** · detalle: [phases/11](docs/phases/11-rewards-and-visibility.md). La **Fase 10** sigue también pendiente de tu validación (G1–G16) |
-| **Último punto de control** | 2026-12-24 · sin commit (no autorizado). API: ruff, formato y mypy limpios (573 ficheros); pytest **2248 passed, 0 failed** (30 min 28 s, código final); `tests/reputation` 152/152. App **1199/1199** (102 suites); contratos al día. Chromium emulado contra la API real **38/38** (repetido tras las correcciones). Revisión independiente C: 9 hallazgos (ninguno alto), 7 corregidos con prueba, 2 aceptados. Migración `0011_rewards` sin deriva, probada arriba/abajo con datos. |
-| **Próxima tarea concreta** | Tú: revisar la Fase 11 (ADR 0026), «Novedades de la Fase 11 en el servidor» y la batería **W1–W14** (abajo), además de G1–G16 de la Fase 10. Decidir si se hace commit. **No empezar la Fase 12** hasta tu validación. |
+| **Último punto de control** | 2026-12-24 · commit `45a5bf4` (Fase 11). API: ruff, formato y mypy limpios (573 ficheros); pytest **2248 passed, 0 failed** (30 min 28 s, código final); `tests/reputation` 152/152. App **1199/1199** (102 suites); contratos al día. Chromium emulado contra la API real **38/38** (repetido tras las correcciones). Revisión independiente C: 9 hallazgos (ninguno alto), 7 corregidos con prueba, 2 aceptados. Migración `0011_rewards` sin deriva, probada arriba/abajo con datos. |
+| **Próxima tarea concreta** | Tú: revisar la Fase 11 (ADR 0026), «Novedades de la Fase 11 en el servidor» y la batería **W1–W14** (abajo), además de G1–G16 de la Fase 10. **No empezar la Fase 12** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**

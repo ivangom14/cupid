@@ -32,7 +32,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 8 | [Seguridad, bloqueo, denuncias y moderación](08-trust-safety-and-moderation.md) | ✅ 🧪 ☁️ (validada «suficientemente» al autorizar la Fase 9, 2026-12-20; sin registro individual de S1–S24) | `69677b5`, `e64b63c` (CI 50 min) |
 | 9 | [Chat privado entre matches](09-private-chat.md) | ✅ 🧪 (API real + WebSocket real + Chromium emulado; dada por validada al encargar la Fase 10, 2026-12-23, sin registro individual de M1–M17) | «Fase 9: chat privado…» (ver `git log`) |
 | 10 | [Reputación, niveles, insignias y ranking de Cupidos](10-ranking-levels-badges.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería G1–G16; no aceptada) | `1495890` |
-| 11 | [Recompensas y ventajas de visibilidad](11-rewards-and-visibility.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería W1–W14; no aceptada) | — (sin commit) |
+| 11 | [Recompensas y ventajas de visibilidad](11-rewards-and-visibility.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería W1–W14; no aceptada) | `45a5bf4` |
 | 12–14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

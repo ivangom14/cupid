@@ -2,7 +2,7 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-24 · Fase 11 — Recompensas y ventajas de visibilidad (implementada; pendiente de validación; sin commit)
+## 2026-12-24 · Fase 11 — Recompensas y ventajas de visibilidad (implementada; pendiente de validación; commit `45a5bf4`)
 
 - Dentro de `reputation` ([ADR 0026](decisions/0026-recompensas-y-visibilidad-de-cupidos.md), [phases/11](phases/11-rewards-and-visibility.md)): catálogo `rewards-1` de 5 recompensas ligadas solo al nivel y las insignias de la Fase 10 (permanentes, condicionadas y temporales en UTC); política `rwd-1`. Sin segunda puntuación, monedas, compras, transferencias ni regalos.
 - Concesión en `recompute_cupid` (mismo bloqueo y transacción), única por `(cupid, recompensa, ocurrencia)`; congelado ⇒ nada; revocación trazable (`make rewards-revoke`), nunca reconcedida, 90 días de espera tras fraude; caducidad en segundo plano; estado calculado en lectura; motivo general al usuario.
