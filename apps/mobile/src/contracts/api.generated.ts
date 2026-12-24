@@ -317,6 +317,10 @@ export interface BasicsInput {
   gender?: string | null;
 }
 
+/** What a reward gives. Public marks only show where the Cupid chose to be public. */
+export type Benefit =
+  'public_frame' | 'public_seal' | 'public_ribbon' | 'spotlight_featured' | 'spotlight_rising';
+
 export interface BlockOut {
   createdAt: string;
   id: string;
@@ -738,6 +742,18 @@ export interface DeclareAgeRequest {
 export interface DeleteAccountRequest {
   confirm: 'DELETE';
   password?: string | null;
+}
+
+export interface DiscoverPage {
+  available: boolean;
+  generatedAt: string | null;
+  nextRefreshAt: string | null;
+  sections: DiscoverSection[];
+}
+
+export interface DiscoverSection {
+  id: SpotlightSection;
+  items: SpotlightCupid[];
 }
 
 export interface DocumentAcceptance {
@@ -1484,13 +1500,16 @@ export interface PromptOption {
   label: string;
 }
 
+/** Public card of a Cupid who chose to be public (ranking and/or «Descubrir Cupidos»). */
 export interface PublicCupidReputation {
   badges: EarnedBadge[];
   firstName: string;
   handle: string;
   isMe: boolean;
   level: LevelId;
-  position: number;
+  position?: number | null;
+  recognitions?: Benefit[];
+  spotlight?: SpotlightSection | null;
   tier: Tier;
 }
 
@@ -1516,6 +1535,9 @@ export interface PublicProfileView {
   prompts: PromptAnswer[];
   traits: TraitId[];
 }
+
+/** The only thing the Cupid learns about a revocation (no security detail). */
+export type PublicRevokeReason = 'integrity_review' | 'technical_error';
 
 export interface RankingEntry {
   featuredBadges: string[];
@@ -1680,7 +1702,8 @@ export type ReputationErrorCode =
   | 'match_not_found'
   | 'match_unavailable'
   | 'invalid_cursor'
-  | 'rate_limited';
+  | 'rate_limited'
+  | 'reward_not_found';
 
 export interface ReputationHistory {
   levelChanges: LevelChange[];
@@ -1722,6 +1745,8 @@ export type RequirementId =
   | 'more_photos'
   | 'lifestyle';
 
+export type RequirementKind = 'min_level' | 'max_level' | 'badge';
+
 export interface ResetPasswordRequest {
   code: string;
   email: string;
@@ -1735,6 +1760,88 @@ export interface ResolveAppealIn {
 
 export interface RevokeIn {
   reason: string;
+}
+
+export type RewardCategory = 'recognition' | 'visibility' | 'milestone';
+
+export interface RewardDetail {
+  grants: RewardGrantView[];
+  reward: RewardView;
+}
+
+/** One grant of a reward to the caller (rows of the history). `id` is the grant's own id. */
+export interface RewardGrantView {
+  endsAt: string | null;
+  id: string;
+  occurrence: string;
+  revokeReason: PublicRevokeReason | null;
+  revokedAt: string | null;
+  rewardId: string;
+  seen: boolean;
+  startsAt: string | null;
+  state: RewardState;
+  unlockedAt: string;
+}
+
+export interface RewardHistoryPage {
+  items: RewardGrantView[];
+  nextCursor: string | null;
+}
+
+export type RewardKind = 'permanent' | 'conditional' | 'temporary';
+
+/** One unlock condition, in terms the Cupid already sees (level, badges). Never a score. */
+export interface RewardRequirementView {
+  badge?: string | null;
+  kind: RequirementKind;
+  level?: LevelId | null;
+  met: boolean;
+}
+
+/** Lifecycle as seen by the Cupid (computed on read; only the grant row is stored). */
+export type RewardState =
+  'locked' | 'available' | 'unlocked' | 'active' | 'inactive' | 'paused' | 'expired' | 'revoked';
+
+export interface RewardView {
+  benefit: Benefit;
+  benefitText: string;
+  category: RewardCategory;
+  current: RewardGrantView | null;
+  description: string;
+  durationDays: number | null;
+  howTo: string;
+  icon: string;
+  id: string;
+  kind: RewardKind;
+  name: string;
+  public: boolean;
+  repeatable: boolean;
+  requirements: RewardRequirementView[];
+  stackable?: false;
+  state: RewardState;
+  timesUnlocked: number;
+}
+
+export interface RewardsOverview {
+  activeCount: number;
+  catalogVersion: string;
+  celebrate: RewardGrantView[];
+  items: RewardView[];
+  level: LevelId;
+  nextReward: string | null;
+  onHold: boolean;
+  paused: boolean;
+  policyVersion: string;
+  spotlight: SpotlightStatus;
+  unlockedCount: number;
+}
+
+export interface RewardsSeenIn {
+  grantIds: string[];
+}
+
+export interface RewardsSeenOut {
+  acknowledged: number;
 }
 
 export interface Roles {
@@ -1825,6 +1932,28 @@ export interface Spark {
 }
 
 export type SparkKind = 'interest' | 'lifestyle' | 'trait' | 'nearby';
+
+export interface SpotlightCupid {
+  featuredBadges: string[];
+  firstName: string;
+  handle: string;
+  level: LevelId;
+  recognitions: Benefit[];
+  tier: Tier;
+}
+
+export interface SpotlightParticipationIn {
+  participate: boolean;
+}
+
+export type SpotlightSection = 'featured' | 'rising';
+
+export interface SpotlightStatus {
+  eligibleSections: SpotlightSection[];
+  featuredNow: SpotlightSection | null;
+  missing: ('reward' | 'participation' | 'paused' | 'review' | 'profile')[];
+  participating: boolean;
+}
 
 export interface StatsOut {
   accountsWithRepeatMeasures: number;

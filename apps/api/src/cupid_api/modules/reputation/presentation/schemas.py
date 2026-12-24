@@ -12,6 +12,15 @@ from uuid import UUID
 from pydantic import Field
 
 from cupid_api.core.schemas import ApiModel
+from cupid_api.modules.reputation.domain.rewards import (
+    Benefit,
+    PublicRevokeReason,
+    RequirementKind,
+    RewardCategory,
+    RewardKind,
+    RewardState,
+)
+from cupid_api.modules.reputation.domain.spotlight import SpotlightSection
 from cupid_api.modules.reputation.domain.vocabulary import (
     BadgeCategory,
     Feedback,
@@ -30,6 +39,7 @@ class ReputationErrorCode(StrEnum):
     MATCH_UNAVAILABLE = "match_unavailable"  # 410: the connection is no longer accessible
     INVALID_CURSOR = "invalid_cursor"  # 422
     RATE_LIMITED = "rate_limited"  # 429 (+ retryAfterSeconds)
+    REWARD_NOT_FOUND = "reward_not_found"  # 404: unknown reward id (Phase 11)
 
 
 class ReputationProblem(ApiModel):
@@ -165,12 +175,16 @@ class RankingPage(ApiModel):
 
 
 class PublicCupidReputation(ApiModel):
+    """Public card of a Cupid who chose to be public (ranking and/or «Descubrir Cupidos»)."""
+
     handle: UUID
     first_name: str
     level: LevelId
     tier: Tier
-    position: int = Field(ge=1)
+    position: int | None = Field(default=None, ge=1)  # null: not in the current ranking
     badges: list[EarnedBadge]
+    recognitions: list[Benefit] = Field(default_factory=list)  # public marks of rewards
+    spotlight: SpotlightSection | None = None  # featured right now in this section
     is_me: bool
 
 
@@ -190,3 +204,114 @@ class RecommendationFeedbackView(ApiModel):
 
 
 RankingLimit = Annotated[int, Field(ge=1, le=50)]
+
+
+# --- Phase 11: rewards and «Descubrir Cupidos» (ADR 0026, contract 11 §5) -----------------------
+
+
+class RewardRequirementView(ApiModel):
+    """One unlock condition, in terms the Cupid already sees (level, badges). Never a score."""
+
+    kind: RequirementKind
+    level: LevelId | None = None  # min_level / max_level
+    badge: str | None = None  # badge id of `badges-1`
+    met: bool
+
+
+class RewardGrantView(ApiModel):
+    """One grant of a reward to the caller (rows of the history). `id` is the grant's own id."""
+
+    id: UUID
+    reward_id: str
+    occurrence: str  # "once" or "level-N" (per-level rewards)
+    state: RewardState
+    unlocked_at: datetime
+    starts_at: datetime | None
+    ends_at: datetime | None
+    revoked_at: datetime | None
+    revoke_reason: PublicRevokeReason | None  # general reason only
+    seen: bool
+
+
+class RewardView(ApiModel):
+    id: str
+    category: RewardCategory
+    kind: RewardKind
+    benefit: Benefit
+    icon: str
+    name: str
+    description: str
+    benefit_text: str
+    how_to: str
+    duration_days: int | None
+    repeatable: bool  # once per level reached
+    stackable: Literal[False] = False  # two windows never add exposure
+    public: bool  # a mark on the public card (only where the Cupid chose to be public)
+    state: RewardState
+    requirements: list[RewardRequirementView]
+    current: RewardGrantView | None  # the most relevant grant (null if never unlocked)
+    times_unlocked: int = Field(ge=0)
+
+
+class SpotlightStatus(ApiModel):
+    participating: bool  # «Aparecer en Descubrir Cupidos» (voluntary, revocable)
+    eligible_sections: list[SpotlightSection]  # from active visibility rewards
+    featured_now: SpotlightSection | None  # in the current run (live)
+    missing: list[Literal["reward", "participation", "paused", "review", "profile"]]
+
+
+class RewardsOverview(ApiModel):
+    catalog_version: str
+    policy_version: str
+    paused: bool  # a moderation measure freezes reputation and its benefits
+    on_hold: bool  # after an integrity review no new reward is granted for a while (no detail)
+    level: LevelId
+    items: list[RewardView]  # catalog order
+    active_count: int = Field(ge=0)
+    unlocked_count: int = Field(ge=0)  # ever unlocked and not revoked
+    next_reward: str | None  # id of the closest locked reward (the app explains what is missing)
+    celebrate: list[RewardGrantView]  # unseen unlocks (show once, then PUT /seen)
+    spotlight: SpotlightStatus
+
+
+class RewardDetail(ApiModel):
+    reward: RewardView
+    grants: list[RewardGrantView]  # newest first (all of this reward)
+
+
+class RewardHistoryPage(ApiModel):
+    items: list[RewardGrantView]  # newest first
+    next_cursor: str | None
+
+
+class RewardsSeenIn(ApiModel):
+    grant_ids: list[UUID] = Field(min_length=1, max_length=20)
+
+
+class RewardsSeenOut(ApiModel):
+    acknowledged: int = Field(ge=0)  # grants of the caller marked now (others are ignored)
+
+
+class SpotlightParticipationIn(ApiModel):
+    participate: bool
+
+
+class SpotlightCupid(ApiModel):
+    handle: UUID
+    first_name: str
+    level: LevelId
+    tier: Tier
+    featured_badges: list[str]
+    recognitions: list[Benefit]
+
+
+class DiscoverSection(ApiModel):
+    id: SpotlightSection
+    items: list[SpotlightCupid]  # bounded by the policy's slots (no pagination needed)
+
+
+class DiscoverPage(ApiModel):
+    available: bool  # false ⇒ nobody to feature right now
+    generated_at: datetime | None
+    next_refresh_at: datetime | None
+    sections: list[DiscoverSection]  # only non-empty ones

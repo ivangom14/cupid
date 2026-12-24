@@ -64,7 +64,8 @@ export type IconName =
   | 'calendar'
   | 'shield-checkmark'
   | 'trending-up'
-  | 'lock-closed-outline';
+  | 'lock-closed-outline'
+  | 'star';
 
 interface Props {
   name: IconName;

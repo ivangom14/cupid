@@ -4,12 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Card, Chip, EmptyState, ErrorState, Icon, LoadingState } from '@/components';
 import { colors, spacing } from '@/design';
 import { formatDate, LEVELS, ReputationError, TIER_LABEL } from '@/domain/reputation';
+import { SECTION_TITLE } from '@/domain/rewards';
+import { MarkChips, MarkedMonogram } from '@/features/rewards/parts';
 
 import { useBadges, usePublicCupid, useReputationRepository } from './hooks';
-import { badgeIcon, Monogram } from './parts';
+import { badgeIcon } from './parts';
 import { AccountsOnly, CupidRoleNeeded, isCupidRoleError, ReputationPage } from './ReputationPage';
 
-/** `/reputation/cupid/[handle]`: perfil público de un Cupido clasificado. Sin fotos. */
+/** `/reputation/cupid/[handle]`: tarjeta pública de un Cupido visible (ranking o «Descubrir»). Sin fotos. */
 export function PublicCupidScreen({ handle }: { handle: string }) {
   const router = useRouter();
   const repo = useReputationRepository();
@@ -23,7 +25,7 @@ export function PublicCupidScreen({ handle }: { handle: string }) {
   else if (query.error instanceof ReputationError && query.error.code === 'cupid_not_found') {
     body = (
       <EmptyState
-        title="Este Cupido ya no aparece en la clasificación"
+        title="Este Cupido ya no aparece"
         actionLabel="Ver la clasificación"
         onAction={() => router.replace('/reputation/ranking')}
       />
@@ -40,16 +42,29 @@ export function PublicCupidScreen({ handle }: { handle: string }) {
     body = (
       <>
         <View style={styles.head} testID="public-cupid">
-          <Monogram name={data.firstName} size="lg" />
+          <MarkedMonogram name={data.firstName} marks={data.recognitions ?? []} size="lg" />
           <AppText variant="h1" accessibilityRole="header">
             {data.firstName}
           </AppText>
           <AppText variant="bodyStrong">{LEVELS[data.level].name}</AppText>
           <View style={styles.chips}>
             <Chip label={`Sello: ${TIER_LABEL[data.tier]}`} size="sm" />
-            <Chip label={`Posición ${data.position}`} size="sm" tone="outline" />
+            {data.position ? (
+              <Chip label={`Posición ${data.position}`} size="sm" tone="outline" />
+            ) : null}
             {data.isMe ? <Chip label="Eres tú" size="sm" tone="lime" /> : null}
           </View>
+          <MarkChips marks={data.recognitions ?? []} />
+          {data.recognitions?.includes('public_frame') ? (
+            <AppText variant="caption" tone="muted">
+              Marco de Cupido destacado
+            </AppText>
+          ) : null}
+          {data.spotlight ? (
+            <AppText variant="caption" tone="muted" testID="public-spotlight">
+              Destacado en «{SECTION_TITLE[data.spotlight]}»
+            </AppText>
+          ) : null}
         </View>
         <View style={styles.section}>
           <AppText variant="h2" accessibilityRole="header">

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createApiRepositories } from '@/data/api';
 import { createMockRepositories } from '@/data/mock';
@@ -7,6 +7,7 @@ import { ConnectionDetailScreen } from '@/features/connections/ConnectionDetailS
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { apiError, createFakeApi } from '@/test/fakeApi';
 import { installFakeConnections } from '@/test/fakeConnections';
+import { installFakeRewards } from '@/features/rewards/testKit';
 import { renderWithProviders } from '@/test/utils';
 
 import { BadgesScreen } from './BadgesScreen';
@@ -35,6 +36,8 @@ function setup(init: Partial<FakeReputation> = {}) {
     matches: [{ id: 'm1', name: 'Lucía', status: 'active', celebrate: false }],
   });
   const server = installFakeReputation(api, init);
+  // El perfil público lo sirve `/cupid/public` (Fase 11).
+  installFakeRewards(api, { cupids: init.cupids ?? {} });
   return { api, server, repositories: createApiRepositories(api.transport) };
 }
 const show = (ui: React.ReactElement, s: ReturnType<typeof setup>) =>
@@ -43,6 +46,9 @@ const demo = (ui: React.ReactElement) =>
   renderWithProviders(ui, { repositories: createMockRepositories({ latencyMs: 0 }) });
 /** Sin porcentajes ni puntuaciones en ningún texto. */
 const noScores = () => expect(screen.queryByText(/%|puntos|puntuación/i)).toBeNull();
+
+// Deja que terminen las consultas pendientes (recompensas, «Descubrir») antes de desmontar.
+afterEach(() => act(() => new Promise<void>((r) => setTimeout(r, 0))));
 
 beforeEach(() => {
   mockPush.mockClear();
@@ -377,7 +383,7 @@ describe('Perfil público', () => {
 
   it('treats an unknown or withdrawn handle the same way', async () => {
     await show(<PublicCupidScreen handle="nope" />, setup());
-    expect(await screen.findByText('Este Cupido ya no aparece en la clasificación')).toBeTruthy();
+    expect(await screen.findByText('Este Cupido ya no aparece')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ver la clasificación' }));
     expect(mockReplace).toHaveBeenCalledWith('/reputation/ranking');
   });

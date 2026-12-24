@@ -32,7 +32,8 @@ export TS_HOST
         moderation-seed moderation-scenario moderation-clean moderation-bench-db moderation-bench safety-stats \
         personas personas-show personas-clean escenario-purge \
         reputation-process reputation-reprocess reputation-ranking reputation-stats reputation-anomalies \
-        reputation-dismiss-anomaly reputation-revoke-badge reputation-purge
+        reputation-dismiss-anomaly reputation-revoke-badge reputation-purge \
+        rewards-stats rewards-revoke spotlight-rebuild
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -356,6 +357,16 @@ reputation-revoke-badge: ## Revoca una insignia: CUPID= BADGE= REASON=fraud_conf
 
 reputation-purge: ## Retención: ledger (730 días), historial (400 días) y ejecuciones del ranking
 	$(REP_CLI) purge
+
+# Recompensas y «Descubrir Cupidos» (Fase 11; ADR 0026). `reputation-process` ya incluye la caducidad y las ejecuciones.
+rewards-stats: ## Concesiones por recompensa, ventanas activas y distribución de apariciones (ARGS="--json")
+	$(REP_CLI) rewards-stats $(ARGS)
+
+rewards-revoke: ## Revoca una recompensa: CUPID= REWARD= [OCCURRENCE=] REASON=fraud_confirmed|technical_error ACTOR= CONFIRM=yes (sin CONFIRM, simulacro)
+	$(REP_CLI) rewards-revoke --cupid "$(CUPID)" --reward "$(REWARD)" $(if $(OCCURRENCE),--occurrence "$(OCCURRENCE)",) --reason "$(REASON)" --actor "$(ACTOR)" $(if $(filter yes,$(CONFIRM)),--confirm,)
+
+spotlight-rebuild: ## Reconstruye ya «Descubrir Cupidos»
+	$(REP_CLI) spotlight
 
 # Seguridad y moderación (Fase 8; docs/phases/08-trust-safety-and-moderation.md). Los roles SOLO se conceden aquí (nunca por API).
 MOD_CLI := cd $(API) && uv run python -m cupid_api.modules.moderation.cli

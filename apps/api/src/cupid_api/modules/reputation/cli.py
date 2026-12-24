@@ -1,13 +1,18 @@
 """Operations CLI (`python -m cupid_api.modules.reputation.cli`).
 
-Commands: process, reprocess, ranking, stats, anomalies, dismiss-anomaly, revoke-badge, purge.
-* `process`: one pass (capture, sweep, queue, ranking).
+Commands: process, reprocess, ranking, stats, anomalies, dismiss-anomaly, revoke-badge, purge,
+rewards-stats, rewards-revoke, spotlight.
+* `process`: one pass (capture, sweep, queue, ranking, reward expiry, «Descubrir Cupidos»).
 * `reprocess --cupid ID | --all`: recalculate from the source facts.
 * `ranking`: rebuild the ranking now.
 * `stats [--json]`: aggregates by level, eligible, open anomalies; no personal data.
 * `anomalies` / `dismiss-anomaly --id N --actor TEXT`.
 * `revoke-badge --cupid ID --badge B --reason R --actor TEXT [--confirm]`: dry run without it.
 * `purge`: retention of ledger, history and old ranking runs.
+* `rewards-stats [--json]`: grants per reward and state, running windows, exposure histogram.
+* `rewards-revoke --cupid ID --reward R [--occurrence O] --reason X --actor TEXT [--confirm]`:
+  dry run without it.
+* `spotlight`: rebuild «Descubrir Cupidos» now.
 """
 
 import argparse
@@ -82,6 +87,35 @@ async def _run(args: argparse.Namespace) -> int:
             if found and not args.confirm:
                 sys.stdout.write("dry run: run with --confirm to revoke\n")
             return 0 if found else 1
+        elif args.command == "rewards-stats":
+            async with sm() as session:
+                stats = await operator.reward_stats(session, now)
+            if args.json:
+                sys.stdout.write(json.dumps(stats, sort_keys=True, indent=2) + "\n")
+            else:
+                for key, value in stats.items():
+                    sys.stdout.write(f"{key}: {json.dumps(value, sort_keys=True)}\n")
+        elif args.command == "rewards-revoke":
+            count = await operator.revoke_reward(
+                sm,
+                ctx,
+                args.cupid,
+                args.reward,
+                args.occurrence,
+                args.reason,
+                args.actor,
+                now,
+                confirm=args.confirm,
+            )
+            _print("rewards-revoke", {"found": count, "applied": count if args.confirm else 0})
+            if count and not args.confirm:
+                sys.stdout.write("dry run: run with --confirm to revoke\n")
+            return 0 if count else 1
+        elif args.command == "spotlight":
+            await processing.refresh_spotlight(sm, ctx, now, force=True)
+            async with sm() as session:
+                stats = await operator.reward_stats(session, now)
+            _print("spotlight", {"runs": stats["spotlightRuns"]})
         else:
             _print("purge", await processing.purge(sm, ctx, now))
     except ValueError as exc:
@@ -115,6 +149,16 @@ def main(argv: list[str] | None = None) -> int:
     revoke.add_argument("--actor", required=True)
     revoke.add_argument("--confirm", action="store_true")
     sub.add_parser("purge")
+    rstats = sub.add_parser("rewards-stats")
+    rstats.add_argument("--json", action="store_true")
+    rrevoke = sub.add_parser("rewards-revoke")
+    rrevoke.add_argument("--cupid", type=uuid.UUID, required=True)
+    rrevoke.add_argument("--reward", required=True)
+    rrevoke.add_argument("--occurrence")
+    rrevoke.add_argument("--reason", required=True)
+    rrevoke.add_argument("--actor", required=True)
+    rrevoke.add_argument("--confirm", action="store_true")
+    sub.add_parser("spotlight")
     return asyncio.run(_run(parser.parse_args(argv)))
 
 

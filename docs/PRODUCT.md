@@ -89,11 +89,11 @@ Reglas invariantes (se validan siempre en el servidor):
 
 ## 5. Gamificación (progresiva, no en las primeras fases)
 
-Visión a largo plazo: experiencia, niveles, rankings, insignias, retos, reputación, estadísticas, moneda virtual «Flechas» (nombre provisional) y recompensas de visibilidad. **Implementado en la Fase 10** (ADR 0025): reputación, niveles, insignias y ranking general voluntario. **Pendiente:** recompensas, Flechas y visibilidad (Fase 11), retos, rankings por periodo, locales o de amigos (sin aprobar).
+Visión a largo plazo: experiencia, niveles, rankings, insignias, retos, reputación, estadísticas, moneda virtual «Flechas» (nombre provisional) y recompensas de visibilidad. **Implementado en la Fase 10** (ADR 0025): reputación, niveles, insignias y ranking general voluntario. **Implementado en la Fase 11** (ADR 0026): recompensas de reconocimiento, hitos y visibilidad acotada («Descubrir Cupidos»). **Pendiente:** Flechas/moneda (aplazada, ADR 0026 §7), retos, rankings por periodo, locales o de amigos (sin aprobar).
 
 - La **reputación valora calidad sobre cantidad** — «en cupii importa más acertar que recomendar mucho» —: emparejamientos aceptados mutuamente, conversaciones recíprocas (solo el hecho de que ambas personas escribieron) y feedback voluntario de las personas que conectaron.
 - **Nunca** se usa el contenido privado de los chats para puntuar.
-- Antiabuso: evaluaciones (Fase 6: límites, señales que nunca bloquean solas, invalidación auditada) y reputación (Fase 10: sin puntos por acción, neutralización de contribuciones no independientes, revisión humana, congelación con medidas). Pendiente: señales de dispositivo y detección de clústeres a gran escala, abuso de recompensas (Fase 11).
+- Antiabuso: evaluaciones (Fase 6: límites, señales que nunca bloquean solas, invalidación auditada) y reputación (Fase 10: sin puntos por acción, neutralización de contribuciones no independientes, revisión humana, congelación con medidas). Pendiente: señales de dispositivo y detección de clústeres a gran escala, abuso de recompensas (Fase 11: concesión idempotente, enfriamiento tras fraude, topes de exposición).
 
 ### 5.1 Reputación, niveles, insignias y ranking (Fase 10)
 
@@ -104,7 +104,17 @@ Visión a largo plazo: experiencia, niveles, rankings, insignias, retos, reputac
 5. **R-REP-5** El **ranking es voluntario y revocable** (desactivado por defecto). Muestra nombre de pila, inicial, nivel, sello, insignias destacadas y posición; **nunca** fotos, cifras, votos, parejas ni personas recomendadas. Ordena por calidad (bandas con empates compartidos), exige nivel Cupido destacado y al menos 10 resultados, y no existe con menos de 5 participantes elegibles.
 6. **R-REP-6** Feedback opcional en el detalle de una conexión: «¿Te pareció una buena recomendación?». Es privado, editable, solo suma (decir «No mucho» no castiga al Cupido) y no es una denuncia.
 7. **R-REP-7** Las medidas de seguridad congelan la reputación (sin ganancias ni ranking). Las contribuciones sospechosas (relación directa con las personas recomendadas, créditos recíprocos, concentración) no cuentan y pueden dejar al Cupido fuera del ranking «en revisión», sin sanción automática.
-8. **R-REP-8** Los mensajes de progreso animan a cuidar la calidad («Mantén la calidad de tus recomendaciones para avanzar»), nunca a recomendar más ni a forzar conversaciones. Sin recompensas, ventajas ni visibilidad en esta fase.
+8. **R-REP-8** Los mensajes de progreso animan a cuidar la calidad («Mantén la calidad de tus recomendaciones para avanzar»), nunca a recomendar más ni a forzar conversaciones.
+
+### 5.2 Recompensas y visibilidad (Fase 11, [ADR 0026](decisions/0026-recompensas-y-visibilidad-de-cupidos.md))
+
+1. **R-RWD-1** Las recompensas dependen solo del **nivel** y de las **insignias** de la Fase 10 (que ya resumen calidad y trayectoria verificadas). Nunca de votos, Flechazos, recomendaciones, mensajes, perfiles visitados ni tiempo conectado.
+2. **R-RWD-2** Catálogo inicial pequeño: «Marco de Cupido destacado» (permanente), «Sello de confianza» (mientras se mantenga el nivel), «Cupido destacado del mes» (30 días por cada nivel nuevo desde Cupido destacado), «Nuevo Cupido con potencial» (14 días, con «Buen ojo») y «Calidad sostenida» (permanente). Cada una explica qué da, cómo se consigue, cuánto dura y por qué está activa, pendiente, bloqueada, caducada o retirada.
+3. **R-RWD-3** Las recompensas se conceden solas en el servidor y una sola vez; no se compran, transfieren, regalan ni canjean. Sin monedas, «Flechas», créditos ni pagos en esta fase.
+4. **R-RWD-4** La visibilidad nunca toca la compatibilidad, las parejas candidatas, «Para ti», las preferencias ni el orden del ranking: es un espacio aparte, **«Descubrir Cupidos»** (en «Ranking», para Cupidos), con «Cupidos destacados» y «Nuevos Cupidos con potencial». Aparecer es **voluntario** («Aparecer en Descubrir Cupidos», desactivado por defecto), por turnos y con topes (nadie monopoliza los huecos); la recompensa da la posibilidad de aparecer, no la garantiza.
+5. **R-RWD-5** Lo público es la tarjeta de Cupido (nombre de pila, inicial, nivel, sello, insignias y marcas de reconocimiento), nunca fotos, cifras, parejas ni personas recomendadas; los bloqueos se respetan siempre.
+6. **R-RWD-6** Una bajada de nivel no quita lo permanente; lo condicionado se desactiva hasta recuperar el nivel; lo temporal termina en su fecha. Una medida de seguridad pone todo en pausa; el fraude confirmado retira las recompensas afectadas (motivo general, sin detalles) y congela concesiones nuevas 90 días.
+7. **R-RWD-7** Un desbloqueo se celebra una vez, dentro de la app y sin interrumpir votaciones, decisiones ni el chat. Las notificaciones push llegan en la Fase 12.
 
 ## 6. Seguridad y privacidad (requisitos de producto)
 

@@ -18,7 +18,7 @@
 | 8 | Seguridad entre usuarios: bloqueo, denuncia y moderación | ✅ (validada suficientemente al autorizar la Fase 9, 2026-12-20) |
 | 9 | Chat privado entre matches | ✅ 🧪 (pendiente de tu validación) |
 | 10 | Reputación, impacto y rankings de Cupidos | ⏳ |
-| 11 | Recompensas y visibilidad | ⏳ |
+| 11 | Recompensas y visibilidad | ✅ 🧪 (pendiente de validación del propietario) |
 | 12 | Notificaciones y funcionalidades sociales | ⏳ |
 | 13 | Moderación avanzada, robustez y pruebas de carga | ⏳ |
 | 14 | Preparación de beta privada y publicación | ⏳ |
@@ -220,12 +220,28 @@ Detalle: [phases/10](phases/10-ranking-levels-badges.md) · [ADR 0025](decisions
 - Antiabuso (neutralización, revisión humana, congelación con medidas), ledger solo inserción, CLI de operación.
 - App: tarjeta en Perfil, «Mi reputación», insignias, clasificación, perfil público y feedback en el detalle de la conexión.
 
-**Criterios de aceptación pendientes:** batería manual del README (iPhone: Safari por HTTPS y Expo Go). **No empezar la Fase 11 antes.**
+**Criterios de aceptación pendientes:** batería manual del README (iPhone: Safari por HTTPS y Expo Go). La Fase 11 se empezó por encargo del propietario con la 10 aún sin validar.
 
 **Pendiente antes de usuarios reales:** revisión jurídica (información sobre la reputación, ranking y feedback), recalibrar `rep-1` con datos reales, benchmark del recálculo y del ranking a volumen, señales de dispositivo para multicuentas.
 
-## Fase 11 — Recompensas y visibilidad ⏳
-Recompensas simbólicas o funcionales ligadas a la calidad, Flechas, aumentos de visibilidad con límites. Nada que incentive evaluar rápido o en masa. Redis solo si las mediciones lo justifican.
+## Fase 11 — Recompensas y visibilidad ✅ 🧪 (pendiente de validación)
+Detalle: [phases/11](phases/11-rewards-and-visibility.md) · [ADR 0026](decisions/0026-recompensas-y-visibilidad-de-cupidos.md) · [contrato](phases/contracts/11-contract.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F11-A | Diseño, catálogo `rewards-1`, política `rwd-1` y selección (dominio puro), esquemas y rutas | ✅ |
+| F11-B | `0011_rewards`, concesión en el recálculo, caducidad, revocación y enfriamiento, «Descubrir Cupidos», CLI | ✅ |
+| F11-C | App: centro, detalle, historial, celebración, interruptor, «Descubrir», marcas en la tarjeta pública | ✅ |
+| F11-D | Revisión independiente (9 hallazgos, ninguno alto), E2E emulado 38/38, documentación | ✅ |
+
+**Criterios de aceptación**
+- Recompensas solo por nivel e insignias verificados; concesión idempotente y única en PostgreSQL; revocadas nunca reconcedidas; temporales en UTC con caducidad sin abrir la app.
+- Visibilidad solo en «Descubrir Cupidos», voluntaria, con rotación y topes, filtro en vivo de bloqueos, restricciones y eliminación; sin tocar compatibilidad, recomendaciones, preferencias ni el ranking.
+- Sin economía, compras ni transferencias; sin fotos ni cifras en lo público; operaciones solo por CLI.
+- `make check` verde; E2E emulado verde; demo intacta.
+- **Validación:** batería W1–W14 del README (iPhone). **No empezar la Fase 12 antes.**
+
+Aplazado: «Flechas»/moneda (ADR 0026 §7), panel de recompensas, benchmark de volumen (Fase 13).
 
 ## Fase 12 — Notificaciones y funcionalidades sociales ⏳
 Push (Expo Notifications / APNs / FCM) para nuevas recomendaciones, conexiones y mensajes (consumidores de `connection_events` y de los avisos del chat; nunca el contenido del mensaje), preferencias de notificación, amigos.

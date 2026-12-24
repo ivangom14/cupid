@@ -17,7 +17,9 @@ from cupid_api.modules.reputation.infrastructure.models import (
     DirtyModel,
     LedgerModel,
     RankingEntryModel,
+    RewardModel,
     SnapshotModel,
+    SpotlightEntryModel,
 )
 
 _NS = "cupid.reputation"
@@ -98,6 +100,8 @@ async def purge_cupid(session: AsyncSession, account_id: uuid.UUID) -> None:
         SnapshotModel,
         AnomalyModel,
         BadgeModel,
+        RewardModel,
+        SpotlightEntryModel,
         DirtyModel,
         CupidReputationModel,
     ):

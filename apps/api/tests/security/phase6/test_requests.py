@@ -276,6 +276,15 @@ async def test_there_is_no_route_to_read_or_change_votes_counters_or_states(bed:
         ("GET", "/api/v1/cupid/badges"),
         ("GET", "/api/v1/cupid/ranking"),
         ("GET", "/api/v1/cupid/ranking/{handle}"),
+        # Phase 11: own rewards and the voluntary «Descubrir Cupidos» (ADR 0026). The only writes
+        # are the caller's own «seen» marks and joining or leaving «Descubrir».
+        ("GET", "/api/v1/cupid/rewards"),
+        ("GET", "/api/v1/cupid/rewards/history"),
+        ("PUT", "/api/v1/cupid/rewards/seen"),
+        ("GET", "/api/v1/cupid/rewards/{reward_id}"),
+        ("PUT", "/api/v1/cupid/spotlight-participation"),
+        ("GET", "/api/v1/cupid/discover"),
+        ("GET", "/api/v1/cupid/public/{handle}"),
     }, routes
     # Nothing mutates or reads a vote through another verb either.
     user = (await api_cupid(bed))[0]

@@ -27,7 +27,7 @@ async def clean_reputation_registry(clean_tables: None) -> None:  # noqa: F811
         await conn.execute(
             text(
                 "TRUNCATE connection_events, safety_events, evaluation_policies, evaluation_audit,"
-                " reputation_cursors, reputation_ranking_runs CASCADE"
+                " reputation_cursors, reputation_ranking_runs, reputation_spotlight_runs CASCADE"
             )
         )
     await engine.dispose()

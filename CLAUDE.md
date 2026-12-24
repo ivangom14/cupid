@@ -104,7 +104,12 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Ranking **voluntario** (opt-in, handle aleatorio rotado al entrar; nunca ids de cuenta ni fotos), con elegibilidad estricta, bandas y posiciones compartidas, mínimo de participantes; sin rankings por ciudad, género o edad sin aprobación.
   - Antiabuso: neutralizar `close_contact`, `reciprocal_credit` y `person_concentration`; anomalías ⇒ revisión humana, nunca sanción automática. `evaluate` denegado ⇒ reputación congelada (también en el bucle asíncrono).
   - Feedback «¿Te pareció una buena recomendación?»: privado, uno por (match, lado), solo suma, separado de denuncias.
-  - Ledger `reputation_ledger` solo inserción, sin PII ni puntuación exacta. Sin recompensas, visibilidad ni ventajas (Fase 11).
+  - Ledger `reputation_ledger` solo inserción, sin PII ni puntuación exacta.
+- **Recompensas y visibilidad (Fase 11, [ADR 0026](docs/decisions/0026-recompensas-y-visibilidad-de-cupidos.md)):** dentro de `reputation` (catálogo `rewards-1` en `domain/rewards.py`, política `rwd-1` en `domain/spotlight.py`; cambiarlos exige nueva versión).
+  - Condiciones solo sobre nivel e insignias de la Fase 10; sin segunda puntuación ni actividad bruta. Concesión solo en `recompute_cupid` (mismo bloqueo y transacción), única por `(cupid, recompensa, ocurrencia)`; congelado ⇒ nada; revocada ⇒ nunca se reconcede; 90 días sin concesiones tras fraude.
+  - Permanentes no se pierden por bajar de nivel; condicionadas `inactive`; temporales en UTC, sin pausar ni acumular; caducidad en segundo plano y estado calculado en lectura. Al usuario solo un motivo general de revocación.
+  - La visibilidad **nunca** toca motor, Cupido, «Para ti», preferencias ni el orden del ranking: solo «Descubrir Cupidos» (rol Cupido), voluntario (`spotlight_opt_in`), por turnos con topes, filtro en vivo de bloqueos y restricciones; sin fotos ni cifras. No registrar quién vio a quién.
+  - Sin monedas, créditos, compras, transferencias ni regalos. Operaciones administrativas solo por CLI (`make rewards-revoke`, `rewards-stats`, `spotlight-rebuild`).
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
 - Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
 - Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).

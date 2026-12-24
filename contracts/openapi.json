@@ -1490,6 +1490,18 @@
         "title": "BasicsInput",
         "type": "object"
       },
+      "Benefit": {
+        "description": "What a reward gives. Public marks only show where the Cupid chose to be public.",
+        "enum": [
+          "public_frame",
+          "public_seal",
+          "public_ribbon",
+          "spotlight_featured",
+          "spotlight_rising"
+        ],
+        "title": "Benefit",
+        "type": "string"
+      },
       "BlockOut": {
         "properties": {
           "createdAt": {
@@ -3384,6 +3396,73 @@
           "confirm"
         ],
         "title": "DeleteAccountRequest",
+        "type": "object"
+      },
+      "DiscoverPage": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "generatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generatedat"
+          },
+          "nextRefreshAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextrefreshat"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoverSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "generatedAt",
+          "nextRefreshAt",
+          "sections"
+        ],
+        "title": "DiscoverPage",
+        "type": "object"
+      },
+      "DiscoverSection": {
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/SpotlightSection"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpotlightCupid"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "items"
+        ],
+        "title": "DiscoverSection",
         "type": "object"
       },
       "DocumentAcceptance": {
@@ -6443,6 +6522,7 @@
         "type": "object"
       },
       "PublicCupidReputation": {
+        "description": "Public card of a Cupid who chose to be public (ranking and/or «Descubrir Cupidos»).",
         "properties": {
           "badges": {
             "items": {
@@ -6468,9 +6548,33 @@
             "$ref": "#/components/schemas/LevelId"
           },
           "position": {
-            "minimum": 1.0,
-            "title": "Position",
-            "type": "integer"
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "recognitions": {
+            "items": {
+              "$ref": "#/components/schemas/Benefit"
+            },
+            "title": "Recognitions",
+            "type": "array"
+          },
+          "spotlight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotlightSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tier": {
             "$ref": "#/components/schemas/Tier"
@@ -6481,7 +6585,6 @@
           "firstName",
           "level",
           "tier",
-          "position",
           "badges",
           "isMe"
         ],
@@ -6627,6 +6730,15 @@
         ],
         "title": "PublicProfileView",
         "type": "object"
+      },
+      "PublicRevokeReason": {
+        "description": "The only thing the Cupid learns about a revocation (no security detail).",
+        "enum": [
+          "integrity_review",
+          "technical_error"
+        ],
+        "title": "PublicRevokeReason",
+        "type": "string"
       },
       "RankingEntry": {
         "properties": {
@@ -7373,7 +7485,8 @@
           "match_not_found",
           "match_unavailable",
           "invalid_cursor",
-          "rate_limited"
+          "rate_limited",
+          "reward_not_found"
         ],
         "title": "ReputationErrorCode",
         "type": "string"
@@ -7520,6 +7633,15 @@
         "title": "RequirementId",
         "type": "string"
       },
+      "RequirementKind": {
+        "enum": [
+          "min_level",
+          "max_level",
+          "badge"
+        ],
+        "title": "RequirementKind",
+        "type": "string"
+      },
       "ResetPasswordRequest": {
         "properties": {
           "code": {
@@ -7591,6 +7713,432 @@
           "reason"
         ],
         "title": "RevokeIn",
+        "type": "object"
+      },
+      "RewardCategory": {
+        "enum": [
+          "recognition",
+          "visibility",
+          "milestone"
+        ],
+        "title": "RewardCategory",
+        "type": "string"
+      },
+      "RewardDetail": {
+        "properties": {
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/RewardGrantView"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "reward": {
+            "$ref": "#/components/schemas/RewardView"
+          }
+        },
+        "required": [
+          "reward",
+          "grants"
+        ],
+        "title": "RewardDetail",
+        "type": "object"
+      },
+      "RewardGrantView": {
+        "description": "One grant of a reward to the caller (rows of the history). `id` is the grant's own id.",
+        "properties": {
+          "endsAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endsat"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "occurrence": {
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "revokeReason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicRevokeReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revokedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revokedat"
+          },
+          "rewardId": {
+            "title": "Rewardid",
+            "type": "string"
+          },
+          "seen": {
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "startsAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startsat"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RewardState"
+          },
+          "unlockedAt": {
+            "format": "date-time",
+            "title": "Unlockedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rewardId",
+          "occurrence",
+          "state",
+          "unlockedAt",
+          "startsAt",
+          "endsAt",
+          "revokedAt",
+          "revokeReason",
+          "seen"
+        ],
+        "title": "RewardGrantView",
+        "type": "object"
+      },
+      "RewardHistoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RewardGrantView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "RewardHistoryPage",
+        "type": "object"
+      },
+      "RewardKind": {
+        "enum": [
+          "permanent",
+          "conditional",
+          "temporary"
+        ],
+        "title": "RewardKind",
+        "type": "string"
+      },
+      "RewardRequirementView": {
+        "description": "One unlock condition, in terms the Cupid already sees (level, badges). Never a score.",
+        "properties": {
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RequirementKind"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "met"
+        ],
+        "title": "RewardRequirementView",
+        "type": "object"
+      },
+      "RewardState": {
+        "description": "Lifecycle as seen by the Cupid (computed on read; only the grant row is stored).",
+        "enum": [
+          "locked",
+          "available",
+          "unlocked",
+          "active",
+          "inactive",
+          "paused",
+          "expired",
+          "revoked"
+        ],
+        "title": "RewardState",
+        "type": "string"
+      },
+      "RewardView": {
+        "properties": {
+          "benefit": {
+            "$ref": "#/components/schemas/Benefit"
+          },
+          "benefitText": {
+            "title": "Benefittext",
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/RewardCategory"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RewardGrantView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "durationDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Durationdays"
+          },
+          "howTo": {
+            "title": "Howto",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RewardKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "public": {
+            "title": "Public",
+            "type": "boolean"
+          },
+          "repeatable": {
+            "title": "Repeatable",
+            "type": "boolean"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RewardRequirementView"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "stackable": {
+            "const": false,
+            "default": false,
+            "title": "Stackable",
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RewardState"
+          },
+          "timesUnlocked": {
+            "minimum": 0.0,
+            "title": "Timesunlocked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "kind",
+          "benefit",
+          "icon",
+          "name",
+          "description",
+          "benefitText",
+          "howTo",
+          "durationDays",
+          "repeatable",
+          "public",
+          "state",
+          "requirements",
+          "current",
+          "timesUnlocked"
+        ],
+        "title": "RewardView",
+        "type": "object"
+      },
+      "RewardsOverview": {
+        "properties": {
+          "activeCount": {
+            "minimum": 0.0,
+            "title": "Activecount",
+            "type": "integer"
+          },
+          "catalogVersion": {
+            "title": "Catalogversion",
+            "type": "string"
+          },
+          "celebrate": {
+            "items": {
+              "$ref": "#/components/schemas/RewardGrantView"
+            },
+            "title": "Celebrate",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RewardView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LevelId"
+          },
+          "nextReward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextreward"
+          },
+          "onHold": {
+            "title": "Onhold",
+            "type": "boolean"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "policyVersion": {
+            "title": "Policyversion",
+            "type": "string"
+          },
+          "spotlight": {
+            "$ref": "#/components/schemas/SpotlightStatus"
+          },
+          "unlockedCount": {
+            "minimum": 0.0,
+            "title": "Unlockedcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "catalogVersion",
+          "policyVersion",
+          "paused",
+          "onHold",
+          "level",
+          "items",
+          "activeCount",
+          "unlockedCount",
+          "nextReward",
+          "celebrate",
+          "spotlight"
+        ],
+        "title": "RewardsOverview",
+        "type": "object"
+      },
+      "RewardsSeenIn": {
+        "properties": {
+          "grantIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Grantids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "grantIds"
+        ],
+        "title": "RewardsSeenIn",
+        "type": "object"
+      },
+      "RewardsSeenOut": {
+        "properties": {
+          "acknowledged": {
+            "minimum": 0.0,
+            "title": "Acknowledged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "acknowledged"
+        ],
+        "title": "RewardsSeenOut",
         "type": "object"
       },
       "Roles": {
@@ -7983,6 +8531,117 @@
         ],
         "title": "SparkKind",
         "type": "string"
+      },
+      "SpotlightCupid": {
+        "properties": {
+          "featuredBadges": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Featuredbadges",
+            "type": "array"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "handle": {
+            "format": "uuid",
+            "title": "Handle",
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LevelId"
+          },
+          "recognitions": {
+            "items": {
+              "$ref": "#/components/schemas/Benefit"
+            },
+            "title": "Recognitions",
+            "type": "array"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          }
+        },
+        "required": [
+          "handle",
+          "firstName",
+          "level",
+          "tier",
+          "featuredBadges",
+          "recognitions"
+        ],
+        "title": "SpotlightCupid",
+        "type": "object"
+      },
+      "SpotlightParticipationIn": {
+        "properties": {
+          "participate": {
+            "title": "Participate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "participate"
+        ],
+        "title": "SpotlightParticipationIn",
+        "type": "object"
+      },
+      "SpotlightSection": {
+        "enum": [
+          "featured",
+          "rising"
+        ],
+        "title": "SpotlightSection",
+        "type": "string"
+      },
+      "SpotlightStatus": {
+        "properties": {
+          "eligibleSections": {
+            "items": {
+              "$ref": "#/components/schemas/SpotlightSection"
+            },
+            "title": "Eligiblesections",
+            "type": "array"
+          },
+          "featuredNow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpotlightSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "items": {
+              "enum": [
+                "reward",
+                "participation",
+                "paused",
+                "review",
+                "profile"
+              ],
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "participating": {
+            "title": "Participating",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "participating",
+          "eligibleSections",
+          "featuredNow",
+          "missing"
+        ],
+        "title": "SpotlightStatus",
+        "type": "object"
       },
       "StatsOut": {
         "properties": {
@@ -13944,6 +14603,92 @@
         ]
       }
     },
+    "/api/v1/cupid/discover": {
+      "get": {
+        "operationId": "get_discover_api_v1_cupid_discover_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "«Descubrir Cupidos»: the current spotlight run",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
     "/api/v1/cupid/evaluations": {
       "get": {
         "operationId": "list_evaluations_api_v1_cupid_evaluations_get",
@@ -14222,6 +14967,104 @@
         "summary": "My aggregate impact as a Cupid",
         "tags": [
           "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/public/{handle}": {
+      "get": {
+        "operationId": "get_public_card_api_v1_cupid_public__handle__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Handle",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCupidReputation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Public card of a Cupid (ranking or spotlight)",
+        "tags": [
+          "reputation"
         ]
       }
     },
@@ -14703,6 +15546,501 @@
           }
         ],
         "summary": "Join or leave the ranking (voluntary, revocable)",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/rewards": {
+      "get": {
+        "operationId": "get_rewards_api_v1_cupid_rewards_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardsOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reward catalog with my state, progress and benefits",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/rewards/history": {
+      "get": {
+        "operationId": "get_reward_history_api_v1_cupid_rewards_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 96,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardHistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My reward grants, newest first (cursor)",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/rewards/seen": {
+      "put": {
+        "operationId": "put_rewards_seen_api_v1_cupid_rewards_seen_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardsSeenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardsSeenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark unlock celebrations as seen (idempotent)",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/rewards/{reward_id}": {
+      "get": {
+        "operationId": "get_reward_api_v1_cupid_rewards__reward_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reward_id",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "minLength": 1,
+              "pattern": "^[a-z0-9_]+$",
+              "title": "Reward Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One reward with all my grants of it",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/spotlight-participation": {
+      "put": {
+        "operationId": "put_spotlight_participation_api_v1_cupid_spotlight_participation_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotlightParticipationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotlightStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Join or leave «Descubrir Cupidos» (voluntary, revocable)",
         "tags": [
           "reputation"
         ]

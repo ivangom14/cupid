@@ -2,6 +2,16 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-24 · Fase 11 — Recompensas y ventajas de visibilidad (implementada; pendiente de validación; sin commit)
+
+- Dentro de `reputation` ([ADR 0026](decisions/0026-recompensas-y-visibilidad-de-cupidos.md), [phases/11](phases/11-rewards-and-visibility.md)): catálogo `rewards-1` de 5 recompensas ligadas solo al nivel y las insignias de la Fase 10 (permanentes, condicionadas y temporales en UTC); política `rwd-1`. Sin segunda puntuación, monedas, compras, transferencias ni regalos.
+- Concesión en `recompute_cupid` (mismo bloqueo y transacción), única por `(cupid, recompensa, ocurrencia)`; congelado ⇒ nada; revocación trazable (`make rewards-revoke`), nunca reconcedida, 90 días de espera tras fraude; caducidad en segundo plano; estado calculado en lectura; motivo general al usuario.
+- «Descubrir Cupidos» (pestaña «Ranking»): voluntario (`spotlight_opt_in`), por turnos cada 6 h, topes semanales, descanso entre turnos, diversidad de niveles, filtro en vivo de bloqueos y restricciones, sin fotos ni cifras; no toca motor, Cupido, «Para ti», preferencias ni el orden del ranking. Entrar en la clasificación rota siempre el alias.
+- Migración `0011_rewards`; 7 rutas nuevas en `/api/v1` y tipos TS generados; CLI `make rewards-stats`, `rewards-revoke`, `spotlight-rebuild`.
+- App: centro de recompensas, detalle, historial, celebración una sola vez (sin push), interruptor «Aparecer en Descubrir Cupidos», sección Descubrir y marcas en la tarjeta pública; solo cuentas con Cupido. Icono `star` añadido. Sin dependencias nuevas.
+- Revisión independiente C: 9 hallazgos (ninguno alto); C-01, C-02, C-03, C-04, C-06, C-08, C-09 corregidos con prueba; C-05 y C-07 aceptados y documentados.
+- Pruebas: API **2248 passed, 0 failed** (30 min 28 s, código final); app **1199/1199** (102 suites); Chromium emulado **38/38**. Sin probar en el iPhone.
+
 ## 2026-12-24 · Fase 10 — Pestaña «Ranking» en la barra inferior (petición del propietario)
 
 - Nueva pestaña «Ranking» (icono trofeo) entre «Mensajes» y «Perfil», solo para cuentas con Cupido; oculta en la demo y sin Cupido. Es la raíz `/reputation` (sin «Atrás»), con «Tu posición» arriba y la clasificación justo después del nivel. Sustituye a la ruta apilada `app/reputation/index.tsx`.

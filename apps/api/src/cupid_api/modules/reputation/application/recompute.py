@@ -19,6 +19,7 @@ from cupid_api.modules.identity.application.facts import account_facts_many
 from cupid_api.modules.identity.domain.vocabulary import AccountStatus
 from cupid_api.modules.reputation.application import store
 from cupid_api.modules.reputation.application.context import ReputationContext
+from cupid_api.modules.reputation.application.rewards import sync_rewards
 from cupid_api.modules.reputation.domain import badges, levels, ranking
 from cupid_api.modules.reputation.domain.scoring import (
     AbuseContext,
@@ -362,6 +363,9 @@ async def recompute_cupid(
     row.catalog_version = badges.CATALOG_VERSION
     row.computed_at = now
     row.updated_at = now
+    # Phase 11: rewards follow the new level and badges, under the same lock and transaction.
+    # A frozen Cupid returned above, so nothing is granted during a measure.
+    await sync_rewards(session, ctx, row, now, actor)
     snapshot = pg_insert(SnapshotModel).values(
         account_id=account_id, day=now.date(), level=row.level, tier=tier, band=band
     )

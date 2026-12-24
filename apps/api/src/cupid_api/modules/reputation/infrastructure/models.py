@@ -1,4 +1,5 @@
-"""SQLAlchemy models of the reputation module (mirror migration 0010_reputation; contract 10 §2.1).
+"""SQLAlchemy models of the reputation module (mirror migrations 0010_reputation and
+0011_rewards; contract 10 §2.1 and contract 11 §2.1).
 
 Only `reputation` writes these tables. The score and the mean are internal and never leave the
 API. No table holds names, message content or the ids of other people: feedback is stored by side,
@@ -15,6 +16,8 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cupid_api.core.db import Base
+from cupid_api.modules.reputation.domain.rewards import RewardRevokeReason
+from cupid_api.modules.reputation.domain.spotlight import SpotlightSection
 from cupid_api.modules.reputation.domain.vocabulary import (
     AnomalyKind,
     Feedback,
@@ -28,12 +31,17 @@ _TZ = sa.DateTime(timezone=True)
 _NOW = sa.text("now()")
 _SCORE = sa.Numeric(9, 6)
 
-SOURCES_SQL = "'connection_events', 'chat_activity', 'evaluation_invalidations', 'sweep', 'purge'"
+SOURCES_SQL = (
+    "'connection_events', 'chat_activity', 'evaluation_invalidations', 'sweep', 'purge',"
+    " 'spotlight', 'reward_expiry'"
+)
 TIERS_SQL = sql_in(Tier)
 FEEDBACK_SQL = sql_in(Feedback)
 ANOMALIES_SQL = sql_in(AnomalyKind)
 LEDGER_SQL = sql_in(LedgerKind)
 REVOKE_SQL = sql_in(RevokeReason)
+REWARD_REVOKE_SQL = sql_in(RewardRevokeReason)
+SECTIONS_SQL = sql_in(SpotlightSection)
 
 
 def _account_fk() -> sa.ForeignKey:
@@ -72,6 +80,10 @@ class CupidReputationModel(Base):
         sa.Boolean, nullable=False, server_default=sa.false()
     )
     opted_in_at: Mapped[datetime | None] = mapped_column(_TZ)
+    spotlight_opt_in: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, server_default=sa.false()
+    )
+    spotlight_opted_in_at: Mapped[datetime | None] = mapped_column(_TZ)
     policy_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
     catalog_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
     computed_at: Mapped[datetime | None] = mapped_column(_TZ)
@@ -242,4 +254,93 @@ class RankingEntryModel(Base):
         sa.CheckConstraint("position >= 1", name="position"),
         sa.Index("ix_reputation_ranking_entries_order", "run_id", "position", "handle"),
         sa.Index("ix_reputation_ranking_entries_account", "account_id"),
+    )
+
+
+class RewardModel(Base):
+    """One grant of a reward (Phase 11). The state is computed on read, never stored."""
+
+    __tablename__ = "reputation_rewards"
+
+    id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, primary_key=True, default=uuid.uuid4)
+    account_id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, _account_fk(), nullable=False)
+    reward_id: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    occurrence: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="once")
+    unlocked_at: Mapped[datetime] = mapped_column(_TZ, nullable=False)
+    starts_at: Mapped[datetime | None] = mapped_column(_TZ)
+    ends_at: Mapped[datetime | None] = mapped_column(_TZ)
+    expired_at: Mapped[datetime | None] = mapped_column(_TZ)  # set by the loop (ledger)
+    seen_at: Mapped[datetime | None] = mapped_column(_TZ)
+    revoked_at: Mapped[datetime | None] = mapped_column(_TZ)
+    revoke_reason: Mapped[str | None] = mapped_column(sa.Text)
+    revoked_by: Mapped[str | None] = mapped_column(sa.Text)  # operator text, never PII
+    catalog_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    policy_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "account_id", "reward_id", "occurrence", name="uq_reputation_rewards_occurrence"
+        ),
+        sa.CheckConstraint(
+            f"revoke_reason IS NULL OR revoke_reason IN ({REWARD_REVOKE_SQL})",
+            name="revoke_reason",
+        ),
+        sa.CheckConstraint(
+            "(revoked_at IS NULL) = (revoke_reason IS NULL)", name="revoked_has_reason"
+        ),
+        sa.CheckConstraint(
+            "ends_at IS NULL OR (starts_at IS NOT NULL AND ends_at > starts_at)", name="window"
+        ),
+        sa.Index("ix_reputation_rewards_account", "account_id", sa.text("unlocked_at DESC"), "id"),
+        sa.Index(
+            "ix_reputation_rewards_window",
+            "reward_id",
+            "ends_at",
+            postgresql_where=sa.text("revoked_at IS NULL AND ends_at IS NOT NULL"),
+        ),
+        sa.Index(
+            "ix_reputation_rewards_expiring",
+            "ends_at",
+            postgresql_where=sa.text(
+                "expired_at IS NULL AND revoked_at IS NULL AND ends_at IS NOT NULL"
+            ),
+        ),
+    )
+
+
+class SpotlightRunModel(Base):
+    __tablename__ = "reputation_spotlight_runs"
+
+    id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(), primary_key=True)
+    generated_at: Mapped[datetime] = mapped_column(_TZ, nullable=False)
+    policy_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    catalog_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    candidates: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    featured: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+
+    __table_args__ = (sa.Index("ix_reputation_spotlight_runs_generated", "generated_at"),)
+
+
+class SpotlightEntryModel(Base):
+    """The exposure history: who appeared, when and where (never who saw whom)."""
+
+    __tablename__ = "reputation_spotlight_entries"
+
+    run_id: Mapped[int] = mapped_column(
+        sa.BigInteger,
+        sa.ForeignKey("reputation_spotlight_runs.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    account_id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, _account_fk(), primary_key=True)
+    section: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    slot: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    handle: Mapped[uuid.UUID] = mapped_column(sa.Uuid, nullable=False)
+    level: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+
+    __table_args__ = (
+        sa.CheckConstraint(f"section IN ({SECTIONS_SQL})", name="section"),
+        sa.CheckConstraint("slot >= 1", name="slot"),
+        sa.Index("ix_reputation_spotlight_entries_order", "run_id", "section", "slot"),
+        sa.Index("ix_reputation_spotlight_entries_account", "account_id", "run_id"),
     )

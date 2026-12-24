@@ -38,3 +38,7 @@ def rate_limited(retry_after: int) -> ReputationError:
     return ReputationError(
         429, C.RATE_LIMITED, "Too many requests.", retry_after_seconds=retry_after
     )
+
+
+def reward_not_found() -> ReputationError:
+    return ReputationError(404, C.REWARD_NOT_FOUND, "Not found.")

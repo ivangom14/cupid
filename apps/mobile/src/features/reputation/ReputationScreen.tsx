@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Chip, ErrorState, LoadingState, ToggleRow } from '@/components';
@@ -13,6 +15,10 @@ import {
   TREND_LABEL,
   type MyReputation,
 } from '@/domain/reputation';
+import { activeCountLabel, PAUSED_MESSAGE } from '@/domain/rewards';
+import { DiscoverCupids } from '@/features/rewards/DiscoverCupids';
+import { DISCOVER_KEY, REWARDS_KEY, useRewards } from '@/features/rewards/hooks';
+import { RewardCelebration } from '@/features/rewards/RewardCelebration';
 
 import { HistoryChart } from './HistoryChart';
 import {
@@ -36,15 +42,34 @@ function rankingNote(r: MyReputation['ranking']): string | null {
 
 /**
  * Pestaña «Ranking» (`/reputation`): nivel, posición y participación voluntaria en la clasificación,
- * requisitos, evolución y cómo funciona. `inTab` quita «Atrás» (es la raíz de la pestaña).
+ * requisitos, evolución y cómo funciona, además de las recompensas y «Descubrir Cupidos» (Fase 11).
+ * `inTab` quita «Atrás» (es la raíz de la pestaña); `active` = la pantalla está enfocada.
  */
-export function ReputationScreen({ inTab = false }: { inTab?: boolean }) {
+export function ReputationScreen({
+  inTab = false,
+  active = true,
+}: {
+  inTab?: boolean;
+  active?: boolean;
+}) {
   const router = useRouter();
   const repo = useReputationRepository();
   const query = useMyReputation();
   const history = useReputationHistory();
   const participation = useRankingParticipation();
   const r = query.data;
+  const rewards = useRewards(r !== undefined);
+  const qc = useQueryClient();
+  const wasActive = useRef(active);
+
+  // Las pestañas no se desmontan: al volver se piden de nuevo las recompensas y «Descubrir».
+  useEffect(() => {
+    if (active && !wasActive.current) {
+      void qc.invalidateQueries({ queryKey: REWARDS_KEY });
+      void qc.invalidateQueries({ queryKey: DISCOVER_KEY });
+    }
+    wasActive.current = active;
+  }, [active, qc]);
 
   let body;
   if (!repo) body = <AccountsOnly />;
@@ -97,6 +122,32 @@ export function ReputationScreen({ inTab = false }: { inTab?: boolean }) {
             con conexiones: {r.stats.months}
           </AppText>
         </Card>
+
+        {rewards.data ? (
+          <View style={styles.section}>
+            {rewards.data.paused ? (
+              <AppText variant="caption" tone="muted">
+                {PAUSED_MESSAGE}
+              </AppText>
+            ) : null}
+            <Button
+              label={`Recompensas · ${activeCountLabel(rewards.data.activeCount)}`}
+              variant="soft"
+              icon="sparkles"
+              onPress={() => router.push('/rewards')}
+              testID="open-rewards"
+            />
+          </View>
+        ) : rewards.isError ? (
+          <Button
+            label="Recompensas"
+            variant="soft"
+            icon="sparkles"
+            onPress={() => router.push('/rewards')}
+            testID="open-rewards"
+          />
+        ) : null}
+        <DiscoverCupids />
 
         <View style={styles.section}>
           <AppText variant="h2" accessibilityRole="header">
@@ -208,6 +259,7 @@ export function ReputationScreen({ inTab = false }: { inTab?: boolean }) {
       }
     >
       {body}
+      <RewardCelebration overview={rewards.data} active={active} />
     </ReputationPage>
   );
 }

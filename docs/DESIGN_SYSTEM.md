@@ -148,4 +148,14 @@ La gamificación transmite confianza y reconocimiento, no competición; tiene pe
 - **`RecommendationFeedback`** (detalle de la conexión): dos botones secundarios «Sí, tenía sentido» / «No mucho» con `aria-pressed` y nota de privacidad.
 - Coral sigue reservado a «¡Flechazo!»; sin rosas ni corazones; animaciones: ninguna nueva.
 
-Huecos aún reservados para fases futuras: rachas, Flechas y recompensas (Fase 11).
+Huecos aún reservados para fases futuras: rachas y Flechas (aplazadas, ADR 0026 §7).
+
+## 13. Recompensas y «Descubrir Cupidos» (Fase 11)
+Reconocimiento sobrio, no un videojuego: sin monedas, cofres, confeti, contadores animados ni oro/plata/bronce. Componentes en `features/rewards/` sobre los tokens existentes.
+
+- **Centro de recompensas** (`/rewards`, desde la tarjeta de reputación y la pestaña «Ranking»): resumen («N beneficios activos», «Próxima: … Te falta: …»), avisos `alert` de pausa (medida de seguridad) o de espera tras una revisión, secciones «Activas», «Obtenidas», «Por conseguir» y «Retiradas»; pie fijo «Historial». `RewardCard`: icono en círculo lavanda, nombre, «Categoría · Estado» y la fecha relevante («Hasta el …» en las temporales).
+- **Detalle**: qué obtienes (`benefitText`), condiciones con cumplido/pendiente (nivel o insignia en palabras, nunca cifras de puntuación), tipo (permanente, mientras mantengas el nivel, temporal), «No se acumula», fechas y motivo general de una retirada.
+- **Celebración** (`RewardCelebration`): un `Modal` con fondo `overlay`, tarjeta centrada, icono, «Has desbloqueado «…»», beneficio y dos acciones («Ver recompensa», «Entendido»); una por vez y **solo** en «Ranking» o en el centro (nunca sobre una votación, una decisión o el chat); fundido solo sin *reduce motion*.
+- **Marcas públicas** (tarjeta pública y «Descubrir»): `public_frame` = anillo violeta alrededor del `Monogram`; `public_seal` = chip lima «De confianza»; `public_ribbon` = chip lima «Calidad sostenida». Nunca fotos de Cupidos.
+- **«Descubrir Cupidos»** (pestaña «Ranking», tras «Recompensas»): secciones «Cupidos destacados» y «Nuevos Cupidos con potencial» con tarjetas como las del ranking (monograma, nombre de pila, nivel, sello, marcas e insignias destacadas) y la etiqueta «Destacado por su trayectoria»; se oculta si no hay nadie.
+- **Interruptor «Aparecer en Descubrir Cupidos»** (`ToggleRow` en el centro) con lo que se muestra y lo que nunca, y el estado («Ahora apareces en …», o qué falta).

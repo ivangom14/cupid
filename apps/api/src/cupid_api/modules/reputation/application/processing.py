@@ -22,6 +22,8 @@ from cupid_api.modules.reputation.application import store
 from cupid_api.modules.reputation.application.context import ReputationContext
 from cupid_api.modules.reputation.application.ranking import purge_runs, rebuild_ranking
 from cupid_api.modules.reputation.application.recompute import recompute_cupid
+from cupid_api.modules.reputation.application.rewards import expire_rewards
+from cupid_api.modules.reputation.application.spotlight import rebuild_spotlight
 from cupid_api.modules.reputation.infrastructure.models import (
     CupidReputationModel,
     CursorModel,
@@ -233,6 +235,29 @@ async def refresh_ranking(
     return report is not None
 
 
+async def expire(
+    sessionmaker: async_sessionmaker[AsyncSession], ctx: ReputationContext, now: datetime
+) -> int:
+    """Finished reward windows (no app has to be open for them to end)."""
+    async with sessionmaker() as session:
+        count = await expire_rewards(session, ctx, now)
+        await session.commit()
+    return count
+
+
+async def refresh_spotlight(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    ctx: ReputationContext,
+    now: datetime,
+    *,
+    force: bool = False,
+) -> bool:
+    async with sessionmaker() as session:
+        report = await rebuild_spotlight(session, ctx, now, force=force)
+        await session.commit()
+    return report is not None
+
+
 async def purge(
     sessionmaker: async_sessionmaker[AsyncSession],
     ctx: ReputationContext,
@@ -272,11 +297,13 @@ async def purge(
 async def run_once(
     sessionmaker: async_sessionmaker[AsyncSession], ctx: ReputationContext, now: datetime
 ) -> dict[str, int]:
-    """One tick: capture, sweep, queue, ranking, purge."""
+    """One tick: capture, sweep, queue, ranking, reward expiry, «Descubrir Cupidos», purge."""
     counts = await capture(sessionmaker, ctx, now)
     counts["swept"] = await sweep(sessionmaker, ctx, now)
     report = await process_dirty(sessionmaker, ctx, now)
     counts["processed"], counts["failed"] = report.processed, report.failed
     counts["ranking"] = int(await refresh_ranking(sessionmaker, ctx, now))
+    counts["rewardsExpired"] = await expire(sessionmaker, ctx, now)
+    counts["spotlight"] = int(await refresh_spotlight(sessionmaker, ctx, now))
     await purge(sessionmaker, ctx, now, force=False)
     return counts

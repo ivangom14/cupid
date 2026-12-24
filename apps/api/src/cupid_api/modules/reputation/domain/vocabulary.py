@@ -122,6 +122,12 @@ class LedgerKind(StrEnum):
     ANOMALY_DETECTED = "anomaly_detected"
     ANOMALY_DISMISSED = "anomaly_dismissed"
     REPROCESSED = "reprocessed"
+    # Phase 11 (ADR 0026): rewards and the «Descubrir Cupidos» spaces.
+    REWARD_GRANTED = "reward_granted"
+    REWARD_EXPIRED = "reward_expired"
+    REWARD_REVOKED = "reward_revoked"
+    SPOTLIGHT_JOINED = "spotlight_joined"
+    SPOTLIGHT_LEFT = "spotlight_left"
 
 
 class RevokeReason(StrEnum):

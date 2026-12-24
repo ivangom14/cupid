@@ -326,3 +326,12 @@ Decisión: [ADR 0025](decisions/0025-reputacion-niveles-insignias-y-ranking.md).
 - **Ranking:** ejecuciones materializadas cada hora (`reputation_ranking_runs/entries`) con paginación por cursor sobre la última ejecución y filtro en vivo de participación y restricciones.
 - **Clasificación de datos (§7) ampliada:** puntuación, anomalías, feedback individual y ledger son **internos**; recomendaciones, conexiones y meses con conexiones son **del propio Cupido**; nivel, sello, insignias, nombre de pila y posición son **públicos solo con participación voluntaria** en el ranking (handle aleatorio, nunca el id de cuenta ni fotos).
 
+## 15. Recompensas y visibilidad (Fase 11)
+
+Decisión: [ADR 0026](decisions/0026-recompensas-y-visibilidad-de-cupidos.md). Contrato: [11](phases/contracts/11-contract.md). Detalle: [phases/11](phases/11-rewards-and-visibility.md).
+
+- **Dentro de `reputation`** (sigue siendo el último módulo; nadie lo importa): `domain/rewards.py` (catálogo `rewards-1`, estados, concesiones y revocaciones debidas, marcas públicas), `domain/spotlight.py` (política `rwd-1`, selección con rotación, topes y diversidad), `application/rewards.py` (concesión dentro de `recompute_cupid`, caducidad, revocación), `application/spotlight.py` (ejecuciones materializadas y filtro en vivo), `application/rewards_service.py` (rutas).
+- **Concesión:** en el recálculo del Cupido, tras las insignias, con el mismo bloqueo consultivo y transacción; `UNIQUE (cupid, recompensa, ocurrencia)` + `ON CONFLICT DO NOTHING`; congelado ⇒ nada. El estado se calcula al leer (`state_of`); el bucle solo marca `expired_at` y escribe el ledger.
+- **«Descubrir Cupidos»:** ejecuciones cada 6 h (`reputation_spotlight_runs/entries`, también historial de exposición), lectura con filtro en vivo (consentimiento, alias, recompensa vigente, restricciones, bloqueos con quien mira) y orden estable por espectador. Totalmente separado del motor, de Cupido y de «Para ti».
+- **Clasificación de datos (§7) ampliada:** concesiones, fechas y estados son **del propio Cupido**; marcas vigentes y tarjeta, **públicas solo con consentimiento** (ranking o «Descubrir»); historial de exposición y motivos exactos de revocación, **internos**.
+

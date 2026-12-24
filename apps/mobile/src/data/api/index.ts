@@ -14,6 +14,7 @@ import {
   createApiReputationRepository,
   type ApiReputationRepository,
 } from './apiReputationRepository';
+import { createApiRewardsRepository, type ApiRewardsRepository } from './apiRewardsRepository';
 import type { ApiTransport } from './transport';
 
 export { createApiTransport, type ApiTransport } from './transport';
@@ -23,6 +24,7 @@ export { createApiConnectionsRepository, type ApiConnectionsRepository };
 export { createApiSafetyRepository, type ApiSafetyRepository };
 export { createApiChatRepository, type ApiChatRepository };
 export { createApiReputationRepository, type ApiReputationRepository };
+export { createApiRewardsRepository, type ApiRewardsRepository };
 export { isSuspendedError } from './errors';
 
 export interface ApiRepositories extends Repositories {
@@ -32,6 +34,7 @@ export interface ApiRepositories extends Repositories {
   safety: ApiSafetyRepository;
   chat: ApiChatRepository;
   reputation: ApiReputationRepository;
+  rewards: ApiRewardsRepository;
   /** Cancela todo lo que esté en vuelo (cierre de sesión o cambio de cuenta). */
   dispose(): void;
 }
@@ -48,6 +51,7 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
   const safety = createApiSafetyRepository(transport);
   const chat = createApiChatRepository(transport);
   const reputation = createApiReputationRepository(transport);
+  const rewards = createApiRewardsRepository(transport);
   return {
     me,
     safety,
@@ -55,6 +59,7 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
     connections,
     chat,
     reputation,
+    rewards,
     cupid: {
       getPairs: async () => ({ items: [], nextCursor: null }),
       submitEvaluation: async () => ({ accepted: false }),
@@ -73,6 +78,7 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
       safety.dispose();
       chat.dispose();
       reputation.dispose();
+      rewards.dispose();
     },
   };
 }

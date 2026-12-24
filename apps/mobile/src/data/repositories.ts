@@ -19,6 +19,14 @@ import type {
   RecommendationFeedbackView,
   ReputationHistory,
 } from '@/domain/reputation';
+import type {
+  DiscoverPage,
+  RewardDetail,
+  RewardHistoryPage,
+  RewardsOverview,
+  RewardsSeenOut,
+  SpotlightStatus,
+} from '@/domain/rewards';
 import type { ChatRealtime } from './realtime/chatRealtime';
 import type {
   AssignedPair,
@@ -185,6 +193,22 @@ export interface ReputationRepository {
   sendFeedback(matchId: string, value: Feedback): Promise<RecommendationFeedbackView>;
 }
 
+/**
+ * Recompensas de Cupido y «Descubrir Cupidos» (Fase 11, solo fuente `api`). El servidor concede,
+ * calcula estados y decide quién aparece; el cliente solo consulta, marca como vistas sus propias
+ * celebraciones y activa o desactiva su participación voluntaria.
+ */
+export interface RewardsRepository {
+  getRewards(): Promise<RewardsOverview>;
+  getReward(rewardId: string): Promise<RewardDetail>;
+  getHistory(cursor?: string | null): Promise<RewardHistoryPage>;
+  markSeen(grantIds: string[]): Promise<RewardsSeenOut>;
+  setSpotlightParticipation(participate: boolean): Promise<SpotlightStatus>;
+  discover(): Promise<DiscoverPage>;
+  /** Tarjeta pública por clasificación o por «Descubrir Cupidos» (404 uniforme). */
+  getPublicCupid(handle: string): Promise<PublicCupidReputation>;
+}
+
 export interface RecommendationRepository {
   list(): Promise<Recommendation[]>;
   /** Decide sobre una propuesta. `pending` la devuelve a «Nuevas» (deshacer la última decisión). */
@@ -243,6 +267,8 @@ export interface Repositories {
   chat?: ChatRepository;
   /** Solo cuentas (`api`): reputación de Cupido (Fase 10). */
   reputation?: ReputationRepository;
+  /** Solo cuentas (`api`): recompensas y «Descubrir Cupidos» (Fase 11). */
+  rewards?: RewardsRepository;
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;

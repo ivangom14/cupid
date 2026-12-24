@@ -202,3 +202,29 @@ def easy_policy(bed: Bed, **changes: Any) -> ReputationPolicy:
     ctx = rep_ctx(bed)
     ctx.policy = with_overrides(ctx.policy, **values)
     return ctx.policy
+
+
+def reward_policy(bed: Bed, *, expert: int = 3, trusted: int = 4) -> ReputationPolicy:
+    """Levels reachable with a few connections: 1 → Destacado, `expert` → Experto, `trusted` →
+    De confianza (version changed)."""
+    levels = (
+        LevelRule(LevelId.NEW),
+        LevelRule(LevelId.APPRENTICE, min_recommendations=1),
+        LevelRule(LevelId.NOTABLE, min_recommendations=2, min_connections=1),
+        LevelRule(LevelId.EXPERT, min_recommendations=expert, min_connections=expert),
+        LevelRule(LevelId.TRUSTED, min_recommendations=trusted, min_connections=trusted),
+        LevelRule(LevelId.REFERENCE, min_recommendations=70, min_connections=70),
+    )
+    version = f"rep-rw-{expert}-{trusted}"
+    return easy_policy(bed, levels=levels, version=version)
+
+
+async def wins(bed: Bed, who: uuid.UUID, count: int) -> None:
+    for _ in range(count):
+        await outcome(bed, who, "match")
+    await recompute(bed, who)
+
+
+async def grants(bed: Bed, who: uuid.UUID) -> dict[tuple[str, str], Any]:
+    rows = await bed.sql("SELECT * FROM reputation_rewards WHERE account_id = :a", a=who)
+    return {(r.reward_id, r.occurrence): r for r in rows}

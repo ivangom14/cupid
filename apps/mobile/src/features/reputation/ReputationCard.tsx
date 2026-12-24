@@ -10,6 +10,8 @@ import {
   REQUIREMENT_LABEL,
   requirementDetail,
 } from '@/domain/reputation';
+import { activeCountLabel } from '@/domain/rewards';
+import { useRewards, useRewardsRepository } from '@/features/rewards/hooks';
 
 import { useBadges, useMyReputation, useReputationRepository } from './hooks';
 import { BadgeTags, ProgressBar } from './parts';
@@ -24,6 +26,8 @@ export function ReputationCard() {
   const repo = useReputationRepository();
   const query = useMyReputation();
   const badges = useBadges((query.data?.recentBadges.length ?? 0) > 0);
+  const rewardsRepo = useRewardsRepository();
+  const rewards = useRewards(query.data !== undefined);
   if (!repo || isCupidRoleError(query.error)) return null;
   if (query.isPending) return <LoadingState label="Cargando tu reputación…" />;
   if (!query.data) {
@@ -96,6 +100,23 @@ export function ReputationCard() {
           onPress={() => router.push('/reputation/ranking')}
           testID="open-ranking"
         />
+        {rewardsRepo ? (
+          <Button
+            label={
+              rewards.data && rewards.data.activeCount > 0
+                ? `Recompensas (${rewards.data.activeCount})`
+                : 'Recompensas'
+            }
+            accessibilityLabel={
+              rewards.data && rewards.data.activeCount > 0
+                ? `Recompensas, ${activeCountLabel(rewards.data.activeCount)}`
+                : 'Recompensas'
+            }
+            variant="ghost"
+            onPress={() => router.push('/rewards')}
+            testID="open-rewards"
+          />
+        ) : null}
       </View>
     </Card>
   );

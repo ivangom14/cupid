@@ -60,11 +60,12 @@ export function useRanking() {
   });
 }
 
+/** Tarjeta pública (por clasificación o por «Descubrir Cupidos»): la sirve `/cupid/public`. */
 export function usePublicCupid(handle: string) {
-  const repo = useReputationRepository();
+  const repo = useRepositories().rewards;
   return useQuery({
     queryKey: cupidKey(handle),
-    queryFn: () => (repo ? repo.getCupid(handle) : none()),
+    queryFn: () => (repo ? repo.getPublicCupid(handle) : none()),
     enabled: repo !== undefined,
     staleTime: 30_000,
   });
@@ -81,6 +82,8 @@ export function useRankingParticipation() {
       void qc.invalidateQueries({ queryKey: REPUTATION_KEY });
       void qc.resetQueries({ queryKey: RANKING_KEY });
       void qc.removeQueries({ queryKey: ['reputation', 'cupid'] });
+      // El alias puede rotar: la lista de «Descubrir» y las recompensas se piden de nuevo.
+      void qc.invalidateQueries({ queryKey: ['rewards'] });
     },
   });
 }

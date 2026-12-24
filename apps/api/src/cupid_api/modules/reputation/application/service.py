@@ -32,7 +32,9 @@ from cupid_api.modules.reputation.application.recompute import (
     recompute_cupid,
     stats_of_row,
 )
+from cupid_api.modules.reputation.application.rewards import badges_of, grants_of, marks_of
 from cupid_api.modules.reputation.domain import badges, levels, messages, ranking
+from cupid_api.modules.reputation.domain.rewards import Benefit
 from cupid_api.modules.reputation.domain.vocabulary import (
     Feedback,
     LedgerKind,
@@ -57,16 +59,18 @@ _RECENT_BADGES = 3
 _LEVEL_CHANGES = 10
 
 
-async def _require_cupid(session: AsyncSession, account_id: uuid.UUID, now: datetime) -> None:
+async def require_cupid(session: AsyncSession, account_id: uuid.UUID, now: datetime) -> None:
     if not await cupid_enabled(session, account_id, now.date()):
         raise cupid_role_required()
 
 
-async def _current(
+async def current_row(
     session: AsyncSession, ctx: ReputationContext, account_id: uuid.UUID, now: datetime
 ) -> CupidReputationModel:
     """The caller's row, recalculated inline only when missing, (un)frozen or computed with an
-    older policy/catalog. A queued change is NOT applied on read (C-06): it waits for the
+    older policy/catalog. Rewards are NOT a reason to recalculate on read: they are granted only
+    inside a recalculation (migration 0011 queued the existing Cupids; meanwhile the app shows
+    them as `available`). A queued change is NOT applied on read (C-06): it waits for the
     asynchronous worker, so a Cupid cannot refresh the screen to time a pair's chat or feedback
     (ADR 0025 §9, deferred recompute)."""
     row = await store.reputation_row(session, account_id)
@@ -90,7 +94,7 @@ async def _current(
     return row
 
 
-async def _earned(session: AsyncSession, account_id: uuid.UUID) -> list[BadgeModel]:
+async def earned_badges(session: AsyncSession, account_id: uuid.UUID) -> list[BadgeModel]:
     """Non-revoked badges of the catalog, newest first (catalog order within an instant)."""
     order = {b.id: i for i, b in enumerate(badges.CATALOG)}
     rows = (
@@ -104,7 +108,7 @@ async def _earned(session: AsyncSession, account_id: uuid.UUID) -> list[BadgeMod
     return sorted(known, key=lambda b: (-b.granted_at.timestamp(), order[b.badge_id]))
 
 
-def _as_earned(rows: list[BadgeModel]) -> list[s.EarnedBadge]:
+def as_earned(rows: list[BadgeModel]) -> list[s.EarnedBadge]:
     return [s.EarnedBadge(id=b.badge_id, earned_at=b.granted_at) for b in rows]
 
 
@@ -153,8 +157,8 @@ async def _ranking_status(
 async def my_reputation(
     session: AsyncSession, ctx: ReputationContext, account_id: uuid.UUID, now: datetime
 ) -> s.MyReputation:
-    await _require_cupid(session, account_id, now)
-    row = await _current(session, ctx, account_id, now)
+    await require_cupid(session, account_id, now)
+    row = await current_row(session, ctx, account_id, now)
     stats = stats_of_row(row)
     level = LevelId(row.level)
     next_level, requirements, fraction = levels.progress_to_next(level, stats, ctx.policy)
@@ -167,7 +171,7 @@ async def my_reputation(
         .order_by(SnapshotModel.day.desc())
         .limit(1)
     )
-    earned = await _earned(session, account_id)
+    earned = await earned_badges(session, account_id)
     ever = set(
         (
             await session.scalars(
@@ -200,7 +204,7 @@ async def my_reputation(
         ),
         badges_earned=len(earned),
         badges_total=len(badges.CATALOG),
-        recent_badges=_as_earned(earned[:_RECENT_BADGES]),
+        recent_badges=as_earned(earned[:_RECENT_BADGES]),
         ranking=await _ranking_status(session, ctx, row, now),
         computed_at=row.computed_at,
         policy_version=row.policy_version,
@@ -211,8 +215,8 @@ async def my_reputation(
 async def my_history(
     session: AsyncSession, ctx: ReputationContext, account_id: uuid.UUID, now: datetime
 ) -> s.ReputationHistory:
-    await _require_cupid(session, account_id, now)
-    await _current(session, ctx, account_id, now)
+    await require_cupid(session, account_id, now)
+    await current_row(session, ctx, account_id, now)
     snapshots = (
         await session.scalars(
             sa.select(SnapshotModel)
@@ -252,9 +256,9 @@ async def my_history(
 async def my_badges(
     session: AsyncSession, ctx: ReputationContext, account_id: uuid.UUID, now: datetime
 ) -> s.BadgeCatalog:
-    await _require_cupid(session, account_id, now)
-    row = await _current(session, ctx, account_id, now)
-    earned = {b.badge_id: b.granted_at for b in await _earned(session, account_id)}
+    await require_cupid(session, account_id, now)
+    row = await current_row(session, ctx, account_id, now)
+    earned = {b.badge_id: b.granted_at for b in await earned_badges(session, account_id)}
     metrics = badges.metrics_of(stats_of_row(row), level_state_of(row), now)
     return s.BadgeCatalog(
         catalog_version=badges.CATALOG_VERSION,
@@ -282,15 +286,18 @@ async def set_participation(
     participate: bool,
     now: datetime,
 ) -> s.RankingStatus:
-    await _require_cupid(session, account_id, now)
-    await _current(session, ctx, account_id, now)
+    await require_cupid(session, account_id, now)
+    await current_row(session, ctx, account_id, now)
     await store.lock_cupid(session, account_id)
     row = await store.reputation_row(session, account_id, for_update=True)
     assert row is not None  # noqa: S101
     if participate and not row.ranking_opt_in:
+        # Joining the ranking ALWAYS rotates the handle (ADR 0025 §6, review C-02 of Phase 11):
+        # a Cupid who left and comes back is never recognisable by a saved handle. If they were
+        # also in «Descubrir», they reappear there with the new handle at its next run (≤ 6 h).
+        row.handle = uuid.uuid4()
         row.ranking_opt_in = True
         row.opted_in_at = now
-        row.handle = uuid.uuid4()  # a fresh public handle every time the person joins
         row.updated_at = now
         store.ledger(session, account_id, LedgerKind.RANKING_JOINED, now, ctx.policy.version)
     elif not participate and row.ranking_opt_in:
@@ -334,7 +341,7 @@ async def ranking_page(
     limit: int,
     now: datetime,
 ) -> s.RankingPage:
-    await _require_cupid(session, account_id, now)
+    await require_cupid(session, account_id, now)
     decoded = _decode(cursor) if cursor is not None else None
     after = (decoded[1], decoded[2]) if decoded is not None else None
     if decoded is None:
@@ -397,6 +404,18 @@ async def ranking_page(
     )
 
 
+async def public_recognitions(
+    session: AsyncSession, account_id: uuid.UUID, now: datetime
+) -> list[Benefit]:
+    """Public marks of the Cupid's rewards (only for a Cupid already visible to the viewer)."""
+    row = await store.reputation_row(session, account_id)
+    if row is None:
+        return []
+    grants = (await grants_of(session, [account_id])).get(account_id, [])
+    held = (await badges_of(session, [account_id])).get(account_id, frozenset())
+    return marks_of(grants, level=LevelId(row.level), badges=held, now=now)
+
+
 async def public_cupid(
     session: AsyncSession,
     ctx: ReputationContext,
@@ -404,7 +423,7 @@ async def public_cupid(
     handle: uuid.UUID,
     now: datetime,
 ) -> s.PublicCupidReputation:
-    await _require_cupid(session, account_id, now)
+    await require_cupid(session, account_id, now)
     run = await latest_run(session)
     if run is None or not run.available:
         raise cupid_not_found()
@@ -424,7 +443,8 @@ async def public_cupid(
         level=LevelId(entry.level),
         tier=Tier(entry.tier),
         position=entry.position,
-        badges=_as_earned(await _earned(session, entry.account_id)),
+        badges=as_earned(await earned_badges(session, entry.account_id)),
+        recognitions=await public_recognitions(session, entry.account_id, now),
         is_me=entry.account_id == account_id,
     )
 

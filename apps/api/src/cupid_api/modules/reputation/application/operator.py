@@ -1,9 +1,10 @@
-"""Operator actions of the CLI (no HTTP route): reprocess, anomalies, badge revocation, stats.
+"""Operator actions of the CLI (no HTTP route): reprocess, anomalies, badge and reward revocation,
+stats.
 Every change is written to the ledger with the operator's text as actor; output holds ids and
 aggregates only, never names or personal data."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import sqlalchemy as sa
@@ -14,6 +15,8 @@ from cupid_api.modules.reputation.application import store
 from cupid_api.modules.reputation.application.context import ReputationContext
 from cupid_api.modules.reputation.application.ranking import latest_run
 from cupid_api.modules.reputation.application.recompute import recompute_cupid
+from cupid_api.modules.reputation.application.rewards import revoke, revoke_dependent
+from cupid_api.modules.reputation.domain import rewards
 from cupid_api.modules.reputation.domain.badges import BY_ID
 from cupid_api.modules.reputation.domain.vocabulary import LedgerKind, RevokeReason
 from cupid_api.modules.reputation.infrastructure.models import (
@@ -21,8 +24,15 @@ from cupid_api.modules.reputation.infrastructure.models import (
     BadgeModel,
     CupidReputationModel,
     DirtyModel,
+    RewardModel,
+    SpotlightEntryModel,
+    SpotlightRunModel,
 )
 
+REWARD_REASONS = (
+    rewards.RewardRevokeReason.FRAUD_CONFIRMED,
+    rewards.RewardRevokeReason.TECHNICAL_ERROR,
+)
 OPERATOR_REASONS = (RevokeReason.FRAUD_CONFIRMED, RevokeReason.TECHNICAL_ERROR)
 
 
@@ -162,8 +172,90 @@ async def revoke_badge(
             detail={"badge": badge_id, "reason": reason},
             actor=who,
         )
+        # Rewards that rest on a badge revoked for fraud go with it (same transaction).
+        await revoke_dependent(session, ctx, cupid_id, now, who)
         await session.commit()
     return True
+
+
+async def revoke_reward(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    ctx: ReputationContext,
+    cupid_id: uuid.UUID,
+    reward_id: str,
+    occurrence: str | None,
+    reason: str,
+    actor: str,
+    now: datetime,
+    *,
+    confirm: bool = False,
+) -> int:
+    """Traceable revocation of one reward (one occurrence or all). Dry run without `confirm`;
+    returns how many grants are (were) affected. A revoked grant is never granted again."""
+    if reward_id not in rewards.BY_ID:
+        raise ValueError("unknown reward")
+    if reason not in {r.value for r in REWARD_REASONS}:
+        raise ValueError(f"reason must be one of {[r.value for r in REWARD_REASONS]}")
+    who = _actor(actor)
+    async with sessionmaker() as session:
+        await store.lock_cupid(session, cupid_id)
+        stmt = sa.select(RewardModel).where(
+            RewardModel.account_id == cupid_id,
+            RewardModel.reward_id == reward_id,
+            RewardModel.revoked_at.is_(None),
+        )
+        if occurrence is not None:
+            stmt = stmt.where(RewardModel.occurrence == occurrence)
+        grants = (await session.scalars(stmt.with_for_update())).all()
+        if confirm and grants:
+            for grant in grants:
+                revoke(session, ctx, grant, rewards.RewardRevokeReason(reason), now, who)
+            await session.commit()
+    return len(grants)
+
+
+async def reward_stats(session: AsyncSession, now: datetime) -> dict[str, Any]:
+    """Aggregates only: grants per reward, running windows and how exposure is spread."""
+    g = RewardModel
+    rows = await session.execute(
+        sa.select(
+            g.reward_id,
+            sa.func.count().filter(g.revoked_at.is_not(None)),
+            sa.func.count().filter(g.revoked_at.is_(None), g.ends_at <= now),
+            sa.func.count().filter(g.revoked_at.is_(None), g.ends_at > now),
+            sa.func.count().filter(g.revoked_at.is_(None), g.ends_at.is_(None)),
+        ).group_by(g.reward_id)
+    )
+    by_reward = {
+        reward_id: {"revoked": revoked, "expired": expired, "running": running, "held": held}
+        for reward_id, revoked, expired, running, held in rows.all()
+    }
+    per_cupid = (
+        sa.select(sa.func.count().label("appearances"))
+        .select_from(SpotlightEntryModel)
+        .join(SpotlightRunModel, SpotlightRunModel.id == SpotlightEntryModel.run_id)
+        .where(SpotlightRunModel.generated_at > now - timedelta(days=7))
+        .group_by(SpotlightEntryModel.account_id)
+        .subquery()
+    )
+    histogram = await session.execute(
+        sa.select(per_cupid.c.appearances, sa.func.count()).group_by(per_cupid.c.appearances)
+    )
+    return {
+        "rewards": by_reward,
+        "activeWindows": sum(x["running"] for x in by_reward.values()),
+        "spotlightRuns": await session.scalar(
+            sa.select(sa.func.count()).select_from(SpotlightRunModel)
+        ),
+        "spotlightParticipants": await session.scalar(
+            sa.select(sa.func.count())
+            .select_from(CupidReputationModel)
+            .where(CupidReputationModel.spotlight_opt_in)
+        ),
+        "appearancesPerCupidLast7Days": {
+            str(times): cupids for times, cupids in sorted(histogram.all())
+        },
+    }
 
 
 async def collect_stats(session: AsyncSession) -> dict[str, Any]:
