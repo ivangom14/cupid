@@ -9,7 +9,7 @@
 |---|---|
 | **Fase actual** | **10 — Reputación, niveles, insignias y ranking de Cupidos** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go); **no aceptada** · detalle: [phases/10](docs/phases/10-ranking-levels-badges.md) |
 | **Último punto de control** | 2026-12-24 · sin commit (no autorizado). API: ruff, formato y mypy limpios; pytest **2199 passed, 0 failed** (39 min 32 s) (antes 2088). App **1167/1167** (101 suites; antes 1123/97); contratos al día. Chromium emulado contra la API real **29/29** (repetido tras las correcciones). Revisión independiente C: 16 hallazgos (1 alto), 10 corregidos con prueba, 6 documentados o aceptados. Migración `0010_reputation` sin deriva. La Fase 9 se dio por validada al encargar la 10. |
-| **Próxima tarea concreta** | Tú: revisar la Fase 10, «Novedades de la Fase 10 en el servidor» y la batería **G1–G16** (abajo), y autorizar (o no) commit y push. **No empezar la Fase 11** hasta tu validación. |
+| **Próxima tarea concreta** | Tú: revisar la Fase 10, «Novedades de la Fase 10 en el servidor» y la batería **G1–G16** (abajo). **No empezar la Fase 11** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**

@@ -2,7 +2,7 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-24 · Fase 10 — Reputación, niveles, insignias y ranking de Cupidos (implementada; pendiente de validación; sin commit)
+## 2026-12-24 · Fase 10 — Reputación, niveles, insignias y ranking de Cupidos (implementada; pendiente de validación; commit `1495890`)
 
 - Módulo `reputation` ([ADR 0025](decisions/0025-reputacion-niveles-insignias-y-ranking.md), [phases/10](phases/10-ranking-levels-badges.md)): reputación calculada en el servidor desde datos de origen (`rep-1`): aciertos = aceptación mutua, conversación recíproca (booleano, nunca se lee el contenido) y feedback voluntario; puntuación conservadora para muestras pequeñas, nunca visible; sin puntos por acción ni penalización por «No encajan».
 - 6 niveles con histéresis (descenso tras 14 días sin sostener el nivel; nunca por inactividad); 11 insignias (`badges-1`) únicas, históricas y revocables solo de forma trazable.

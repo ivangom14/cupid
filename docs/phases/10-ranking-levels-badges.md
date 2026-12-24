@@ -1,6 +1,6 @@
 # Fase 10 — Reputación, niveles, insignias y ranking de Cupidos
 
-Estado: ✅🧪 Implementada y probada (automatizado + Chromium emulado) — **pendiente de validación del propietario** (batería G1–G16 en el iPhone); **no aceptada** · Inicio: 2026-12-23 · Cierre de la implementación: 2026-12-24 (autorizada por el propietario con el encargo «Fase 10: ranking, niveles e insignias de Cupidos») · Commits: ninguno (sin autorización de commit)
+Estado: ✅🧪 Implementada y probada (automatizado + Chromium emulado) — **pendiente de validación del propietario** (batería G1–G16 en el iPhone); **no aceptada** · Inicio: 2026-12-23 · Cierre de la implementación: 2026-12-24 (autorizada por el propietario con el encargo «Fase 10: ranking, niveles e insignias de Cupidos») · Commits: `1495890` (commit y push autorizados el 2026-12-24)
 Contrato: [10](contracts/10-contract.md) · ADR: [0025](../decisions/0025-reputacion-niveles-insignias-y-ranking.md)
 
 ## Objetivo
@@ -124,4 +124,4 @@ Resumen; detalle y justificación en el ADR.
 
 - **2026-12-23 · 10A.** Dominio puro y pruebas (48 en verde, ruff y mypy limpios); esquemas, rutas y esbozos de servicio; `make contracts` regenera los tipos TS. ADR 0025 y contrato 10. Subagentes A y B lanzados en paralelo con archivos exclusivos.
 - **2026-12-23/24 · 10B y 10C.** Backend y móvil integrados (informes A y B); desviaciones del contrato revisadas y aceptadas.
-- **2026-12-24 · 10D.** E2E emulado 29/29; revisión independiente C (16 hallazgos): 10 corregidos con prueba, 6 documentados o aceptados; E2E repetido 29/29; documentación cerrada. **Sin commit.** Pendiente: validación del propietario; no se empieza la Fase 11.
+- **2026-12-24 · 10D.** E2E emulado 29/29; revisión independiente C (16 hallazgos): 10 corregidos con prueba, 6 documentados o aceptados; E2E repetido 29/29; documentación cerrada. Commit `1495890` y push autorizados por el propietario. Pendiente: validación del propietario; no se empieza la Fase 11.
