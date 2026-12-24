@@ -70,6 +70,27 @@ function Badge() {
   return <Text testID="badge">{useUnreadBadge()}</Text>;
 }
 
+describe('pestaña «Ranking» (Fase 10)', () => {
+  it('is only for Cupids, before «Perfil», and five tabs fit at 320 px', async () => {
+    expect(allowedTabs(['cupid'])).toEqual(['cupid', 'reputation', 'profile']);
+    expect(allowedTabs(['candidate'])).not.toContain('reputation');
+    expect(TAB_META.reputation).toMatchObject({ title: 'Ranking', iconActive: 'trophy' });
+    const names = ['cupid', 'recommendations', 'messages', 'reputation', 'profile'] as const;
+    const routes = names.map((name) => ({ key: name, name }));
+    const props = {
+      state: { index: 3, routes },
+      descriptors: Object.fromEntries(
+        routes.map((r) => [r.key, { options: { title: TAB_META[r.name].title } }]),
+      ),
+      emitter: { emit: jest.fn(() => ({ defaultPrevented: false })) },
+      navigateToTab: jest.fn(),
+    } as unknown as BottomTabBarProps;
+    await renderChat(<TabBar {...props} />, setupChat());
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(screen.getByRole('tab', { name: 'Ranking', selected: true })).toBeTruthy();
+  });
+});
+
 describe('contadores de no leídos consistentes', () => {
   it('opening a conversation marks it read and the badge goes down with the server counters', async () => {
     const kit = setupChat([

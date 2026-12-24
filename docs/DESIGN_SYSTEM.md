@@ -136,8 +136,9 @@ Se analizaron patrones de interacción, no interfaces que copiar.
 Conclusiones aplicadas: una sola decisión visible a la vez, acciones al alcance del pulgar, detalle bajo demanda, onboarding corto y saltable, feedback inmediato y estados vacíos y de error con personalidad.
 
 ## 12. Reputación, niveles, insignias y ranking (Fase 10)
-La gamificación es una capa **discreta**: transmite confianza y reconocimiento, no competición. Componentes en `features/reputation/parts.tsx` sobre los tokens existentes (sin colores ni tamaños literales):
+La gamificación transmite confianza y reconocimiento, no competición; tiene pestaña propia, pero sin presión por volumen. Componentes en `features/reputation/parts.tsx` sobre los tokens existentes (sin colores ni tamaños literales):
 
+- **Pestaña «Ranking»** (barra inferior, solo cuentas con Cupido; decisión del propietario del 2026-12-24 para dar protagonismo al aliciente del Cupido): entre «Mensajes» y «Perfil», icono `trophy`/`trophy-outline` (único trofeo permitido: el de la pestaña). Es la raíz `/reputation` (sin «Atrás»): arriba la tarjeta «Tu posición» (número en `display` violeta y variación semanal) si participa y tiene puesto, después nivel, clasificación (interruptor), requisitos, evolución y «Cómo funciona»; pie fijo «Insignias» / «Clasificación». Cinco pestañas caben a 320 px.
 - **`ReputationCard`** (Perfil → «Mi actividad como Cupido», debajo de «Mi impacto»): «Nivel N de 6», nombre del nivel, mensaje de progreso, próximo objetivo, `ProgressBar` (violeta sobre lavanda, pasos del 5 %), hasta tres `BadgeTag` (chip lima con icono) y enlaces. Oculta en la demo y para cuentas sin Cupido.
 - **Sello** (`tier`): chip lavanda «Sello: Buena/Alta/Muy alta/Excelente/En construcción». Nunca una cifra, porcentaje ni estrellas.
 - **`RequirementRow`**: icono de reloj de arena (pendiente) o check (cumplido), etiqueta y «3 de 5»; los requisitos ocultos muestran solo «Cumplido/Pendiente».

@@ -35,16 +35,16 @@
 |---|---|
 | `make check-api` | ✅ Ruff, `ruff format` (577 ficheros), mypy estricto (564 ficheros), pytest **2199 passed, 0 failed** (39 min 32 s) (PostgreSQL 16 + PostGIS reales, BD de pruebas recién creada, con el código final). Incluye `tests/reputation/` (49 de dominio puro + 54 con PostgreSQL) |
 | `make contracts-check` | ✅ OpenAPI (rutas `/cupid/reputation*`, `/cupid/badges`, `/cupid/ranking*`, `/matches/{id}/recommendation-feedback`) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1167/1167** (101 suites) |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1170/1170** (101 suites, con la pestaña «Ranking») |
 | `npx expo-doctor` | ⚠️ 19/20: parches de Expo publicados después del lockfile (`expo`, `expo-router`, `expo-linking`, `react-native-worklets`, `jest-expo`). Preexistente; la Fase 10 no cambia dependencias |
 | Migraciones | ✅ `0010_reputation`: subida, bajada y sin deriva (`test_migration`) |
 | Revisión independiente C (Fase 10) | 16 hallazgos: C-01 alto y C-03, C-05, C-06 medios — **corregidos con prueba**, junto con C-09, C-10, C-11, C-13, C-15, C-16; C-02 aceptado; C-04, C-07, C-08, C-12, C-14 documentados ([informe C](phases/contracts/10-report-C.md)) |
-| **Emulado** · app en Chromium (iPhone 13, iPhone SE 320×568, iPad Pro 11) contra la API real | ✅ 29/29 (`infra/e2e/phase10_app_browser.js`, repetido tras las correcciones): reputación, insignias, feedback, alta/baja, clasificación paginada, perfil público sin fotos, 404/422, log sin contenido |
+| **Emulado** · app en Chromium (iPhone 13, iPhone SE 320×568, iPad Pro 11) contra la API real | ✅ 30/30 (`infra/e2e/phase10_app_browser.js`, repetido tras las correcciones y con la pestaña «Ranking»): reputación, insignias, feedback, alta/baja, clasificación paginada, perfil público sin fotos, 404/422, log sin contenido |
 | Volumen del recálculo y del ranking | ❌ no medido (sin benchmark) |
 | **WebKit / Safari real** · Expo Go | ❌ no probados (no disponibles en el contenedor) |
 | **Dispositivo físico** | ⏳ pendiente: batería G1–G16 del README |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1167 / 2199.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 

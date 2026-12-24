@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Chip, ErrorState, LoadingState, ToggleRow } from '@/components';
 import { spacing } from '@/design';
 import {
+  deltaLabel,
   LEVELS,
   LEVEL_COUNT,
   MESSAGES,
@@ -33,8 +34,11 @@ function rankingNote(r: MyReputation['ranking']): string | null {
   return 'Aparecerás en la próxima actualización de la clasificación.';
 }
 
-/** `/reputation`: nivel, requisitos, evolución, participación voluntaria y cómo funciona. */
-export function ReputationScreen() {
+/**
+ * Pestaña «Ranking» (`/reputation`): nivel, posición y participación voluntaria en la clasificación,
+ * requisitos, evolución y cómo funciona. `inTab` quita «Atrás» (es la raíz de la pestaña).
+ */
+export function ReputationScreen({ inTab = false }: { inTab?: boolean }) {
   const router = useRouter();
   const repo = useReputationRepository();
   const query = useMyReputation();
@@ -58,6 +62,21 @@ export function ReputationScreen() {
     const note = rankingNote(r.ranking);
     body = (
       <>
+        {r.ranking.participating && r.ranking.position ? (
+          <Card style={styles.position} testID="ranking-position">
+            <AppText variant="overline" tone="subtle">
+              Tu posición
+            </AppText>
+            <AppText variant="display" tone="primary">
+              {r.ranking.position}.º
+            </AppText>
+            {deltaLabel(r.ranking.positionDelta) ? (
+              <AppText variant="caption" tone="muted">
+                {deltaLabel(r.ranking.positionDelta)} esta semana
+              </AppText>
+            ) : null}
+          </Card>
+        ) : null}
         <Card style={styles.section} testID="reputation-summary">
           <AppText variant="overline" tone="subtle">
             Nivel {r.level} de {LEVEL_COUNT}
@@ -78,6 +97,35 @@ export function ReputationScreen() {
             con conexiones: {r.stats.months}
           </AppText>
         </Card>
+
+        <View style={styles.section}>
+          <AppText variant="h2" accessibilityRole="header">
+            Clasificación
+          </AppText>
+          <ToggleRow
+            icon="people"
+            title="Aparecer en la clasificación"
+            description="Voluntario. Puedes salir cuando quieras."
+            value={r.ranking.participating}
+            disabled={participation.isPending}
+            onValueChange={(value) => participation.mutate(value)}
+            testID="toggle-ranking"
+          />
+          <AppText variant="caption" tone="muted">
+            Si participas, otros Cupidos verán tu nombre de pila, tu nivel y tus insignias. Nunca
+            fotos ni cifras.
+          </AppText>
+          {note ? (
+            <AppText testID="ranking-note" accessibilityLiveRegion="polite">
+              {note}
+            </AppText>
+          ) : null}
+          {participation.isError ? (
+            <AppText tone="accent" accessibilityRole="alert" testID="participation-error">
+              No se ha podido guardar el cambio. Inténtalo de nuevo.
+            </AppText>
+          ) : null}
+        </View>
 
         <View style={styles.section}>
           <AppText variant="h2" accessibilityRole="header">
@@ -117,35 +165,6 @@ export function ReputationScreen() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <AppText variant="h2" accessibilityRole="header">
-            Clasificación
-          </AppText>
-          <ToggleRow
-            icon="people"
-            title="Aparecer en la clasificación"
-            description="Voluntario. Puedes salir cuando quieras."
-            value={r.ranking.participating}
-            disabled={participation.isPending}
-            onValueChange={(value) => participation.mutate(value)}
-            testID="toggle-ranking"
-          />
-          <AppText variant="caption" tone="muted">
-            Si participas, otros Cupidos verán tu nombre de pila, tu nivel y tus insignias. Nunca
-            fotos ni cifras.
-          </AppText>
-          {note ? (
-            <AppText testID="ranking-note" accessibilityLiveRegion="polite">
-              {note}
-            </AppText>
-          ) : null}
-          {participation.isError ? (
-            <AppText tone="accent" accessibilityRole="alert" testID="participation-error">
-              No se ha podido guardar el cambio. Inténtalo de nuevo.
-            </AppText>
-          ) : null}
-        </View>
-
         <View style={styles.section} testID="how-it-works">
           <AppText variant="h2" accessibilityRole="header">
             Cómo funciona
@@ -165,7 +184,8 @@ export function ReputationScreen() {
 
   return (
     <ReputationPage
-      title="Mi reputación"
+      title="Ranking"
+      inTab={inTab}
       testID="reputation-screen"
       footer={
         r ? (
@@ -197,4 +217,5 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.sm },
+  position: { alignItems: 'flex-start', gap: spacing.xs },
 });

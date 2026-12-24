@@ -95,7 +95,7 @@ Resumen; detalle y justificación en el ADR.
 - pytest de la API, suite completa con el código final: **2199 passed, 0 failed** (39 min 32 s).
 - `tests/reputation/`: 103 pruebas (49 de dominio puro + 54 con PostgreSQL), todas en verde.
 - `make contracts-check`: contratos y tipos TS al día.
-- Móvil: ESLint, Prettier, `tsc` limpios; Jest **1167/1167** (101 suites).
+- Móvil: ESLint, Prettier, `tsc` limpios; Jest **1167/1167** (101 suites); tras la pestaña «Ranking», **1170/1170**.
 - `npx expo-doctor`: 19/20; el aviso es de parches de Expo publicados después del lockfile (`expo`, `expo-router`, `expo-linking`, `react-native-worklets`, `jest-expo`). **Preexistente**: esta fase no cambia dependencias; no se actualizan sin aprobación.
 
 **Emulado (Chromium de escritorio con ventana/UA de móvil; no es Safari ni un iPhone)**
@@ -103,6 +103,14 @@ Resumen; detalle y justificación en el ADR.
 - Capturas en `docs/phases/screenshots/10/`.
 
 **Dispositivo físico**: ⏳ pendiente (batería G1–G16 del README).
+
+## Ajuste tras la primera revisión del propietario (2026-12-24)
+
+A petición del propietario («que el ranking esté al nivel de lo demás en la barra de abajo; si eres Cupido es el aliciente»):
+- Pestaña nueva **«Ranking»** (`app/(tabs)/reputation.tsx`, `TabName` `reputation`, icono trofeo) entre «Mensajes» y «Perfil», solo para cuentas con Cupido y nunca en la demo (`href: null` sin repositorio de reputación). Sustituye a la ruta apilada `app/reputation/index.tsx`; «Insignias», «Clasificación» y el perfil público siguen apilados.
+- La pantalla es la raíz de la pestaña (sin «Atrás»), titulada «Ranking»: arriba «Tu posición» (si participa y tiene puesto, con la variación semanal) y la sección de clasificación sube justo después del nivel.
+- La tarjeta del Perfil se mantiene; «Mi reputación» abre la pestaña.
+- Pruebas: Jest 1170/1170 (nuevas: raíz de pestaña, posición destacada, cinco pestañas a 320 px); E2E emulada 30/30 (nueva comprobación de la pestaña a 320×568). Capturas `app-tab-ranking-320.png`, `app-tab-five-320.png`, `app-tab-ranking-iphone.png`.
 
 ## Limitaciones y deuda técnica
 

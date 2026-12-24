@@ -1,6 +1,6 @@
 import type { ModeChoice, Role } from './types';
 
-export type TabName = 'cupid' | 'recommendations' | 'messages' | 'profile';
+export type TabName = 'cupid' | 'recommendations' | 'messages' | 'reputation' | 'profile';
 
 export const MODE_CHOICES: readonly ModeChoice[] = ['cupid', 'candidate', 'both'];
 
@@ -30,6 +30,8 @@ export function allowedTabs(roles: readonly Role[]): TabName[] {
   if (roles.includes('cupid')) tabs.push('cupid');
   // «Mensajes» (Fase 9) aparece para quien busca pareja, junto a «Para ti»: solo hay chat entre matches.
   if (roles.includes('candidate')) tabs.push('recommendations', 'messages');
+  // «Ranking» (Fase 10): reputación, insignias y clasificación, el aliciente de quien es Cupido.
+  if (roles.includes('cupid')) tabs.push('reputation');
   tabs.push('profile');
   return tabs;
 }

@@ -294,7 +294,7 @@ Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 | # | Pasos | Resultado esperado |
 |---|---|---|
 | G1 | **Cupido1** → Perfil → «Mi actividad como Cupido» | Debajo de «Mi impacto», la tarjeta «Mi reputación · Nivel 2 de 6 · Cupido en prácticas», el mensaje «Tus recomendaciones están generando conexiones», el próximo objetivo y la insignia «Primera conexión». Sin cifras de puntuación ni porcentajes |
-| G2 | Tocar «Mi reputación» | Nivel y descripción, sello «En construcción», requisitos para «Cupido destacado» («Recomendaciones 3 de 5», «Conexiones 1 de 2», «Calidad… Pendiente» sin número), evolución y «Cómo funciona» |
+| G2 | Pestaña **«Ranking»** de la barra inferior (o «Mi reputación» en la tarjeta) | Sin «Atrás»; título «Ranking»; con posición, la tarjeta «Tu posición» arriba. Nivel y descripción, sello «En construcción», requisitos para «Cupido destacado» («Recomendaciones 3 de 5», «Conexiones 1 de 2», «Calidad… Pendiente» sin número), evolución y «Cómo funciona» |
 | G3 | «Insignias» | Tres secciones (Calidad, Constancia, Experiencia); «Primera conexión» conseguida con fecha; el resto bloqueadas con su condición en palabras; barra solo en las de conexiones o meses |
 | G4 | Activar «Aparecer en la clasificación» | Se guarda; explica qué se muestra (nombre de pila, nivel, insignias; nunca fotos ni cifras) y qué falta («Alcanza el nivel Cupido destacado», «Necesitas más recomendaciones con resultado») |
 | G5 | «Clasificación» | «Aún no hay suficientes Cupidos para una clasificación justa»; botón «Actualizar» |
@@ -307,8 +307,8 @@ Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 | G12 | VoiceOver en la tarjeta, requisitos e insignias | Se leen nivel, «N de M requisitos cumplidos», estado de cada requisito e insignias conseguidas o bloqueadas; el interruptor anuncia activado/desactivado |
 | G13 | (Opcional, clasificación con datos) BD aparte: `docker compose exec db psql -U cupid -d postgres -c "CREATE DATABASE cupid_e2e10"`, `… -d cupid_e2e10 -c "CREATE EXTENSION postgis"`; en `apps/api`: `DATABASE_URL=postgresql+psycopg://cupid:<clave>@localhost:5432/cupid_e2e10 uv run alembic upgrade head`, el escenario con ese `DATABASE_URL`, `… uv run python ../../infra/e2e/phase10_seed.py` y arrancar la API con ese `DATABASE_URL`; dar de alta a mm-escenario-100…105 y `make reputation-ranking` | Tres primeras posiciones destacadas con monograma, nivel, sello e insignias; posiciones compartidas con el mismo número; «Tu posición» fija abajo; al tocar una fila, perfil público sin fotos. Vuelve a tu BD normal al terminar |
 | G14 | Cerrar sesión y entrar con otra cuenta | Nada de la reputación anterior |
-| G15 | «Probar la demo sin cuenta» → Perfil | Sin tarjeta de reputación (es solo de cuentas); no llama a la API |
-| G16 | Una cuenta solo «Busco pareja» (sin Cupido) | Sin tarjeta de reputación |
+| G15 | «Probar la demo sin cuenta» → Perfil | Sin tarjeta de reputación ni pestaña «Ranking» (es solo de cuentas); no llama a la API |
+| G16 | Una cuenta solo «Busco pareja» (sin Cupido) | Sin tarjeta de reputación ni pestaña «Ranking» (barra: Para ti · Mensajes · Perfil) |
 
 Regresión: M1–M17 de la Fase 9 (arriba) y las baterías anteriores.
 

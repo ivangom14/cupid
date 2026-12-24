@@ -209,6 +209,12 @@ async function inViewport(p, selector) {
   await sCard.scrollIntoViewIfNeeded().catch(() => {});
   ok('320×568: tarjeta del perfil con nivel', /Cupido/.test(await sCard.innerText()));
   await sCard.screenshot({ path: path.join(SHOTS, 'app-card-320.png') });
+  // Pestaña «Ranking» en la barra inferior: raíz sin «Atrás» y la posición propia arriba.
+  await S.p.locator(T('tab-reputation')).click();
+  await S.p.waitForTimeout(2000);
+  ok('320×568: pestaña «Ranking» con la posición arriba y sin «Atrás»',
+    (await inViewport(S.p, T('ranking-position'))) && (await S.p.locator(T('reputation-back')).count()) === 0);
+  await S.p.screenshot({ path: path.join(SHOTS, 'app-tab-ranking-320.png') });
 
   // Pantalla grande (iPad Pro 11).
   const L = await login(b, CUPIDO1, devices['iPad Pro 11']);

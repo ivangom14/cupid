@@ -129,6 +129,35 @@ describe('ReputationCard', () => {
 });
 
 describe('Mi reputación', () => {
+  it('is the root of the «Ranking» tab: no back button and the own position stands out', async () => {
+    const s = setup({
+      mine: myReputation({
+        ranking: {
+          participating: true,
+          eligible: true,
+          missing: [],
+          available: true,
+          position: 3,
+          positionDelta: 2,
+        },
+      }),
+    });
+    await show(<ReputationScreen inTab />, s);
+    expect(await screen.findByTestId('ranking-position')).toHaveTextContent(
+      /Tu posición3\.ºSube 2 puestos esta semana/,
+    );
+    expect(screen.getByRole('header', { name: 'Ranking' })).toBeTruthy();
+    expect(screen.queryByTestId('reputation-back')).toBeNull();
+    noScores();
+  });
+
+  it('keeps «Atrás» outside the tab and hides the position until there is one', async () => {
+    await show(<ReputationScreen />, setup());
+    await screen.findByTestId('reputation-summary');
+    expect(screen.getByTestId('reputation-back')).toBeTruthy();
+    expect(screen.queryByTestId('ranking-position')).toBeNull();
+  });
+
   it('lists requirements (hidden ones only as met or pending) and the evolution', async () => {
     await show(<ReputationScreen />, setup());
     expect(await screen.findByText('Para llegar a Cupido destacado')).toBeTruthy();

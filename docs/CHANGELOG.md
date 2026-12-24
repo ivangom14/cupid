@@ -2,6 +2,11 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-24 · Fase 10 — Pestaña «Ranking» en la barra inferior (petición del propietario)
+
+- Nueva pestaña «Ranking» (icono trofeo) entre «Mensajes» y «Perfil», solo para cuentas con Cupido; oculta en la demo y sin Cupido. Es la raíz `/reputation` (sin «Atrás»), con «Tu posición» arriba y la clasificación justo después del nivel. Sustituye a la ruta apilada `app/reputation/index.tsx`.
+- Pruebas: Jest 1170/1170; E2E emulada 30/30 (comprobación nueva de la pestaña a 320×568). Sin cambios en la API. Sin probar en el iPhone.
+
 ## 2026-12-24 · Fase 10 — Reputación, niveles, insignias y ranking de Cupidos (implementada; pendiente de validación; commit `1495890`)
 
 - Módulo `reputation` ([ADR 0025](decisions/0025-reputacion-niveles-insignias-y-ranking.md), [phases/10](phases/10-ranking-levels-badges.md)): reputación calculada en el servidor desde datos de origen (`rep-1`): aciertos = aceptación mutua, conversación recíproca (booleano, nunca se lee el contenido) y feedback voluntario; puntuación conservadora para muestras pequeñas, nunca visible; sin puntos por acción ni penalización por «No encajan».

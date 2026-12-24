@@ -9,9 +9,16 @@ import { badgeText, useChatRealtime, useChatRepository, useUnreadBadge } from '@
 import { allowedTabs, type TabName } from '@/domain';
 import { computeCompleteness, roleFlags } from '@/domain/profile';
 import { useMyProfile } from '@/features/profile-editor';
+import { useReputationRepository } from '@/features/reputation';
 import { useSession } from '@/session/SessionProvider';
 
-const TAB_ORDER: readonly TabName[] = ['cupid', 'recommendations', 'messages', 'profile'];
+const TAB_ORDER: readonly TabName[] = [
+  'cupid',
+  'recommendations',
+  'messages',
+  'reputation',
+  'profile',
+];
 
 function TabsNavigator() {
   const { ready, roles } = useSession();
@@ -20,6 +27,8 @@ function TabsNavigator() {
   const hasChat = useChatRepository() !== undefined;
   const chatOn = ready && hasChat && allowed.includes('messages');
   useChatRealtime(chatOn);
+  // «Ranking» (Fase 10): solo cuentas reales con Cupido; la demo no inventa reputación.
+  const hasReputation = useReputationRepository() !== undefined;
   const unread = useUnreadBadge(chatOn);
   // Igual que el arranque (`app/index.tsx`): sin el mínimo del perfil (nombre y fecha) no se usan
   // las pestañas; se vuelve al asistente. Un error al leer el perfil no deja a nadie atrapado.
@@ -49,7 +58,10 @@ function TabsNavigator() {
               options={{
                 title: meta.title,
                 tabBarBadge: name === 'messages' && unread > 0 ? badgeText(unread) : undefined,
-                href: allowed.includes(name) ? undefined : null,
+                href:
+                  allowed.includes(name) && (name !== 'reputation' || hasReputation)
+                    ? undefined
+                    : null,
                 tabBarIcon: ({ focused }) => (
                   <Icon
                     name={focused ? meta.iconActive : meta.icon}

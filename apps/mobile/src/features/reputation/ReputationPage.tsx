@@ -14,12 +14,14 @@ interface Props {
   /** `false` cuando el contenido trae su propia lista. */
   scroll?: boolean;
   testID?: string;
+  /** Pantalla raíz de una pestaña: sin «Atrás». */
+  inTab?: boolean;
 }
 
 /** Marco de las pantallas de reputación: volver, título y pie fijo. */
-export function ReputationPage({ title, children, footer, scroll, testID }: Props) {
+export function ReputationPage({ title, children, footer, scroll, testID, inTab }: Props) {
   const router = useRouter();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/reputation'));
   return (
     <Screen
       testID={testID}
@@ -27,16 +29,18 @@ export function ReputationPage({ title, children, footer, scroll, testID }: Prop
       scroll={scroll}
       header={
         <View style={styles.header}>
-          <View style={styles.row}>
-            <Button
-              label="Atrás"
-              variant="ghost"
-              icon="chevron-back"
-              onPress={back}
-              testID="reputation-back"
-            />
-            <DemoBadge />
-          </View>
+          {inTab ? null : (
+            <View style={styles.row}>
+              <Button
+                label="Atrás"
+                variant="ghost"
+                icon="chevron-back"
+                onPress={back}
+                testID="reputation-back"
+              />
+              <DemoBadge />
+            </View>
+          )}
           <AppText variant="h1" accessibilityRole="header">
             {title}
           </AppText>

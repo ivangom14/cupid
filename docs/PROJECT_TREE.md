@@ -133,9 +133,9 @@ cupid/
 │       │   ├── auth/           [3] acceso, register, verify, login, forgot, requirements, expired, disabled, legal
 │       │   ├── account/        [3] cuenta y seguridad, password, sessions, privacy, delete
 │       │   ├── welcome.tsx · onboarding.tsx   (welcome = elegir modo, tras la identidad)
-│       │   ├── (tabs)/         cupid · recommendations («Para ti») · messages [9] · profile
+│       │   ├── (tabs)/         cupid · recommendations («Para ti») · messages [9] · reputation («Ranking») [10] · profile
 │       │   ├── chat/           [9] [id] (conversación)
-│       │   ├── reputation/     [10] index (Mi reputación) · badges · ranking · cupid/[handle] (perfil público de reputación)
+│       │   ├── reputation/     [10] badges · ranking (la raíz `/reputation` es la pestaña «Ranking») · cupid/[handle] (perfil público de reputación)
 │       │   ├── profile/        [2] setup · preview · edit/[section]
 │       │   ├── connections/    [7] index («Mis conexiones») · [id] (detalle de una conexión)
 │       │   └── safety/         [8] index (Centro de seguridad) · blocked · guide (normas, consejos, ayuda) · reports · measures (medidas y apelación)

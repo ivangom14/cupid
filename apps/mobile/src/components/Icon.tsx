@@ -54,6 +54,8 @@ export type IconName =
   | 'camera-outline'
   | 'link'
   | 'ribbon'
+  | 'trophy'
+  | 'trophy-outline'
   | 'eye'
   | 'locate'
   | 'chatbubbles'
