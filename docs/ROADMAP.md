@@ -210,20 +210,19 @@ Detalle: [phases/09](phases/09-private-chat.md) · [ADR 0024](decisions/0024-cha
 
 **Pendiente antes de usuarios reales:** plazo de conservación (revisión jurídica), prueba de carga de sockets, `wss://` en staging, `LISTEN/NOTIFY` si hay más de una instancia.
 
-## Fase 10 — Reputación, impacto y rankings de Cupidos ⏳
-XP, niveles, insignias, reputación centrada en calidad (la atribución `attr-1` de la Fase 7 es su base), rankings opcionales, mecanismos antiabuso.
+## Fase 10 — Reputación, niveles, insignias y ranking de Cupidos ✅ 🧪 (pendiente de tu validación)
+Detalle: [phases/10](phases/10-ranking-levels-badges.md) · [ADR 0025](decisions/0025-reputacion-niveles-insignias-y-ranking.md).
 
-**Evolución prevista de «Mi actividad como Cupido»** (se diseña en esta fase; nada implementado aún):
-- **Niveles e insignias** que premien la **calidad** de las recomendaciones, no el volumen. Ejemplo: parejas propuestas que acaban en conversación recíproca o con valoración positiva de ambas personas.
-- **Ranking opcional** solo de la aportación como Cupido (calidad y constancia), entre quienes lo activen. Nunca rankings de atractivo ni de popularidad de perfiles.
-- **Privacidad:**
-  - nunca se muestran rechazos individuales ni quién votó «No encajan»;
-  - solo se ven cifras agregadas y propias;
-  - no se usa el contenido de los chats;
-  - la participación en rankings es voluntaria y revocable.
-- **Requisitos técnicos:**
-  - métricas en servidor, con ADR previo, idempotencia y antiabuso (PRODUCT §5).
-  - Desde la Fase 7, «Mi impacto» ya muestra cifras reales agregadas (contribuciones a recomendaciones y conexiones).
+**Implementado:**
+- Reputación interna calculada en el servidor (`rep-1`) desde la atribución `attr-1`: aceptación mutua, conversación recíproca (booleano) y feedback voluntario; puntuación Beta conservadora; sin puntos por acción ni decaimiento.
+- Seis niveles con histéresis, 11 insignias (`badges-1`) históricas y revocables de forma trazable.
+- Ranking general **voluntario** (opt-in), con elegibilidad, bandas, posiciones compartidas y mínimo de 5 participantes; perfil público con handle aleatorio y sin fotos.
+- Antiabuso (neutralización, revisión humana, congelación con medidas), ledger solo inserción, CLI de operación.
+- App: tarjeta en Perfil, «Mi reputación», insignias, clasificación, perfil público y feedback en el detalle de la conexión.
+
+**Criterios de aceptación pendientes:** batería manual del README (iPhone: Safari por HTTPS y Expo Go). **No empezar la Fase 11 antes.**
+
+**Pendiente antes de usuarios reales:** revisión jurídica (información sobre la reputación, ranking y feedback), recalibrar `rep-1` con datos reales, benchmark del recálculo y del ranking a volumen, señales de dispositivo para multicuentas.
 
 ## Fase 11 — Recompensas y visibilidad ⏳
 Recompensas simbólicas o funcionales ligadas a la calidad, Flechas, aumentos de visibilidad con límites. Nada que incentive evaluar rápido o en masa. Redis solo si las mediciones lo justifican.

@@ -7,14 +7,14 @@
 
 | | |
 |---|---|
-| **Fase actual** | **9 — Chat privado entre matches** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go, con dos cuentas) · detalle: [phases/09](docs/phases/09-private-chat.md) |
-| **Último punto de control** | 2026-12-20 · `make check` salida 0 → API **2088 passed** (antes 1965), app **1123/1123** (97 suites; antes 1033/89), contratos al día. E2E real del chat `make chat-e2e` **32/32** (uvicorn + PostgreSQL + WebSocket, con reinicio de la API). Chromium emulado contra la API real (dos cuentas, tiempo real, lectura, denuncia, bloqueo, 320×568) **28/28**. Revisión independiente: 9 hallazgos (1 medio-alto), 6 corregidos con prueba, 1 aceptado y documentado, 2 informativos. Migración `0009_chat` probada en subida, bajada y sin deriva. Fase 8 validada «suficientemente» al autorizar la 9 (commits `69677b5`, `e64b63c`). Fase 9 con commit y push autorizados (2026-12-20). |
-| **Próxima tarea concreta** | Tú: «Probar en tu servidor Ubuntu» (novedades de la Fase 9) y la batería **M1–M17** (abajo). **No empezar la Fase 10** hasta tu validación. |
+| **Fase actual** | **10 — Reputación, niveles, insignias y ranking de Cupidos** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go); **no aceptada** · detalle: [phases/10](docs/phases/10-ranking-levels-badges.md) |
+| **Último punto de control** | 2026-12-24 · sin commit (no autorizado). API: ruff, formato y mypy limpios; pytest **2199 passed, 0 failed** (39 min 32 s) (antes 2088). App **1167/1167** (101 suites; antes 1123/97); contratos al día. Chromium emulado contra la API real **29/29** (repetido tras las correcciones). Revisión independiente C: 16 hallazgos (1 alto), 10 corregidos con prueba, 6 documentados o aceptados. Migración `0010_reputation` sin deriva. La Fase 9 se dio por validada al encargar la 10. |
+| **Próxima tarea concreta** | Tú: revisar la Fase 10, «Novedades de la Fase 10 en el servidor» y la batería **G1–G16** (abajo), y autorizar (o no) commit y push. **No empezar la Fase 11** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
 - Monorepo y CI (API, contratos, app, Docker).
-- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0009_chat`), errores RFC 9457, logs con `request_id`.
+- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0010_reputation`), errores RFC 9457, logs con `request_id`.
 - **Identidad real en PostgreSQL** (Fase 3, [ADR 0013](docs/decisions/0013-identidad-integrada-en-el-backend.md)): registro con correo, verificación por código, inicio y cierre de sesión, sesiones persistentes con refresh rotatorio, recuperación de contraseña, edad declarada (18+), consentimientos versionados, cuenta y seguridad (sesiones, contraseña, eliminación), límites de frecuencia, verificación de ID tokens de Apple/Google en el servidor.
 - **Motor de emparejamiento** (Fase 5, [ADR 0016](docs/decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)): parejas candidatas reales con compatibilidad recíproca y estricta (género, edad, distancia), generación acotada en PostgreSQL/PostGIS, asignación temporal a Cupidos con límites de exposición, fotos solo por asignación; en la app, la pestaña Cupido muestra parejas reales. Herramientas de desarrollo: datos sintéticos, escenario del iPhone, simulaciones y benchmark ([docs/matchmaking/](docs/matchmaking/)).
 - **Evaluaciones comunitarias** (Fase 6, [ADR 0017](docs/decisions/0017-evaluaciones-comunitarias-y-respaldo.md), [ADR 0018](docs/decisions/0018-ciclos-de-evaluacion.md)): el Cupido vota «¡Flechazo!» o «No encajan» sobre parejas reales (gesto o botones, sin deshacer); cada voto se guarda una sola vez (idempotente y transaccional); el servidor agrega los votos por pareja y ciclo y decide el **respaldo comunitario** con una regla versionada (Wilson) e interna; ciclos de reevaluación tras cambios materiales; señales antiabuso (nunca bloquean solas), invalidación auditada y conciliación; «Mi actividad» real. Un Flechazo o una pareja respaldada **no** son un match. Herramientas: escenario, semilla, limpieza, simulaciones y benchmark ([docs/evaluations/](docs/evaluations/)).
@@ -40,6 +40,12 @@
   - tiempo real por WebSocket autenticado (token solo en el primer frame, comprobación de `Origin`), con reconexión y recuperación desde PostgreSQL;
   - bloquear y denunciar la conversación o un mensaje (solo ese mensaje como evidencia); restricciones y suspensión cortan el chat al momento; sin motivos visibles para la otra persona;
   - sin fotos, audio, reacciones, «escribiendo» ni notificaciones; **no** es cifrado de extremo a extremo (cifrado en tránsito; el servidor guarda los mensajes).
+- **Reputación, niveles, insignias y ranking de Cupidos** (Fase 10, [ADR 0025](docs/decisions/0025-reputacion-niveles-insignias-y-ranking.md)):
+  - reputación calculada en el servidor que premia **acertar** (aceptación mutua, conversación recíproca sin leer contenido, feedback voluntario), no el volumen; puntuación interna nunca visible;
+  - 6 niveles con histéresis (sin descensos por inactividad) y 11 insignias únicas e históricas;
+  - clasificación **voluntaria** con alias rotatorio, posiciones compartidas, mínimo de participantes y sin fotos; perfil público de Cupido;
+  - «¿Te pareció una buena recomendación?» privado en el detalle de la conexión;
+  - antiabuso (contactos cercanos, crédito recíproco, concentración) con revisión humana; congelada con una medida que impide evaluar; ledger de auditoría; sin recompensas.
 - **Perfiles y fotos en el servidor** (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)): perfil, modos, preferencias, intereses, preguntas, borrador del asistente y hasta 6 fotos con su encuadre; municipios de España (GeoNames); consentimiento de datos sensibles para «Busco pareja»; conflictos de edición entre dispositivos; eliminación de cuenta con ficheros; mantenimiento, copia y restauración.
 - **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos.
 - App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Mensajes, Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
@@ -49,7 +55,7 @@
 - cuentas sintéticas de desarrollo (`make matchmaking-scenario` / `matchmaking-seed`), marcadas por dataset, con fotos ficticias de la demo; nunca en staging/producción;
 - modo demo sin cuenta: perfil, borrador, roles y actividad en el dispositivo (`cupii.scope.demo.*`).
 
-**No existe todavía:** notificaciones (push o correo de mensajes), fotos/audio en el chat, rankings, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
+**No existe todavía:** notificaciones (push o correo de mensajes), fotos/audio en el chat, recompensas o ventajas por reputación (Fase 11), rankings por ciudad/género/edad, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
 
 ## Stack
 
@@ -173,6 +179,10 @@ make status                        # comprobar todo · al terminar: Ctrl+C en am
 - **Alternativa en contenedores:** `make up` levanta BD + Mailpit + API (lee `apps/api/.env`; migra al arrancar); en ese caso no ejecutes `make api` (ambos usan 127.0.0.1:8000).
 - **Límites por IP:** detrás de `tailscale serve` todas las peticiones llegan desde `127.0.0.1`, así que los límites por IP son compartidos por todos tus dispositivos (aceptable en desarrollo; los límites por correo siguen siendo individuales).
 - **Comprobaciones:** `curl https://<TS_HOST>:8443/api/v1/health` desde un equipo de la tailnet · `make identity-disable ID=<uuid>` para probar «cuenta deshabilitada». Consultas seguras de cuentas en PostgreSQL: [docs/phases/03-identity-and-authentication.md](docs/phases/03-identity-and-authentication.md) («Consultas de soporte»).
+- **Novedades de la Fase 10 en el servidor (reputación, niveles, insignias y ranking):**
+  - `make api` aplica `0010_reputation` (tablas `cupid_reputation`, `reputation_*`); no borra ni cambia datos anteriores. La API recalcula cada 60 s (`REPUTATION_INTERVAL_SECONDS`; 0 lo desactiva) y reconstruye la clasificación cada hora.
+  - Operación: `make reputation-process` (una pasada ya), `make reputation-reprocess ALL=yes` (recalcular a todos desde los datos de origen), `make reputation-ranking` (reconstruir la clasificación ya), `make reputation-stats` (agregados, sin personas), `make reputation-anomalies` / `reputation-dismiss-anomaly ID= ACTOR=`, `make reputation-revoke-badge CUPID= BADGE= REASON=fraud_confirmed|technical_error ACTOR= CONFIRM=yes`, `make reputation-purge`.
+  - La clasificación exige al menos 5 Cupidos elegibles (nivel Cupido destacado, ≥ 10 resultados, alta voluntaria). Con el escenario del iPhone verás el estado «Aún no hay suficientes Cupidos». Para ver una clasificación con datos, usa la **BD aparte** de la prueba emulada (abajo, G13).
 - **Novedades de la Fase 9 en el servidor (chat):**
   - `make api` aplica `0009_chat`: crea `chat_conversations` y `chat_messages`, una restricción única en `matches` y el tipo de evidencia `message_snapshot`. Crea la conversación de cada match activo existente; no borra datos.
   - La API sirve el WebSocket del chat en la misma dirección: `wss://<TS_HOST>:8443/api/v1/chat/socket` a través del `tailscale serve` del :8443 (no hay que publicar nada más). `make api` y el contenedor arrancan uvicorn con `--ws-max-size 65536`; si lo arrancas a mano, añade esa opción.
@@ -275,9 +285,37 @@ Regresión:
 
 Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
+### Batería manual Fase 10 (iPhone: Safari por HTTPS y Expo Go)
+
+**Preparación en el servidor** (con `make services` y `make api`, que aplica `0010_reputation`):
+1. `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario-reset PRE_ACCEPT=Lucía`. Hugo = `mm-escenario-12@example.com`, Lucía = `mm-escenario-6@example.com`, Cupido1 = `mm-escenario-100@example.com` (votó «¡Flechazo!» a Lucía y Hugo).
+2. Como Hugo, en «Para ti» → Lucía → «Me interesa» (nace el match). Escribid un mensaje desde cada lado (Fase 9). Después `make reputation-process` (o espera 1 min).
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| G1 | **Cupido1** → Perfil → «Mi actividad como Cupido» | Debajo de «Mi impacto», la tarjeta «Mi reputación · Nivel 2 de 6 · Cupido en prácticas», el mensaje «Tus recomendaciones están generando conexiones», el próximo objetivo y la insignia «Primera conexión». Sin cifras de puntuación ni porcentajes |
+| G2 | Tocar «Mi reputación» | Nivel y descripción, sello «En construcción», requisitos para «Cupido destacado» («Recomendaciones 3 de 5», «Conexiones 1 de 2», «Calidad… Pendiente» sin número), evolución y «Cómo funciona» |
+| G3 | «Insignias» | Tres secciones (Calidad, Constancia, Experiencia); «Primera conexión» conseguida con fecha; el resto bloqueadas con su condición en palabras; barra solo en las de conexiones o meses |
+| G4 | Activar «Aparecer en la clasificación» | Se guarda; explica qué se muestra (nombre de pila, nivel, insignias; nunca fotos ni cifras) y qué falta («Alcanza el nivel Cupido destacado», «Necesitas más recomendaciones con resultado») |
+| G5 | «Clasificación» | «Aún no hay suficientes Cupidos para una clasificación justa»; botón «Actualizar» |
+| G6 | Desactivar el interruptor | Se guarda al momento |
+| G7 | **Hugo** → Perfil → Mis conexiones → Lucía | Bloque «¿Te pareció una buena recomendación?» con «Sí, tenía sentido» / «No mucho» y la nota de privacidad. Elegir una: queda marcada; cambiarla se permite |
+| G8 | Hugo pulsa «Sí, tenía sentido» varias veces seguidas | Una sola respuesta (no se acumula); sin errores |
+| G9 | Lucía en la misma conexión | Su propia pregunta, sin ver lo que respondió Hugo |
+| G10 | Panel → «Restringir evaluar» (o suspender) a Cupido1; `make reputation-process` | La tarjeta dice «Tu reputación está en pausa mientras tu cuenta tenga una medida activa» y deja de aparecer en la clasificación; al levantar la medida vuelve |
+| G11 | iPhone pequeño (o zoom de pantalla) | Tarjeta, «Mi reputación», insignias y clasificación legibles; botones del pie visibles sin desplazarse |
+| G12 | VoiceOver en la tarjeta, requisitos e insignias | Se leen nivel, «N de M requisitos cumplidos», estado de cada requisito e insignias conseguidas o bloqueadas; el interruptor anuncia activado/desactivado |
+| G13 | (Opcional, clasificación con datos) BD aparte: `docker compose exec db psql -U cupid -d postgres -c "CREATE DATABASE cupid_e2e10"`, `… -d cupid_e2e10 -c "CREATE EXTENSION postgis"`; en `apps/api`: `DATABASE_URL=postgresql+psycopg://cupid:<clave>@localhost:5432/cupid_e2e10 uv run alembic upgrade head`, el escenario con ese `DATABASE_URL`, `… uv run python ../../infra/e2e/phase10_seed.py` y arrancar la API con ese `DATABASE_URL`; dar de alta a mm-escenario-100…105 y `make reputation-ranking` | Tres primeras posiciones destacadas con monograma, nivel, sello e insignias; posiciones compartidas con el mismo número; «Tu posición» fija abajo; al tocar una fila, perfil público sin fotos. Vuelve a tu BD normal al terminar |
+| G14 | Cerrar sesión y entrar con otra cuenta | Nada de la reputación anterior |
+| G15 | «Probar la demo sin cuenta» → Perfil | Sin tarjeta de reputación (es solo de cuentas); no llama a la API |
+| G16 | Una cuenta solo «Busco pareja» (sin Cupido) | Sin tarjeta de reputación |
+
+Regresión: M1–M17 de la Fase 9 (arriba) y las baterías anteriores.
+
 ## Riesgos y pendientes
 
 - **Solo emulación:** en el contenedor cloud no se han probado Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale (`wss://`), el teclado de iOS ni Apple/Google reales. Eso cubre las baterías M1–M17, S1–S24, R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27. Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Reputación (Fase 10):** coeficientes y umbrales `rep-1` calibrados solo con ejemplos y pruebas (recalibrar con datos reales); sin benchmark de volumen; detección de multicuentas sin señales de dispositivo; el alta en la clasificación aparece en la siguiente reconstrucción (≤ 60 min); revisión jurídica pendiente de la información al usuario ([phases/10 §Limitaciones](docs/phases/10-ranking-levels-badges.md)).
 - **Chat:** una sola instancia de API (varias exigirán `LISTEN/NOTIFY`); historial sin virtualizar; plazo de conservación de conversaciones bloqueadas o terminadas pendiente de revisión jurídica (no se borra nada automáticamente); sin prueba de carga de sockets ([phases/09 §Limitaciones](docs/phases/09-private-chat.md)).
 - **Seguridad y moderación:**
   - sin MFA administrativa;
@@ -297,4 +335,4 @@ Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones, §12 seguridad y moderación, §13 chat) · [Seguridad y moderación](docs/trust-safety/) · [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones, §12 seguridad y moderación, §13 chat, §14 reputación) · [Seguridad y moderación](docs/trust-safety/) · [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

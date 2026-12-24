@@ -7,3 +7,4 @@ export * from './assignments';
 export * from './connections';
 export * from './safety';
 export * from './chat';
+export * from './reputation';

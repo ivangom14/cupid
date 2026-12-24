@@ -89,11 +89,22 @@ Reglas invariantes (se validan siempre en el servidor):
 
 ## 5. Gamificación (progresiva, no en las primeras fases)
 
-Experiencia, niveles, rankings (semanal/mensual/histórico, local, amigos), insignias, retos, reputación, estadísticas, moneda virtual «Flechas» (nombre provisional) y recompensas de visibilidad.
+Visión a largo plazo: experiencia, niveles, rankings, insignias, retos, reputación, estadísticas, moneda virtual «Flechas» (nombre provisional) y recompensas de visibilidad. **Implementado en la Fase 10** (ADR 0025): reputación, niveles, insignias y ranking general voluntario. **Pendiente:** recompensas, Flechas y visibilidad (Fase 11), retos, rankings por periodo, locales o de amigos (sin aprobar).
 
-- La **reputación valora calidad sobre cantidad**: evaluaciones válidas, emparejamientos aceptados mutuamente, conversaciones recíprocas iniciadas y feedback voluntario de citas.
+- La **reputación valora calidad sobre cantidad** — «en cupii importa más acertar que recomendar mucho» —: emparejamientos aceptados mutuamente, conversaciones recíprocas (solo el hecho de que ambas personas escribieron) y feedback voluntario de las personas que conectaron.
 - **Nunca** se usa el contenido privado de los chats para puntuar.
-- Antiabuso previsto: evaluaciones aleatorias (tiempos mínimos, consistencia, pares de control), automatización (rate limiting, señales de dispositivo), multicuentas, manipulación de rankings, votos coordinados (detección de clusters), abuso de recompensas (límites y caducidad). Primeros mecanismos en la Fase 6 (límites por minuto y diario, señales registradas que nunca bloquean por sí solas, invalidación solo autorizada y auditada); el resto, en la fase de reputación.
+- Antiabuso: evaluaciones (Fase 6: límites, señales que nunca bloquean solas, invalidación auditada) y reputación (Fase 10: sin puntos por acción, neutralización de contribuciones no independientes, revisión humana, congelación con medidas). Pendiente: señales de dispositivo y detección de clústeres a gran escala, abuso de recompensas (Fase 11).
+
+### 5.1 Reputación, niveles, insignias y ranking (Fase 10)
+
+1. **R-REP-1** La reputación la calcula solo el servidor a partir de resultados verificables de las recomendaciones del Cupido (votos «¡Flechazo!» válidos que acabaron en recomendación): aceptación mutua, conversación recíproca y feedback voluntario. Votar, dar Flechazos o escribir mensajes no suma puntos por sí mismo. «No encajan» nunca penaliza.
+2. **R-REP-2** La puntuación interna nunca se muestra. El Cupido ve su **nivel**, un **sello** cualitativo (En construcción, Buena, Alta, Muy alta, Excelente), requisitos del siguiente nivel, insignias y su evolución mensual.
+3. **R-REP-3** Seis niveles: Nuevo Cupido, Cupido en prácticas, Cupido destacado, Cupido experto, Cupido de confianza y Cupido referente. Se sube al cumplir todos los requisitos; se baja solo si el nivel deja de sostenerse durante 14 días seguidos; nunca por inactividad. Un único acierto no da un nivel alto y un mal comienzo no condena.
+4. **R-REP-4** Insignias por calidad, constancia y experiencia, concedidas una vez y con fecha; se conservan aunque cambien los criterios, salvo revocación justificada (fraude o error) y trazable. Ninguna premia la actividad bruta ni depende del contenido del chat.
+5. **R-REP-5** El **ranking es voluntario y revocable** (desactivado por defecto). Muestra nombre de pila, inicial, nivel, sello, insignias destacadas y posición; **nunca** fotos, cifras, votos, parejas ni personas recomendadas. Ordena por calidad (bandas con empates compartidos), exige nivel Cupido destacado y al menos 10 resultados, y no existe con menos de 5 participantes elegibles.
+6. **R-REP-6** Feedback opcional en el detalle de una conexión: «¿Te pareció una buena recomendación?». Es privado, editable, solo suma (decir «No mucho» no castiga al Cupido) y no es una denuncia.
+7. **R-REP-7** Las medidas de seguridad congelan la reputación (sin ganancias ni ranking). Las contribuciones sospechosas (relación directa con las personas recomendadas, créditos recíprocos, concentración) no cuentan y pueden dejar al Cupido fuera del ranking «en revisión», sin sanción automática.
+8. **R-REP-8** Los mensajes de progreso animan a cuidar la calidad («Mantén la calidad de tus recomendaciones para avanzar»), nunca a recomendar más ni a forzar conversaciones. Sin recompensas, ventajas ni visibilidad en esta fase.
 
 ## 6. Seguridad y privacidad (requisitos de producto)
 

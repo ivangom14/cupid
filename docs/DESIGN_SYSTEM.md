@@ -135,10 +135,16 @@ Se analizaron patrones de interacción, no interfaces que copiar.
 
 Conclusiones aplicadas: una sola decisión visible a la vez, acciones al alcance del pulgar, detalle bajo demanda, onboarding corto y saltable, feedback inmediato y estados vacíos y de error con personalidad.
 
-## 12. Gamificación futura (preparada, no implementada)
-Huecos de diseño reservados (evolución y principios en ROADMAP, Fase 9):
-- «Mi actividad como Cupido» en el perfil (hoy, actividad local).
-- Contador de actividad en Cupido.
-- Pantalla de fin de parejas.
+## 12. Reputación, niveles, insignias y ranking (Fase 10)
+La gamificación es una capa **discreta**: transmite confianza y reconocimiento, no competición. Componentes en `features/reputation/parts.tsx` sobre los tokens existentes (sin colores ni tamaños literales):
 
-Futuras fases añadirán niveles, insignias, rachas, Flechas y rankings sobre estos mismos componentes (`StatTile`, `Chip` con tono `lime`, `ConnectorMark`). No se mostrarán cifras inventadas como reales.
+- **`ReputationCard`** (Perfil → «Mi actividad como Cupido», debajo de «Mi impacto»): «Nivel N de 6», nombre del nivel, mensaje de progreso, próximo objetivo, `ProgressBar` (violeta sobre lavanda, pasos del 5 %), hasta tres `BadgeTag` (chip lima con icono) y enlaces. Oculta en la demo y para cuentas sin Cupido.
+- **Sello** (`tier`): chip lavanda «Sello: Buena/Alta/Muy alta/Excelente/En construcción». Nunca una cifra, porcentaje ni estrellas.
+- **`RequirementRow`**: icono de reloj de arena (pendiente) o check (cumplido), etiqueta y «3 de 5»; los requisitos ocultos muestran solo «Cumplido/Pendiente».
+- **`Monogram`**: círculo lavanda con la inicial en violeta. Sustituye a las fotos en el ranking y en el perfil público (nunca fotos de Cupidos).
+- **Clasificación**: las tres primeras posiciones en tarjetas sobrias (sin podio, trofeos, oro/plata/bronce ni confeti); lista con número, monograma, nombre de pila, nivel, sello e insignias destacadas; «(tú)» en la propia fila y **posición propia fija en el `Screen footer`**; posiciones compartidas con el mismo número; «Actualizar» además del gesto (en web no hay *pull to refresh*).
+- **`HistoryChart`**: barras por mes con la altura del nivel (1–6), texto alternativo con la evolución completa.
+- **`RecommendationFeedback`** (detalle de la conexión): dos botones secundarios «Sí, tenía sentido» / «No mucho» con `aria-pressed` y nota de privacidad.
+- Coral sigue reservado a «¡Flechazo!»; sin rosas ni corazones; animaciones: ninguna nueva.
+
+Huecos aún reservados para fases futuras: rachas, Flechas y recompensas (Fase 11).

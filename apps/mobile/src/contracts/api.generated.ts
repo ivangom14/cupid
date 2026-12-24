@@ -284,6 +284,25 @@ export interface AuthTokens {
   tokenType?: 'Bearer';
 }
 
+export interface BadgeCatalog {
+  catalogVersion: string;
+  items: BadgeView[];
+}
+
+export type BadgeCategory = 'quality' | 'consistency' | 'experience';
+
+export interface BadgeView {
+  category: BadgeCategory;
+  description: string;
+  earned: boolean;
+  earnedAt: string | null;
+  howTo: string;
+  icon: string;
+  id: string;
+  name: string;
+  progress?: number | null;
+}
+
 export interface Basics {
   birthDate: string | null;
   city: LocalityOption | null;
@@ -726,6 +745,11 @@ export interface DocumentAcceptance {
   version: string;
 }
 
+export interface EarnedBadge {
+  earnedAt: string;
+  id: string;
+}
+
 /** Computed by the server on every read (never stored, never sent by the client). */
 export interface Eligibility {
   accountActive: boolean;
@@ -797,6 +821,9 @@ export interface EvidenceSummaryOut {
   purged: boolean;
   sensitive: boolean;
 }
+
+/** Voluntary, private answer of one member of a match about the recommendation. */
+export type Feedback = 'positive' | 'negative';
 
 export interface FieldError {
   code: ValidationCode;
@@ -921,6 +948,29 @@ export interface LegalDocument {
 
 export interface LegalDocuments {
   documents: LegalDocument[];
+}
+
+export interface LevelChange {
+  at: string;
+  fromLevel: LevelId | null;
+  toLevel: LevelId;
+}
+
+/** Cupid levels (`rep-1`). The integer is the rank; the app maps it to its name. */
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface LevelProgress {
+  fraction: number;
+  nextLevel: LevelId | null;
+  requirements: LevelRequirement[];
+}
+
+/** One requirement of the NEXT level. `current`/`target` are null for `quality` and `conversations`, which are only ever reported as met or not. */
+export interface LevelRequirement {
+  current?: number | null;
+  id: Requirement;
+  met: boolean;
+  target?: number | null;
 }
 
 export interface LifestyleCategory {
@@ -1069,6 +1119,10 @@ export interface MemberPrompt {
   questionId: PromptId;
 }
 
+/** Motivation copy chosen by the backend; the app owns the text. Never «recommend more». */
+export type MessageKey =
+  'getting_started' | 'connections_growing' | 'near_badge' | 'keep_quality' | 'paused';
+
 /** `items` by ascending `seq`. `hasMore`: older messages exist (no cursor / `before`) or newer ones exist (`after`). */
 export interface MessagePage {
   hasMore: boolean;
@@ -1105,6 +1159,24 @@ export interface MyProfile {
   roles: Roles;
   updatedAt: string | null;
   version: number;
+}
+
+export interface MyReputation {
+  badgesEarned: number;
+  badgesTotal: number;
+  catalogVersion: string;
+  computedAt: string | null;
+  level: LevelId;
+  levelSince: string | null;
+  message: MessageKey;
+  paused: boolean;
+  policyVersion: string;
+  progress: LevelProgress;
+  ranking: RankingStatus;
+  recentBadges: EarnedBadge[];
+  stats: OwnReputationStats;
+  tier: Tier;
+  trend: Trend | null;
 }
 
 export interface NoteIn {
@@ -1161,6 +1233,13 @@ export type OperationKind = 'decide' | 'undo' | 'withdraw' | 'recover' | 'end_ma
 /** Body of undo / withdraw / recover / end (idempotent by `operationId`). */
 export interface OperationRequest {
   operationId: string;
+}
+
+/** The caller's own, visible aggregates (same notions as «Mi impacto»). */
+export interface OwnReputationStats {
+  connections: number;
+  months: number;
+  recommendations: number;
 }
 
 /** Public profile of one person of the pair (no surname, no distance, no identifiers). */
@@ -1405,6 +1484,16 @@ export interface PromptOption {
   label: string;
 }
 
+export interface PublicCupidReputation {
+  badges: EarnedBadge[];
+  firstName: string;
+  handle: string;
+  isMe: boolean;
+  level: LevelId;
+  position: number;
+  tier: Tier;
+}
+
 export interface PublicPhoto {
   crop: PhotoCrop | null;
   height: number;
@@ -1426,6 +1515,45 @@ export interface PublicProfileView {
   photos: PublicPhoto[];
   prompts: PromptAnswer[];
   traits: TraitId[];
+}
+
+export interface RankingEntry {
+  featuredBadges: string[];
+  firstName: string;
+  handle: string;
+  isMe: boolean;
+  isNew: boolean;
+  level: LevelId;
+  position: number;
+  positionDelta: number | null;
+  tier: Tier;
+}
+
+export interface RankingMe {
+  handle: string;
+  position: number;
+}
+
+export interface RankingPage {
+  available: boolean;
+  generatedAt: string | null;
+  items: RankingEntry[];
+  me: RankingMe | null;
+  nextCursor: string | null;
+  total: number;
+}
+
+export interface RankingParticipationIn {
+  participate: boolean;
+}
+
+export interface RankingStatus {
+  available: boolean;
+  eligible: boolean;
+  missing: ('level' | 'results' | 'paused' | 'review')[];
+  participating: boolean;
+  position?: number | null;
+  positionDelta?: number | null;
 }
 
 export interface ReadState {
@@ -1470,6 +1598,16 @@ export interface RecommendationFeed {
   items: Recommendation[];
   pendingCelebrations: number;
   reviewed: Recommendation[];
+}
+
+export interface RecommendationFeedbackIn {
+  value: Feedback;
+}
+
+/** The caller's own private answer about the recommendation behind one of their connections. */
+export interface RecommendationFeedbackView {
+  updatedAt: string | null;
+  value: Feedback | null;
 }
 
 export type RecommendationOrigin = 'community';
@@ -1535,6 +1673,41 @@ export interface ReportTargetIn {
   side?: 'a' | 'b' | null;
   via?: TargetKind | null;
 }
+
+export type ReputationErrorCode =
+  | 'cupid_role_required'
+  | 'cupid_not_found'
+  | 'match_not_found'
+  | 'match_unavailable'
+  | 'invalid_cursor'
+  | 'rate_limited';
+
+export interface ReputationHistory {
+  levelChanges: LevelChange[];
+  points: ReputationHistoryPoint[];
+}
+
+export interface ReputationHistoryPoint {
+  level: LevelId;
+  month: string;
+  tier: Tier;
+}
+
+/** RFC 9457 problem of the reputation routes. */
+export interface ReputationProblem {
+  code?: ReputationErrorCode | null;
+  detail: string;
+  instance: string;
+  requestId: string | null;
+  retryAfterSeconds?: number | null;
+  status: number;
+  title: string;
+  type: string;
+}
+
+/** Requirements of levels. `QUALITY` and `CONVERSATIONS` are only ever shown as met/unmet. */
+export type Requirement =
+  'recommendations' | 'connections' | 'months' | 'quality' | 'conversations';
 
 export type RequirementId =
   | 'first_name'
@@ -1705,6 +1878,9 @@ export interface TargetRefIn {
   via?: TargetKind | null;
 }
 
+/** Public, coarse reputation indicator (never the internal number). */
+export type Tier = 'building' | 'good' | 'high' | 'very_high' | 'excellent';
+
 export type TraitId =
   | 'curiosity'
   | 'calm'
@@ -1727,6 +1903,8 @@ export interface TransitionIn {
   reason?: string | null;
   to: CaseStatus;
 }
+
+export type Trend = 'rising' | 'steady' | 'falling';
 
 export type ValidationCode =
   | 'required'

@@ -30,7 +30,9 @@ export TS_HOST
         connections-scenario connections-scenario-show connections-scenario-reset connections-seed connections-clean connections-e2e connections-bench connections-bench-db \
         admin-grant admin-revoke admin-list admin-panel moderation-stats moderation-reconcile moderation-purge moderation-audit-verify \
         moderation-seed moderation-scenario moderation-clean moderation-bench-db moderation-bench safety-stats \
-        personas personas-show personas-clean escenario-purge
+        personas personas-show personas-clean escenario-purge \
+        reputation-process reputation-reprocess reputation-ranking reputation-stats reputation-anomalies \
+        reputation-dismiss-anomaly reputation-revoke-badge reputation-purge
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -327,6 +329,33 @@ chat-e2e-db: ## Crea y migra cupid_e2e9 (Docker; en volúmenes nuevos conviene c
 chat-e2e: ## E2E real de la Fase 9 (uvicorn + PostgreSQL cupid_e2e9 propia; antes make chat-e2e-db)
 	cd $(API) && DATABASE_URL=$(E2E9_DATABASE_URL) uv run alembic upgrade head
 	cd $(API) && DATABASE_URL=$(E2E9_DATABASE_URL) uv run python ../../infra/e2e/chat_e2e.py
+
+# Reputación, niveles, insignias y ranking (Fase 10; ADR 0025). Operaciones locales; sin datos personales en la salida.
+REP_CLI := cd $(API) && uv run python -m cupid_api.modules.reputation.cli
+
+reputation-process: ## Una pasada: captura cambios, recalcula la cola y refresca el ranking
+	$(REP_CLI) process
+
+reputation-reprocess: ## Recalcula desde los datos de origen: CUPID=<id> o ALL=yes (queda en el ledger)
+	$(REP_CLI) reprocess $(if $(filter yes,$(ALL)),--all,--cupid "$(CUPID)") $(if $(ACTOR),--actor "$(ACTOR)",)
+
+reputation-ranking: ## Reconstruye la clasificación ahora
+	$(REP_CLI) ranking
+
+reputation-stats: ## Agregados por nivel, elegibles y anomalías abiertas (ARGS="--json")
+	$(REP_CLI) stats $(ARGS)
+
+reputation-anomalies: ## Anomalías antiabuso abiertas (solo ids)
+	$(REP_CLI) anomalies
+
+reputation-dismiss-anomaly: ## Descarta una anomalía: ID=<n> ACTOR=<operador>
+	$(REP_CLI) dismiss-anomaly --id "$(ID)" --actor "$(ACTOR)"
+
+reputation-revoke-badge: ## Revoca una insignia: CUPID= BADGE= REASON=fraud_confirmed|technical_error ACTOR= CONFIRM=yes (sin CONFIRM, simulacro)
+	$(REP_CLI) revoke-badge --cupid "$(CUPID)" --badge "$(BADGE)" --reason "$(REASON)" --actor "$(ACTOR)" $(if $(filter yes,$(CONFIRM)),--confirm,)
+
+reputation-purge: ## Retención: ledger (730 días), historial (400 días) y ejecuciones del ranking
+	$(REP_CLI) purge
 
 # Seguridad y moderación (Fase 8; docs/phases/08-trust-safety-and-moderation.md). Los roles SOLO se conceden aquí (nunca por API).
 MOD_CLI := cd $(API) && uv run python -m cupid_api.modules.moderation.cli

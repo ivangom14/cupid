@@ -315,3 +315,14 @@ Decisión: [ADR 0024](decisions/0024-chat-privado-y-tiempo-real.md). Contrato: [
 - **Tiempo real:** WebSocket `/api/v1/chat/socket`, autenticado con el primer frame (nunca token en URL), `Origin` en lista permitida; hub en memoria de la instancia que solo avisa tras el commit. PostgreSQL es la verdad: el cliente recupera con `after=<seq>`. Revalidación por operación, antes de cada entrega, periódica y por disparos tras commit (cierre de sesión, bloqueo, medidas, fin de match). **Una instancia** hasta `LISTEN/NOTIFY`.
 - **Moderación:** objetivos `conversation` y `message`; una denuncia de mensaje guarda solo ese mensaje como evidencia `message_snapshot`.
 - **Clasificación de datos (§7) ampliada:** los mensajes son datos privados de las dos personas; nunca en logs, métricas, eventos ni auditoría; la evidencia de moderación es sensible y con retención propia.
+
+## 14. Reputación, niveles, insignias y ranking (Fase 10)
+
+Decisión: [ADR 0025](decisions/0025-reputacion-niveles-insignias-y-ranking.md). Contrato: [10](phases/contracts/10-contract.md). Detalle: [phases/10](phases/10-ranking-levels-badges.md).
+
+- **Dependencias:** `reputation` es el último módulo y nadie lo importa. Lee por fachadas nuevas de solo lectura: `connections.application.reputation_facts` (contribuciones `attr-1`, contactos, créditos recíprocos, outbox, autorización del feedback), `chat.application.reputation_facts` (conversación recíproca como booleano, sin leer `body`), `evaluations.application.reputation_facts` (invalidaciones), `profiles.application.reputation_facts` (nombre de pila de Cupidos activos) y `safety.application.policy`.
+- **Dominio puro** (`reputation/domain`): `scoring` (hechos → resultado → estadísticas + reglas antiabuso), `levels` (histéresis), `badges` (catálogo), `ranking` (elegibilidad, bandas, posiciones), `messages`; política versionada `rep-1` y catálogo `badges-1`. Determinista: reprocesar es inocuo.
+- **Procesamiento:** cola `reputation_dirty` alimentada por `connection_events` (cursor en la misma transacción), actividad del chat e invalidaciones (cursores de marca de tiempo), feedback (misma transacción), eliminación de cuenta (oyente en posición 0) y barrido diario; recálculo por Cupid con bloqueo consultivo; bucle en proceso (`REPUTATION_INTERVAL_SECONDS`, 60 s). Sin Redis ni colas externas.
+- **Ranking:** ejecuciones materializadas cada hora (`reputation_ranking_runs/entries`) con paginación por cursor sobre la última ejecución y filtro en vivo de participación y restricciones.
+- **Clasificación de datos (§7) ampliada:** puntuación, anomalías, feedback individual y ledger son **internos**; recomendaciones, conexiones y meses con conexiones son **del propio Cupido**; nivel, sello, insignias, nombre de pila y posición son **públicos solo con participación voluntaria** en el ranking (handle aleatorio, nunca el id de cuenta ni fotos).
+

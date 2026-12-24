@@ -212,6 +212,10 @@ async def test_there_is_no_route_that_creates_or_edits_a_match(bed: Bed) -> None
         if "/matches" in path
         for method in item
     }
+    # Phase 10: the caller's private answer about the recommendation; it never touches the match.
+    feedback = "/api/v1/matches/{match_id}/recommendation-feedback"
+    assert {m for m, p in matches_routes if p == feedback} == {"GET", "PUT"}
+    matches_routes = {(m, p) for m, p in matches_routes if p != feedback}
     assert {m for m, _ in matches_routes} <= {"GET", "POST"}
     assert {p for m, p in matches_routes if m == "POST"} == {
         "/api/v1/matches/{match_id}/celebrated",

@@ -9,6 +9,16 @@ import type {
   SafetyCenter,
   SafetyStatus,
 } from '@/contracts/api.generated';
+import type {
+  BadgeCatalog,
+  Feedback,
+  MyReputation,
+  PublicCupidReputation,
+  RankingPage,
+  RankingStatus,
+  RecommendationFeedbackView,
+  ReputationHistory,
+} from '@/domain/reputation';
 import type { ChatRealtime } from './realtime/chatRealtime';
 import type {
   AssignedPair,
@@ -160,6 +170,21 @@ export interface ChatRepository {
   readonly realtime: ChatRealtime;
 }
 
+/**
+ * Reputación, insignias y clasificación de Cupidos, y valoración privada de una recomendación
+ * (Fase 10, solo fuente `api`: la demo no tiene resultados reales y no los inventa).
+ */
+export interface ReputationRepository {
+  getReputation(): Promise<MyReputation>;
+  getHistory(): Promise<ReputationHistory>;
+  setRankingParticipation(participate: boolean): Promise<RankingStatus>;
+  getBadges(): Promise<BadgeCatalog>;
+  getRanking(cursor?: string | null): Promise<RankingPage>;
+  getCupid(handle: string): Promise<PublicCupidReputation>;
+  getFeedback(matchId: string): Promise<RecommendationFeedbackView>;
+  sendFeedback(matchId: string, value: Feedback): Promise<RecommendationFeedbackView>;
+}
+
 export interface RecommendationRepository {
   list(): Promise<Recommendation[]>;
   /** Decide sobre una propuesta. `pending` la devuelve a «Nuevas» (deshacer la última decisión). */
@@ -216,6 +241,8 @@ export interface Repositories {
   connections?: ConnectionsRepository;
   /** Solo en la fuente `api` (cuentas): chat privado entre matches (Fase 9). */
   chat?: ChatRepository;
+  /** Solo cuentas (`api`): reputación de Cupido (Fase 10). */
+  reputation?: ReputationRepository;
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;

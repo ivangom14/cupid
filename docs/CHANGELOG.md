@@ -2,6 +2,18 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-24 · Fase 10 — Reputación, niveles, insignias y ranking de Cupidos (implementada; pendiente de validación; sin commit)
+
+- Módulo `reputation` ([ADR 0025](decisions/0025-reputacion-niveles-insignias-y-ranking.md), [phases/10](phases/10-ranking-levels-badges.md)): reputación calculada en el servidor desde datos de origen (`rep-1`): aciertos = aceptación mutua, conversación recíproca (booleano, nunca se lee el contenido) y feedback voluntario; puntuación conservadora para muestras pequeñas, nunca visible; sin puntos por acción ni penalización por «No encajan».
+- 6 niveles con histéresis (descenso tras 14 días sin sostener el nivel; nunca por inactividad); 11 insignias (`badges-1`) únicas, históricas y revocables solo de forma trazable.
+- Clasificación voluntaria con alias rotatorio, bandas, posiciones compartidas, mínimo de 5 participantes, ejecuciones cada hora y sin fotos; perfil público de Cupido.
+- Feedback privado «¿Te pareció una buena recomendación?» en el detalle de la conexión.
+- Antiabuso (`close_contact`, `reciprocal_credit`, `person_concentration`) con revisión humana; congelación con `evaluate` denegado; ledger solo inserción.
+- Migración `0010_reputation`; bucle en proceso (`REPUTATION_INTERVAL_SECONDS`); CLI `make reputation-*`; 7 rutas nuevas en `/api/v1` y tipos TS generados.
+- App: tarjeta «Mi reputación» en Perfil, pantallas Mi reputación, Insignias, Clasificación y Perfil público de Cupido; solo cuentas (no en la demo).
+- Revisión independiente C: 16 hallazgos; corregidos con prueba C-01 (alto: la barra de progreso revelaba requisitos ocultos), C-03, C-05, C-06, C-09, C-10, C-11, C-13, C-15, C-16; el resto documentado o aceptado.
+- Pruebas: API **2199 passed, 0 failed** (39 min 32 s); app 1167/1167 (101 suites); Chromium emulado 29/29. `expo-doctor` 19/20 (parches de Expo posteriores al lockfile; preexistente). Sin dependencias nuevas. Sin probar en el iPhone.
+
 ## 2026-12-23 · Fase 9 — Chat del iPhone siempre en «Reconectando…»
 
 - Causa probable: el iPhone (React Native) abre el socket con `Origin` = la propia API (`https://TS_HOST:8443`), en contra de lo que suponía el comentario del servidor. `make env` solo añade ese origen desde la Fase 8 y nunca reescribe un `apps/api/.env` existente, así que en un `.env` anterior el socket se rechaza (1008) y la app reintenta sin fin. Los mensajes siguen saliendo por HTTP.

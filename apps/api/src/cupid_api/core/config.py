@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     photo_delete_grace_seconds: int = Field(default=300, ge=0)
     # Background maintenance (expired uploads, deferred deletions, orphans). 0 = disabled.
     photo_maintenance_interval_seconds: int = Field(default=300, ge=0)
+    # Reputation processing loop (Phase 10): capture, queue and ranking. 0 = disabled.
+    reputation_interval_seconds: int = Field(default=60, ge=0)
     # JSON bodies are small; larger ones get 413 before parsing (photo content has its own limit).
     request_body_max_bytes: int = Field(default=262_144, ge=1024)
 

@@ -130,6 +130,11 @@ class EvaluationModel(Base):
             "id",
             postgresql_where=sa.text("pair_id IS NULL AND detached_at IS NULL"),
         ),
+        sa.Index(  # reputation capture cursor (migration 0010)
+            "ix_evaluations_invalidated",
+            "invalidated_at",
+            postgresql_where=sa.text("invalidated_at IS NOT NULL"),
+        ),
     )
 
 

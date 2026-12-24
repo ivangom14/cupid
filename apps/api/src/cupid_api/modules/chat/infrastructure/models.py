@@ -63,6 +63,11 @@ class ConversationModel(Base):
             sa.text("last_activity_at DESC"),
             sa.text("match_id DESC"),
         ),
+        sa.Index(  # reputation capture cursor (migration 0010)
+            "ix_chat_conversations_last_message",
+            "last_message_at",
+            postgresql_where=sa.text("last_message_at IS NOT NULL"),
+        ),
     )
 
 

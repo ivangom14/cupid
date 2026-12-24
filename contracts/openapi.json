@@ -1293,6 +1293,104 @@
         "title": "AuthTokens",
         "type": "object"
       },
+      "BadgeCatalog": {
+        "properties": {
+          "catalogVersion": {
+            "title": "Catalogversion",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "catalogVersion",
+          "items"
+        ],
+        "title": "BadgeCatalog",
+        "type": "object"
+      },
+      "BadgeCategory": {
+        "enum": [
+          "quality",
+          "consistency",
+          "experience"
+        ],
+        "title": "BadgeCategory",
+        "type": "string"
+      },
+      "BadgeView": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/BadgeCategory"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "boolean"
+          },
+          "earnedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earnedat"
+          },
+          "howTo": {
+            "title": "Howto",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "icon",
+          "name",
+          "description",
+          "howTo",
+          "earned",
+          "earnedAt"
+        ],
+        "title": "BadgeView",
+        "type": "object"
+      },
       "Basics": {
         "properties": {
           "birthDate": {
@@ -3307,6 +3405,25 @@
         "title": "DocumentAcceptance",
         "type": "object"
       },
+      "EarnedBadge": {
+        "properties": {
+          "earnedAt": {
+            "format": "date-time",
+            "title": "Earnedat",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "earnedAt"
+        ],
+        "title": "EarnedBadge",
+        "type": "object"
+      },
       "Eligibility": {
         "description": "Computed by the server on every read (never stored, never sent by the client).",
         "properties": {
@@ -3596,6 +3713,15 @@
         "title": "EvidenceSummaryOut",
         "type": "object"
       },
+      "Feedback": {
+        "description": "Voluntary, private answer of one member of a match about the recommendation.",
+        "enum": [
+          "positive",
+          "negative"
+        ],
+        "title": "Feedback",
+        "type": "string"
+      },
       "FieldError": {
         "properties": {
           "code": {
@@ -3867,6 +3993,124 @@
           "documents"
         ],
         "title": "LegalDocuments",
+        "type": "object"
+      },
+      "LevelChange": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "fromLevel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "toLevel": {
+            "$ref": "#/components/schemas/LevelId"
+          }
+        },
+        "required": [
+          "at",
+          "fromLevel",
+          "toLevel"
+        ],
+        "title": "LevelChange",
+        "type": "object"
+      },
+      "LevelId": {
+        "description": "Cupid levels (`rep-1`). The integer is the rank; the app maps it to its name.",
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "title": "LevelId",
+        "type": "integer"
+      },
+      "LevelProgress": {
+        "properties": {
+          "fraction": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fraction",
+            "type": "number"
+          },
+          "nextLevel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/LevelRequirement"
+            },
+            "title": "Requirements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nextLevel",
+          "requirements",
+          "fraction"
+        ],
+        "title": "LevelProgress",
+        "type": "object"
+      },
+      "LevelRequirement": {
+        "description": "One requirement of the NEXT level. `current`/`target` are null for `quality` and\n`conversations`, which are only ever reported as met or not.",
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Requirement"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "id",
+          "met"
+        ],
+        "title": "LevelRequirement",
         "type": "object"
       },
       "LifestyleCategory": {
@@ -4465,6 +4709,18 @@
         "title": "MemberPrompt",
         "type": "object"
       },
+      "MessageKey": {
+        "description": "Motivation copy chosen by the backend; the app owns the text. Never «recommend more».",
+        "enum": [
+          "getting_started",
+          "connections_growing",
+          "near_badge",
+          "keep_quality",
+          "paused"
+        ],
+        "title": "MessageKey",
+        "type": "string"
+      },
       "MessagePage": {
         "description": "`items` by ascending `seq`. `hasMore`: older messages exist (no cursor / `before`) or newer\nones exist (`after`).",
         "properties": {
@@ -4649,6 +4905,110 @@
           "version"
         ],
         "title": "MyProfile",
+        "type": "object"
+      },
+      "MyReputation": {
+        "properties": {
+          "badgesEarned": {
+            "minimum": 0.0,
+            "title": "Badgesearned",
+            "type": "integer"
+          },
+          "badgesTotal": {
+            "minimum": 0.0,
+            "title": "Badgestotal",
+            "type": "integer"
+          },
+          "catalogVersion": {
+            "title": "Catalogversion",
+            "type": "string"
+          },
+          "computedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computedat"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LevelId"
+          },
+          "levelSince": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Levelsince"
+          },
+          "message": {
+            "$ref": "#/components/schemas/MessageKey"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "policyVersion": {
+            "title": "Policyversion",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/LevelProgress"
+          },
+          "ranking": {
+            "$ref": "#/components/schemas/RankingStatus"
+          },
+          "recentBadges": {
+            "items": {
+              "$ref": "#/components/schemas/EarnedBadge"
+            },
+            "title": "Recentbadges",
+            "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/OwnReputationStats"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "level",
+          "levelSince",
+          "tier",
+          "trend",
+          "message",
+          "paused",
+          "progress",
+          "stats",
+          "badgesEarned",
+          "badgesTotal",
+          "recentBadges",
+          "ranking",
+          "computedAt",
+          "policyVersion",
+          "catalogVersion"
+        ],
+        "title": "MyReputation",
         "type": "object"
       },
       "NoteIn": {
@@ -4880,6 +5240,33 @@
           "operationId"
         ],
         "title": "OperationRequest",
+        "type": "object"
+      },
+      "OwnReputationStats": {
+        "description": "The caller's own, visible aggregates (same notions as «Mi impacto»).",
+        "properties": {
+          "connections": {
+            "minimum": 0.0,
+            "title": "Connections",
+            "type": "integer"
+          },
+          "months": {
+            "minimum": 0.0,
+            "title": "Months",
+            "type": "integer"
+          },
+          "recommendations": {
+            "minimum": 0.0,
+            "title": "Recommendations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recommendations",
+          "connections",
+          "months"
+        ],
+        "title": "OwnReputationStats",
         "type": "object"
       },
       "PairMember": {
@@ -6055,6 +6442,52 @@
         "title": "PromptOption",
         "type": "object"
       },
+      "PublicCupidReputation": {
+        "properties": {
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/EarnedBadge"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "handle": {
+            "format": "uuid",
+            "title": "Handle",
+            "type": "string"
+          },
+          "isMe": {
+            "title": "Isme",
+            "type": "boolean"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LevelId"
+          },
+          "position": {
+            "minimum": 1.0,
+            "title": "Position",
+            "type": "integer"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          }
+        },
+        "required": [
+          "handle",
+          "firstName",
+          "level",
+          "tier",
+          "position",
+          "badges",
+          "isMe"
+        ],
+        "title": "PublicCupidReputation",
+        "type": "object"
+      },
       "PublicPhoto": {
         "properties": {
           "crop": {
@@ -6193,6 +6626,225 @@
           "photos"
         ],
         "title": "PublicProfileView",
+        "type": "object"
+      },
+      "RankingEntry": {
+        "properties": {
+          "featuredBadges": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Featuredbadges",
+            "type": "array"
+          },
+          "firstName": {
+            "title": "Firstname",
+            "type": "string"
+          },
+          "handle": {
+            "format": "uuid",
+            "title": "Handle",
+            "type": "string"
+          },
+          "isMe": {
+            "title": "Isme",
+            "type": "boolean"
+          },
+          "isNew": {
+            "title": "Isnew",
+            "type": "boolean"
+          },
+          "level": {
+            "$ref": "#/components/schemas/LevelId"
+          },
+          "position": {
+            "minimum": 1.0,
+            "title": "Position",
+            "type": "integer"
+          },
+          "positionDelta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positiondelta"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          }
+        },
+        "required": [
+          "position",
+          "handle",
+          "firstName",
+          "level",
+          "tier",
+          "featuredBadges",
+          "positionDelta",
+          "isNew",
+          "isMe"
+        ],
+        "title": "RankingEntry",
+        "type": "object"
+      },
+      "RankingMe": {
+        "properties": {
+          "handle": {
+            "format": "uuid",
+            "title": "Handle",
+            "type": "string"
+          },
+          "position": {
+            "minimum": 1.0,
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "handle"
+        ],
+        "title": "RankingMe",
+        "type": "object"
+      },
+      "RankingPage": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "generatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generatedat"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RankingEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "me": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RankingMe"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "available",
+          "generatedAt",
+          "total",
+          "items",
+          "nextCursor",
+          "me"
+        ],
+        "title": "RankingPage",
+        "type": "object"
+      },
+      "RankingParticipationIn": {
+        "properties": {
+          "participate": {
+            "title": "Participate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "participate"
+        ],
+        "title": "RankingParticipationIn",
+        "type": "object"
+      },
+      "RankingStatus": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "missing": {
+            "items": {
+              "enum": [
+                "level",
+                "results",
+                "paused",
+                "review"
+              ],
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "participating": {
+            "title": "Participating",
+            "type": "boolean"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "positionDelta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positiondelta"
+          }
+        },
+        "required": [
+          "participating",
+          "eligible",
+          "missing",
+          "available"
+        ],
+        "title": "RankingStatus",
         "type": "object"
       },
       "ReadState": {
@@ -6397,6 +7049,51 @@
           "pendingCelebrations"
         ],
         "title": "RecommendationFeed",
+        "type": "object"
+      },
+      "RecommendationFeedbackIn": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/Feedback"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "RecommendationFeedbackIn",
+        "type": "object"
+      },
+      "RecommendationFeedbackView": {
+        "description": "The caller's own private answer about the recommendation behind one of their connections.",
+        "properties": {
+          "updatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updatedat"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Feedback"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "updatedAt"
+        ],
+        "title": "RecommendationFeedbackView",
         "type": "object"
       },
       "RecommendationOrigin": {
@@ -6668,6 +7365,143 @@
         ],
         "title": "ReportTargetIn",
         "type": "object"
+      },
+      "ReputationErrorCode": {
+        "enum": [
+          "cupid_role_required",
+          "cupid_not_found",
+          "match_not_found",
+          "match_unavailable",
+          "invalid_cursor",
+          "rate_limited"
+        ],
+        "title": "ReputationErrorCode",
+        "type": "string"
+      },
+      "ReputationHistory": {
+        "properties": {
+          "levelChanges": {
+            "items": {
+              "$ref": "#/components/schemas/LevelChange"
+            },
+            "title": "Levelchanges",
+            "type": "array"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ReputationHistoryPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "points",
+          "levelChanges"
+        ],
+        "title": "ReputationHistory",
+        "type": "object"
+      },
+      "ReputationHistoryPoint": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/LevelId"
+          },
+          "month": {
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "type": "string"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          }
+        },
+        "required": [
+          "month",
+          "level",
+          "tier"
+        ],
+        "title": "ReputationHistoryPoint",
+        "type": "object"
+      },
+      "ReputationProblem": {
+        "description": "RFC 9457 problem of the reputation routes.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReputationErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "requestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requestid"
+          },
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryafterseconds"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "title": "ReputationProblem",
+        "type": "object"
+      },
+      "Requirement": {
+        "description": "Requirements of levels. `QUALITY` and `CONVERSATIONS` are only ever shown as met/unmet.",
+        "enum": [
+          "recommendations",
+          "connections",
+          "months",
+          "quality",
+          "conversations"
+        ],
+        "title": "Requirement",
+        "type": "string"
       },
       "RequirementId": {
         "enum": [
@@ -7371,6 +8205,18 @@
         "title": "TargetRefIn",
         "type": "object"
       },
+      "Tier": {
+        "description": "Public, coarse reputation indicator (never the internal number).",
+        "enum": [
+          "building",
+          "good",
+          "high",
+          "very_high",
+          "excellent"
+        ],
+        "title": "Tier",
+        "type": "string"
+      },
       "TraitId": {
         "enum": [
           "curiosity",
@@ -7433,6 +8279,15 @@
         ],
         "title": "TransitionIn",
         "type": "object"
+      },
+      "Trend": {
+        "enum": [
+          "rising",
+          "steady",
+          "falling"
+        ],
+        "title": "Trend",
+        "type": "string"
       },
       "ValidationCode": {
         "enum": [
@@ -13003,6 +13858,92 @@
         ]
       }
     },
+    "/api/v1/cupid/badges": {
+      "get": {
+        "operationId": "get_badges_api_v1_cupid_badges_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadgeCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Badge catalog with my earned badges",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
     "/api/v1/cupid/evaluations": {
       "get": {
         "operationId": "list_evaluations_api_v1_cupid_evaluations_get",
@@ -13281,6 +14222,489 @@
         "summary": "My aggregate impact as a Cupid",
         "tags": [
           "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/ranking": {
+      "get": {
+        "operationId": "get_ranking_api_v1_cupid_ranking_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ranking of Cupids by quality (cursor pagination)",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/ranking/{handle}": {
+      "get": {
+        "operationId": "get_public_cupid_api_v1_cupid_ranking__handle__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Handle",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCupidReputation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Public reputation of a ranked Cupid",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/reputation": {
+      "get": {
+        "operationId": "get_my_reputation_api_v1_cupid_reputation_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReputation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My reputation, level, progress and ranking status",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/reputation/history": {
+      "get": {
+        "operationId": "get_my_history_api_v1_cupid_reputation_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Evolution of my level (monthly)",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/api/v1/cupid/reputation/ranking-participation": {
+      "put": {
+        "operationId": "put_participation_api_v1_cupid_reputation_ranking_participation_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankingParticipationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Join or leave the ranking (voluntary, revocable)",
+        "tags": [
+          "reputation"
         ]
       }
     },
@@ -13818,6 +15242,210 @@
         "summary": "End this connection (unilateral, idempotent; the other person is not told who)",
         "tags": [
           "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/{match_id}/recommendation-feedback": {
+      "get": {
+        "operationId": "get_feedback_api_v1_matches__match_id__recommendation_feedback_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationFeedbackView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My private feedback about the recommendation behind a connection",
+        "tags": [
+          "reputation"
+        ]
+      },
+      "put": {
+        "operationId": "put_feedback_api_v1_matches__match_id__recommendation_feedback_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "match_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Match Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationFeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationFeedbackView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Requirements pending, suspended or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Not found (or not visible)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "No longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReputationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Give or change my private feedback (one per person and connection)",
+        "tags": [
+          "reputation"
         ]
       }
     },

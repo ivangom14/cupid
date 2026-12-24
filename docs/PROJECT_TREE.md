@@ -102,6 +102,13 @@ cupid/
 │   │   │   ├── infrastructure/ models.py (`chat_conversations`, `chat_messages`)
 │   │   │   ├── presentation/   /conversations…, schemas, mapping, errors
 │   │   │   └── realtime/       WebSocket /chat/socket: hub en memoria, protocolo y frames, revalidación, outbox, señales
+│   │   ├── modules/reputation/ [10] reputación, niveles, insignias y ranking de Cupidos — ADR 0025, contrato 10 (último módulo; nadie lo importa)
+│   │   │   ├── domain/         vocabulary, policy.py (`rep-1`: coeficientes y umbrales), scoring (hechos → resultado → estadísticas + reglas antiabuso), levels (histéresis), badges.py (catálogo `badges-1`), ranking (elegibilidad, bandas, posiciones), messages
+│   │   │   ├── application/    service (casos de uso de las rutas), recompute (recálculo idempotente por Cupid), processing (captura con cursores, cola, barrido), ranking (ejecuciones materializadas), lifecycle (eliminación de cuenta), operator (CLI: reproceso, anomalías, revocación, estadísticas, purga), store, context, errors
+│   │   │   ├── infrastructure/ models.py (`cupid_reputation`, `reputation_badges`, `reputation_feedback`, `reputation_anomalies`, `reputation_dirty`, `reputation_cursors`, `reputation_snapshots`, `reputation_ledger`, `reputation_ranking_runs`, `reputation_ranking_entries`)
+│   │   │   ├── presentation/   /cupid/reputation…, /cupid/badges, /cupid/ranking…, /matches/{id}/recommendation-feedback; schemas, errors
+│   │   │   └── bootstrap.py (bucle `REPUTATION_INTERVAL_SECONDS`, oyente de identidad) · cli.py (`make reputation-*`)
+│   │   │   Fachadas de lectura [10]: connections/chat/evaluations/profiles `application/reputation_facts.py`
 │   │   ├── devtools/moderation/ [8] SOLO desarrollo: seed / scenario / clean (solo sintéticos) / bench
 │   │   ├── devtools/people.py  [9] SOLO desarrollo: personas de prueba (maria1@…) para las cuentas del propietario (`make personas`) y borrado de datasets (`escenario-purge`)
 │   │   └── modules/photos/     [4] fotos — ADR 0014 · [8] application/moderation.py (estados de moderación, retenciones), visibilidad según PHOTO_PUBLICATION_POLICY
@@ -110,9 +117,9 @@ cupid/
 │   │       ├── infrastructure/ storage.py (LocalFileStorage ⇐ ObjectStorage), processing.py (Pillow → WebP), models.py
 │   │       ├── presentation/   routers.py (/me/photos…, /media/photos/{id}/{variant}), errors.py, mapping.py
 │   │       └── bootstrap.py (bucle de mantenimiento) · cli.py (maintenance | check)
-│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4] · 0005_matchmaking [5] (candidatos, parejas, asignaciones, exposición, marca de cuentas sintéticas) · 0006_evaluations [6] (votos, ciclos, actividad, políticas, señales, auditoría) · 0007_connections [7] (oportunidades, participaciones, matches, evidencias, operaciones, eventos; `recommendation_lock`) · 0009_chat [9] (conversaciones y mensajes; `uq_matches_id_members`; evidencia `message_snapshot`) · 0008_trust_safety [8] (bloqueos, restricciones, eventos de seguridad, denuncias, casos, historial, notas, evidencias, medidas, apelaciones, permisos administrativos, auditoría solo inserción, avisos de perfil; estados de moderación de fotos y retenciones)
+│   ├── migrations/             [1] Alembic: 0001_baseline · 0002_identity [3] (9 tablas) · 0003_profiles [4] (PostGIS, municipios, perfiles, preferencias, borrador) · 0004_photos [4] · 0005_matchmaking [5] (candidatos, parejas, asignaciones, exposición, marca de cuentas sintéticas) · 0006_evaluations [6] (votos, ciclos, actividad, políticas, señales, auditoría) · 0007_connections [7] (oportunidades, participaciones, matches, evidencias, operaciones, eventos; `recommendation_lock`) · 0009_chat [9] (conversaciones y mensajes; `uq_matches_id_members`; evidencia `message_snapshot`) · 0010_reputation [10] (reputación, insignias, feedback, anomalías, cola, cursores, historial, ledger solo inserción, ranking) · 0008_trust_safety [8] (bloqueos, restricciones, eventos de seguridad, denuncias, casos, historial, notas, evidencias, medidas, apelaciones, permisos administrativos, auditoría solo inserción, avisos de perfil; estados de moderación de fotos y retenciones)
 │   ├── var/media/              [4] fotos en desarrollo (ignorado por Git)
-│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5→6]; tests/evaluations/ [6] (domain/ sin BD); tests/security/phase6/ [6]; tests/connections/ [7] (domain/ sin BD; motor, decisiones, concurrencia, deshacer, matches, ciclo de vida, fotos, API); tests/security/phase7/ [7]; tests/safety/ [8]; tests/moderation/ [8]; tests/security/phase8/ [8]; tests/chat/ [9] (+ realtime/: WebSocket con uvicorn real)
+│   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5→6]; tests/evaluations/ [6] (domain/ sin BD); tests/security/phase6/ [6]; tests/connections/ [7] (domain/ sin BD; motor, decisiones, concurrencia, deshacer, matches, ciclo de vida, fotos, API); tests/security/phase7/ [7]; tests/safety/ [8]; tests/moderation/ [8]; tests/security/phase8/ [8]; tests/chat/ [9] (+ realtime/: WebSocket con uvicorn real); tests/reputation/ [10] (domain/ sin BD; db/: recálculo, procesamiento, ranking, antiabuso, API, migración)
 ├── apps/admin/                 [8] panel de moderación: SPA estática sin compilación, servida por la API en /admin/ (CSP estricta, solo textContent, token en memoria) · js/{main,api,dom,ui,labels}.js · js/views/ (overview, cases, case, account, appeals, photos, audit, stats) · tests/admin.e2e.mjs + setup-e2e.sh (Playwright contra uvicorn real)
 ├── apps/mobile/                                            Expo + React Native
 │   ├── app.config.ts           configuración Expo (permiso de fotos [2])
@@ -128,6 +135,7 @@ cupid/
 │       │   ├── welcome.tsx · onboarding.tsx   (welcome = elegir modo, tras la identidad)
 │       │   ├── (tabs)/         cupid · recommendations («Para ti») · messages [9] · profile
 │       │   ├── chat/           [9] [id] (conversación)
+│       │   ├── reputation/     [10] index (Mi reputación) · badges · ranking · cupid/[handle] (perfil público de reputación)
 │       │   ├── profile/        [2] setup · preview · edit/[section]
 │       │   ├── connections/    [7] index («Mis conexiones») · [id] (detalle de una conexión)
 │       │   └── safety/         [8] index (Centro de seguridad) · blocked · guide (normas, consejos, ayuda) · reports · measures (medidas y apelación)
@@ -143,6 +151,7 @@ cupid/
 │       │   │                   [4] sync, autosave, consent (tarjeta de consentimiento), localImport, saveErrors
 │       │   ├── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo; [4] subida al servidor (hooks); [8] aviso de fotos propias no visibles
 │       │   ├── chat/           [9] ConversationsScreen (lista), ConversationScreen (historial, compositor, scroll, lectura), MessageBubble, Composer, outbox (cola en memoria, mismo clientMessageId), cache, useKeyboardInset, hooks
+│       │   ├── reputation/     [10] ReputationCard (Perfil), ReputationScreen, BadgesScreen, RankingScreen (paginada, posición propia fija), PublicCupidScreen, RecommendationFeedback (detalle de conexión), HistoryChart, parts (Monogram, ProgressBar, RequirementRow, BadgeTag), hooks; sin mock: oculto en la demo
 │       │   └── safety/         [8] SafetyMenu («⋯» en Cupido, Para ti y conexión) + SafetySheet (bloquear / denunciar en pasos), Centro de seguridad, bloqueados, guía, mis denuncias, medidas y apelación, SuspendedScreen + SuspensionGuard (dentro de AppGate), hooks, mensajes
 │       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath; 4: CityField]
 │       ├── platform/           [2E] viewportGuard (teclado/scroll) y focusVisible (foco solo con teclado), con variantes `.web`
@@ -180,6 +189,8 @@ Conexiones [7]: connections ──connection_hooks──▶ matchmaking.applicat
            Nadie importa connections salvo chat, solo por `connections.application.chat_access` [9].
 Chat [9]: chat ──chat_access──▶ connections.application · ──policy/locks──▶ safety.application · resolutores y oyente ──▶ safety · oyente ──▶ identity
            moderation ──message_evidence──▶ chat.application · hub (realtime) ◀── notifier tras commit; app: data/realtime/chatSocket ──▶ caché TanStack Query
+Reputación [10]: reputation ──reputation_facts──▶ connections, chat, evaluations, profiles (application) · ──policy──▶ safety.application · oyente ──▶ identity
+           Nadie importa reputation; la Fase 11 la consumirá por `reputation.application`.
 Seguridad [8]: identity ◀── safety ◀── {profiles, photos, matchmaking, evaluations, connections} ◀── moderation
            safety no importa a nadie salvo identity; matchmaking y connections registran resolutores (manijas) y oyentes (efectos de bloqueos y medidas) al arrancar.
            moderation aplica medidas solo por safety.application.restrictions y retira contenido por photos/profiles application (moderation.py).
@@ -206,6 +217,7 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | `ConsentCard` (`features/profile-editor/consent`) | 4 | Consentimiento de datos sensibles (bienvenida, asistente, perfil) |
 | `MatchMoment`, `ImpactCard`, `ConnectionsSummary` (`features/connections`) | 7 | Celebración de un match real, «Mi impacto» y resumen de conexiones en el Perfil |
 | `ConversationsScreen`, `ConversationScreen`, `MessageBubble`, `Composer` (`features/chat`) | 9 | Lista de mensajes y conversación (burbujas, estados, compositor en el pie) |
+| `ReputationCard`, `Monogram`, `ProgressBar`, `RequirementRow`, `BadgeTag`, `HistoryChart`, `RecommendationFeedback` (`features/reputation`) | 10 | Reputación en el Perfil, insignias, clasificación, perfil público y feedback de una conexión |
 | `SafetyMenu`, `SafetySheet`, `SafetyPage`, `SuspendedScreen` (`features/safety`) | 8 | Menú «⋯» contextual, hoja de bloquear/denunciar, páginas del Centro de seguridad y pantalla de cuenta suspendida |
 
 ## 5. Pruebas, migraciones y contratos
@@ -213,7 +225,7 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | Qué | Dónde |
 |---|---|
 | Pruebas API | `apps/api/tests/` (PostgreSQL real `cupid_test`); perfiles en `tests/profiles/`, fotos en `tests/photos/`, seguridad Fase 4 en `tests/security/phase4/` |
-| E2E de API | `infra/e2e/phase4_multidevice.py` (API real + Mailpit) · `infra/e2e/phase5_matchmaking.py` [5] · `infra/e2e/chat_e2e.py` (`make chat-e2e`) [9] · navegador contra la API real: `infra/e2e/phase8_app_browser.js` [8], `infra/e2e/phase9_app_browser.js` [9] |
+| E2E de API | `infra/e2e/phase4_multidevice.py` (API real + Mailpit) · `infra/e2e/phase5_matchmaking.py` [5] · `infra/e2e/chat_e2e.py` (`make chat-e2e`) [9] · navegador contra la API real: `infra/e2e/phase8_app_browser.js` [8], `infra/e2e/phase9_app_browser.js` [9], `infra/e2e/phase10_app_browser.js` (+ fixture `phase10_seed.py`) [10] |
 | Pruebas del chat | `apps/api/tests/chat/` (HTTP, dominio, integración Fases 7/8) y `tests/chat/realtime/` (WebSocket con uvicorn real) [9] |
 | Simulación y rendimiento del motor | `apps/api/src/cupid_api/devtools/matchmaking/` → informes en `docs/matchmaking/` [5] |
 | Simulación y rendimiento de evaluaciones | `apps/api/src/cupid_api/devtools/evaluations/` → informes en `docs/evaluations/` [6] |
@@ -238,4 +250,5 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | 7 | 9 | `authorize_match` como única autorización de una conexión; `connection_events` (outbox) para avisos; `MatchDetail.chat` |
 | 8 | 9 | `InteractionContext.CHAT`, objetivos `message`/`conversation`, `SafetyListener`, `member(capability)` |
 | 9 | 10, 12, 13 | Conversación recíproca medible sin leer el contenido (señal de calidad para la Fase 10); `ChatNotifier` como punto de enganche de push (Fase 12); `LISTEN/NOTIFY` y pruebas de carga del socket (Fase 13) |
+| 10 | 11 | Nivel, insignias, reputación interna y ranking voluntario consultables por `reputation.application` (sin ventajas en la Fase 10); ledger para auditar cualquier recompensa futura |
 | 3 | 12–13 | Límites de frecuencia a mover a almacenamiento compartido; verificación de edad real; textos legales definitivos; exclusión del catálogo sintético del paquete de producción |

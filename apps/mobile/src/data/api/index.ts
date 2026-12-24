@@ -10,6 +10,10 @@ import {
 } from './apiConnectionsRepository';
 import { createApiChatRepository, type ApiChatRepository } from './apiChatRepository';
 import { createApiSafetyRepository, type ApiSafetyRepository } from './apiSafetyRepository';
+import {
+  createApiReputationRepository,
+  type ApiReputationRepository,
+} from './apiReputationRepository';
 import type { ApiTransport } from './transport';
 
 export { createApiTransport, type ApiTransport } from './transport';
@@ -18,6 +22,7 @@ export { createApiCupidRepository, type ApiCupidRepository } from './apiCupidRep
 export { createApiConnectionsRepository, type ApiConnectionsRepository };
 export { createApiSafetyRepository, type ApiSafetyRepository };
 export { createApiChatRepository, type ApiChatRepository };
+export { createApiReputationRepository, type ApiReputationRepository };
 export { isSuspendedError } from './errors';
 
 export interface ApiRepositories extends Repositories {
@@ -26,6 +31,7 @@ export interface ApiRepositories extends Repositories {
   connections: ApiConnectionsRepository;
   safety: ApiSafetyRepository;
   chat: ApiChatRepository;
+  reputation: ApiReputationRepository;
   /** Cancela todo lo que esté en vuelo (cierre de sesión o cambio de cuenta). */
   dispose(): void;
 }
@@ -41,12 +47,14 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
   const connections = createApiConnectionsRepository(transport);
   const safety = createApiSafetyRepository(transport);
   const chat = createApiChatRepository(transport);
+  const reputation = createApiReputationRepository(transport);
   return {
     me,
     safety,
     cupidAssignments,
     connections,
     chat,
+    reputation,
     cupid: {
       getPairs: async () => ({ items: [], nextCursor: null }),
       submitEvaluation: async () => ({ accepted: false }),
@@ -64,6 +72,7 @@ export function createApiRepositories(transport: ApiTransport): ApiRepositories 
       connections.dispose();
       safety.dispose();
       chat.dispose();
+      reputation.dispose();
     },
   };
 }

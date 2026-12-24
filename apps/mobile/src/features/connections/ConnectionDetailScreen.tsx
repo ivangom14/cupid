@@ -15,6 +15,7 @@ import { colors, PHOTO_ASPECT, radii, spacing } from '@/design';
 import { ConnectionsError } from '@/domain/connections';
 import { ConnectionError } from '@/domain/profile';
 import { matchTarget } from '@/domain/safety';
+import { RecommendationFeedback } from '@/features/reputation/RecommendationFeedback';
 import { SafetyMenu } from '@/features/safety/SafetyMenu';
 
 import { ConnectionsFrame, connectedSince } from './ConnectionsScreen';
@@ -130,6 +131,7 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
             </View>
           </View>
         ) : null}
+        <RecommendationFeedback matchId={id} />
       </View>
     );
   }

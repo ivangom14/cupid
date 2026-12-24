@@ -51,7 +51,18 @@ export type IconName =
   | 'shield-checkmark-outline'
   | 'chatbubble-ellipses-outline'
   | 'chatbubble-ellipses'
-  | 'camera-outline';
+  | 'camera-outline'
+  | 'link'
+  | 'ribbon'
+  | 'eye'
+  | 'locate'
+  | 'chatbubbles'
+  | 'thumbs-up'
+  | 'diamond'
+  | 'calendar'
+  | 'shield-checkmark'
+  | 'trending-up'
+  | 'lock-closed-outline';
 
 interface Props {
   name: IconName;

@@ -268,6 +268,14 @@ async def test_there_is_no_route_to_read_or_change_votes_counters_or_states(bed:
         ("GET", "/api/v1/cupid/evaluations"),
         # Phase 7: aggregate-only impact (no per-pair votes, counters or states; ADR 0020).
         ("GET", "/api/v1/cupid/impact"),
+        # Phase 10: own reputation and the voluntary ranking (no votes, pairs or counters of
+        # anybody; ADR 0025). The only write is joining or leaving the ranking.
+        ("GET", "/api/v1/cupid/reputation"),
+        ("GET", "/api/v1/cupid/reputation/history"),
+        ("PUT", "/api/v1/cupid/reputation/ranking-participation"),
+        ("GET", "/api/v1/cupid/badges"),
+        ("GET", "/api/v1/cupid/ranking"),
+        ("GET", "/api/v1/cupid/ranking/{handle}"),
     }, routes
     # Nothing mutates or reads a vote through another verb either.
     user = (await api_cupid(bed))[0]

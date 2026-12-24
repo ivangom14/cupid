@@ -36,6 +36,7 @@ import { useSession } from '@/session/SessionProvider';
 
 import { ConnectionsSummary } from '@/features/connections/ConnectionsSummary';
 import { ImpactCard } from '@/features/connections/ImpactCard';
+import { ReputationCard } from '@/features/reputation/ReputationCard';
 import { CupidActivityCard } from '@/features/cupid/CupidActivityCard';
 import { useRecommendations } from '@/features/recommendations/hooks';
 import { photosAsProfile } from '@/features/profile-photos';
@@ -229,6 +230,7 @@ export function ProfileScreen() {
           <>
             <CupidActivityCard />
             <ImpactCard />
+            <ReputationCard />
           </>
         ) : isCupid ? (
           <>

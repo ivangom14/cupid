@@ -23,6 +23,7 @@ from cupid_api.modules.matchmaking.presentation.routers import (
 from cupid_api.modules.moderation.presentation.routers import moderation_routers
 from cupid_api.modules.photos.presentation.routers import media_router, photos_router
 from cupid_api.modules.profiles.presentation.routers import catalog_router, me_router
+from cupid_api.modules.reputation.presentation.routers import feedback_router, reputation_router
 from cupid_api.modules.safety.presentation.routers import safety_routers
 
 
@@ -46,6 +47,8 @@ def build_api_router(settings: Settings) -> APIRouter:
     api_router.include_router(impact_router)
     api_router.include_router(connection_media_router)
     api_router.include_router(conversations_router)  # Phase 9
+    api_router.include_router(reputation_router)  # Phase 10
+    api_router.include_router(feedback_router)  # Phase 10
     for router in (*safety_routers(), *moderation_routers()):  # Phase 8
         api_router.include_router(router)
     return api_router
