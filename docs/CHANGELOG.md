@@ -2,7 +2,7 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-25 · Fase 12 — Notificaciones y comunicaciones (implementada; pendiente de validación; sin commit)
+## 2026-12-25 · Fase 12 — Notificaciones y comunicaciones (implementada; pendiente de validación; commit `c6ee04a`)
 
 - Módulo `notifications` ([ADR 0027](decisions/0027-notificaciones-y-comunicaciones.md), [phases/12](phases/12-notifications.md)), último de la cadena; fachadas de solo lectura `notification_facts.py` en `identity`, `connections`, `chat`, `reputation` y `moderation`. Ningún productor cambia: las filas de los outbox existentes son el outbox (cursor + solape de 2 min + `dedupe_key` única + horizonte de 29 días).
 - Catálogo `ntf-cat-1` (16 tipos, 7 categorías) y política `ntf-1` (topes 6/h y 20/día, baja 2/día, gracia de chat 20 s, enfriamiento 3 min, reintentos 30 s–1 h, recibos a los 15 min, retención 180/365 días). «Mi impacto» como resumen diario (18:00 UTC). Nunca bloqueos, descartes, votos, denuncias ni fin de match.

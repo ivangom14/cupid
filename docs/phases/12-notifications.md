@@ -1,6 +1,6 @@
 # Fase 12 — Notificaciones y comunicaciones
 
-Estado: ✅🧪 Implementada y probada (automatizado + Chromium emulado) — **pendiente de validación del propietario** (batería N1–N22 en el iPhone); **push real sin probar** (faltan credenciales y *development build*); **no aceptada** · Inicio: 2026-12-24 (encargo del propietario «Cupii — Fase 12: sistema de notificaciones y comunicaciones») · Cierre de la implementación: 2026-12-25 · Commits: — (sin autorización de commit)
+Estado: ✅🧪 Implementada y probada (automatizado + Chromium emulado) — **pendiente de validación del propietario** (batería N1–N22 en el iPhone); **push real sin probar** (faltan credenciales y *development build*); **no aceptada** · Inicio: 2026-12-24 (encargo del propietario «Cupii — Fase 12: sistema de notificaciones y comunicaciones») · Cierre de la implementación: 2026-12-25 · Commits: `c6ee04a` (commit y push autorizados el 2026-12-25)
 Contrato: [12](contracts/12-contract.md) · ADR: [0027](../decisions/0027-notificaciones-y-comunicaciones.md)
 
 ## Objetivo
