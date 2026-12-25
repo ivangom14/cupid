@@ -19,7 +19,7 @@
 | 9 | Chat privado entre matches | ✅ 🧪 (pendiente de tu validación) |
 | 10 | Reputación, impacto y rankings de Cupidos | ⏳ |
 | 11 | Recompensas y visibilidad | ✅ 🧪 (pendiente de validación del propietario) |
-| 12 | Notificaciones y funcionalidades sociales | ⏳ |
+| 12 | Notificaciones y comunicaciones | ✅ 🧪 (pendiente de validación del propietario; push real sin probar) |
 | 13 | Moderación avanzada, robustez y pruebas de carga | ⏳ |
 | 14 | Preparación de beta privada y publicación | ⏳ |
 
@@ -243,8 +243,25 @@ Detalle: [phases/11](phases/11-rewards-and-visibility.md) · [ADR 0026](decision
 
 Aplazado: «Flechas»/moneda (ADR 0026 §7), panel de recompensas, benchmark de volumen (Fase 13).
 
-## Fase 12 — Notificaciones y funcionalidades sociales ⏳
-Push (Expo Notifications / APNs / FCM) para nuevas recomendaciones, conexiones y mensajes (consumidores de `connection_events` y de los avisos del chat; nunca el contenido del mensaje), preferencias de notificación, amigos.
+## Fase 12 — Notificaciones y comunicaciones ✅ 🧪 (pendiente de validación)
+Detalle: [phases/12](phases/12-notifications.md) · [ADR 0027](decisions/0027-notificaciones-y-comunicaciones.md) · [contrato](phases/contracts/12-contract.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| F12-A | Auditoría, catálogo `ntf-cat-1`, política `ntf-1`, textos, preferencias y dispositivos (dominio puro), esquemas y rutas | ✅ |
+| F12-B | `0012_notifications`, fachadas, captura de los outbox, procesamiento, envío (Expo/simulado), recibos, mantenimiento, CLI | ✅ |
+| F12-C | App: campana, centro, preferencias, permiso contextual, registro del dispositivo, navegación desde push | ✅ |
+| F12-D | Revisión independiente (12 hallazgos, 1 alto corregido), E2E emulado 48/48, documentación | ✅ |
+| F12-E | Push real en un teléfono (proyecto EAS, APNs/FCM, *development build*) | ⏳ requiere autorización del propietario |
+
+**Criterios de aceptación**
+- Solo hechos reales, sin duplicados (idempotencia en PostgreSQL), revalidados en vivo; nada revela decisiones privadas, bloqueos ni denuncias; recomendaciones sin nombres; nunca el texto de un mensaje en push.
+- Centro persistente con no leídas, «Marcar todas», paginación y destinos seguros; preferencias sincronizadas, horario de silencio y pausa; «Seguridad y cuenta» siempre en el centro.
+- Dispositivos ligados a la sesión, sin tokens en respuestas ni logs; push desactivado sin credenciales; ningún push real en pruebas.
+- `make check` verde; E2E emulado verde; demo intacta.
+- **Validación:** batería N1–N19 del README (iPhone); N20–N22 cuando se autoricen las credenciales de push. **No empezar la Fase 13 antes.**
+
+Fuera de esta fase: «amigos» (citado en la propuesta inicial; no pedido en el encargo), correos de actividad, campañas y marketing.
 
 ## Fase 13 — Moderación avanzada, robustez y pruebas de carga ⏳
 Pruebas de carga con usuarios sintéticos (RPS, concurrencia, p50/p95/p99, CPU, memoria, PostgreSQL, matchmaking, chat y sockets; `LISTEN/NOTIFY` si hay varias instancias), observabilidad completa, backups y restauración probados.

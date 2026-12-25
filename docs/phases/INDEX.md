@@ -33,6 +33,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 9 | [Chat privado entre matches](09-private-chat.md) | ✅ 🧪 (API real + WebSocket real + Chromium emulado; dada por validada al encargar la Fase 10, 2026-12-23, sin registro individual de M1–M17) | «Fase 9: chat privado…» (ver `git log`) |
 | 10 | [Reputación, niveles, insignias y ranking de Cupidos](10-ranking-levels-badges.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería G1–G16; no aceptada) | `1495890` |
 | 11 | [Recompensas y ventajas de visibilidad](11-rewards-and-visibility.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería W1–W14; no aceptada) | `45a5bf4` |
+| 12 | [Notificaciones y comunicaciones](12-notifications.md) | ✅ 🧪 (API real + Chromium emulado; push real sin probar; pendiente de tu validación: batería N1–N22; no aceptada) | — (sin commit) |
 | 12–14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

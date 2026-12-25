@@ -2,6 +2,16 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-25 · Fase 12 — Notificaciones y comunicaciones (implementada; pendiente de validación; sin commit)
+
+- Módulo `notifications` ([ADR 0027](decisions/0027-notificaciones-y-comunicaciones.md), [phases/12](phases/12-notifications.md)), último de la cadena; fachadas de solo lectura `notification_facts.py` en `identity`, `connections`, `chat`, `reputation` y `moderation`. Ningún productor cambia: las filas de los outbox existentes son el outbox (cursor + solape de 2 min + `dedupe_key` única + horizonte de 29 días).
+- Catálogo `ntf-cat-1` (16 tipos, 7 categorías) y política `ntf-1` (topes 6/h y 20/día, baja 2/día, gracia de chat 20 s, enfriamiento 3 min, reintentos 30 s–1 h, recibos a los 15 min, retención 180/365 días). «Mi impacto» como resumen diario (18:00 UTC). Nunca bloqueos, descartes, votos, denuncias ni fin de match.
+- Centro in-app persistente, preferencias por categoría con `expectedVersion`, horario de silencio con zona IANA, pausa; dispositivos ligados a la sesión (tokens solo como hash y huella); push por el puerto `PushProvider` con adaptador Expo (`httpx` pasa a dependencia de ejecución) y proveedor simulado; `PUSH_PROVIDER=disabled` por defecto, `fake` solo en pruebas, `expo` exige token en staging/producción.
+- Migración `0012_notifications`; 12 rutas en `/api/v1` (ninguna crea notificaciones) + estadísticas administrativas agregadas; CLI `make notifications-{process,stats,failures,retry,purge}`.
+- App: campana con insignia en las pestañas, centro, preferencias, sección del dispositivo, tarjeta contextual de permiso en «Mensajes», navegación desde push validada por el cliente, baja del dispositivo y vaciado de la bandeja al cerrar sesión. Dependencia nueva: `expo-notifications ~58.1.12` (necesaria para push nativo; con `npx expo install`). Tokens de diseño `iconSizes` y `countBadge`.
+- Revisión independiente C: 12 hallazgos (1 alto: avisos de moderación recreados cada mes tras la purga); corregidos con prueba C-01, C-03, C-04, C-05, C-06b, C-08, C-12 y los tamaños de C-09; el resto documentado.
+- Pruebas: `tests/notifications` 136/136; suite completa de la API **2380 passed, 0 failed** (1 h 18 min; ejecutada antes de las correcciones de la revisión, que solo tocan `notifications` y la fachada de identidad para notificaciones: esas pruebas se repitieron después, 136/136); app **1273/1273** (107 suites); Chromium emulado **48/48**. **Push real sin probar** (sin credenciales ni *development build*). Sin probar en el iPhone.
+
 ## 2026-12-24 · Fase 11 — Recompensas y ventajas de visibilidad (implementada; pendiente de validación; commit `45a5bf4`)
 
 - Dentro de `reputation` ([ADR 0026](decisions/0026-recompensas-y-visibilidad-de-cupidos.md), [phases/11](phases/11-rewards-and-visibility.md)): catálogo `rewards-1` de 5 recompensas ligadas solo al nivel y las insignias de la Fase 10 (permanentes, condicionadas y temporales en UTC); política `rwd-1`. Sin segunda puntuación, monedas, compras, transferencias ni regalos.

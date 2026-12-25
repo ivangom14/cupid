@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/design';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 
 import { AppText } from './AppText';
 import { DemoBadge } from './DemoBadge';
@@ -28,6 +29,7 @@ export function ScreenHeader({ title, right, showLogo }: Props) {
         )}
         <View style={styles.right}>
           {right}
+          <NotificationBell />
           <DemoBadge />
         </View>
       </View>

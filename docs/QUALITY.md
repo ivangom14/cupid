@@ -30,27 +30,29 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-24, Fase 11: cierre de la implementación** (entorno cloud). Detalle en [phases/11](phases/11-rewards-and-visibility.md).
+Última ejecución: **2026-12-25, Fase 12: cierre de la implementación** (entorno cloud). Detalle en [phases/12](phases/12-notifications.md).
 
 | Comprobación | Resultado |
 |---|---|
-| `make check-api` | ✅ Ruff, `ruff format` (574 ficheros), mypy estricto (573 ficheros), pytest **2248 passed, 0 failed** (30 min 28 s) (PostgreSQL 16 + PostGIS reales, con el código final). Incluye `tests/reputation/` (dominio puro + PostgreSQL: recompensas, Descubrir, API, migración) |
-| `make contracts-check` | ✅ OpenAPI (rutas `/cupid/rewards*`, `/cupid/spotlight-participation`, `/cupid/discover`) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1199/1199** (102 suites) |
-| Migraciones | ✅ `0011_rewards`: subida, bajada y sin deriva (`test_migration`); además, ida y vuelta manual con datos (las recompensas se reconceden al volver a subir) |
-| Revisión independiente C (Fase 11) | 9 hallazgos, ninguno alto: C-01, C-02, C-03, C-04, C-06, C-08, C-09 **corregidos con prueba**; C-05 y C-07 aceptados y documentados ([informe C](phases/contracts/11-report-C.md)) |
-| **Emulado** · app en Chromium (iPhone 13, iPhone SE 320×568, iPad Pro 11) contra la API real | ✅ 38/38 (`infra/e2e/phase11_app_browser.js`, repetido con el código final): centro, detalle, historial, celebración única, Descubrir con topes y bloqueos, revocación por CLI, pausa, 404/422, log sin datos |
-| Volumen de Descubrir y del recálculo con recompensas | ❌ no medido (sin benchmark) |
+| `make check-api` | ✅ Ruff, `ruff format` (636 ficheros), mypy estricto (621 ficheros). `tests/notifications` **136/136** con el código final (dominio puro, PostgreSQL, adaptador Expo con `httpx.MockTransport`, proveedor simulado; ningún push real). Módulos afectados (identidad, conexiones, chat, reputación, moderación, seguridad, migraciones, OpenAPI, configuración): 1425 passed (informe A). Suite completa: **2380 passed, 0 failed** (1 h 18 min; ejecutada antes de las correcciones de la revisión, que solo tocan `notifications` y la fachada de identidad para notificaciones: esas pruebas se repitieron después, 136/136) |
+| `make contracts-check` | ✅ OpenAPI (rutas `/me/notifications*`, `/me/notification-preferences*`, `/me/devices*`, `/admin/notifications/stats`) y tipos TS al día |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1273/1273** (107 suites) |
+| Migraciones | ✅ `0012_notifications`: `alembic upgrade head` + `alembic check` sin deriva (base aparte) y `test_migration` |
+| Revisión independiente C (Fase 12) | 12 hallazgos (1 alto): C-01, C-03, C-04, C-05, C-06b, C-08, C-12 y los tamaños de C-09 **corregidos con prueba**; C-02, C-06a, C-07, C-10 y C-11 documentados ([informe C](phases/contracts/12-report-C.md)) |
+| **Emulado** · app en Chromium (iPhone 13, 320×568) contra la API real | ✅ 48/48 (`infra/e2e/phase12_app_browser.js`): captura real, match ⇒ una notificación por persona, «Mi impacto» diferido, privacidad, IDOR, preferencias, dispositivos, campana, centro, bloqueo ⇒ «Ya no está disponible», demo sin campana, log sin 500 ni tokens ni texto de mensajes |
+| **Push real** (Expo → APNs/FCM → teléfono) | ❌ no probado: sin proyecto EAS, credenciales ni *development build* (no contratados) |
+| Volumen de captura, procesamiento y envío | ❌ no medido (sin benchmark) |
 | **WebKit / Safari real** · Expo Go | ❌ no probados (no disponibles en el contenedor) |
-| **Dispositivo físico** | ⏳ pendiente: baterías W1–W14 (Fase 11) y G1–G16 (Fase 10) del README |
+| **Dispositivo físico** | ⏳ pendiente: baterías N1–N22 (Fase 12), W1–W14 (Fase 11) y G1–G16 (Fase 10) del README |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248 · 12 → 1273 / 2380+.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 
 - Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil frente a scroll (todas las fases).
 - `docker build apps/api` con el `Dockerfile` original fuera del entorno cloud (lo cubre la CI).
-- Batería manual de la fase activa (README, «Batería manual Fase 11», W1–W14), G1–G16 de la Fase 10, M1–M17 de la Fase 9 sin registro individual y regresión S1–S24 ([phases/08, anexo](phases/08-trust-safety-and-moderation.md)), R1–R20 ([phases/07, anexo](phases/07-recommendations-and-matches.md)), V1–V21 ([phases/06, anexo](phases/06-community-evaluations.md)), Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Batería manual de la fase activa (README, «Batería manual Fase 12», N1–N22), W1–W14 de la Fase 11, G1–G16 de la Fase 10, M1–M17 de la Fase 9 sin registro individual y regresión S1–S24 ([phases/08, anexo](phases/08-trust-safety-and-moderation.md)), R1–R20 ([phases/07, anexo](phases/07-recommendations-and-matches.md)), V1–V21 ([phases/06, anexo](phases/06-community-evaluations.md)), Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
+- Notificaciones: push real con *development build* y credenciales (permiso, primer plano, segundo plano, app cerrada, arranque en frío, `DeviceNotRegistered`, recibos), canales de Android, bandeja al cambiar de cuenta, VoiceOver en la campana y el centro.
 - Recompensas: celebración y centro con VoiceOver y texto grande, interruptor de Descubrir en Safari y Expo Go, caducidad real de una ventana de 14/30 días; recalibrar topes de Descubrir con datos reales.
 - Chat: teclado de iOS y zona segura con el compositor, `wss://` por `tailscale serve`, reconexión al volver de segundo plano y con red móvil, VoiceOver en burbujas, Expo Go sin `Origin`, dos dispositivos reales a la vez; carga con muchos sockets.
 - Seguridad: hojas de bloquear/denunciar con VoiceOver y texto grande, pantalla de cuenta suspendida y apelación en el iPhone; panel `/admin/` en Safari por la tailnet; reautenticación con un navegador real; repetir el benchmark en reposo.
@@ -62,7 +64,10 @@ Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2
 
 ## 4. `npm audit` (apps/mobile) — clasificación
 
-Resultado: **22 avisos, todos de gravedad moderada; 0 bajos, 0 altos, 0 críticos.** Los 22 paquetes listados derivan de **2 librerías raíz**:
+Resultado (2026-12-25): **29 avisos: 22 moderados y 7 altos; 0 críticos.** Los 22 moderados son los de antes (2 librerías raíz, abajo). Los **7 altos son avisos nuevos** publicados sobre versiones que ya estaban en el lockfile (la Fase 12 solo añade `expo-notifications`, `expo-application`, `badgin`, `abort-controller` y `event-target-shim`, ninguno afectado):
+
+- `parse5` (DoS con pares sustitutos) → `jsdom`, `@types/jsdom`, `jest-environment-jsdom`, `jest-expo`: solo pruebas; no entra en la app. Aplicabilidad baja (HTML propio de las pruebas).
+- `css-select`/`css-what`/`domutils` (coste cuadrático o desbordamiento con selectores o documentos muy anidados) → `react-native-svg`: **sí** entra en la app, pero solo procesa SVG propios del paquete (iconos e ilustraciones), nunca SVG de usuarios. Aplicabilidad baja. Revisar al actualizar `react-native-svg` con el SDK.
 
 | Librería raíz | Avisos (GHSA) | Llega a través de | ¿Se incluye en la app? | Aplicabilidad real |
 |---|---|---|---|---|

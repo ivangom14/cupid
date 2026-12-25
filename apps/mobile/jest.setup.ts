@@ -48,3 +48,36 @@ jest.mock('react-native-reanimated', () => {
     isSharedValue: (v: unknown) => !!v && typeof v === 'object' && 'value' in (v as object),
   };
 });
+
+/** `expo-notifications` no tiene módulo nativo en Jest: permiso sin pedir y sin eventos. */
+jest.mock('expo-notifications', () => {
+  const subscription = () => ({ remove: jest.fn() });
+  return {
+    __esModule: true,
+    IosAuthorizationStatus: { NOT_DETERMINED: 0, DENIED: 1, AUTHORIZED: 2, PROVISIONAL: 3 },
+    AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+    getPermissionsAsync: jest.fn(async () => ({
+      status: 'undetermined',
+      granted: false,
+      canAskAgain: true,
+    })),
+    requestPermissionsAsync: jest.fn(async () => ({
+      status: 'granted',
+      granted: true,
+      canAskAgain: true,
+    })),
+    getExpoPushTokenAsync: jest.fn(async () => ({
+      type: 'expo',
+      data: 'ExponentPushToken[test-token-000000]',
+    })),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    setNotificationHandler: jest.fn(),
+    addNotificationReceivedListener: jest.fn(subscription),
+    addNotificationResponseReceivedListener: jest.fn(subscription),
+    addPushTokenListener: jest.fn(subscription),
+    getLastNotificationResponseAsync: jest.fn(async () => null),
+    clearLastNotificationResponseAsync: jest.fn(async () => undefined),
+    dismissAllNotificationsAsync: jest.fn(async () => undefined),
+    setBadgeCountAsync: jest.fn(async () => true),
+  };
+});

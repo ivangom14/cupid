@@ -20,6 +20,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors, fonts } from '@/design';
 import { ScopedProviders } from '@/features/auth';
+import { PushBridge } from '@/push';
 import { AuthProvider } from '@/session/AuthProvider';
 import { installViewportGuard } from '@/platform';
 
@@ -54,6 +55,7 @@ export default function RootLayout() {
                   animation: 'fade',
                 }}
               />
+              <PushBridge />
             </ScopedProviders>
           </AuthProvider>
         </QueryClientProvider>

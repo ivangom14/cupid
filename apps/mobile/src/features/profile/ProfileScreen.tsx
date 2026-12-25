@@ -27,6 +27,7 @@ import {
   type MyProfile,
   type Role,
 } from '@/domain';
+import { useRepositories } from '@/data/DataSourceProvider';
 import { AuthContext } from '@/session/authContext';
 import { errorMessage as authErrorMessage } from '@/domain/auth';
 import { ConsentRequiredError, type EligibilityBlocker } from '@/domain/profile';
@@ -63,6 +64,7 @@ export function ProfileScreen() {
   const draft = useProfileDraftQuery();
   const { roles, setRoles, activity, resetDemo } = useSession();
   const server = useIsServerSource();
+  const hasNotifications = useRepositories().notifications !== undefined;
   const queryClient = useQueryClient();
   const consent = useSensitiveConsent();
   const [consentOpen, setConsentOpen] = useState(false);
@@ -369,6 +371,15 @@ export function ProfileScreen() {
           Privado: tu fecha de nacimiento exacta, tu género y tus preferencias de búsqueda nunca se
           muestran a otras personas; solo se ven tu edad declarada y tu ciudad.
         </AppText>
+        {hasNotifications ? (
+          <Button
+            label="Notificaciones"
+            variant="secondary"
+            icon="notifications-outline"
+            onPress={() => router.push('/notifications/settings')}
+            testID="open-notification-settings"
+          />
+        ) : null}
         <Button
           label="Centro de seguridad"
           variant="secondary"

@@ -33,7 +33,9 @@ export TS_HOST
         personas personas-show personas-clean escenario-purge \
         reputation-process reputation-reprocess reputation-ranking reputation-stats reputation-anomalies \
         reputation-dismiss-anomaly reputation-revoke-badge reputation-purge \
-        rewards-stats rewards-revoke spotlight-rebuild
+        rewards-stats rewards-revoke spotlight-rebuild \
+        notifications-process notifications-stats notifications-failures notifications-retry \
+        notifications-purge
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -495,3 +497,21 @@ contracts-check: ## Falla si los contratos o los tipos generados no están al d�
 check-api: api-lint api-typecheck api-test
 check-mobile: mobile-lint mobile-typecheck mobile-test
 check: check-api contracts-check check-mobile ## Todo lo que ejecuta la CI (requiere `make services`)
+
+# Notificaciones (Fase 12; ADR 0027). Nada de esto lista personas, tokens ni textos.
+NTF_CLI := cd $(API) && uv run python -m cupid_api.modules.notifications.cli
+
+notifications-process: ## Una pasada: captura eventos, procesa, envía (según PUSH_PROVIDER) y recibos
+	$(NTF_CLI) process
+
+notifications-stats: ## Eventos y envíos por estado, dispositivos activos (ARGS="--json")
+	$(NTF_CLI) stats $(ARGS)
+
+notifications-failures: ## Códigos de error de envíos fallidos (ARGS="--hours 24")
+	$(NTF_CLI) failures $(ARGS)
+
+notifications-retry: ## Reencola fallidos: WHAT=events|deliveries CONFIRM=yes (sin CONFIRM, simulacro)
+	$(NTF_CLI) retry $(if $(filter deliveries,$(WHAT)),--deliveries,--events) $(if $(filter yes,$(CONFIRM)),--confirm,)
+
+notifications-purge: ## Retención (notificaciones 180/365 días, eventos y envíos 30)
+	$(NTF_CLI) purge

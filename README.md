@@ -7,14 +7,14 @@
 
 | | |
 |---|---|
-| **Fase actual** | **11 — Recompensas y ventajas de visibilidad** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go); **no aceptada** · detalle: [phases/11](docs/phases/11-rewards-and-visibility.md). La **Fase 10** sigue también pendiente de tu validación (G1–G16) |
-| **Último punto de control** | 2026-12-24 · commit `45a5bf4` (Fase 11). API: ruff, formato y mypy limpios (573 ficheros); pytest **2248 passed, 0 failed** (30 min 28 s, código final); `tests/reputation` 152/152. App **1199/1199** (102 suites); contratos al día. Chromium emulado contra la API real **38/38** (repetido tras las correcciones). Revisión independiente C: 9 hallazgos (ninguno alto), 7 corregidos con prueba, 2 aceptados. Migración `0011_rewards` sin deriva, probada arriba/abajo con datos. |
-| **Próxima tarea concreta** | Tú: revisar la Fase 11 (ADR 0026), «Novedades de la Fase 11 en el servidor» y la batería **W1–W14** (abajo), además de G1–G16 de la Fase 10. **No empezar la Fase 12** hasta tu validación. |
+| **Fase actual** | **12 — Notificaciones y comunicaciones** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go); **push real sin probar** (faltan credenciales y *development build*); **no aceptada** · detalle: [phases/12](docs/phases/12-notifications.md). Las **Fases 10 y 11** siguen también pendientes de tu validación (G1–G16, W1–W14) |
+| **Último punto de control** | 2026-12-25 · sin commit (no autorizado). API: ruff, formato y mypy limpios (636/621 ficheros); `tests/notifications` **136 passed (49 de dominio, 87 con PostgreSQL)**; módulos afectados 1425 passed; suite completa: **2380 passed, 0 failed** (1 h 18 min; ejecutada antes de las correcciones de la revisión, que solo tocan `notifications` y la fachada de identidad para notificaciones: esas pruebas se repitieron después, 136/136). App **1273/1273** (107 suites); contratos al día. Chromium emulado contra la API real **48/48**. Revisión independiente C: 12 hallazgos (1 alto), 8 corregidos con prueba, el resto documentado. Migración `0012_notifications` sin deriva. |
+| **Próxima tarea concreta** | Tú: revisar la Fase 12 (ADR 0027), «Novedades de la Fase 12 en el servidor» y la batería **N1–N19** (abajo; N20–N22 necesitan tu autorización para credenciales de push y una *development build*), además de W1–W14 y G1–G16. **No empezar la Fase 13** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
 - Monorepo y CI (API, contratos, app, Docker).
-- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0011_rewards`), errores RFC 9457, logs con `request_id`.
+- API FastAPI con PostgreSQL/PostGIS, Alembic (`0001_baseline` → `0012_notifications`), errores RFC 9457, logs con `request_id`.
 - **Identidad real en PostgreSQL** (Fase 3, [ADR 0013](docs/decisions/0013-identidad-integrada-en-el-backend.md)): registro con correo, verificación por código, inicio y cierre de sesión, sesiones persistentes con refresh rotatorio, recuperación de contraseña, edad declarada (18+), consentimientos versionados, cuenta y seguridad (sesiones, contraseña, eliminación), límites de frecuencia, verificación de ID tokens de Apple/Google en el servidor.
 - **Motor de emparejamiento** (Fase 5, [ADR 0016](docs/decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)): parejas candidatas reales con compatibilidad recíproca y estricta (género, edad, distancia), generación acotada en PostgreSQL/PostGIS, asignación temporal a Cupidos con límites de exposición, fotos solo por asignación; en la app, la pestaña Cupido muestra parejas reales. Herramientas de desarrollo: datos sintéticos, escenario del iPhone, simulaciones y benchmark ([docs/matchmaking/](docs/matchmaking/)).
 - **Evaluaciones comunitarias** (Fase 6, [ADR 0017](docs/decisions/0017-evaluaciones-comunitarias-y-respaldo.md), [ADR 0018](docs/decisions/0018-ciclos-de-evaluacion.md)): el Cupido vota «¡Flechazo!» o «No encajan» sobre parejas reales (gesto o botones, sin deshacer); cada voto se guarda una sola vez (idempotente y transaccional); el servidor agrega los votos por pareja y ciclo y decide el **respaldo comunitario** con una regla versionada (Wilson) e interna; ciclos de reevaluación tras cambios materiales; señales antiabuso (nunca bloquean solas), invalidación auditada y conciliación; «Mi actividad» real. Un Flechazo o una pareja respaldada **no** son un match. Herramientas: escenario, semilla, limpieza, simulaciones y benchmark ([docs/evaluations/](docs/evaluations/)).
@@ -51,6 +51,11 @@
   - concesión automática, única e idempotente en el servidor; temporales en UTC con caducidad en segundo plano; revocación trazable por CLI o por fraude, sin reconcesión, y 90 días de espera tras fraude; pausa con medidas de seguridad;
   - «Descubrir Cupidos» en la pestaña «Ranking»: voluntario, por turnos cada 6 h, con topes (7 apariciones/semana, nunca dos seguidas si otros esperan, diversidad de niveles), sin fotos ni cifras y respetando bloqueos; no toca compatibilidad, «Para ti», preferencias ni el ranking;
   - centro de recompensas, detalle, historial, celebración una sola vez y marcas en la tarjeta pública; sin monedas, compras ni transferencias.
+- **Notificaciones** (Fase 12, [ADR 0027](docs/decisions/0027-notificaciones-y-comunicaciones.md)):
+  - campana con insignia de no leídas en las pestañas y centro de notificaciones persistente (leído/no leído, «Marcar todas», paginación, agrupación, «Ya no está disponible»); los mensajes siguen en la pestaña «Mensajes»;
+  - 16 tipos reales capturados de los eventos existentes (recomendación, conexión, mensaje, «Mi impacto» como resumen diario, nivel, insignia, ranking, recompensas, seguridad de la cuenta, avisos y apelaciones de moderación); nunca bloqueos, descartes, votos ni denuncias;
+  - preferencias por categoría sincronizadas en el servidor, contenido genérico por defecto, horario de silencio con la zona del dispositivo y pausa;
+  - push preparado (Expo, puerto de proveedor, reintentos, recibos, tokens inválidos, dispositivos ligados a la sesión) pero **desactivado** hasta tener credenciales: no se afirma que funcione en un teléfono.
 - **Perfiles y fotos en el servidor** (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)): perfil, modos, preferencias, intereses, preguntas, borrador del asistente y hasta 6 fotos con su encuadre; municipios de España (GeoNames); consentimiento de datos sensibles para «Busco pareja»; conflictos de edición entre dispositivos; eliminación de cuenta con ficheros; mantenimiento, copia y restauración.
 - **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos.
 - App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Mensajes, Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
@@ -60,7 +65,7 @@
 - cuentas sintéticas de desarrollo (`make matchmaking-scenario` / `matchmaking-seed`), marcadas por dataset, con fotos ficticias de la demo; nunca en staging/producción;
 - modo demo sin cuenta: perfil, borrador, roles y actividad en el dispositivo (`cupii.scope.demo.*`).
 
-**No existe todavía:** notificaciones (push o correo de mensajes; Fase 12), fotos/audio en el chat, «Flechas» o cualquier moneda o canje (aplazados, ADR 0026), rankings por ciudad/género/edad, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
+**No existe todavía:** push real en teléfonos (preparado, sin credenciales ni *development build*), correos de actividad, fotos/audio en el chat, «Flechas» o cualquier moneda o canje (aplazados, ADR 0026), rankings por ciudad/género/edad, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
 
 ## Stack
 
@@ -172,7 +177,7 @@ make tailnet                       # solo la primera vez (persiste): https://<TS
 
 # Cada sesión de pruebas
 make services                      # PostgreSQL + Mailpit (Docker, 127.0.0.1, datos conservados)
-make api                           # terminal 1: migraciones (… 0007 conexiones, 0008 seguridad, 0009 chat) + API (127.0.0.1:8000, WebSocket incluido)
+make api                           # terminal 1: migraciones (… 0007 conexiones, 0008 seguridad, 0009 chat … 0012 notificaciones) + API (127.0.0.1:8000, WebSocket incluido)
 make app                           # terminal 2: Expo; la app llama a https://<TS_HOST>:8443
 make status                        # comprobar todo · al terminar: Ctrl+C en ambas terminales y `make stop`
 ```
@@ -184,6 +189,11 @@ make status                        # comprobar todo · al terminar: Ctrl+C en am
 - **Alternativa en contenedores:** `make up` levanta BD + Mailpit + API (lee `apps/api/.env`; migra al arrancar); en ese caso no ejecutes `make api` (ambos usan 127.0.0.1:8000).
 - **Límites por IP:** detrás de `tailscale serve` todas las peticiones llegan desde `127.0.0.1`, así que los límites por IP son compartidos por todos tus dispositivos (aceptable en desarrollo; los límites por correo siguen siendo individuales).
 - **Comprobaciones:** `curl https://<TS_HOST>:8443/api/v1/health` desde un equipo de la tailnet · `make identity-disable ID=<uuid>` para probar «cuenta deshabilitada». Consultas seguras de cuentas en PostgreSQL: [docs/phases/03-identity-and-authentication.md](docs/phases/03-identity-and-authentication.md) («Consultas de soporte»).
+- **Novedades de la Fase 12 en el servidor (notificaciones):**
+  - `make api` aplica `0012_notifications` (tablas `notifications`, `notification_events`, `notification_deliveries`, `notification_devices`, `notification_preferences`, `notification_cursors`); no borra ni cambia datos anteriores y **no notifica el pasado** (los cursores empiezan al final de cada fuente).
+  - La API procesa cada 5 s (`NOTIFICATIONS_INTERVAL_SECONDS`; 0 lo desactiva). `PUSH_PROVIDER=disabled` por defecto: el centro funciona y no se intenta ningún push. **No** pongas `expo` ni `EXPO_ACCESS_TOKEN` sin decidirlo antes (implica cuenta de Expo/EAS y credenciales de Apple/Google).
+  - Operación: `make notifications-process` (una pasada ya), `make notifications-stats` (agregados), `make notifications-failures`, `make notifications-retry WHAT=events|deliveries CONFIRM=yes` (sin `CONFIRM`, simulacro), `make notifications-purge`.
+  - App: `EXPO_PUBLIC_EAS_PROJECT_ID` vacío ⇒ la app explica que esa versión no recibe push (Expo Go incluido).
 - **Novedades de la Fase 11 en el servidor (recompensas y «Descubrir Cupidos»):**
   - `make api` aplica `0011_rewards` (tablas `reputation_rewards`, `reputation_spotlight_*` y la columna `spotlight_opt_in`); no borra ni cambia datos anteriores y deja a los Cupidos existentes en la cola: sus recompensas aparecen en el siguiente recálculo (≤ 1 min).
   - La API caduca ventanas y reconstruye «Descubrir» en el mismo bucle de la reputación (cada 6 h para «Descubrir»).
@@ -295,6 +305,39 @@ Regresión:
 
 Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 
+### Batería manual Fase 12 (iPhone: Safari por HTTPS y Expo Go; dos cuentas, idealmente dos dispositivos o Safari + Expo Go)
+
+**Preparación en el servidor** (con `make services` y `make api`, que aplica `0012_notifications`; `PUSH_PROVIDER` sin tocar):
+1. `SYNTHETIC_PASSWORD=<clave inventada> make connections-scenario-reset PRE_ACCEPT=Lucía`. Hugo = `mm-escenario-12@example.com`, Lucía = `mm-escenario-6@example.com`, Cupido1 = `mm-escenario-100@example.com`.
+2. Los avisos aparecen en ≤ 10 s (o al momento con `make notifications-process`).
+
+| # | Pasos | Resultado esperado |
+|---|---|---|
+| N1 | **Hugo** inicia sesión en Safari | Campana arriba a la derecha en las pestañas con insignia; en el centro «Tienes una nueva recomendación» (sin nombre de nadie) |
+| N2 | Tocar la recomendación | Abre «Para ti»; al volver, queda leída y la insignia baja |
+| N3 | Hugo → «Para ti» → Lucía → «Me interesa» | «¡Habéis conectado!»; en ≤ 10 s una sola «Tienes una nueva conexión» para Hugo y otra para Lucía (en su dispositivo) |
+| N4 | Tocar «Tienes una nueva conexión» | Abre el detalle de la conexión con Lucía |
+| N5 | **Lucía** escribe a Hugo | Nada nuevo en el centro de Hugo; la insignia de «Mensajes» sí (Fase 9) |
+| N6 | **Cupido1** → campana, hoy y otra vez mañana (o tras las 18:00 UTC, pasadas ≥ 6 h del match); `make reputation-process` | Hoy nada de «Mi impacto»; después, «Una pareja que recomendaste ha conectado», sin nombres ni id. Si sube de nivel o gana una insignia: un aviso por cada una (una sola vez) |
+| N7 | «Marcar todas como leídas» | Contador a 0; en el otro dispositivo, también al volver a la app |
+| N8 | Campana → «Preferencias» en Safari: contenido «Detallado», apagar «Recomendaciones» | Se guarda; en Expo Go con la misma cuenta aparece igual |
+| N9 | Cambiar una preferencia en los dos dispositivos sin recargar | El segundo avisa «Tus preferencias cambiaron en otro dispositivo…» y recarga |
+| N10 | Horario de silencio (con la zona del dispositivo) y «Pausar 1 h» → «Reanudar» | Se guardan; el centro sigue recibiendo |
+| N11 | Sección «Seguridad y cuenta» | El centro no se puede desactivar (los avisos de seguridad siempre quedan) |
+| N12 | Iniciar sesión con Hugo en el otro dispositivo | En el primero: «Nuevo inicio de sesión en tu cuenta»; al tocar, «Sesiones» |
+| N13 | Hugo bloquea a Lucía (desde la conexión) | La notificación de conexión dice «Ya no está disponible» sin mencionar el bloqueo; Lucía no recibe nada |
+| N14 | Panel → aviso (warning) a Lucía | Lucía: «Has recibido un aviso» → «Mis medidas»; sin motivo ni datos de la denuncia en el centro |
+| N15 | Safari → Preferencias | «Las notificaciones push no están disponibles en el navegador…» |
+| N16 | Expo Go (iOS o Android) → Preferencias | «Esta versión de la app no puede recibir notificaciones push.»; no se pide ningún permiso |
+| N17 | iPhone pequeño (o zoom) y VoiceOver | La campana se lee «Notificaciones, N sin leer»; «Marcar todas» y «Preferencias» visibles sin desplazar; interruptores con su estado |
+| N18 | «Probar la demo sin cuenta» | Sin campana ni centro; no llama a la API |
+| N19 | Cerrar sesión y entrar con otra cuenta | Ninguna notificación ni contador de la cuenta anterior |
+| N20 | *(Requiere tu autorización: proyecto EAS, credenciales APNs/FCM, `PUSH_PROVIDER=expo`, *development build*)* Pestaña «Mensajes» con una conversación | Tarjeta «¿Te avisamos cuando te escriban?»; «Ahora no» no vuelve a salir; «Activar» muestra el diálogo del sistema |
+| N21 | *(Ídem)* Mensaje y conexión con la app en primer plano, en segundo plano y cerrada | Primer plano: mensaje sin banner (insignia), conexión con banner. Segundo plano y cerrada: texto genérico («Tienes un mensaje nuevo»); tocar abre la conversación o la conexión (también en arranque en frío) |
+| N22 | *(Ídem)* Retirar el permiso en Ajustes; cerrar sesión | Al volver: «Las notificaciones están desactivadas…» con «Abrir Ajustes»; tras cerrar sesión no llega nada de esa cuenta y la bandeja se vacía |
+
+Regresión: W1–W14 (Fase 11), G1–G16 (Fase 10) y las baterías anteriores.
+
 ### Batería manual Fase 11 (iPhone: Safari por HTTPS y Expo Go)
 
 **Preparación en el servidor (BD aparte `cupid_e2e11`, para tener Cupidos con nivel alto):**
@@ -350,7 +393,8 @@ Regresión: M1–M17 de la Fase 9 (arriba) y las baterías anteriores.
 
 ## Riesgos y pendientes
 
-- **Solo emulación:** en el contenedor cloud no se han probado Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale (`wss://`), el teclado de iOS ni Apple/Google reales. Eso cubre las baterías W1–W14, G1–G16, M1–M17, S1–S24, R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27. Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Solo emulación:** en el contenedor cloud no se han probado Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale (`wss://`), el teclado de iOS ni Apple/Google reales. Eso cubre las baterías N1–N22, W1–W14, G1–G16, M1–M17, S1–S24, R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27. Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Notificaciones (Fase 12):** push real **sin probar** (necesita cuenta de Expo/EAS, credenciales APNs/FCM y una *development build*; Expo Go Android no admite push remoto); una sola instancia del bucle probada; sin benchmark de volumen; «Mi impacto» se resume a las 18:00 UTC (no en la zona de cada persona); cerrar sesión sin red deja el dispositivo vivo hasta que la sesión caduca ([phases/12 §Limitaciones](docs/phases/12-notifications.md)).
 - **Recompensas (Fase 11):** solo emulación (Chromium); sin benchmark de volumen; con pocos Cupidos con visibilidad, el tope semanal deja «Descubrir» vacío parte de la semana; nombres, duraciones y textos pendientes de revisión de producto y jurídica ([phases/11 §Limitaciones](docs/phases/11-rewards-and-visibility.md)).
 - **Reputación (Fase 10):** coeficientes y umbrales `rep-1` calibrados solo con ejemplos y pruebas (recalibrar con datos reales); sin benchmark de volumen; detección de multicuentas sin señales de dispositivo; el alta en la clasificación aparece en la siguiente reconstrucción (≤ 60 min); revisión jurídica pendiente de la información al usuario ([phases/10 §Limitaciones](docs/phases/10-ranking-levels-badges.md)).
 - **Chat:** una sola instancia de API (varias exigirán `LISTEN/NOTIFY`); historial sin virtualizar; plazo de conservación de conversaciones bloqueadas o terminadas pendiente de revisión jurídica (no se borra nada automáticamente); sin prueba de carga de sockets ([phases/09 §Limitaciones](docs/phases/09-private-chat.md)).
@@ -368,8 +412,8 @@ Regresión: M1–M17 de la Fase 9 (arriba) y las baterías anteriores.
 - **Fotos en disco local:** una sola instancia de API hasta el adaptador S3; copias sin cifrar en el propio servidor ([phases/04 §Limitaciones](docs/phases/04-profile-persistence-and-storage.md)).
 - **Antes de usuarios reales:** revisión jurídica (condiciones, privacidad, consentimiento art. 9, conservación, EIPD), exportación de datos (RGPD), un equipo de moderación operativo (`pre_review`), verificación real de edad, MFA administrativa, procedimiento CSAM con autoridades, punto de contacto DSA ([RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md)), proveedor de correo con dominio propio, CAPTCHA o atestación de app, límites de frecuencia compartidos si hay varias réplicas, exclusión del catálogo de demo del paquete de producción, licencia de las fotos de IA. **No** se afirma cumplimiento del RGPD.
 - **Parche de dependencia:** `react-native-web` 0.21.4 parcheado con `patch-package` ([ADR 0012](docs/decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md)).
-- `npm audit`: 22 avisos moderados en herramientas de desarrollo (clasificados en [QUALITY](docs/QUALITY.md)). Imagen Docker de la API: en el contenedor cloud solo se construye con la CA del proxy (entorno); probada así y la valida la CI.
+- `npm audit`: 29 avisos (22 moderados en herramientas de desarrollo y 7 altos nuevos sobre versiones que ya estaban: `parse5`/`jsdom` de Jest y `css-select`/`domutils` de `react-native-svg`; clasificados en [QUALITY](docs/QUALITY.md)). Imagen Docker de la API: en el contenedor cloud solo se construye con la CA del proxy (entorno); probada así y la valida la CI.
 
 ## Documentación
 
-[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones, §12 seguridad y moderación, §13 chat, §14 reputación, §15 recompensas) · [Seguridad y moderación](docs/trust-safety/) · [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)
+[PRODUCT](docs/PRODUCT.md) (qué; §6.1 cuenta y acceso, §6.2 perfil y fotos) · [ARCHITECTURE](docs/ARCHITECTURE.md) (cómo; §7 privacidad, §8 esquema de perfiles y fotos, §9 emparejamiento, §10 evaluaciones, §11 conexiones, §12 seguridad y moderación, §13 chat, §14 reputación, §15 recompensas, §16 notificaciones) · [Seguridad y moderación](docs/trust-safety/) · [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) · [Emparejamiento](docs/matchmaking/), [Evaluaciones](docs/evaluations/) y [Conexiones](docs/connections/) (simulaciones y rendimiento) · [PROJECT_TREE](docs/PROJECT_TREE.md) (dónde) · [ROADMAP](docs/ROADMAP.md) (cuándo) · [phases/](docs/phases/INDEX.md) (histórico) · [ADR](docs/decisions/README.md) (por qué) · [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) · [QUALITY](docs/QUALITY.md) · [CHANGELOG](docs/CHANGELOG.md) · [DEMO_CATALOG](docs/DEMO_CATALOG.md) · [API](apps/api/README.md) · [Móvil](apps/mobile/README.md)

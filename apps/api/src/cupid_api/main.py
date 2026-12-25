@@ -28,6 +28,10 @@ from cupid_api.modules.identity.presentation.errors import register_identity_exc
 from cupid_api.modules.matchmaking.bootstrap import install_matchmaking, matchmaking_lifespan
 from cupid_api.modules.moderation.bootstrap import install_moderation
 from cupid_api.modules.moderation.presentation.panel import mount_admin_panel
+from cupid_api.modules.notifications.bootstrap import (
+    install_notifications,
+    notifications_lifespan,
+)
 from cupid_api.modules.photos.bootstrap import install_photos, photos_lifespan
 from cupid_api.modules.profiles.bootstrap import install_profiles
 from cupid_api.modules.reputation.bootstrap import install_reputation, reputation_lifespan
@@ -49,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             safety_lifespan(app),
             realtime_lifespan(app),
             reputation_lifespan(app),
+            notifications_lifespan(app),
         ):
             yield
         await engine.dispose()
@@ -108,6 +113,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_moderation(app, settings, app.state.identity)  # after connections (deletion listener)
     # Phase 10: last; it only reads the others through their `application` facades.
     install_reputation(app, settings, app.state.identity)
+    # Phase 12: after everything; it only reads the others through their `application` facades.
+    install_notifications(app, settings, app.state.identity)
     app.include_router(build_api_router(settings))
     mount_admin_panel(app, settings)  # static panel at /admin/ (development/test by default)
     return app

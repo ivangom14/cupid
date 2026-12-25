@@ -425,6 +425,20 @@ export interface CategoryOut {
   targets: TargetKind[];
 }
 
+export interface CategoryPreference {
+  category: NotificationCategory;
+  inApp: boolean;
+  inAppConfigurable: boolean;
+  push: boolean;
+  pushConfigurable?: boolean;
+}
+
+export interface CategoryPreferenceIn {
+  category: NotificationCategory;
+  inApp?: boolean | null;
+  push?: boolean | null;
+}
+
 export interface CenterHelpLine {
   body: string;
   emergency: boolean;
@@ -684,6 +698,11 @@ export interface ConversationsSummary {
   unreadMessages: number;
 }
 
+export interface CountByCode {
+  code: string;
+  count: number;
+}
+
 /** The caller's own activity as a Cupid, from the server (survives logout and devices). */
 export interface CupidActivity {
   dailyLimit: number;
@@ -742,6 +761,42 @@ export interface DeclareAgeRequest {
 export interface DeleteAccountRequest {
   confirm: 'DELETE';
   password?: string | null;
+}
+
+export interface DeviceList {
+  items: DeviceView[];
+  pushAvailable: boolean;
+}
+
+export type DevicePlatform = 'ios' | 'android';
+
+export interface DeviceRegistrationIn {
+  appVersion?: string | null;
+  label?: string | null;
+  permission: PushPermission;
+  platform: DevicePlatform;
+  provider?: PushProviderName;
+  token: string;
+}
+
+export type DeviceStatus = 'active' | 'signed_out' | 'invalid' | 'replaced' | 'stale';
+
+export interface DeviceUpdateIn {
+  permission?: PushPermission | null;
+  pushEnabled?: boolean | null;
+  token?: string | null;
+}
+
+export interface DeviceView {
+  createdAt: string;
+  current: boolean;
+  id: string;
+  label: string | null;
+  lastSeenAt: string;
+  permission: PushPermission;
+  platform: DevicePlatform;
+  pushEnabled: boolean;
+  status: DeviceStatus;
 }
 
 export interface DiscoverPage {
@@ -1206,6 +1261,135 @@ export interface NoteOut {
   id: string;
 }
 
+export type NotificationCategory =
+  'recommendations' | 'matches' | 'messages' | 'cupid' | 'achievements' | 'rewards' | 'account';
+
+export type NotificationErrorCode =
+  | 'notification_not_found'
+  | 'device_not_found'
+  | 'invalid_token'
+  | 'invalid_time_zone'
+  | 'invalid_cursor'
+  | 'version_conflict'
+  | 'rate_limited';
+
+/** Icon keys; the app maps them to its icon set. */
+export type NotificationIcon =
+  | 'recommendation'
+  | 'connection'
+  | 'message'
+  | 'cupid'
+  | 'level'
+  | 'badge'
+  | 'ranking'
+  | 'reward'
+  | 'security'
+  | 'notice';
+
+export type NotificationKind =
+  | 'recommendation.new'
+  | 'match.new'
+  | 'chat.message'
+  | 'cupid.impact'
+  | 'reputation.level_up'
+  | 'reputation.badge'
+  | 'reputation.ranking_top'
+  | 'reward.unlocked'
+  | 'reward.expiring'
+  | 'reward.revoked'
+  | 'account.new_login'
+  | 'account.password_changed'
+  | 'account.sessions_revoked'
+  | 'account.session_protected'
+  | 'moderation.notice'
+  | 'moderation.appeal_resolved';
+
+export interface NotificationOpsStats {
+  activeDevices: number;
+  catalogVersion: string;
+  deliveriesByStatus: CountByCode[];
+  eventsByStatus: CountByCode[];
+  failuresLastDay: CountByCode[];
+  generatedAt: string;
+  oldestPendingEventSeconds: number | null;
+  policyVersion: string;
+  provider: string;
+}
+
+export interface NotificationPage {
+  items: NotificationView[];
+  nextCursor: string | null;
+  unreadCapped: boolean;
+  unreadCount: number;
+}
+
+export interface NotificationPreferences {
+  categories: CategoryPreference[];
+  pausedUntil: string | null;
+  policyVersion: string;
+  pushMode: PushMode;
+  quietHours: QuietHoursView;
+  securityEmailsAlways?: boolean;
+  version: number;
+}
+
+export interface NotificationPreferencesIn {
+  categories?: CategoryPreferenceIn[] | null;
+  expectedVersion: number;
+  pushMode?: PushMode | null;
+  quietHours?: QuietHoursView | null;
+}
+
+export type NotificationPriority = 'critical' | 'high' | 'normal' | 'low';
+
+export interface NotificationProblem {
+  code?: NotificationErrorCode | null;
+  detail?: string | null;
+  instance?: string | null;
+  retryAfterSeconds?: number | null;
+  status: number;
+  title: string;
+  type?: string;
+}
+
+export interface NotificationTarget {
+  kind: NotificationTargetKind;
+  ref?: string | null;
+}
+
+/** Internal destinations. The client maps each kind to ONE route of its own and validates the ref (uuid or catalog id); the server never returns paths or URLs. */
+export type NotificationTargetKind =
+  | 'none'
+  | 'for_you'
+  | 'connection'
+  | 'conversation'
+  | 'cupid_activity'
+  | 'reputation'
+  | 'badges'
+  | 'ranking'
+  | 'rewards'
+  | 'reward'
+  | 'account_sessions'
+  | 'account_security'
+  | 'safety_measures';
+
+export interface NotificationView {
+  body: string;
+  category: NotificationCategory;
+  createdAt: string;
+  expired: boolean;
+  groupCount: number;
+  icon: NotificationIcon;
+  id: string;
+  kind: NotificationKind;
+  priority: NotificationPriority;
+  readAt: string | null;
+  target: NotificationTarget;
+  targetAvailable: boolean;
+  title: string;
+  updatedAt: string;
+}
+
 export interface OidcLinkRequest {
   idToken: string;
   nonce: string;
@@ -1274,6 +1458,10 @@ export interface PairMember {
 }
 
 export type PairSlot = 'first' | 'second';
+
+export interface PauseIn {
+  hours: 0 | 1 | 8 | 24;
+}
 
 export interface PersonCard {
   age: number;
@@ -1539,6 +1727,20 @@ export interface PublicProfileView {
 /** The only thing the Cupid learns about a revocation (no security detail). */
 export type PublicRevokeReason = 'integrity_review' | 'technical_error';
 
+export type PushMode = 'detailed' | 'generic' | 'off';
+
+/** What the operating system reported last (the server never assumes it is still granted). */
+export type PushPermission = 'granted' | 'provisional' | 'denied' | 'undetermined';
+
+export type PushProviderName = 'expo';
+
+export interface QuietHoursView {
+  enabled: boolean;
+  end: string;
+  start: string;
+  timeZone: string;
+}
+
 export interface RankingEntry {
   featuredBadges: string[];
   firstName: string;
@@ -1576,6 +1778,16 @@ export interface RankingStatus {
   participating: boolean;
   position?: number | null;
   positionDelta?: number | null;
+}
+
+export interface ReadAllIn {
+  upTo?: string | null;
+}
+
+export interface ReadAllOut {
+  unreadCapped: boolean;
+  unreadCount: number;
+  updated: number;
 }
 
 export interface ReadState {
@@ -2034,6 +2246,11 @@ export interface TransitionIn {
 }
 
 export type Trend = 'rising' | 'steady' | 'falling';
+
+export interface UnreadCount {
+  unreadCapped: boolean;
+  unreadCount: number;
+}
 
 export type ValidationCode =
   | 'required'

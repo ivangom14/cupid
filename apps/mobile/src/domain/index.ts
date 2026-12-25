@@ -8,3 +8,4 @@ export * from './connections';
 export * from './safety';
 export * from './chat';
 export * from './reputation';
+export * from './notifications';

@@ -140,6 +140,17 @@ class Settings(BaseSettings):
     admin_mfa_enforced_envs: list[str] = Field(default_factory=lambda: ["staging", "production"])
     admin_requests_per_minute: int = Field(default=240, ge=1)
 
+    # ---- notifications (Phase 12; ADR 0027) ----
+    # Background loop: capture of events, processing, push dispatch, receipts. 0 = disabled.
+    notifications_interval_seconds: int = Field(default=5, ge=0)
+    # `disabled`: the in-app center works, no push deliveries are created (default: no external
+    # service without explicit configuration). `expo`: Expo Push Service (needs a development
+    # build with an EAS projectId on the phone). `fake`: in-memory provider, tests only.
+    push_provider: Literal["disabled", "expo", "fake"] = "disabled"
+    # Expo «enhanced push security» access token (required by `expo` in staging/production).
+    expo_access_token: SecretStr | None = None
+    expo_push_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+
     rate_limit_enabled: bool = True
     # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
@@ -206,6 +217,20 @@ class Settings(BaseSettings):
             )
         if self.app_env in _DEPLOYED_ENVS and self.photo_publication_policy != "pre_review":
             msg = "staging/production require PHOTO_PUBLICATION_POLICY=pre_review"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _push_guard(self) -> Self:
+        if self.push_provider == "fake" and self.app_env != "test":
+            msg = "push_provider=fake is only allowed in tests"
+            raise ValueError(msg)
+        if (
+            self.push_provider == "expo"
+            and self.app_env in _DEPLOYED_ENVS
+            and self.expo_access_token is None
+        ):
+            msg = "push_provider=expo requires EXPO_ACCESS_TOKEN in staging/production"
             raise ValueError(msg)
         return self
 

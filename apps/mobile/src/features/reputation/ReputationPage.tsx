@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, DemoBadge, EmptyState, Screen } from '@/components';
 import { spacing } from '@/design';
 import { ReputationError } from '@/domain/reputation';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 
 interface Props {
   title: string;
@@ -41,9 +42,12 @@ export function ReputationPage({ title, children, footer, scroll, testID, inTab 
               <DemoBadge />
             </View>
           )}
-          <AppText variant="h1" accessibilityRole="header">
-            {title}
-          </AppText>
+          <View style={styles.titleRow}>
+            <AppText variant="h1" accessibilityRole="header" style={styles.title}>
+              {title}
+            </AppText>
+            {inTab ? <NotificationBell /> : null}
+          </View>
         </View>
       }
     >
@@ -78,6 +82,8 @@ export function CupidRoleNeeded() {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  title: { flex: 1 },
   header: { gap: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

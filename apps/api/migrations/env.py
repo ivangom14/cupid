@@ -15,6 +15,7 @@ from cupid_api.modules.evaluations.infrastructure import models as _evaluations_
 from cupid_api.modules.identity.infrastructure import models as _identity_models  # noqa: F401
 from cupid_api.modules.matchmaking.infrastructure import models as _matchmaking_models  # noqa: F401
 from cupid_api.modules.moderation.infrastructure import models as _moderation_models  # noqa: F401
+from cupid_api.modules.notifications.infrastructure import models as _notification_models  # noqa: F401
 from cupid_api.modules.photos.infrastructure import models as _photo_models  # noqa: F401
 from cupid_api.modules.profiles.infrastructure import models as _profiles_models  # noqa: F401
 from cupid_api.modules.reputation.infrastructure import models as _reputation_models  # noqa: F401

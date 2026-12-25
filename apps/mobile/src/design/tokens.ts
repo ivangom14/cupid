@@ -214,3 +214,7 @@ export const CONTENT_MAX_WIDTH = 480;
 export const PHOTO_ASPECT = 4 / 5;
 /** Altura de los indicadores de posición de una galería. */
 export const GALLERY_INDICATOR_HEIGHT = 3;
+/** Tamaños de icono de los avisos (Fase 12). */
+export const iconSizes = { sm: 20, md: 24 } as const;
+/** Contador sobre un icono (campana de avisos, Fase 12): círculo mínimo y su cifra. */
+export const countBadge = { size: 18, fontSize: 11, lineHeight: 14 } as const;

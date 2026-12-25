@@ -25,6 +25,7 @@ import {
 import { colors, motion, radii, spacing } from '@/design';
 import { VERDICT_LABELS, type EvaluationVerdict, type PublicProfile } from '@/domain';
 import { pairMemberTarget } from '@/domain/safety';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { SafetyMenu } from '@/features/safety/SafetyMenu';
 import { haptic, swipeTouchAction, useSwipeCard } from '@/lib';
 
@@ -267,6 +268,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
           testID="pair-safety-menu"
           onOpenChange={setSafetyOpen}
         />
+        <NotificationBell />
       </View>
     </View>
   );

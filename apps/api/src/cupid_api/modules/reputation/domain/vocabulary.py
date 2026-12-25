@@ -16,6 +16,17 @@ class LevelId(IntEnum):
     REFERENCE = 6  # «Cupido referente»
 
 
+# Public names of the levels (same as the app), for texts the server composes (Phase 12).
+LEVEL_NAMES: dict[LevelId, str] = {
+    LevelId.NEW: "Nuevo Cupido",
+    LevelId.APPRENTICE: "Cupido en prácticas",
+    LevelId.NOTABLE: "Cupido destacado",
+    LevelId.EXPERT: "Cupido experto",
+    LevelId.TRUSTED: "Cupido de confianza",
+    LevelId.REFERENCE: "Cupido referente",
+}
+
+
 class Outcome(StrEnum):
     """What one positive contribution (a valid Flechazo referenced by `attr-1`) ended in."""
 

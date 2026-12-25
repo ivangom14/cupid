@@ -4,6 +4,9 @@ import brand from './src/config/brand.json';
 
 const appleSignIn = process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true';
 
+// Proyecto de EAS (push). Sin él la app no puede obtener un token push.
+const easProjectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+
 const config: ExpoConfig = {
   name: brand.name,
   slug: brand.slug,
@@ -16,6 +19,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    'expo-notifications',
     [
       'expo-image-picker',
       {
@@ -41,6 +45,7 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: false,
   },
   web: { favicon: './assets/favicon.png', bundler: 'metro' },
+  ...(easProjectId ? { extra: { eas: { projectId: easProjectId } } } : {}),
 };
 
 export default config;

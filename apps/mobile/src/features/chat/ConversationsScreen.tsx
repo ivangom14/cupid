@@ -15,6 +15,7 @@ import {
 import { colors, MIN_TOUCH, radii, spacing } from '@/design';
 import { ChatError, type ConversationSummary } from '@/domain/chat';
 import { CAPABILITY_RESTRICTED_NOTICE } from '@/domain/safety';
+import { PushPrompt } from '@/features/notifications/PushPrompt';
 import { useSafetyStatus } from '@/features/safety/hooks';
 
 import { useChatRepository, useConversationList } from './hooks';
@@ -149,6 +150,7 @@ export function ConversationsScreen({ active = true }: { active?: boolean }) {
   } else {
     body = (
       <View testID="conversation-list">
+        <PushPrompt />
         {items.map((c) => (
           <Row key={c.id} conversation={c} now={now} onOpen={() => router.push(`/chat/${c.id}`)} />
         ))}

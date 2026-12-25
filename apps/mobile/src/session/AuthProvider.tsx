@@ -22,6 +22,7 @@ import {
   SocialSignInCancelled,
   type SocialSignIn,
 } from '@/features/auth/social';
+import { unregisterDevice } from '@/push/registration';
 
 import { AuthContext, type AuthContextValue } from './authContext';
 
@@ -295,8 +296,12 @@ export function AuthProvider({
       },
       async signOut() {
         // No borra datos locales: se recuperan al volver a entrar con la misma cuenta.
-        if (accountRef.current) await manager.logout();
-        else await manager.clear();
+        const current = accountRef.current;
+        if (current) {
+          // Antes de revocar: la baja del dispositivo necesita el token de acceso vigente.
+          if (transport) await unregisterDevice(transport, current.id);
+          await manager.logout();
+        } else await manager.clear();
         setAccount(null);
         setStatus('signedOut');
         await setDemoFlag(false);

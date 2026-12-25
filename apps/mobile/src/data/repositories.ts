@@ -3,11 +3,21 @@ import type {
   BlockOut,
   BlockPage,
   CategoryOut,
+  DeviceList,
+  DeviceRegistrationIn,
+  DeviceUpdateIn,
+  DeviceView,
   MeasuresOut,
+  NotificationPage,
+  NotificationPreferences,
+  NotificationPreferencesIn,
+  NotificationView,
+  ReadAllOut,
   ReportPage,
   ReportReceiptOut,
   SafetyCenter,
   SafetyStatus,
+  UnreadCount,
 } from '@/contracts/api.generated';
 import type {
   BadgeCatalog,
@@ -209,6 +219,26 @@ export interface RewardsRepository {
   getPublicCupid(handle: string): Promise<PublicCupidReputation>;
 }
 
+/**
+ * Notificaciones (Fase 12, solo fuente `api`). El servidor crea, agrupa y decide el push; el cliente
+ * consulta, marca como leídas, cambia preferencias y registra su dispositivo.
+ */
+export interface NotificationsRepository {
+  list(cursor?: string | null): Promise<NotificationPage>;
+  unreadCount(): Promise<UnreadCount>;
+  get(id: string): Promise<NotificationView>;
+  markRead(id: string): Promise<NotificationView>;
+  markAllRead(upTo?: string | null): Promise<ReadAllOut>;
+  getPreferences(): Promise<NotificationPreferences>;
+  updatePreferences(input: NotificationPreferencesIn): Promise<NotificationPreferences>;
+  /** 0 reanuda. */
+  pause(hours: 0 | 1 | 8 | 24): Promise<NotificationPreferences>;
+  listDevices(): Promise<DeviceList>;
+  registerDevice(input: DeviceRegistrationIn): Promise<DeviceView>;
+  updateDevice(id: string, input: DeviceUpdateIn): Promise<DeviceView>;
+  deleteDevice(id: string): Promise<void>;
+}
+
 export interface RecommendationRepository {
   list(): Promise<Recommendation[]>;
   /** Decide sobre una propuesta. `pending` la devuelve a «Nuevas» (deshacer la última decisión). */
@@ -269,6 +299,8 @@ export interface Repositories {
   reputation?: ReputationRepository;
   /** Solo cuentas (`api`): recompensas y «Descubrir Cupidos» (Fase 11). */
   rewards?: RewardsRepository;
+  /** Solo cuentas (`api`): centro de notificaciones, preferencias y dispositivos (Fase 12). */
+  notifications?: NotificationsRepository;
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;
