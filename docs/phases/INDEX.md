@@ -34,7 +34,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 10 | [Reputación, niveles, insignias y ranking de Cupidos](10-ranking-levels-badges.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería G1–G16; no aceptada) | `1495890` |
 | 11 | [Recompensas y ventajas de visibilidad](11-rewards-and-visibility.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería W1–W14; no aceptada) | `45a5bf4` |
 | 12 | [Notificaciones y comunicaciones](12-notifications.md) | ✅ 🧪 (API real + Chromium emulado; push real sin probar; pendiente de tu validación: batería N1–N22; no aceptada) | `c6ee04a` |
-| 13 | [Hardening, auditoría integral y preparación para beta cerrada](13-hardening-beta-readiness.md) | 🛠 🧪 (implementada; pendiente de tu validación y de revisión jurídica de B-01; no aceptada) | sin commit (árbol de trabajo) |
+| 13 | [Hardening, auditoría integral y preparación para beta cerrada](13-hardening-beta-readiness.md) | 🛠 🧪 (implementada; pendiente de tu validación y de revisión jurídica de B-01; no aceptada) | `722ae95` |
 | 14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

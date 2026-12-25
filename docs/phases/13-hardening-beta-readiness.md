@@ -1,6 +1,6 @@
 # Fase 13 — Hardening, auditoría integral, rendimiento y preparación para beta cerrada
 
-Estado: 🛠 **Implementación terminada (bloques 1–6, B-01 incluido); pendiente de validación del propietario y de revisión jurídica** · Inicio: 2026-12-25 · Commits: ninguno (todo en el árbol de trabajo).
+Estado: 🛠 **Implementación terminada (bloques 1–6, B-01 incluido); pendiente de validación del propietario y de revisión jurídica** · Inicio: 2026-12-25 · Commit: `722ae95`.
 
 Encargo del propietario (2026-12-25), tomado como autorización para empezar la Fase 13. Las Fases 10–12 **siguen sin validación individual** (G1–G16, W1–W14, N1–N22): no se marcan como aceptadas.
 

@@ -7,9 +7,9 @@
 
 | | |
 |---|---|
-| **Fase actual** | **13 — Hardening, auditoría integral y preparación para beta cerrada** · 🛠 🧪 implementada en el árbol de trabajo (**sin commit**), **pendiente de tu validación** y de **revisión jurídica** del plazo de B-01; **no aceptada** y **no apta todavía para beta** (bloqueantes en la matriz) · detalle: [phases/13](docs/phases/13-hardening-beta-readiness.md). Las **Fases 10–12** siguen pendientes de tu validación (G1–G16, W1–W14, N1–N22) |
-| **Último punto de control** | 2026-12-25 · árbol de trabajo de la Fase 13 sobre `c6ee04a` (sin commit). Resultados reales en [phases/13 §Resultados](docs/phases/13-hardening-beta-readiness.md#resultados-reales). |
-| **Próxima tarea concreta** | Tú: revisar la Fase 13 ([ADR 0028](docs/decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md), matriz de preparación y checklist de validación manual de [phases/13](docs/phases/13-hardening-beta-readiness.md)); llevar a revisión jurídica el plazo de B-01; autorizar (o no) commit y push para que se ejecute la CI. **No empezar la Fase 14** hasta tu validación. |
+| **Fase actual** | **13 — Hardening, auditoría integral y preparación para beta cerrada** · 🛠 🧪 implementada (commit `722ae95`), **pendiente de tu validación** y de **revisión jurídica** del plazo de B-01; **no aceptada** y **no apta todavía para beta** (bloqueantes en la matriz) · detalle: [phases/13](docs/phases/13-hardening-beta-readiness.md). Las **Fases 10–12** siguen pendientes de tu validación (G1–G16, W1–W14, N1–N22) |
+| **Último punto de control** | 2026-12-25 · commit `722ae95` (Fase 13). Resultados reales en [phases/13 §Resultados](docs/phases/13-hardening-beta-readiness.md#resultados-reales). |
+| **Próxima tarea concreta** | Tú: revisar la Fase 13 ([ADR 0028](docs/decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md), matriz de preparación y checklist de validación manual de [phases/13](docs/phases/13-hardening-beta-readiness.md)); llevar a revisión jurídica el plazo de B-01; comprobar el resultado de la CI en GitHub (primer push con el job `e2e`). **No empezar la Fase 14** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**

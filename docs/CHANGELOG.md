@@ -2,7 +2,7 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-25 · Fase 13 — Hardening y preparación para beta cerrada (implementada; pendiente de validación; sin commit)
+## 2026-12-25 · Fase 13 — Hardening y preparación para beta cerrada (implementada; pendiente de validación; commit `722ae95`)
 
 - Auditoría integral A–D ([phases/13](phases/13-hardening-beta-readiness.md)): sin críticos; 2 altos (B-01, CI roja), 16 medios.
 - **B-01** guarda contra la evasión de suspensiones ([ADR 0028](decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md)): HMAC-SHA-256 versionado (`EVASION_HMAC_KEYS`) del correo normalizado y de `proveedor:sujeto`, ligado por FK a la suspensión, solo si está en vigor al eliminar la cuenta; alta con respuesta idéntica; liberación al revocar; purga; plazo provisional de 180 días **pendiente de validación jurídica**. Migración `0013_hardening` (reversible).
