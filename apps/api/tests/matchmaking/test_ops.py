@@ -15,6 +15,7 @@ from cupid_api.modules.matchmaking.application.queries import collect_stats
 from cupid_api.modules.matchmaking.bootstrap import build_context, matchmaking_lifespan
 from cupid_api.modules.matchmaking.domain.config import DEFAULT_CONFIG
 from tests.matchmaking.helpers import Bed
+from tests.settings_helpers import DEV_TEST_SECRET
 
 pytestmark = pytest.mark.db
 
@@ -93,7 +94,11 @@ async def test_expire_cli_closes_overdue_assignments(
 
 
 async def test_the_background_loop_generates_and_can_be_disabled(make_bed: Any) -> None:
-    bed: Bed = make_bed(app_env="development", matchmaking_generation_interval_seconds=1)
+    bed: Bed = make_bed(
+        app_env="development",
+        auth_token_secret=DEV_TEST_SECRET,
+        matchmaking_generation_interval_seconds=1,
+    )
     await _population(bed)
     assert await bed.pair_rows() == []
     async with matchmaking_lifespan(bed.h.app):
@@ -102,7 +107,11 @@ async def test_the_background_loop_generates_and_can_be_disabled(make_bed: Any) 
             if await bed.pair_rows():
                 break
     assert await bed.pair_rows()
-    off: Bed = make_bed(app_env="development", matchmaking_generation_interval_seconds=0)
+    off: Bed = make_bed(
+        app_env="development",
+        auth_token_secret=DEV_TEST_SECRET,
+        matchmaking_generation_interval_seconds=0,
+    )
     await off.sql("TRUNCATE accounts CASCADE")
     await _population(off)
     async with matchmaking_lifespan(off.h.app):

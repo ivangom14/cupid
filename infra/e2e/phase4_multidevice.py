@@ -9,6 +9,8 @@ Uso (desde apps/api, con la API y Mailpit en marcha):
     # … reiniciar API y PostgreSQL …
     uv run python ../../infra/e2e/phase4_multidevice.py --phase after-restart --state /tmp/p4.json
     uv run python ../../infra/e2e/phase4_multidevice.py --phase delete --state /tmp/p4.json
+Sin Mailpit: arranca la API con EMAIL_BACKEND=console y PYTHONUNBUFFERED=1, redirige su salida a un
+fichero y pásalo con `--mail-log <fichero>`.
 Fases: setup (dispositivo A → B → A, aislamiento) · after-restart · delete · all (sin reinicio).
 Sale con 1 al primer fallo e imprime solo pasos y estados (nunca tokens ni códigos).
 """
@@ -73,8 +75,18 @@ class Device:
 
 
 def mail_code(mailpit: str, email: str, after: float) -> str:
-    """Latest 6-digit code sent to `email` (Mailpit API), waiting up to 15 s."""
+    """Latest 6-digit code sent to `email`, waiting up to 15 s. `mailpit` is the Mailpit URL, or
+    `log:<path>` to read the API's output when it runs with EMAIL_BACKEND=console (development)."""
     deadline = time.time() + 15
+    while mailpit.startswith("log:") and time.time() < deadline:
+        with open(mailpit.removeprefix("log:"), encoding="utf-8", errors="replace") as fh:
+            blocks = fh.read().split("--- email (console backend) ---")
+        for block in reversed(blocks):
+            if re.search(rf"^To: {re.escape(email)}$", block, re.M):
+                match = re.search(r"\b(\d{6})\b", block.split("\n---")[0].split("Subject:", 1)[1])
+                if match:
+                    return match.group(1)
+        time.sleep(0.5)
     while time.time() < deadline:
         listing = httpx.get(f"{mailpit}/api/v1/search", params={"query": f"to:{email}"}).json()
         for msg in listing.get("messages", []):
@@ -83,7 +95,7 @@ def mail_code(mailpit: str, email: str, after: float) -> str:
             if match:
                 return match.group(1)
         time.sleep(0.5)
-    raise Failure(f"no verification code in Mailpit for a test address (after {after:.0f})")
+    raise Failure(f"no verification code found for a test address (after {after:.0f})")
 
 
 def image_bytes(color: tuple[int, int, int], size: tuple[int, int] = (1200, 1500)) -> bytes:
@@ -280,6 +292,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--api", default="http://127.0.0.1:8000")
     parser.add_argument("--mailpit", default="http://127.0.0.1:8025")
+    parser.add_argument("--mail-log", default=None, help="API output file (console email backend)")
     parser.add_argument("--phase", choices=["setup", "after-restart", "delete", "all"],
                         default="all")
     parser.add_argument("--state", default="phase4-e2e-state.json")
@@ -290,7 +303,7 @@ def main() -> int:
             with open(args.state, encoding="utf-8") as fh:
                 state = json.load(fh)
         if args.phase in ("setup", "all"):
-            phase_setup(args.api, args.mailpit, state)
+            phase_setup(args.api, f"log:{args.mail_log}" if args.mail_log else args.mailpit, state)
         if args.phase in ("after-restart", "all"):
             phase_after_restart(args.api, state)
         if args.phase in ("delete", "all"):

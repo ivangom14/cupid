@@ -61,8 +61,12 @@ async def _audit_denied(
                 correlation_id=request_id_var.get(),
             )
             await session.commit()
-    except Exception:  # never turn an audit hiccup into a different answer
-        logger.exception("could not audit a denied administrative request")
+    except Exception as exc:  # never turn an audit hiccup into a different answer
+        # B-05: the type only (a traceback may carry PostgreSQL DETAIL with row data).
+        logger.error(
+            "could not audit a denied administrative request",
+            extra={"error_type": type(exc).__name__},
+        )
 
 
 def require_admin(permission: str | None, *, high_impact: bool = False) -> Any:

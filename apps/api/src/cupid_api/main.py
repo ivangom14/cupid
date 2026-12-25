@@ -20,13 +20,21 @@ from cupid_api.core.middleware import (
 )
 from cupid_api.modules.chat.bootstrap import install_chat
 from cupid_api.modules.chat.realtime.install import realtime_lifespan
-from cupid_api.modules.connections.bootstrap import connections_lifespan, install_connections
+from cupid_api.modules.connections.bootstrap import (
+    connections_lifespan,
+    connections_retention_lifespan,
+    install_connections,
+)
 from cupid_api.modules.evaluations.bootstrap import evaluations_lifespan, install_evaluations
 from cupid_api.modules.identity.bootstrap import build_identity_container
 from cupid_api.modules.identity.presentation.cookies import CLIENT_HEADER
 from cupid_api.modules.identity.presentation.errors import register_identity_exception_handlers
+from cupid_api.modules.identity.retention import identity_retention_lifespan
 from cupid_api.modules.matchmaking.bootstrap import install_matchmaking, matchmaking_lifespan
-from cupid_api.modules.moderation.bootstrap import install_moderation
+from cupid_api.modules.moderation.bootstrap import (
+    install_moderation,
+    moderation_retention_lifespan,
+)
 from cupid_api.modules.moderation.presentation.panel import mount_admin_panel
 from cupid_api.modules.notifications.bootstrap import (
     install_notifications,
@@ -54,6 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             realtime_lifespan(app),
             reputation_lifespan(app),
             notifications_lifespan(app),
+            identity_retention_lifespan(app),
+            moderation_retention_lifespan(app),
+            connections_retention_lifespan(app),
         ):
             yield
         await engine.dispose()
@@ -61,7 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title=f"{settings.app_name} API",
         version=settings.api_version,
-        openapi_url="/api/v1/openapi.json",
+        # B-04: the schema is not published in production (staging keeps it for review).
+        openapi_url=None if settings.app_env == "production" else "/api/v1/openapi.json",
         docs_url="/docs" if settings.docs_enabled else None,
         redoc_url="/redoc" if settings.docs_enabled else None,
         lifespan=lifespan,

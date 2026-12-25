@@ -18,10 +18,24 @@ const PROVIDER_LABEL: Record<AuthProvider, string> = {
   google: 'Continuar con Google',
 };
 
+const SIGN_OUT_NOTICE = {
+  retrying:
+    'Has cerrado sesión en este dispositivo, pero no hemos podido contactar con el servidor. Lo reintentaremos al recuperar la conexión.',
+  unconfirmed:
+    'Has cerrado sesión en este dispositivo, pero no hemos podido avisar al servidor. Al volver a entrar puedes revisar tus sesiones abiertas.',
+};
+
 /** Pantalla de acceso (`/auth`). */
 export function LandingScreen() {
   const router = useRouter();
-  const { providers, demoAvailable, signInWithProvider, enterDemo, getLegalDocuments } = useAuth();
+  const {
+    providers,
+    demoAvailable,
+    signInWithProvider,
+    enterDemo,
+    getLegalDocuments,
+    signOutNotice,
+  } = useAuth();
   const { busy, error, setError, run } = useSubmit();
   const [pending, setPending] = useState<AuthProvider | null>(null);
   const [docs, setDocs] = useState<LegalDocument[]>([]);
@@ -80,6 +94,11 @@ export function LandingScreen() {
       }
       testID="landing-screen"
     >
+      {signOutNotice ? (
+        <AppText variant="bodyStrong" accessibilityRole="alert" testID="signout-notice">
+          {SIGN_OUT_NOTICE[signOutNotice]}
+        </AppText>
+      ) : null}
       {pending ? (
         <View style={styles.block}>
           <AppText variant="bodyStrong">Para crear tu cuenta necesitamos que aceptes:</AppText>

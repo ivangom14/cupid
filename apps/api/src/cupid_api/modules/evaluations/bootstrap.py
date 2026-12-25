@@ -20,6 +20,7 @@ from fastapi import FastAPI
 
 from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.core.config import Settings
+from cupid_api.core.jobs import jobs_of
 from cupid_api.modules.evaluations.application.context import EvaluationsContext
 from cupid_api.modules.evaluations.application.cycles import (
     EvaluationsChangeListener,
@@ -79,16 +80,18 @@ def install_evaluations(app: FastAPI, settings: Settings, identity: IdentityCont
 async def _loop(app: FastAPI) -> None:
     ctx: EvaluationsContext = app.state.evaluations
     interval = ctx.settings.matchmaking_generation_interval_seconds
+    job = jobs_of(app).register("evaluations", interval)
     await asyncio.sleep(min(interval, 15))
     while True:
         try:
-            report = await sweep_cycles(app.state.sessionmaker, ctx, ctx.now())
-            if report.opened:
-                logger.info("evaluations cycles", extra={"counts": report.as_counts()})
+            with job.run():
+                report = await sweep_cycles(app.state.sessionmaker, ctx, ctx.now())
+                if report.opened:
+                    logger.info("evaluations cycles", extra={"counts": report.as_counts()})
         except asyncio.CancelledError:
             raise
-        except Exception:
-            logger.exception("evaluations cycle sweep failed")
+        except Exception as exc:
+            logger.error("evaluations cycle sweep failed", extra={"error_type": type(exc).__name__})
         await asyncio.sleep(interval)
 
 

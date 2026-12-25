@@ -74,6 +74,10 @@ class PhotosLifecycle:
                 .where(P.account_id == account_id, P.status == "deleted")
             )
             return bool(held)
-        except Exception:
-            logger.warning("photo cleanup after account deletion failed", exc_info=True)
+        except Exception as exc:
+            # B-05: the type only (a traceback may carry PostgreSQL DETAIL with row data).
+            logger.warning(
+                "photo cleanup after account deletion failed",
+                extra={"error_type": type(exc).__name__},
+            )
             return True

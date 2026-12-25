@@ -22,6 +22,7 @@ from cupid_api.modules.identity.infrastructure.hasher import Argon2PasswordHashe
 from cupid_api.modules.photos.infrastructure.storage import LocalFileStorage
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
 from tests.identity.conftest import TEST_DB, make_settings
+from tests.settings_helpers import DEV_TEST_SECRET
 
 PASSWORD = "synthetic-test-pass-42"
 
@@ -282,6 +283,8 @@ def test_accepts_development_and_test_databases() -> None:
 def dev_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("DATABASE_URL", TEST_DB)
     monkeypatch.setenv("APP_ENV", "development")
+    # Phase 13 (B-03): development needs its own secret (the built-in one is test-only).
+    monkeypatch.setenv("AUTH_TOKEN_SECRET", DEV_TEST_SECRET.get_secret_value())
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

@@ -4,7 +4,8 @@ The hub only ANNOUNCES what PostgreSQL already holds: nothing is stored here and
 recovered by the client with `GET .../messages?after=<seq>`. It never logs frame contents.
 
 * registry per account and per session; at most `sockets_per_account` per account (the oldest
-  is closed with 4409) and a global ceiling;
+  is closed with 4409) and a global ceiling
+  (unauthenticated sockets included);
 * `ChatNotifier`: `message.created` / `conversation.read` to every socket of the members, after
   checking in ONE query that the destination sessions are still valid (revoked, expired or
   inactive ⇒ closed with 4401 and nothing delivered);
@@ -76,6 +77,8 @@ class ChatHub:
         self.app = app
         self.max_connections = max_connections
         self._by_account: dict[uuid.UUID, list[Connection]] = {}
+        # Accepted sockets that have not authenticated yet; they count toward the ceiling (B-07).
+        self.pending: set[WebSocket] = set()
         self._tasks: set[asyncio.Task[Any]] = set()
 
     # ------------------------------------------------------------------ collaborators
@@ -100,6 +103,10 @@ class ChatHub:
     @property
     def total(self) -> int:
         return sum(len(v) for v in self._by_account.values())
+
+    @property
+    def full(self) -> bool:
+        return self.total + len(self.pending) >= self.max_connections
 
     def connections_of(self, account_ids: Iterable[uuid.UUID]) -> list[Connection]:
         out: list[Connection] = []

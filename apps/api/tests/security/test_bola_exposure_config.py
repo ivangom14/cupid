@@ -10,6 +10,7 @@ from pydantic import SecretStr, ValidationError
 
 from cupid_api.core.config import DEV_AUTH_TOKEN_SECRET, Settings
 from tests.security.conftest import ACCEPT, ORIGIN, PASSWORD, Harness, HarnessFactory, sql
+from tests.settings_helpers import DEV_TEST_SECRET
 
 A = "/api/v1/auth"
 ACC = "/api/v1/account"
@@ -212,13 +213,21 @@ def test_insecure_cookie_only_with_explicit_dev_env(
     with pytest.raises(ValidationError):
         Settings(auth_cookie_secure=False, _env_file=None)  # app_env defaulted
     assert (
-        Settings(auth_cookie_secure=False, app_env=env, _env_file=None).auth_cookie_secure is False
+        Settings(
+            auth_cookie_secure=False, app_env=env, auth_token_secret=DEV_TEST_SECRET, _env_file=None
+        ).auth_cookie_secure
+        is False
     )
 
 
 def test_console_email_only_in_development() -> None:
     assert (
-        Settings(app_env="development", email_backend="console", _env_file=None).email_backend
+        Settings(
+            app_env="development",
+            auth_token_secret=DEV_TEST_SECRET,
+            email_backend="console",
+            _env_file=None,
+        ).email_backend
         == "console"
     )
     with pytest.raises(ValidationError):

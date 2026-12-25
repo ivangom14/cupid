@@ -1,5 +1,6 @@
 from typing import Literal
 
+from cupid_api.core.jobs import JobState
 from cupid_api.core.schemas import ApiModel
 
 
@@ -17,3 +18,5 @@ class ReadinessChecks(ApiModel):
 class ReadinessResponse(ApiModel):
     status: Literal["ok", "unavailable"]
     checks: ReadinessChecks
+    # Background loops of this instance, for monitoring only: never changes `status`.
+    jobs: dict[str, JobState]

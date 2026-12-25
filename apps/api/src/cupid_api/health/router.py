@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.core.config import Settings
 from cupid_api.core.db import get_session
+from cupid_api.core.jobs import jobs_of
 from cupid_api.health.schemas import LivenessResponse, ReadinessChecks, ReadinessResponse
 
 router = APIRouter(prefix="/health", tags=["health"])
@@ -27,7 +28,7 @@ async def liveness(request: Request) -> LivenessResponse:
 
 @router.get(
     "/ready",
-    summary="Readiness probe (checks database)",
+    summary="Readiness probe (database; reports background jobs)",
     responses={503: {"model": ReadinessResponse, "description": "A dependency is unavailable"}},
 )
 async def readiness(
@@ -44,6 +45,10 @@ async def readiness(
         logger.warning("readiness database check failed", extra={"error_type": type(exc).__name__})
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return ReadinessResponse(
-            status="unavailable", checks=ReadinessChecks(database="unavailable")
+            status="unavailable",
+            checks=ReadinessChecks(database="unavailable"),
+            jobs=jobs_of(request.app).statuses(),
         )
-    return ReadinessResponse(status="ok", checks=ReadinessChecks(database="ok"))
+    return ReadinessResponse(
+        status="ok", checks=ReadinessChecks(database="ok"), jobs=jobs_of(request.app).statuses()
+    )

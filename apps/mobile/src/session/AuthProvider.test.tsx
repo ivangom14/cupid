@@ -109,11 +109,12 @@ describe('AuthProvider', () => {
     expect((await mount(h)).result.current.status).toBe('disabled');
   });
 
-  it('does not block when the API is down at startup (signedOut, or demo if it was in demo)', async () => {
+  it('does not block when the API is down at startup (offline, or demo if it was in demo)', async () => {
     const down = async () => Promise.reject(new TypeError('offline'));
-    expect((await mount(setup(down, { token: 'refresh-1' }))).result.current.status).toBe(
-      'signedOut',
-    );
+    const h = setup(down, { token: 'refresh-1' });
+    expect((await mount(h)).result.current.status).toBe('offline');
+    // C-02: la sesión guardada no se toca.
+    expect(h.store.value).toBe('refresh-1');
     await AsyncStorage.setItem(DEMO_FLAG_KEY, 'true');
     const hook = await mount(setup(down));
     expect(hook.result.current.status).toBe('demo');

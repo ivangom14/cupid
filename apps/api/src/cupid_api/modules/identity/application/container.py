@@ -12,6 +12,7 @@ from cupid_api.modules.identity.application.ports import (
     OidcVerifier,
     PasswordHasher,
     RateLimiter,
+    RegistrationGuard,
     TokenIssuer,
 )
 from cupid_api.modules.identity.domain.vocabulary import AuthProvider
@@ -32,6 +33,8 @@ class IdentityContainer:
     oidc: dict[AuthProvider, OidcVerifier] = field(default_factory=dict)
     # Other modules' hooks (profiles, photos), registered at start-up (Phase 4).
     listeners: list[AccountLifecycleListener] = field(default_factory=list)
+    # Phase 13 (B-01): checks that may refuse a NEW account (safety's suspension-evasion guard).
+    registration_guards: list[RegistrationGuard] = field(default_factory=list)
 
     def client_ids(self, provider: AuthProvider) -> list[str]:
         if provider == AuthProvider.APPLE:

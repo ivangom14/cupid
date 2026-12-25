@@ -1,11 +1,14 @@
 """Retention and reconciliation (ADR 0022 §6, §10). Idempotent; counts only."""
 
+import logging
 from datetime import datetime, timedelta
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from cupid_api.core.db import set_local_timeouts
+from cupid_api.core.jobs import single_runner
 from cupid_api.modules.moderation.application import audit
 from cupid_api.modules.moderation.application.actions import reconcile_actions
 from cupid_api.modules.moderation.application.context import AUDIT_RETENTION_DAYS
@@ -15,6 +18,12 @@ from cupid_api.modules.moderation.infrastructure.models import (
     ReportModel,
 )
 from cupid_api.modules.photos.application import moderation as photo_moderation
+
+logger = logging.getLogger("cupid_api.moderation.retention")
+
+_EVIDENCE_LOCK_KEY = 2
+_AUDIT_LOCK_KEY = 3
+_STATEMENT_TIMEOUT_MS = 300_000
 
 
 async def purge_evidence(
@@ -77,6 +86,33 @@ async def purge_evidence(
 async def purge_audit(session: AsyncSession, now: datetime) -> dict[str, int]:
     removed = await audit.purge_expired(session, now - timedelta(days=AUDIT_RETENTION_DAYS))
     return {"auditPurged": removed}
+
+
+async def run_retention(
+    sessionmaker: async_sessionmaker[AsyncSession], now: datetime
+) -> dict[str, int]:
+    """Scheduled purge (A-01): one transaction per step, single runner per step. A failing step
+    does not stop the other; the first failure is re-raised at the end so the job records it."""
+    counts: dict[str, int] = {}
+    failure: Exception | None = None
+    for key, step in ((_EVIDENCE_LOCK_KEY, purge_evidence), (_AUDIT_LOCK_KEY, purge_audit)):
+        try:
+            async with single_runner(sessionmaker, key) as session:
+                if session is None:
+                    continue
+                await set_local_timeouts(session, statement_ms=_STATEMENT_TIMEOUT_MS)
+                result = await step(session, now)
+                await session.commit()
+                counts.update(result)
+        except Exception as exc:
+            logger.error(
+                "moderation retention step failed",
+                extra={"step": step.__name__, "error_type": type(exc).__name__},
+            )
+            failure = failure or exc
+    if failure is not None:
+        raise failure
+    return counts
 
 
 async def reconcile(session: AsyncSession, now: datetime) -> dict[str, Any]:

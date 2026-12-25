@@ -10,6 +10,7 @@ import { useAuth } from '@/session/authContext';
 import { useSession } from '@/session/SessionProvider';
 
 const AUTH_HREF: Record<Exclude<AuthRoute, 'loading' | 'app'>, Href> = {
+  offline: '/auth/offline',
   landing: '/auth',
   sessionExpired: '/auth/expired',
   accountDisabled: '/auth/disabled',

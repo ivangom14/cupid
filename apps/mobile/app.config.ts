@@ -2,6 +2,30 @@ import type { ExpoConfig } from 'expo/config';
 
 import brand from './src/config/brand.json';
 
+// Build para publicar (staging/producción, o un perfil de EAS que no sea de desarrollo): la
+// configuración se valida ya al compilar, con las mismas reglas que `parseEnv` al arrancar (Expo no
+// puede importar módulos TS desde aquí; `appConfig.test.ts` comprueba que coinciden).
+function assertReleaseConfig(): void {
+  const appEnv = process.env.EXPO_PUBLIC_APP_ENV ?? '';
+  const profile = process.env.EAS_BUILD_PROFILE;
+  if (profile && profile !== 'development' && !appEnv) {
+    throw new Error('EXPO_PUBLIC_APP_ENV is required in release builds.');
+  }
+  if (appEnv !== 'production' && appEnv !== 'staging') return;
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
+  if (!/^https:\/\/[^/]+/i.test(apiUrl)) {
+    throw new Error(`EXPO_PUBLIC_API_URL must be an https URL when APP_ENV=${appEnv}.`);
+  }
+  if (appEnv !== 'production') return;
+  if (/^https:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(apiUrl)) {
+    throw new Error('EXPO_PUBLIC_API_URL cannot point to localhost in production.');
+  }
+  if (process.env.EXPO_PUBLIC_DATA_SOURCE !== 'api') {
+    throw new Error('EXPO_PUBLIC_DATA_SOURCE must be "api" (no mock data) in production.');
+  }
+}
+assertReleaseConfig();
+
 const appleSignIn = process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true';
 
 // Proyecto de EAS (push). Sin él la app no puede obtener un token push.
@@ -23,8 +47,10 @@ const config: ExpoConfig = {
     [
       'expo-image-picker',
       {
-        photosPermission: 'cupii usa tus fotos solo para tu perfil de prueba en este dispositivo.',
-        cameraPermission: 'cupii usa la cámara solo cuando decides hacer una foto para tu perfil.',
+        photosPermission:
+          'cupii accede a las fotos que elijas para tu perfil. Si tienes cuenta, se suben a nuestros servidores y las ven las personas a las que se muestra tu perfil.',
+        cameraPermission:
+          'cupii usa la cámara solo cuando decides hacer una foto para tu perfil. Si tienes cuenta, la foto se sube a nuestros servidores.',
         microphonePermission: false,
       },
     ],

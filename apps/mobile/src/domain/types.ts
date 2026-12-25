@@ -34,6 +34,8 @@ export interface ProfilePrompt {
 export interface ProfilePhoto {
   id: string;
   source: { uri: string } | number;
+  /** Variante reducida de la misma imagen (mismas proporciones), para avatares. */
+  thumbSource?: { uri: string };
   /** Descripción accesible breve de la escena (sin rasgos sensibles). */
   alt: string;
   /** Dimensiones originales en píxeles: permiten un recorte por punto de interés sin deformar. */

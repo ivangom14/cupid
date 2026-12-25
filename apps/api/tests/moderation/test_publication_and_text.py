@@ -21,6 +21,7 @@ from cupid_api.modules.profiles.domain.catalog import PhotoVariant
 from cupid_api.modules.profiles.domain.text_rules import contains_link_or_email
 from tests.identity.conftest import HarnessFactory
 from tests.moderation.conftest import A, World, make_case
+from tests.settings_helpers import DEV_TEST_SECRET
 
 P = "/api/v1/me/profile"
 
@@ -172,9 +173,14 @@ def test_deployed_environments_require_pre_review() -> None:
         assert (
             "staging" in ok.admin_mfa_enforced_envs and "production" in ok.admin_mfa_enforced_envs
         )
-    dev = Settings(app_env="development")
+    dev = Settings(app_env="development", auth_token_secret=DEV_TEST_SECRET)
     assert dev.admin_panel_enabled is True and dev.photo_publication_policy == "post_review"
-    assert Settings(app_env="development", admin_panel_enabled=False).admin_panel_enabled is False
+    assert (
+        Settings(
+            app_env="development", auth_token_secret=DEV_TEST_SECRET, admin_panel_enabled=False
+        ).admin_panel_enabled
+        is False
+    )
 
 
 async def test_panel_is_served_with_strict_headers_only_when_enabled(

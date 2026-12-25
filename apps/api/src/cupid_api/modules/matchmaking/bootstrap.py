@@ -16,6 +16,7 @@ from fastapi import FastAPI
 
 from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.core.config import Settings
+from cupid_api.core.jobs import jobs_of
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.matchmaking.application.assignment import expire_assignments
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
@@ -70,22 +71,25 @@ def install_matchmaking(app: FastAPI, settings: Settings, identity: IdentityCont
 async def _loop(app: FastAPI) -> None:
     ctx: MatchmakingContext = app.state.matchmaking
     interval = ctx.settings.matchmaking_generation_interval_seconds
+    job = jobs_of(app).register("matchmaking", interval)
     await asyncio.sleep(min(interval, 10))
     while True:
         try:
-            now = ctx.now()
-            report = await run_generation(app.state.sessionmaker, ctx, now)
-            async with app.state.sessionmaker() as session:
-                expired = await expire_assignments(session, ctx, now, limit=500)
-                await session.commit()
-            if report.ran and (report.pairs_created or report.pairs_reactivated or expired):
-                logger.info(
-                    "matchmaking run", extra={"counts": {**report.as_counts(), "expired": expired}}
-                )
+            with job.run():
+                now = ctx.now()
+                report = await run_generation(app.state.sessionmaker, ctx, now)
+                async with app.state.sessionmaker() as session:
+                    expired = await expire_assignments(session, ctx, now, limit=500)
+                    await session.commit()
+                if report.ran and (report.pairs_created or report.pairs_reactivated or expired):
+                    logger.info(
+                        "matchmaking run",
+                        extra={"counts": {**report.as_counts(), "expired": expired}},
+                    )
         except asyncio.CancelledError:
             raise
-        except Exception:
-            logger.exception("matchmaking run failed")
+        except Exception as exc:
+            logger.error("matchmaking run failed", extra={"error_type": type(exc).__name__})
         await asyncio.sleep(interval)
 
 

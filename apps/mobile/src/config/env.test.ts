@@ -44,4 +44,19 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ EXPO_PUBLIC_APP_ENV: 'prod' })).toThrow(/EXPO_PUBLIC_APP_ENV/);
     expect(() => parseEnv({ EXPO_PUBLIC_API_URL: 'not a url' })).toThrow(/API_URL/);
   });
+
+  it('C-05: a release build never falls back silently to development + mock + localhost', () => {
+    const release = { release: true };
+    expect(() => parseEnv({}, release)).toThrow(/EXPO_PUBLIC_APP_ENV is required/);
+    expect(parseEnv({ EXPO_PUBLIC_APP_ENV: 'test' }, release).appEnv).toBe('test');
+    expect(parseEnv(prod, release).appEnv).toBe('production');
+    expect(() => parseEnv({ EXPO_PUBLIC_APP_ENV: 'staging' }, release)).toThrow(/API_URL/);
+  });
+
+  it('C-05: production demands an explicit https API (not localhost) and the api data source', () => {
+    expect(() => parseEnv({ ...prod, EXPO_PUBLIC_DATA_SOURCE: undefined })).toThrow(/api/);
+    expect(() => parseEnv({ ...prod, EXPO_PUBLIC_API_URL: 'https://localhost:8000' })).toThrow(
+      /localhost/,
+    );
+  });
 });

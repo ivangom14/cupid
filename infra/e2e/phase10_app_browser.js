@@ -7,6 +7,9 @@
 // Fase A: flujos reales (match por la API, chat de ambos lados, feedback desde la app, alta en el
 //   ranking desde la app). Fase B: historial de fixture (`phase10_seed.py`) + altas por la API y
 //   clasificación con 6 participantes.
+// Fase 13 (C-05): un bundle compilado exige EXPO_PUBLIC_APP_ENV y EXPO_PUBLIC_API_URL (si no,
+// falla al arrancar). Exporta así:
+//   `EXPO_PUBLIC_APP_ENV=test EXPO_PUBLIC_API_URL=http://localhost:8000 make mobile-export-web`
 // Uso: node infra/e2e/phase10_app_browser.js  (capturas en docs/phases/screenshots/10/)
 const path = require('path');
 const fs = require('fs');
@@ -34,11 +37,18 @@ const ok = (name, cond, extra = '') => {
   console.log(cond ? 'OK  ' : 'FAIL', name, extra);
 };
 const T = (id) => `[data-testid="${id}"]`;
+// Fase 13 (B-03): las CLI exigen APP_ENV y un secreto; se respetan los del entorno (p. ej. los de la
+// API en marcha) y, si faltan, se usa un secreto aleatorio por ejecución.
+const CLI_ENV = {
+  APP_ENV: 'development',
+  AUTH_TOKEN_SECRET: require('crypto').randomBytes(48).toString('base64url'),
+  ...process.env,
+};
 
 function cli(args) {
   return execSync(`uv run python -m cupid_api.modules.reputation.cli ${args}`, {
     cwd: path.join(ROOT, 'apps/api'),
-    env: { ...process.env, DATABASE_URL: DB },
+    env: { ...CLI_ENV, DATABASE_URL: DB },
     encoding: 'utf8',
   });
 }
@@ -170,7 +180,7 @@ async function inViewport(p, selector) {
   // ---------- Fase B: clasificación con historial de fixture ----------
   execSync(`uv run python ${path.join(ROOT, 'infra/e2e/phase10_seed.py')}`, {
     cwd: path.join(ROOT, 'apps/api'),
-    env: { ...process.env, DATABASE_URL: DB },
+    env: { ...CLI_ENV, DATABASE_URL: DB },
   });
   for (const email of OTHERS) {
     const t = await token(email);

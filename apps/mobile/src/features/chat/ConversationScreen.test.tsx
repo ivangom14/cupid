@@ -106,7 +106,12 @@ describe('Conversación · historial', () => {
     await screen.findByText('mensaje 45');
     expect(screen.queryByText('mensaje 1')).toBeNull();
     await press('chat-load-older');
-    expect(await screen.findByText('mensaje 1')).toBeTruthy();
+    // La lista está virtualizada: se comprueban sus datos (lo lejano no se monta sin desplazarse).
+    await waitFor(() =>
+      expect(
+        (screen.getByTestId('chat-history').props.data as { key: string }[]).map((r) => r.key),
+      ).toContain('msg-1'),
+    );
     expect(kit.chat.messageQueries.at(-1)!.query).toContain('before=16');
     expect(screen.queryByTestId('chat-load-older')).toBeNull();
     // Sin duplicados.
@@ -360,7 +365,8 @@ describe('Conversación · lectura y scroll', () => {
   const scrollTo = (distanceFromBottom: number) =>
     fireEvent.scroll(screen.getByTestId('chat-history'), {
       nativeEvent: {
-        contentOffset: { y: 1000 - 600 - distanceFromBottom },
+        // Lista invertida: el desplazamiento es la distancia al final.
+        contentOffset: { y: distanceFromBottom },
         contentSize: { height: 1000 },
         layoutMeasurement: { height: 600 },
       },
@@ -398,7 +404,6 @@ describe('Conversación · lectura y scroll', () => {
     const reads = kit.chat.readCalls.length;
     await act(async () => {
       scrollTo(500);
-      fireEvent(screen.getByTestId('chat-history'), 'contentSizeChange', 0, 1000);
     });
     const created = kit.chat.incoming('c1', 'Nuevo mientras leo');
     await act(async () =>
@@ -409,14 +414,29 @@ describe('Conversación · lectura y scroll', () => {
       }),
     );
     await screen.findByText('Nuevo mientras leo');
-    await act(async () =>
-      fireEvent(screen.getByTestId('chat-history'), 'contentSizeChange', 0, 1100),
-    );
     expect(await screen.findByTestId('chat-new-messages')).toBeTruthy();
     expect(kit.chat.readCalls).toHaveLength(reads);
     await fireEvent.press(screen.getByTestId('chat-new-messages'));
     await waitFor(() => expect(screen.queryByTestId('chat-new-messages')).toBeNull());
     await waitFor(() => expect(kit.chat.readCalls.at(-1)).toEqual({ id: 'c1', upToSeq: 5 }));
+  });
+});
+
+describe('Conversación · virtualización', () => {
+  it('uses an inverted virtualized list that only mounts a window of a long history', async () => {
+    const conv = fakeConv('c1', 'Lucía', {
+      messages: Array.from({ length: 30 }, (_, i) => msg(i + 1, false, `Mensaje ${i + 1}`)),
+    });
+    const kit = setupChat([conv]);
+    await renderChat(<ConversationScreen id="c1" />, kit);
+    await screen.findByText('Mensaje 30');
+    await act(async () => {
+      for (let i = 0; i < 90; i += 1) kit.chat.incoming('c1', `Extra ${i}`);
+      await kit.queryClient.invalidateQueries({ queryKey: ['chat'] });
+    });
+    await screen.findByText('Extra 89');
+    // 120 mensajes en la lista, pero solo una parte montada.
+    expect(screen.queryAllByTestId(/^message-text-/).length).toBeLessThan(120);
   });
 });
 

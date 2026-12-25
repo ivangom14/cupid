@@ -1,3 +1,4 @@
+import { AuthError } from '@/domain/auth/types';
 import { FakeWebSocket, manualTimers } from '@/test/fakeChat';
 
 import {
@@ -167,6 +168,20 @@ describe('ChatSocket', () => {
     await flush();
     expect(socket.getState()).toBe('halted');
     expect(reasons.at(-1)).toBe('unauthenticated');
+    expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('C-10: a network failure while getting the token is retried, not halted', async () => {
+    let calls = 0;
+    const { socket, timers } = setup({
+      token: () =>
+        ++calls === 1 ? Promise.reject(new AuthError({ kind: 'network' })) : Promise.resolve('tok'),
+    });
+    socket.start();
+    await flush();
+    expect(socket.getState()).toBe('backoff');
+    timers.advance(60_000);
+    await flush();
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 

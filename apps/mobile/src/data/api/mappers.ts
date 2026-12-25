@@ -249,6 +249,7 @@ export function memberToProfile(
     .map((p, i) => ({
       id: `${id}:${p.position}`,
       source: { uri: absoluteUrl(p.urls.full) },
+      thumbSource: { uri: absoluteUrl(p.urls.thumb) },
       alt: `Foto ${i + 1} de ${member.firstName}`,
       width: p.width,
       height: p.height,

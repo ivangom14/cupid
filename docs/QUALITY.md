@@ -30,22 +30,23 @@
 
 ## 2. Estado actual
 
-Última ejecución: **2026-12-25, Fase 12: cierre de la implementación** (entorno cloud). Detalle en [phases/12](phases/12-notifications.md).
+Última ejecución: **2026-12-25, Fase 13: hardening y preparación para beta** (entorno cloud, árbol de trabajo sin commit). Tabla completa en [phases/13 §Resultados reales](phases/13-hardening-beta-readiness.md#resultados-reales).
 
 | Comprobación | Resultado |
 |---|---|
-| `make check-api` | ✅ Ruff, `ruff format` (636 ficheros), mypy estricto (621 ficheros). `tests/notifications` **136/136** con el código final (dominio puro, PostgreSQL, adaptador Expo con `httpx.MockTransport`, proveedor simulado; ningún push real). Módulos afectados (identidad, conexiones, chat, reputación, moderación, seguridad, migraciones, OpenAPI, configuración): 1425 passed (informe A). Suite completa: **2380 passed, 0 failed** (1 h 18 min; ejecutada antes de las correcciones de la revisión, que solo tocan `notifications` y la fachada de identidad para notificaciones: esas pruebas se repitieron después, 136/136) |
-| `make contracts-check` | ✅ OpenAPI (rutas `/me/notifications*`, `/me/notification-preferences*`, `/me/devices*`, `/admin/notifications/stats`) y tipos TS al día |
-| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1273/1273** (107 suites) |
-| Migraciones | ✅ `0012_notifications`: `alembic upgrade head` + `alembic check` sin deriva (base aparte) y `test_migration` |
-| Revisión independiente C (Fase 12) | 12 hallazgos (1 alto): C-01, C-03, C-04, C-05, C-06b, C-08, C-12 y los tamaños de C-09 **corregidos con prueba**; C-02, C-06a, C-07, C-10 y C-11 documentados ([informe C](phases/contracts/12-report-C.md)) |
-| **Emulado** · app en Chromium (iPhone 13, 320×568) contra la API real | ✅ 48/48 (`infra/e2e/phase12_app_browser.js`): captura real, match ⇒ una notificación por persona, «Mi impacto» diferido, privacidad, IDOR, preferencias, dispositivos, campana, centro, bloqueo ⇒ «Ya no está disponible», demo sin campana, log sin 500 ni tokens ni texto de mensajes |
-| **Push real** (Expo → APNs/FCM → teléfono) | ❌ no probado: sin proyecto EAS, credenciales ni *development build* (no contratados) |
-| Volumen de captura, procesamiento y envío | ❌ no medido (sin benchmark) |
-| **WebKit / Safari real** · Expo Go | ❌ no probados (no disponibles en el contenedor) |
-| **Dispositivo físico** | ⏳ pendiente: baterías N1–N22 (Fase 12), W1–W14 (Fase 11) y G1–G16 (Fase 10) del README |
+| `make check-api` | ✅ Ruff, formato (655), mypy (639). Suite completa **2449 passed, 1 failed** → fallo de fixture corregido y `tests/devtools` repetido 64/64 |
+| `make contracts-check` | ✅ |
+| `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1288/1288** (109 suites) |
+| Migraciones | ✅ `0013_hardening` sin deriva; reversible (`test_migration_0013`) |
+| E2E de API (`make e2e`) | ✅ Fases 4–8 + chat (342 comprobaciones); recorrido completo `tests/e2e` 9/9 |
+| Carga (`make load-test`) | medido en un proceso: ~50–57 req/s, p95 3 s / 10 s / 23 s a 100 / 250 / 500 usuarios ([RESULTS](../infra/load/RESULTS.md)) |
+| CI en GitHub | ⏳ no ejecutada (sin push); nuevo job `e2e` |
+| **Emulado** (Chromium, Fases 8–12, panel) | ⏸ no repetido en la Fase 13 |
+| **Dispositivo físico** | ⏳ checklist de la Fase 13 y baterías N1–N22, W1–W14, G1–G16 |
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248 · 12 → 1273 / 2380+.
+Desde la Fase 13 las pruebas exigen `APP_ENV=test` (lo fija `tests/conftest.py`) y se niegan a usar una BD cuyo nombre no contenga `test`.
+
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248 · 12 → 1273 / 2380+ · 13 → 1288 / 2450.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 

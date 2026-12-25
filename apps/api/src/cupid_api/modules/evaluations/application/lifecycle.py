@@ -99,8 +99,11 @@ class EvaluationsLifecycle:
         try:
             await mark_detached(session, self._ctx.now())
             await session.commit()
-        except Exception:
-            logger.exception("evaluations: detaching votes failed")
+        except Exception as exc:
+            # B-05: the type only (a traceback may carry PostgreSQL DETAIL with row data).
+            logger.error(
+                "evaluations: detaching votes failed", extra={"error_type": type(exc).__name__}
+            )
             await session.rollback()
             return True
         return False

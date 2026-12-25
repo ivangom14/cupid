@@ -17,6 +17,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from cupid_api.core.db import set_local_timeouts
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
 from cupid_api.modules.matchmaking.application.pairs import lock_candidates, recount_active
 from cupid_api.modules.matchmaking.application.sync import Refresh, refresh_candidate
@@ -286,10 +287,10 @@ async def _reconcile_batch(
             try:
                 outcome = await refresh_candidate(session, ctx, account_id, now)
                 await session.commit()
-            except Exception:
+            except Exception as exc:
                 await session.rollback()
                 report.errors += 1
-                logger.warning("candidate refresh failed", exc_info=True)
+                logger.warning("candidate refresh failed", extra={"error_type": type(exc).__name__})
                 continue
         if outcome in (Refresh.ADDED, Refresh.UPDATED, Refresh.UNCHANGED):
             report.refreshed += 1
@@ -324,6 +325,8 @@ async def run_generation(
     report = GenerationReport()
     limit = max_seeds if max_seeds is not None else config.seeds_per_run
     async with sessionmaker() as guard:
+        # Intentionally idle while the other sessions work (A-02).
+        await set_local_timeouts(guard, idle_in_transaction_ms=0)
         got = await guard.scalar(
             sa.text("SELECT pg_try_advisory_xact_lock(:a, :b)"),
             {"a": GENERATOR_LOCK[0], "b": GENERATOR_LOCK[1]},
@@ -343,10 +346,12 @@ async def run_generation(
                         await seed_one(session, ctx, config, seed_id, now, report)
                         await session.commit()
                         report.seeds += 1
-                    except Exception:
+                    except Exception as exc:
                         await session.rollback()
                         report.errors += 1
-                        logger.warning("seed generation failed", exc_info=True)
+                        logger.warning(
+                            "seed generation failed", extra={"error_type": type(exc).__name__}
+                        )
         finally:
             await guard.rollback()  # releases the advisory lock
     report.duration_ms = int((time.monotonic() - started) * 1000)

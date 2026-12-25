@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket
 
+from cupid_api.core.jobs import Job, jobs_of
 from cupid_api.modules.chat.realtime.endpoint import SOCKET_PATH, serve
 from cupid_api.modules.chat.realtime.frames import install_openapi_frames
 from cupid_api.modules.chat.realtime.hub import DEFAULT_MAX_CONNECTIONS, ChatHub
@@ -52,21 +53,23 @@ def install_realtime(app: FastAPI, identity: IdentityContainer) -> ChatHub:
     return hub
 
 
-async def _sweep_loop(hub: ChatHub, every: float) -> None:
+async def _sweep_loop(hub: ChatHub, every: float, job: Job) -> None:
     while True:
         await asyncio.sleep(every)
         try:
-            await hub.sweep()
+            with job.run():
+                await hub.sweep()
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             logger.error("chat sweep failed", extra={"error": type(exc).__name__})
 
 
-async def _outbox_loop(outbox: OutboxReader) -> None:
+async def _outbox_loop(outbox: OutboxReader, job: Job) -> None:
     while True:
         try:
-            await outbox.poll()
+            with job.run():
+                await outbox.poll()
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -87,9 +90,12 @@ async def realtime_lifespan(app: FastAPI) -> AsyncIterator[None]:
             await outbox.ensure_started()
         except Exception as exc:
             logger.error("chat outbox start failed", extra={"error": type(exc).__name__})
+        jobs = jobs_of(app)
+        sweep_job = jobs.register("chat-sweep", every)
+        outbox_job = jobs.register("chat-outbox", OUTBOX_EVERY_SECONDS)
         tasks = [
-            asyncio.create_task(_sweep_loop(hub, every), name="chat-sweep"),
-            asyncio.create_task(_outbox_loop(outbox), name="chat-outbox"),
+            asyncio.create_task(_sweep_loop(hub, every, sweep_job), name="chat-sweep"),
+            asyncio.create_task(_outbox_loop(outbox, outbox_job), name="chat-outbox"),
         ]
     try:
         yield

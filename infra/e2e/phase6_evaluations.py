@@ -23,6 +23,7 @@ import hashlib
 import json
 import logging
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -438,7 +439,18 @@ def run(api: Api, env: dict[str, str], db_url: str) -> None:
     )
     # varios Cupidos a la vez sobre la misma pareja
     racers = [S["Cupido6"], S["Cupido7"], S["Cupido8"], S["Diego"]]
-    target = key_of(racers[0].batch()[0])
+    # The raced pair must not contain any racer (a member is never offered their own pair).
+    racer_names = {"Cupido6", "Cupido7", "Cupido8", "Diego"}
+    target = None
+    for _ in range(10):
+        batch = racers[0].batch()
+        target = next((key_of(i) for i in batch if not key_of(i) & racer_names), None)
+        if target is not None or not batch:
+            break
+        for it in batch:
+            racers[0].vote(it["id"], "no_fit")
+    if target is None:
+        raise Failure("no hay una pareja sin participantes de la carrera")
     for rc in racers[1:]:
         walk_to(rc, target, "race")
     open_items = {}
@@ -591,6 +603,8 @@ def main() -> int:
     env = {
         **os.environ,
         "APP_ENV": "development",
+        # Phase 13 (B-03): development requires an explicit secret; random per run, never stored.
+        "AUTH_TOKEN_SECRET": secrets.token_urlsafe(48),
         "SYNTHETIC_PASSWORD": PASSWORD,
         "MEDIA_ROOT": media,
         "MATCHMAKING_GENERATION_INTERVAL_SECONDS": "0",

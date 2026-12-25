@@ -10,6 +10,7 @@ import pytest
 
 from cupid_api.core.config import Settings
 from tests.matchmaking.helpers import Bed, json_keys, write_photo_files
+from tests.settings_helpers import DEV_TEST_SECRET
 
 pytestmark = pytest.mark.db
 
@@ -282,7 +283,9 @@ async def test_preview_skip_is_gone(bed: Bed) -> None:
     gone = await cupid.post(f"/cupid/assignments/{first}/preview-skip")
     assert gone.status_code in (404, 405)
     assert (await cupid.get(f"/cupid/assignments/{first}")).status_code == 200  # untouched
-    assert not hasattr(Settings(app_env="development"), "preview_navigation")
+    assert not hasattr(
+        Settings(app_env="development", auth_token_secret=DEV_TEST_SECRET), "preview_navigation"
+    )
     assert "matchmaking_preview_navigation" not in Settings.model_fields
 
 

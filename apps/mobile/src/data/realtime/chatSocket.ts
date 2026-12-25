@@ -2,6 +2,7 @@
 // sigue funcionando por HTTP si el socket cae. El token va en el PRIMER frame (nunca en la URL ni en
 // almacenamiento). Reconexión con espera exponencial con jitter y límite; códigos de cierre del contrato.
 import { CLOSE, parseServerFrame, type ChatClientFrame, type ChatServerFrame } from './frames';
+import { isTransientFailure } from '../auth/sessionManager';
 
 export type ChatSocketState =
   /** Sin uso (nadie lo necesita) o detenido a propósito. */
@@ -180,9 +181,12 @@ export class ChatSocket {
     let token: string | null;
     try {
       token = await this.options.getToken(force ? { force: true } : undefined);
-    } catch {
-      // La renovación falló (sesión caducada o revocada): se para; el cierre de sesión lo gestiona la app.
-      if (generation === this.generation) this.halt('unauthenticated');
+    } catch (error) {
+      if (generation !== this.generation) return;
+      // Sin red se reintenta; si la renovación se rechaza (sesión caducada o revocada) se para y el
+      // cierre de sesión lo gestiona la app.
+      if (isTransientFailure(error)) this.scheduleRetry();
+      else this.halt('unauthenticated');
       return;
     }
     if (generation !== this.generation) return;

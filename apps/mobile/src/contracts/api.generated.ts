@@ -1801,6 +1801,9 @@ export interface ReadinessChecks {
 
 export interface ReadinessResponse {
   checks: ReadinessChecks;
+  jobs: {
+    [key: string]: 'ok' | 'stale' | 'failing';
+  };
   status: 'ok' | 'unavailable';
 }
 

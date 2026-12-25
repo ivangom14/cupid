@@ -1,6 +1,9 @@
 // Fase 8 — prueba EMULADA (Chromium, iPhone 13) del export web contra la API real.
 // Preparación (desarrollo): BD con `connections-scenario PRE_ACCEPT=Lucía` y SYNTHETIC_PASSWORD=<clave inventada> (exportada también aquí);
 // API en 127.0.0.1:8000 (`make api`); export web (`make mobile-export-web`) servido en localhost:8081.
+// Fase 13 (C-05): un bundle compilado exige EXPO_PUBLIC_APP_ENV y EXPO_PUBLIC_API_URL (si no,
+// falla al arrancar). Exporta así:
+//   `EXPO_PUBLIC_APP_ENV=test EXPO_PUBLIC_API_URL=http://localhost:8000 make mobile-export-web`
 // Uso: node infra/e2e/phase8_app_browser.js  (escribe capturas en docs/phases/screenshots/08/app-*.png)
 const path = require('path');
 const { chromium, devices } = require('playwright');

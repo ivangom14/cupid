@@ -5,6 +5,9 @@
 //   también aquí); `infra/e2e/phase10_seed.py`; `reputation.cli reprocess --all`; API en
 //   127.0.0.1:8000 sobre cupid_e2e11 con REPUTATION_INTERVAL_SECONDS=0; export web en
 //   localhost:8081 (EXPO_PUBLIC_API_URL=http://localhost:8000).
+// Fase 13 (C-05): un bundle compilado exige EXPO_PUBLIC_APP_ENV y EXPO_PUBLIC_API_URL (si no,
+// falla al arrancar). Exporta así:
+//   `EXPO_PUBLIC_APP_ENV=test EXPO_PUBLIC_API_URL=http://localhost:8000 make mobile-export-web`
 // Uso: node infra/e2e/phase11_app_browser.js  (capturas en docs/phases/screenshots/11/)
 const path = require('path');
 const fs = require('fs');
@@ -33,11 +36,18 @@ const ok = (name, cond, extra = '') => {
   console.log(cond ? 'OK  ' : 'FAIL', name, extra);
 };
 const T = (id) => `[data-testid="${id}"]`;
+// Fase 13 (B-03): las CLI exigen APP_ENV y un secreto; se respetan los del entorno (p. ej. los de la
+// API en marcha) y, si faltan, se usa un secreto aleatorio por ejecución.
+const CLI_ENV = {
+  APP_ENV: 'development',
+  AUTH_TOKEN_SECRET: require('crypto').randomBytes(48).toString('base64url'),
+  ...process.env,
+};
 
 function cli(args) {
   return execSync(`uv run python -m cupid_api.modules.reputation.cli ${args}`, {
     cwd: path.join(ROOT, 'apps/api'),
-    env: { ...process.env, DATABASE_URL: DB },
+    env: { ...CLI_ENV, DATABASE_URL: DB },
     encoding: 'utf8',
   });
 }

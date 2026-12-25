@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+# Phase 13 (B-03): never start without an explicit environment (the API refuses it too).
+: "${APP_ENV:?APP_ENV must be set (development|test|staging|production)}"
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
   alembic upgrade head
 fi

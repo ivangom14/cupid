@@ -7879,6 +7879,18 @@
           "checks": {
             "$ref": "#/components/schemas/ReadinessChecks"
           },
+          "jobs": {
+            "additionalProperties": {
+              "enum": [
+                "ok",
+                "stale",
+                "failing"
+              ],
+              "type": "string"
+            },
+            "title": "Jobs",
+            "type": "object"
+          },
           "status": {
             "enum": [
               "ok",
@@ -7890,7 +7902,8 @@
         },
         "required": [
           "status",
-          "checks"
+          "checks",
+          "jobs"
         ],
         "title": "ReadinessResponse",
         "type": "object"
@@ -17075,7 +17088,7 @@
             "description": "A dependency is unavailable"
           }
         },
-        "summary": "Readiness probe (checks database)",
+        "summary": "Readiness probe (database; reports background jobs)",
         "tags": [
           "health"
         ]

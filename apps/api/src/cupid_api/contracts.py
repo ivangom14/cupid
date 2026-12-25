@@ -21,7 +21,7 @@ def _dump(data: Any) -> str:
 
 
 def build_contracts() -> dict[str, str]:
-    app = create_app(Settings(app_env="development"))
+    app = create_app(Settings(app_env="test"))
     return {
         "openapi.json": _dump(app.openapi()),
         "profile-catalog.json": _dump(build_catalog().model_dump(mode="json", by_alias=True)),

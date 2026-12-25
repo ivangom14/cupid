@@ -13,9 +13,11 @@ class Policy:
 POLICIES: dict[str, tuple[Policy, Policy | None]] = {  # (per IP, per email)
     "register": (Policy(20, 3600), Policy(6, 3600)),
     "verify": (Policy(30, 900), Policy(100, 900)),
-    "resend": (Policy(20, 3600), Policy(5, 3600)),
+    # B-02: the per-email cap is a backstop against mail bombing; the per-(email, IP) pair below
+    # keeps one source from spending all of it, so the owner can still ask for a code.
+    "resend": (Policy(20, 3600), Policy(10, 3600)),
     "login": (Policy(40, 900), Policy(100, 900)),
-    "forgot": (Policy(20, 3600), Policy(5, 3600)),
+    "forgot": (Policy(20, 3600), Policy(10, 3600)),
     "reset": (Policy(30, 900), Policy(100, 900)),
     "nonce": (Policy(60, 900), None),
     "oidc": (Policy(40, 900), None),
@@ -32,6 +34,13 @@ PAIR_POLICIES: dict[str, Policy] = {
     "login": Policy(10, 900),
     "verify": Policy(10, 900),
     "reset": Policy(10, 900),
+    "resend": Policy(4, 3600),
+    "forgot": Policy(4, 3600),
 }
-# Cumulative wrong codes per account and purpose (resends do not reset it).
+# Cumulative wrong codes per account, purpose AND source (HMAC of the client IP); resends do not
+# reset it. Phase 13 (B-02): counted per source so a third party who only knows the email cannot
+# make the owner's genuine code fail for 24 h; the per-code attempt limit (5) still applies.
 CODE_FAILURE_CAP = Policy(20, 86400)
+# Backstop per account and purpose across ALL sources (bounds distributed guessing: at most
+# 60 guesses a day on a 10^6 space). Reaching it needs >= 3 sources that each spent their budget.
+CODE_FAILURE_ACCOUNT_CAP = Policy(60, 86400)

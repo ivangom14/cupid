@@ -40,7 +40,9 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "cupii"
-    app_env: AppEnv = "development"
+    # Phase 13 (B-03): REQUIRED, no default. A missing or unknown APP_ENV refuses to start (a
+    # deployment must never fall back to development: public secret, admin panel, no MFA).
+    app_env: AppEnv
     api_version: str = __version__
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
@@ -58,6 +60,14 @@ class Settings(BaseSettings):
     db_pool_recycle: int = Field(default=1800, ge=-1)
     db_connect_timeout: int = Field(default=5, ge=1)
     db_ready_timeout: float = Field(default=2.0, gt=0)
+    # Phase 13 (A-02): server-side guards set on every pooled connection (milliseconds, 0 = off).
+    # A runaway statement, a lock wait or a forgotten open transaction cannot pin the small pool.
+    # Code that legitimately needs longer (e.g. maintenance CLIs) raises them with `SET LOCAL`.
+    db_statement_timeout_ms: int = Field(default=30_000, ge=0)
+    db_lock_timeout_ms: int = Field(default=10_000, ge=0)
+    db_idle_in_transaction_timeout_ms: int = Field(default=60_000, ge=0)
+    # Phase 13 (A-01): background retention loop (purges already defined per module). 0 = off.
+    retention_interval_seconds: int = Field(default=3600, ge=0)
 
     # The Phase 2 development sandbox (`/api/v1/me/*` + `X-Dev-User-Id`) was retired in Phase 4
     # (ADR 0015): `/me/*` is authenticated and persisted. DEV_SANDBOX_ENABLED is ignored.
@@ -140,6 +150,16 @@ class Settings(BaseSettings):
     admin_mfa_enforced_envs: list[str] = Field(default_factory=lambda: ["staging", "production"])
     admin_requests_per_minute: int = Field(default=240, ge=1)
 
+    # ---- suspension-evasion guard (Phase 13, B-01; ADR 0028) ----
+    # HMAC-SHA-256 keys for the irreversible email identifier kept while a suspension justifies it
+    # (JSON `{"<version>": "<secret>"}`). Independent of AUTH_TOKEN_SECRET / MEDIA_URL_SECRET.
+    # Rotation: add a new version and make it active; keep old versions configured while guards
+    # written with them are still in force (start-up refuses otherwise, never silently).
+    evasion_hmac_keys: dict[str, SecretStr] = Field(default_factory=dict)
+    evasion_hmac_active_version: str | None = None
+    # PROVISIONAL retention after the suspension ends, PENDING LEGAL REVIEW before the beta.
+    evasion_retention_days: int = Field(default=180, ge=1, le=730)
+
     # ---- notifications (Phase 12; ADR 0027) ----
     # Background loop: capture of events, processing, push dispatch, receipts. 0 = disabled.
     notifications_interval_seconds: int = Field(default=5, ge=0)
@@ -165,6 +185,17 @@ class Settings(BaseSettings):
     def _identity_guard(self) -> Self:
         """Identity secrets and transports that must never be weak/dev-only when deployed."""
         explicit_dev = self.app_env in _DEV_ENVS and "app_env" in self.model_fields_set
+        secret = self.auth_token_secret.get_secret_value()
+        if self.app_env != "test" and (
+            "auth_token_secret" not in self.model_fields_set or secret == DEV_AUTH_TOKEN_SECRET
+        ):
+            # B-03: the public development secret is a test-only fallback (`make env` writes a
+            # random one for development).
+            msg = "AUTH_TOKEN_SECRET must be set explicitly (the built-in secret is test-only)"
+            raise ValueError(msg)
+        if self.app_env != "test" and len(secret.encode()) < 32:
+            msg = "AUTH_TOKEN_SECRET must be at least 32 bytes"
+            raise ValueError(msg)
         if not self.auth_cookie_secure and not explicit_dev:
             msg = "auth_cookie_secure=false requires APP_ENV set explicitly to development or test"
             raise ValueError(msg)
@@ -195,13 +226,6 @@ class Settings(BaseSettings):
             ):
                 msg = "staging/production require SMTP_STARTTLS=true for a non-loopback SMTP relay"
                 raise ValueError(msg)
-            secret = self.auth_token_secret.get_secret_value()
-            if "auth_token_secret" not in self.model_fields_set or secret == DEV_AUTH_TOKEN_SECRET:
-                msg = "staging/production require an explicit AUTH_TOKEN_SECRET"
-                raise ValueError(msg)
-            if len(secret.encode()) < 32:
-                msg = "AUTH_TOKEN_SECRET must be at least 32 bytes"
-                raise ValueError(msg)
             if self.password_hash_memory_cost_kib < 19456 or self.password_hash_time_cost < 2:
                 msg = "staging/production require Argon2id m>=19456 KiB and t>=2"
                 raise ValueError(msg)
@@ -217,6 +241,43 @@ class Settings(BaseSettings):
             )
         if self.app_env in _DEPLOYED_ENVS and self.photo_publication_policy != "pre_review":
             msg = "staging/production require PHOTO_PUBLICATION_POLICY=pre_review"
+            raise ValueError(msg)
+        if self.app_env in _DEPLOYED_ENVS:
+            # B-04: deployed environments cannot opt out of the admin MFA gate or rate limits.
+            if self.app_env not in self.admin_mfa_enforced_envs:
+                msg = "ADMIN_MFA_ENFORCED_ENVS must include the deployed APP_ENV"
+                raise ValueError(msg)
+            if not self.rate_limit_enabled:
+                msg = "staging/production require RATE_LIMIT_ENABLED=true"
+                raise ValueError(msg)
+        if self.app_env == "production" and self.admin_panel_enabled:
+            msg = "the admin panel is never served in production"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _evasion_guard(self) -> Self:
+        keys = self.evasion_hmac_keys
+        if self.app_env in _DEPLOYED_ENVS:
+            if not keys or self.evasion_hmac_active_version is None:
+                msg = "staging/production require EVASION_HMAC_KEYS and EVASION_HMAC_ACTIVE_VERSION"
+                raise ValueError(msg)
+            others = {self.auth_token_secret.get_secret_value()}
+            if self.media_url_secret is not None:
+                others.add(self.media_url_secret.get_secret_value())
+            for value in keys.values():
+                raw = value.get_secret_value()
+                if len(raw.encode()) < 32:
+                    msg = "each EVASION_HMAC_KEYS secret must be at least 32 bytes"
+                    raise ValueError(msg)
+                if raw in others:
+                    msg = "EVASION_HMAC_KEYS must be independent of the other secrets"
+                    raise ValueError(msg)
+        if keys and (self.evasion_hmac_active_version not in keys):
+            msg = "EVASION_HMAC_ACTIVE_VERSION must name one of EVASION_HMAC_KEYS"
+            raise ValueError(msg)
+        if not keys and self.evasion_hmac_active_version is not None:
+            msg = "EVASION_HMAC_ACTIVE_VERSION set without EVASION_HMAC_KEYS"
             raise ValueError(msg)
         return self
 
@@ -255,6 +316,20 @@ class Settings(BaseSettings):
                 msg = "MEDIA_URL_SECRET must be at least 32 bytes"
                 raise ValueError(msg)
         return self
+
+    def evasion_keys(self) -> tuple[str, dict[str, bytes]]:
+        """(active version, {version: key}) for the suspension-evasion guard (B-01).
+
+        Development/test without explicit keys use one key derived from AUTH_TOKEN_SECRET under
+        its own label (`dev`); staging/production always have explicit keys (validator above).
+        """
+        if self.evasion_hmac_keys:
+            assert self.evasion_hmac_active_version is not None  # noqa: S101 (validated)
+            return self.evasion_hmac_active_version, {
+                v: k.get_secret_value().encode() for v, k in self.evasion_hmac_keys.items()
+            }
+        base = self.auth_token_secret.get_secret_value().encode()
+        return "dev", {"dev": hmac.new(base, b"cupii-evasion-guard-v1", hashlib.sha256).digest()}
 
     def media_signing_key(self) -> bytes:
         """Key for signed photo URLs: MEDIA_URL_SECRET, or derived from AUTH_TOKEN_SECRET."""

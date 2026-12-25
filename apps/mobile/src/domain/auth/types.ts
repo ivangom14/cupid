@@ -28,7 +28,15 @@ export type {
  * - `signedIn`: sesión válida; `account.requirements` dice qué falta (verificar, edad, documentos).
  * - `demo`: modo demostración local sin cuenta (solo fuera de producción; nunca toca la API).
  */
-export type AuthStatus = 'loading' | 'signedOut' | 'expired' | 'disabled' | 'signedIn' | 'demo';
+export type AuthStatus =
+  | 'loading'
+  /** No se ha podido comprobar la sesión (sin red o API caída): no es lo mismo que sin sesión. */
+  | 'offline'
+  | 'signedOut'
+  | 'expired'
+  | 'disabled'
+  | 'signedIn'
+  | 'demo';
 
 /** Espacio de almacenamiento local aislado: id de la cuenta o `demo`. */
 export type StorageScope = { kind: 'account'; accountId: string } | { kind: 'demo' };
@@ -65,6 +73,7 @@ export class AuthError extends Error {
 /** Ruta lógica a la que debe ir la persona según su estado (la resuelve `resolveAuthRoute`). */
 export type AuthRoute =
   | 'loading'
+  | 'offline' // sesión sin comprobar: reintentar
   | 'landing' // sin sesión: pantalla de acceso
   | 'sessionExpired'
   | 'accountDisabled'

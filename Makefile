@@ -65,6 +65,7 @@ stop: ## Detiene todos los contenedores (NO borra volúmenes ni datos)
 	docker compose stop
 
 up: ## Alternativa: BD + Mailpit + API en contenedores (migra al arrancar; :8000 en 127.0.0.1)
+	@test -f apps/api/.env || { echo "Falta apps/api/.env (AUTH_TOKEN_SECRET obligatorio desde la Fase 13): ejecuta antes 'make env TS_HOST=…'" >&2; exit 2; }
 	docker compose up -d --build --wait
 
 status: ## Estado de contenedores, API, Mailpit y `tailscale serve`
@@ -121,6 +122,14 @@ DATASET ?= dev
 PHOTOS ?= 0
 BENCH_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_bench
 E2E_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:5432/cupid_e2e5
+# Phase 13 (B-03): APP_ENV is mandatory and development needs an explicit AUTH_TOKEN_SECRET. The E2E
+# and benchmark targets set both (random secret per `make` run, never stored).
+DEVDB_TARGETS := matchmaking-bench-db matchmaking-bench matchmaking-e2e evaluations-bench-db evaluations-bench \
+	evaluations-e2e connections-bench-db connections-bench connections-e2e chat-e2e-db chat-e2e \
+	moderation-bench-db moderation-bench moderation-e2e
+RUN_SECRET := $(shell python3 -c 'import secrets; print(secrets.token_urlsafe(48))')
+$(DEVDB_TARGETS): export APP_ENV := development
+$(DEVDB_TARGETS): export AUTH_TOKEN_SECRET := $(RUN_SECRET)
 
 matchmaking-seed: ## Siembra cuentas sintéticas: USERS=1000 SEED=1 DATASET=dev PHOTOS=1 (ficheros reales; 0 = filas sin fichero) DRY_RUN=1 SEED_ARGS="--dense-madrid"
 	$(MM_DEV).seed --users $(USERS) --seed $(SEED) --dataset $(DATASET) \
@@ -429,6 +438,16 @@ moderation-e2e: ## E2E real de la Fase 8 (uvicorn + PostgreSQL cupid_e2e8 propia
 
 moderation-bench: ## Rendimiento de las lecturas de moderación en cupid_bench8 (BENCH_ARGS="--out /tmp/mod.json")
 	cd $(API) && DATABASE_URL=$(BENCH8_DATABASE_URL) uv run python -m cupid_api.devtools.moderation.bench $(BENCH_ARGS)
+
+# E2E de la API y prueba de carga (Fase 13). Bases propias cupid_e2e*/cupid_load que se recrean.
+.PHONY: e2e load-test
+e2e: ## Todos los E2E de la API (TARGETS="phase5 chat"; E2E_ADMIN=su si `cupid` no puede crear extensiones)
+	infra/e2e/run_all.sh $(TARGETS)
+
+LOAD_USERS := $(if $(filter command line,$(origin USERS)),$(USERS),100)
+
+load-test: ## Prueba de carga HTTP local (USERS=100 DURATION=60; BD cupid_load). Ver infra/load/README.md
+	cd $(API) && uv run python ../../infra/load/load_test.py --users $(LOAD_USERS) --duration $(or $(DURATION),60) $(LOAD_ARGS)
 
 backup: ## Copia BD (pg_dump -Fc) y después fotos + manifiesto en backups/<fecha>/ (Docker o CUPII_DB_URL)
 	$(BACKUP_MEDIA) infra/scripts/backup.sh $(BACKUP_DIR)

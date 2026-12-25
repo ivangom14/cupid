@@ -4,7 +4,7 @@ import type { AuthResult, AuthTokens } from '@/contracts/api.generated';
 import { AuthError } from '@/domain/auth/types';
 
 import type { HttpClient, RequestSpec, UploadSpec } from '../http/client';
-import type { TokenStore } from './tokenStore';
+import { createPendingLogoutStore, type PendingLogoutStore, type TokenStore } from './tokenStore';
 
 /** Renovar de forma proactiva si el acceso caduca en menos de este margen. */
 export const PROACTIVE_REFRESH_MS = 60_000;
@@ -17,6 +17,24 @@ export type SessionEndReason = 'expired' | 'disabled';
 export interface SessionManagerOptions {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** Marca de cierre pendiente (solo se usa con cookie). */
+  pendingLogout?: PendingLogoutStore;
+}
+
+export interface LogoutOutcome {
+  /** El servidor confirmó el cierre. `false`: solo se ha cerrado en este dispositivo. */
+  serverConfirmed: boolean;
+}
+
+/**
+ * Fallo que no dice nada sobre la sesión (sin red, servidor caído o saturado): no se puede concluir
+ * que no la haya.
+ */
+export function isTransientFailure(error: unknown): boolean {
+  if (!(error instanceof AuthError)) return false;
+  const f = error.failure;
+  if (f.kind !== 'api') return true;
+  return f.status >= 500 || f.status === 429 || (f.status === 409 && f.code === 'refresh_conflict');
 }
 
 const isApiError = (error: unknown, status: number, code?: string): error is AuthError =>
@@ -57,6 +75,8 @@ export class SessionManager {
   private readonly refreshedListeners = new Set<(result: AuthResult) => void>();
   private readonly now: () => number;
   private readonly sleep: (ms: number) => Promise<void>;
+  private readonly pendingLogout: PendingLogoutStore;
+  private flushing: Promise<boolean> | null = null;
 
   constructor(
     private readonly http: HttpClient,
@@ -65,6 +85,7 @@ export class SessionManager {
   ) {
     this.now = options.now ?? Date.now;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+    this.pendingLogout = options.pendingLogout ?? createPendingLogoutStore();
   }
 
   get usesCookie(): boolean {
@@ -89,6 +110,8 @@ export class SessionManager {
   /** Adopta los tokens de un inicio de sesión (descarta cualquier renovación en vuelo anterior). */
   async adopt(tokens: AuthTokens): Promise<void> {
     this.newGeneration();
+    // La cookie nueva sustituye a la anterior: ya no queda un cierre que reintentar.
+    if (this.store.usesCookie) await this.pendingLogout.clear();
     await this.applyTokens(tokens);
   }
 
@@ -115,6 +138,11 @@ export class SessionManager {
 
   /** Restaura la sesión al arrancar. `null` si no hay nada guardado (nativo) sin llamar a la red. */
   async restore(): Promise<AuthResult | null> {
+    if (this.store.usesCookie && (await this.pendingLogout.get())) {
+      // Se cerró sesión sin avisar al servidor: nunca se vuelve a entrar en silencio.
+      await this.flushPendingLogout();
+      return null;
+    }
     if (!this.store.usesCookie && !(await this.store.getRefreshToken())) return null;
     return this.refresh();
   }
@@ -176,21 +204,72 @@ export class SessionManager {
     }
   }
 
-  /** Cierra la sesión en el servidor (si hay red) y borra los tokens locales. Nunca lanza. */
-  async logout(): Promise<void> {
+  /** ¿Queda (solo web) un cierre de sesión que el servidor aún no ha recibido? */
+  hasPendingLogout(): Promise<boolean> {
+    return this.store.usesCookie ? this.pendingLogout.get() : Promise.resolve(false);
+  }
+
+  /**
+   * Web: deja constancia de que se quiere cerrar la sesión ANTES de cualquier llamada de red, para
+   * que una recarga a mitad no vuelva a entrar. No afecta a la sesión ya cargada en memoria.
+   */
+  async beginLogout(): Promise<void> {
+    if (this.store.usesCookie) await this.pendingLogout.set();
+  }
+
+  /** Reintenta el cierre pendiente. `true` si ya no queda ninguno. Nunca lanza. */
+  flushPendingLogout(): Promise<boolean> {
+    if (!this.flushing) {
+      this.flushing = this.doFlush().finally(() => {
+        this.flushing = null;
+      });
+    }
+    return this.flushing;
+  }
+
+  /** Espera a un reintento de cierre en vuelo (antes de iniciar sesión: borraría la cookie nueva). */
+  async settlePendingLogout(): Promise<void> {
+    await this.flushing;
+  }
+
+  private async doFlush(): Promise<boolean> {
+    if (!(await this.hasPendingLogout())) return true;
+    if (!(await this.sendLogout(null, null))) return false;
+    await this.pendingLogout.clear();
+    return true;
+  }
+
+  private async sendLogout(
+    refreshToken: string | null,
+    accessToken: string | null,
+  ): Promise<boolean> {
     try {
-      const refreshToken = await this.store.getRefreshToken();
       await this.http.request<void>({
         method: 'POST',
         path: '/auth/logout',
         body: { refreshToken },
-        accessToken: this.accessToken,
+        accessToken,
         timeoutMs: LOGOUT_TIMEOUT_MS,
       });
-    } catch {
-      // Sin red o servidor caído: el cierre local es lo que importa.
+      return true;
+    } catch (error) {
+      // Un 401 significa que no queda sesión que cerrar.
+      return isApiError(error, 401);
     }
+  }
+
+  /**
+   * Cierra la sesión: borra primero los tokens locales y después avisa al servidor. Nunca lanza.
+   * En web la cookie `HttpOnly` solo la borra el servidor: si no responde, queda la marca pendiente.
+   */
+  async logout(): Promise<LogoutOutcome> {
+    const refreshToken = await this.store.getRefreshToken();
+    const accessToken = this.accessToken;
+    await this.beginLogout();
     await this.clear();
+    const serverConfirmed = await this.sendLogout(refreshToken, accessToken);
+    if (serverConfirmed && this.store.usesCookie) await this.pendingLogout.clear();
+    return { serverConfirmed };
   }
 
   private async ensureFresh(): Promise<void> {
@@ -213,6 +292,11 @@ export class SessionManager {
   }
 
   private async doRefresh(attempt: number, epoch: number): Promise<AuthResult> {
+    // Sin acceso en memoria y con un cierre pendiente, renovar sería volver a entrar sin querer.
+    if (this.store.usesCookie && this.accessToken === null && (await this.pendingLogout.get())) {
+      if (!(await this.flushPendingLogout())) throw new AuthError({ kind: 'network' });
+      throw this.superseded();
+    }
     const refreshToken = await this.store.getRefreshToken();
     if (this.epoch !== epoch) throw this.superseded();
     if (!this.store.usesCookie && !refreshToken) {

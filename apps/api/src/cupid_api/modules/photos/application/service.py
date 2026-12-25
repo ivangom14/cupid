@@ -317,8 +317,11 @@ class PhotoService:
                 .values(status="failed", failure_code=code, updated_at=self.c.now())
             )
             await self.s.commit()
-        except Exception:
-            logger.warning("could not mark an upload as failed", exc_info=True)
+        except Exception as exc:
+            # B-05: the type only (a traceback may carry PostgreSQL DETAIL with row data).
+            logger.warning(
+                "could not mark an upload as failed", extra={"error_type": type(exc).__name__}
+            )
             await self.s.rollback()
 
     async def _discard_unless_ready(

@@ -5,6 +5,8 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 
 @dataclass(frozen=True, slots=True)
 class OutboundEmail:
@@ -77,3 +79,16 @@ class RateLimiter(Protocol):
     def hit(self, key: str, limit: int, window_seconds: int, now: datetime) -> int | None:
         """Count one attempt. Return None if allowed, else seconds until it is allowed again."""
         ...
+
+
+class RegistrationGuard(Protocol):
+    """Phase 13 (B-01): a check another module (safety) registers to refuse a NEW account.
+
+    `identifiers` are `(kind, value)` pairs: `("email", normalized)` or `("oidc", "p:subject")`.
+    Called inside the sign-up transaction after the email lookup took its row lock, so a deletion
+    committing concurrently is already visible. Must not commit; must not reveal anything itself.
+    """
+
+    async def refuses(
+        self, session: AsyncSession, identifiers: list[tuple[str, str]], now: datetime
+    ) -> bool: ...

@@ -1,4 +1,14 @@
 import os
+
+# Phase 13 (B-03): APP_ENV is mandatory. The suite runs as `test` unless a test says otherwise
+# (set before importing the app module, which builds its default app at import time).
+os.environ.setdefault("APP_ENV", "test")
+# B-01: explicit evasion-guard keys so production-equivalent test apps boot (never real secrets).
+os.environ.setdefault(
+    "EVASION_HMAC_KEYS", '{"t1": "test-only-evasion-key-0123456789-abcdefghijklmnopqrstuv"}'
+)
+os.environ.setdefault("EVASION_HMAC_ACTIVE_VERSION", "t1")
+
 from collections.abc import AsyncIterator, Callable
 
 import httpx
@@ -9,6 +19,7 @@ from pydantic import SecretStr
 
 from cupid_api.core.config import _ENV_FILE, Settings
 from cupid_api.main import create_app
+from tests.e2e.db_guard import database_guard_problem
 
 # Hermetic settings: the developer's `apps/api/.env` (written by `make env`: random secret, Secure
 # cookie, tailnet CORS) must not change what the tests assert. Only the test database location is
@@ -17,6 +28,12 @@ _test_db_url = dotenv_values(_ENV_FILE).get("TEST_DATABASE_URL") if _ENV_FILE.ex
 if _test_db_url:
     os.environ.setdefault("TEST_DATABASE_URL", _test_db_url)
 Settings.model_config["env_file"] = None
+
+# Phase 13 (D-05): the suite wipes its database, so refuse (before anything connects) any that is
+# not clearly a test database.
+_db_problem = database_guard_problem(Settings(app_env="test").test_database_url.get_secret_value())
+if _db_problem:
+    pytest.exit(_db_problem, returncode=4)
 
 BAD_DB_URL = "postgresql+psycopg://nobody:nopass@127.0.0.1:1/none"
 

@@ -1,15 +1,14 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type ScrollViewInstance,
 } from 'react-native';
 
 import {
@@ -37,6 +36,7 @@ import {
   useLoadOlder,
   useMarkRead,
   useMessages,
+  PAGE_SIZE,
   useReconnecting,
   useSendMessage,
 } from './hooks';
@@ -98,6 +98,53 @@ export function buildRows(
   return rows;
 }
 
+interface MessageRowProps {
+  message: ChatMessage | PendingMessage;
+  senderName: string;
+  mine: boolean;
+  statusText: string | null;
+  statusFailed: boolean;
+  onRetry: (clientMessageId: string) => void;
+  onDiscard: (clientMessageId: string) => void;
+  onReport: (messageId: string) => void;
+}
+
+/** Una fila memorizada: un mensaje nuevo no vuelve a pintar las demás. */
+const MessageRow = memo(function MessageRow({
+  message,
+  senderName,
+  mine,
+  statusText,
+  statusFailed,
+  onRetry,
+  onDiscard,
+  onReport,
+}: MessageRowProps) {
+  const p = isPending(message) ? message : null;
+  const id = p ? p.clientMessageId : (message as ChatMessage).id;
+  const failure = p?.status === 'failed' && p.failure ? FAILURE_TEXT[p.failure] : null;
+  return (
+    <View style={mine ? styles.endRow : styles.startRow}>
+      <MessageBubble
+        id={id}
+        body={message.body}
+        createdAt={message.createdAt}
+        mine={mine}
+        senderName={senderName}
+        status={statusText === null ? null : { text: statusText, failed: statusFailed }}
+        onRetry={p ? () => onRetry(p.clientMessageId) : undefined}
+        onDiscard={p ? () => onDiscard(p.clientMessageId) : undefined}
+        onReport={!p && !mine ? () => onReport(id) : undefined}
+      />
+      {failure ? (
+        <AppText variant="caption" tone="muted" style={styles.failure}>
+          {failure}
+        </AppText>
+      ) : null}
+    </View>
+  );
+});
+
 /**
  * Conversación (`/chat/[id]`): historial persistente, mensajes en tiempo real, envío idempotente con
  * reintento, lectura solo cuando se ve, y denuncia/bloqueo con la seguridad de la Fase 8. Texto
@@ -141,45 +188,37 @@ export function ConversationScreen({ id, focused = true }: { id: string; focused
   }, [gone, qc, id]);
 
   // --- scroll ------------------------------------------------------------------------------------
-  const scroller = useRef<ScrollViewInstance>(null);
+  // Lista invertida (virtualizada): el desplazamiento 0 es el final de la conversación y los
+  // mensajes anteriores se añaden al otro extremo sin mover lo que se está leyendo.
+  const list = useRef<FlatList<Row>>(null);
   const stick = useRef(true);
-  const contentHeight = useRef(0);
-  const anchor = useRef<{ height: number; y: number } | null>(null);
   const [atBottom, setAtBottom] = useState(true);
   const [showNew, setShowNew] = useState(false);
+  const reversed = useMemo(() => [...rows].reverse(), [rows]);
 
   const scrollEnd = useCallback((animated = false) => {
-    scroller.current?.scrollToEnd({ animated });
+    list.current?.scrollToOffset({ offset: 0, animated });
   }, []);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    const distance = contentSize.height - layoutMeasurement.height - contentOffset.y;
-    const bottom = distance <= BOTTOM_SLACK;
+    const bottom = contentOffset.y <= BOTTOM_SLACK;
     stick.current = bottom;
     setAtBottom(bottom);
     if (bottom) setShowNew(false);
-    if (contentOffset.y <= TOP_TRIGGER && hasMore && !loadingOlder) {
-      anchor.current = { height: contentSize.height, y: contentOffset.y };
-      void loadOlder();
-    }
+    const toTop = contentSize.height - layoutMeasurement.height - contentOffset.y;
+    if (toTop <= TOP_TRIGGER && hasMore && !loadingOlder) void loadOlder();
   };
 
-  const onContentSizeChange = (_w: number, height: number) => {
-    const previous = contentHeight.current;
-    contentHeight.current = height;
-    if (anchor.current) {
-      // Se antepusieron mensajes antiguos: se conserva lo que se estaba leyendo.
-      const { height: before, y } = anchor.current;
-      if (height > before) {
-        anchor.current = null;
-        scroller.current?.scrollTo({ y: y + (height - before), animated: false });
-      }
-      return;
-    }
+  const lastSeq = server.length > 0 ? server[server.length - 1]!.seq : 0;
+  const [seenSeq, setSeenSeq] = useState(lastSeq);
+  if (lastSeq !== seenSeq) {
+    setSeenSeq(lastSeq);
+    if (!atBottom && seenSeq > 0 && lastSeq > seenSeq) setShowNew(true);
+  }
+  useEffect(() => {
     if (stick.current) scrollEnd(false);
-    else if (height > previous && previous > 0) setShowNew(true);
-  };
+  }, [rows.length, scrollEnd]);
 
   const jumpToNew = () => {
     stick.current = true;
@@ -189,7 +228,6 @@ export function ConversationScreen({ id, focused = true }: { id: string; focused
   };
 
   // --- lectura ----------------------------------------------------------------------------------
-  const lastSeq = server.length > 0 ? server[server.length - 1]!.seq : 0;
   useMarkRead(
     id,
     lastSeq,
@@ -201,7 +239,9 @@ export function ConversationScreen({ id, focused = true }: { id: string; focused
   const onSend = (text: string) => {
     stick.current = true;
     setShowNew(false);
+    setAtBottom(true);
     send(text);
+    scrollEnd(false);
   };
 
   const person = detail.data?.profile ?? null;
@@ -215,6 +255,41 @@ export function ConversationScreen({ id, focused = true }: { id: string; focused
     }
     return null;
   })();
+
+  const report = useCallback(
+    (messageId: string) => menuRef.current?.open([messageTarget(messageId, id, name)]),
+    [id, name],
+  );
+
+  const renderRow = ({ item: row }: { item: Row }) => {
+    if (row.kind === 'day') {
+      return (
+        <AppText variant="caption" tone="muted" style={styles.day} accessibilityRole="header">
+          {row.label}
+        </AppText>
+      );
+    }
+    const { message, pending: p } = row;
+    const mine = p !== null || (message as ChatMessage).sentByMe;
+    let statusText: string | null = null;
+    if (p?.status === 'failed') statusText = 'No se ha enviado · Reintentar';
+    else if (p) statusText = 'Enviando…';
+    else if (mine && row.key === lastOwnKey) {
+      statusText = (message as ChatMessage).seq <= otherReadSeq ? 'Leído' : 'Enviado';
+    }
+    return (
+      <MessageRow
+        message={message}
+        senderName={name}
+        mine={mine}
+        statusText={statusText}
+        statusFailed={p?.status === 'failed'}
+        onRetry={retry}
+        onDiscard={discard}
+        onReport={report}
+      />
+    );
+  };
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/messages'));
 
@@ -250,89 +325,46 @@ export function ConversationScreen({ id, focused = true }: { id: string; focused
     footer = <Composer onSend={onSend} />;
     body = (
       <View style={styles.flex}>
-        <ScrollView
-          ref={scroller}
-          style={styles.flex}
-          contentContainerStyle={styles.history}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          onContentSizeChange={onContentSizeChange}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          testID="chat-history"
-        >
-          {hasMore ? (
-            <Button
-              label="Ver mensajes anteriores"
-              variant="ghost"
-              loading={loadingOlder}
-              onPress={() => {
-                anchor.current = { height: contentHeight.current, y: 0 };
-                void loadOlder();
-              }}
-              testID="chat-load-older"
-            />
-          ) : null}
-          {rows.length === 0 ? (
+        {rows.length === 0 && !hasMore ? (
+          <View style={[styles.flex, styles.empty]} testID="chat-history">
             <AppText tone="muted" style={styles.center} testID="chat-empty">
               Aún no hay mensajes. Escribe el primero.
             </AppText>
-          ) : null}
-          {rows.map((row) => {
-            if (row.kind === 'day') {
-              return (
-                <AppText
-                  key={row.key}
-                  variant="caption"
-                  tone="muted"
-                  style={styles.day}
-                  accessibilityRole="header"
-                >
-                  {row.label}
-                </AppText>
-              );
-            }
-            const { message, pending: p } = row;
-            const mine = p !== null || (message as ChatMessage).sentByMe;
-            let status: { text: string; failed: boolean } | null = null;
-            if (p?.status === 'failed') {
-              status = { text: 'No se ha enviado · Reintentar', failed: true };
-            } else if (p) {
-              status = { text: 'Enviando…', failed: false };
-            } else if (mine && row.key === lastOwnKey) {
-              status = {
-                text: (message as ChatMessage).seq <= otherReadSeq ? 'Leído' : 'Enviado',
-                failed: false,
-              };
-            }
-            const failure = p?.status === 'failed' && p.failure ? FAILURE_TEXT[p.failure] : null;
-            const real = p ? null : (message as ChatMessage);
-            return (
-              <View key={row.key} style={mine ? styles.endRow : styles.startRow}>
-                <MessageBubble
-                  id={p ? p.clientMessageId : (message as ChatMessage).id}
-                  body={message.body}
-                  createdAt={message.createdAt}
-                  mine={mine}
-                  senderName={name}
-                  status={status}
-                  onRetry={p ? () => retry(p.clientMessageId) : undefined}
-                  onDiscard={p ? () => discard(p.clientMessageId) : undefined}
-                  onReport={
-                    real && !mine
-                      ? () => menuRef.current?.open([messageTarget(real.id, id, name)])
-                      : undefined
-                  }
+          </View>
+        ) : (
+          <FlatList
+            ref={list}
+            inverted
+            data={reversed}
+            keyExtractor={(row) => row.key}
+            renderItem={renderRow}
+            style={styles.flex}
+            contentContainerStyle={styles.history}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            initialNumToRender={PAGE_SIZE}
+            // Con mensajes nuevos se conserva lo que se está leyendo; al final, se sigue.
+            maintainVisibleContentPosition={{
+              minIndexForVisible: 0,
+              autoscrollToTopThreshold: BOTTOM_SLACK,
+            }}
+            // En una lista invertida el pie queda arriba del todo.
+            ListFooterComponent={
+              hasMore ? (
+                <Button
+                  label="Ver mensajes anteriores"
+                  variant="ghost"
+                  loading={loadingOlder}
+                  onPress={() => void loadOlder()}
+                  testID="chat-load-older"
                 />
-                {failure ? (
-                  <AppText variant="caption" tone="muted" style={styles.failure}>
-                    {failure}
-                  </AppText>
-                ) : null}
-              </View>
-            );
-          })}
-        </ScrollView>
+              ) : undefined
+            }
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            testID="chat-history"
+          />
+        )}
         {showNew ? (
           <Pressable
             accessibilityRole="button"
@@ -442,7 +474,8 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH,
   },
   avatar: { width: spacing.huge, height: spacing.huge },
-  history: { padding: spacing.lg, gap: spacing.sm, flexGrow: 1, justifyContent: 'flex-end' },
+  history: { padding: spacing.lg, gap: spacing.sm, flexGrow: 1, justifyContent: 'flex-start' },
+  empty: { padding: spacing.lg, justifyContent: 'flex-end' },
   center: { textAlign: 'center' },
   day: { alignSelf: 'center', marginVertical: spacing.sm },
   endRow: { alignItems: 'flex-end' },

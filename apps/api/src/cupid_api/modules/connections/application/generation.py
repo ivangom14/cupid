@@ -22,6 +22,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from cupid_api.core.db import set_local_timeouts
 from cupid_api.modules.connections.application.context import ConnectionsContext
 from cupid_api.modules.connections.application.events import EventKind, emit
 from cupid_api.modules.connections.application.safety import can_connect, can_connect_many
@@ -331,9 +332,12 @@ async def _attempt(
             else:
                 await session.rollback()
             return outcome
-        except DBAPIError:
+        except DBAPIError as exc:
             await session.rollback()
-            logger.warning("opportunity generation failed for one pair", exc_info=True)
+            logger.warning(
+                "opportunity generation failed for one pair",
+                extra={"error_type": type(exc).__name__},
+            )
             return "error"
 
 
@@ -348,6 +352,8 @@ async def run_generation(
     per pair, under the advisory lock (one runner at a time; the loser returns `ran=False`)."""
     report = GenerationReport()
     async with sessionmaker() as guard:
+        # Intentionally idle while the other sessions work (A-02).
+        await set_local_timeouts(guard, idle_in_transaction_ms=0)
         got = await guard.scalar(
             sa.text("SELECT pg_try_advisory_xact_lock(:ns, 0)"), {"ns": GENERATION_LOCK_NAMESPACE}
         )
@@ -405,8 +411,11 @@ async def generate_for_account(
             if outcome == CREATED:
                 await session.commit()  # releases the pair lock before anything else is locked
                 created += 1
-        except DBAPIError:
+        except DBAPIError as exc:
             await session.rollback()
-            logger.warning("lazy opportunity generation failed for one pair", exc_info=True)
+            logger.warning(
+                "lazy opportunity generation failed for one pair",
+                extra={"error_type": type(exc).__name__},
+            )
             break
     return created

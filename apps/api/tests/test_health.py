@@ -17,7 +17,7 @@ async def test_liveness(client: httpx.AsyncClient) -> None:
 async def test_readiness_ok(client: httpx.AsyncClient) -> None:
     r = await client.get("/api/v1/health/ready")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "checks": {"database": "ok"}}
+    assert r.json() == {"status": "ok", "checks": {"database": "ok"}, "jobs": {}}
 
 
 async def test_readiness_unavailable_without_leaking_details(
@@ -25,6 +25,6 @@ async def test_readiness_unavailable_without_leaking_details(
 ) -> None:
     r = await bad_db_client.get("/api/v1/health/ready")
     assert r.status_code == 503
-    assert r.json() == {"status": "unavailable", "checks": {"database": "unavailable"}}
+    assert r.json() == {"status": "unavailable", "checks": {"database": "unavailable"}, "jobs": {}}
     assert "nopass" not in r.text
     assert "127.0.0.1" not in r.text

@@ -317,8 +317,9 @@ async def test_trusted_proxy_takes_rightmost_entry_not_client_supplied(
             lambda: {"email": EMAIL, "password": PASSWORD, "acceptedDocuments": ACCEPT},
             6,
         ),
-        ("/email/resend", lambda: {"email": EMAIL}, 5),
-        ("/password/forgot", lambda: {"email": EMAIL}, 5),
+        # Phase 13 (B-02): 10/h per email backstop + 4/h per (email, IP) pair.
+        ("/email/resend", lambda: {"email": EMAIL}, 10),
+        ("/password/forgot", lambda: {"email": EMAIL}, 10),
     ],
 )
 async def test_mail_triggering_endpoints_cap_mail_bombing_per_email(

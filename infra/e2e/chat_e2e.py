@@ -32,6 +32,7 @@ import contextlib
 import json
 import logging
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -345,6 +346,8 @@ def main() -> int:
     env = {
         **os.environ,
         "APP_ENV": "development",
+        # Phase 13 (B-03): development requires an explicit secret; random per run, never stored.
+        "AUTH_TOKEN_SECRET": secrets.token_urlsafe(48),
         "SYNTHETIC_PASSWORD": PASSWORD,
         "MEDIA_ROOT": media,
         "MATCHMAKING_GENERATION_INTERVAL_SECONDS": "0",

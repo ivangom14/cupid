@@ -9,6 +9,8 @@ export function resolveAuthRoute(status: AuthStatus, account: Account | null): A
   switch (status) {
     case 'loading':
       return 'loading';
+    case 'offline':
+      return 'offline';
     case 'signedOut':
       return 'landing';
     case 'expired':

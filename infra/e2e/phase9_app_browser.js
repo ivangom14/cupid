@@ -2,6 +2,9 @@
 // Preparación (desarrollo): BD con `connections-scenario PRE_ACCEPT=Lucía` y SYNTHETIC_PASSWORD=<clave inventada>
 // (exportada también aquí); API en 127.0.0.1:8000 (`make api`); export web (`make mobile-export-web`) en localhost:8081.
 // El match se crea por la API real (Hugo responde «Me interesa» a Lucía, que ya había aceptado); el resto, por la app.
+// Fase 13 (C-05): un bundle compilado exige EXPO_PUBLIC_APP_ENV y EXPO_PUBLIC_API_URL (si no,
+// falla al arrancar). Exporta así:
+//   `EXPO_PUBLIC_APP_ENV=test EXPO_PUBLIC_API_URL=http://localhost:8000 make mobile-export-web`
 // Uso: node infra/e2e/phase9_app_browser.js  (capturas en docs/phases/screenshots/09/app-*.png)
 const path = require('path');
 const fs = require('fs');

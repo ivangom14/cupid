@@ -1,10 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Image, StyleSheet } from 'react-native';
 
 import type { PublicProfile } from '@/domain';
 import { defaultCrop } from '@/domain/profile';
 
-import { mediaCount, prefetchPhoto, ProfilePhoto } from './ProfilePhoto';
+import { mediaCount, PHOTO_RETRY_MS, prefetchPhoto, ProfilePhoto } from './ProfilePhoto';
 
 const spec = {
   seed: 1,
@@ -52,6 +52,51 @@ describe('ProfilePhoto', () => {
     const img = screen.getByLabelText('Foto 1 de Nora: en un mirador');
     await fireEvent(img, 'error');
     expect(screen.getByLabelText('Retrato ilustrado ficticio de Nora')).toBeTruthy();
+  });
+
+  const remote = (uri: string, thumb?: string): PublicProfile => ({
+    ...base,
+    photos: [
+      {
+        id: 'f1',
+        source: { uri },
+        ...(thumb ? { thumbSource: { uri: thumb } } : {}),
+        alt: 'mirador',
+      },
+    ],
+  });
+  const image = () => screen.queryByLabelText('Foto 1 de Nora: mirador');
+
+  it('tries again when the URL of a failed photo changes (same photo id)', async () => {
+    const view = await render(<ProfilePhoto profile={remote('https://x.invalid/a?s=1')} />);
+    await fireEvent(image()!, 'error');
+    expect(image()).toBeNull();
+    await view.rerender(<ProfilePhoto profile={remote('https://x.invalid/a?s=2')} />);
+    expect(image()!.props.source).toEqual({ uri: 'https://x.invalid/a?s=2' });
+  });
+
+  it('retries the same URL once and then keeps the illustrated portrait', async () => {
+    jest.useFakeTimers();
+    try {
+      await render(<ProfilePhoto profile={remote('https://x.invalid/a')} />);
+      await fireEvent(image()!, 'error');
+      expect(image()).toBeNull();
+      await act(async () => jest.advanceTimersByTime(PHOTO_RETRY_MS));
+      expect(image()).toBeTruthy();
+      await fireEvent(image()!, 'error');
+      await act(async () => jest.advanceTimersByTime(PHOTO_RETRY_MS * 3));
+      expect(image()).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses the thumbnail only for head-cropped avatars', async () => {
+    const profile = remote('https://x.invalid/full', 'https://x.invalid/thumb');
+    const view = await render(<ProfilePhoto profile={profile} crop="head" />);
+    expect(image()!.props.source).toEqual({ uri: 'https://x.invalid/thumb' });
+    await view.rerender(<ProfilePhoto profile={profile} />);
+    expect(image()!.props.source).toEqual({ uri: 'https://x.invalid/full' });
   });
 
   it('applies a uniform focus crop after measuring the container', async () => {

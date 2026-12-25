@@ -360,4 +360,5 @@ def test_cupid_kinds_stay_neutral_on_the_lock_screen_even_in_detailed_mode() -> 
         c.NotificationKind.REWARD_UNLOCKED,
     ):
         t = push_text(kind, {"name": "Cupido experto"}, PushMode.DETAILED, "Lucía")
+        assert t is not None
         assert "Cupido" not in t.body and "recomend" not in t.body and "Lucía" not in t.body

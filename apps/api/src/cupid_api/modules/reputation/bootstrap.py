@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from cupid_api.core.config import Settings
+from cupid_api.core.jobs import jobs_of
 from cupid_api.modules.connections.application.lifecycle import ConnectionsLifecycle
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.reputation.application.context import ReputationContext
@@ -52,12 +53,14 @@ def install_reputation(app: FastAPI, settings: Settings, identity: IdentityConta
 async def _loop(app: FastAPI) -> None:
     ctx: ReputationContext = app.state.reputation
     interval = ctx.settings.reputation_interval_seconds
+    job = jobs_of(app).register("reputation", interval)
     await asyncio.sleep(min(interval, 25))
     while True:
         try:
-            counts = await run_once(app.state.sessionmaker, ctx, ctx.now())
-            if counts.get("processed") or counts.get("failed"):
-                logger.info("reputation run", extra={"counts": counts})
+            with job.run():
+                counts = await run_once(app.state.sessionmaker, ctx, ctx.now())
+                if counts.get("processed") or counts.get("failed"):
+                    logger.info("reputation run", extra={"counts": counts})
         except asyncio.CancelledError:
             raise
         except Exception as exc:

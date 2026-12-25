@@ -22,6 +22,13 @@ export interface AuthContextValue {
   providers: AuthProviders;
   /** true si el modo demostración está permitido (nunca en producción). */
   demoAvailable: boolean;
+  /**
+   * La sesión se cerró aquí pero el servidor no lo ha confirmado: `retrying` (web, se reintenta) o
+   * `unconfirmed` (nativo: el token local ya está borrado).
+   */
+  signOutNotice?: 'retrying' | 'unconfirmed' | null;
+  /** Vuelve a comprobar la sesión en el estado `offline`. */
+  retrySession?(): Promise<void>;
   /** Transporte autenticado hacia la API para los repositorios de la cuenta (Fase 4). */
   transport?: ApiTransport;
 
@@ -58,7 +65,7 @@ export interface AuthContextValue {
    * las fotos se borran del almacenamiento en unos minutos (aún no han desaparecido).
    */
   deleteAccount(password: string | null): Promise<{ storageCleanupPending: boolean }>;
-  /** Revoca la sesión en el servidor (si hay red) y borra los tokens locales. Nunca lanza. */
+  /** Borra los tokens locales y revoca la sesión en el servidor (si responde). Nunca lanza. */
   signOut(): Promise<void>;
 
   // --- modo demostración (sin cuenta, local)

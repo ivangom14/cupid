@@ -2,6 +2,16 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-25 · Fase 13 — Hardening y preparación para beta cerrada (implementada; pendiente de validación; sin commit)
+
+- Auditoría integral A–D ([phases/13](phases/13-hardening-beta-readiness.md)): sin críticos; 2 altos (B-01, CI roja), 16 medios.
+- **B-01** guarda contra la evasión de suspensiones ([ADR 0028](decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md)): HMAC-SHA-256 versionado (`EVASION_HMAC_KEYS`) del correo normalizado y de `proveedor:sujeto`, ligado por FK a la suspensión, solo si está en vigor al eliminar la cuenta; alta con respuesta idéntica; liberación al revocar; purga; plazo provisional de 180 días **pendiente de validación jurídica**. Migración `0013_hardening` (reversible).
+- **B-02** presupuesto de códigos erróneos por origen (20/día) + respaldo por cuenta (60/día); emisión 10/h por correo y 4/h por (correo, IP). **B-03/B-04** `APP_ENV` obligatorio, secreto integrado solo en `test`, MFA admin y límites de tasa no desactivables en staging/producción, sin panel ni `openapi.json` en producción. B-05 (solo tipo de excepción en logs), B-07 (techo de sockets sin autenticar), B-08 (auditoría filtrada por conflicto de interés y casos restringidos).
+- Operación: timeouts de PostgreSQL por conexión, `core/jobs.py` con latidos (`jobs` en `/health/ready`), bucles de retención automáticos, índice parcial de entregas push en curso.
+- App: cierre de sesión y arranque sin red, reintento de fotos, chat virtualizado (`FlatList` invertida), builds de release sin variables rechazados, textos de permisos, miniaturas en avatares, borrado de notificaciones al eliminar la cuenta, reintento del token del socket.
+- QA: E2E de Fases 6 y 7 corregidos, recorrido completo en pytest, guarda de BD de pruebas, `make e2e` y job `e2e` en CI (sin ejecutar en GitHub), `make load-test` con resultados medidos ([infra/load/RESULTS.md](../infra/load/RESULTS.md)).
+- Documentación: [DEPLOYMENT](operations/DEPLOYMENT.md), [BACKUP_RESTORE](operations/BACKUP_RESTORE.md) (simulacro real), matriz de preparación y plan de beta. Sin dependencias nuevas.
+
 ## 2026-12-25 · Fase 12 — Notificaciones y comunicaciones (implementada; pendiente de validación; commit `c6ee04a`)
 
 - Módulo `notifications` ([ADR 0027](decisions/0027-notificaciones-y-comunicaciones.md), [phases/12](phases/12-notifications.md)), último de la cadena; fachadas de solo lectura `notification_facts.py` en `identity`, `connections`, `chat`, `reputation` y `moderation`. Ningún productor cambia: las filas de los outbox existentes son el outbox (cursor + solape de 2 min + `dedupe_key` única + horizonte de 29 días).

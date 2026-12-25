@@ -172,3 +172,24 @@ async def test_global_connection_ceiling(live: Live) -> None:
     second = await open_socket(live)
     assert await closed_with(second) == 4429
     await first.close()
+
+
+async def test_unauthenticated_sockets_count_toward_the_ceiling(live: Live) -> None:
+    """B-07: a socket that never authenticates still takes one of the global slots."""
+    ana, _, _ = await connected(live.bed)
+    live.hub.max_connections = 1
+    silent = await open_socket(live)
+    for _ in range(200):
+        if live.hub.pending:
+            break
+        await asyncio.sleep(0.01)
+    assert live.hub.total == 0 and len(live.hub.pending) == 1
+    assert await closed_with(await open_socket(live)) == 4429
+    await silent.close()
+    for _ in range(200):
+        if not live.hub.pending:
+            break
+        await asyncio.sleep(0.01)
+    kept = await ready(live, ana.token)  # the slot is free again
+    assert live.hub.total == 1 and not live.hub.pending
+    await kept.close()

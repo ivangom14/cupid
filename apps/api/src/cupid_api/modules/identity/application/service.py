@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.identity.application.container import IdentityContainer
+from cupid_api.modules.identity.application.facts import oidc_identifier
 from cupid_api.modules.identity.application.ports import (
     AccessClaims,
     OidcClaims,
@@ -20,6 +21,7 @@ from cupid_api.modules.identity.application.ports import (
     OutboundEmail,
 )
 from cupid_api.modules.identity.application.rate_policy import (
+    CODE_FAILURE_ACCOUNT_CAP,
     CODE_FAILURE_CAP,
     PAIR_POLICIES,
     POLICIES,
@@ -124,6 +126,18 @@ class IdentityService:
         if retry is not None:
             raise rate_limited(retry)
 
+    async def _sign_up_refused(self, identifiers: list[tuple[str, str]]) -> bool:
+        """B-01: True if a registered guard refuses a new account for these identifiers. Logged
+        and recorded without the email, the identifier or any digest (no enumeration either:
+        callers answer exactly as for an accepted sign-up where the protocol allows it)."""
+        now = self._now()
+        for guard in self.c.registration_guards:
+            if await guard.refuses(self.s, identifiers, now):
+                self._event("register_refused", None)
+                logger.info("sign-up refused by a registration guard")
+                return True
+        return False
+
     def _event(self, event_type: str, account_id: uuid.UUID | None, **details: str | int) -> None:
         self.repo.add_event(event_type, account_id, self._now(), **details)
 
@@ -172,7 +186,13 @@ class IdentityService:
         self.outbox.append(make(email, code, minutes))
 
     async def _check_code(
-        self, account: AccountModel | None, purpose: str, code: str, *, also: bool = True
+        self,
+        account: AccountModel | None,
+        purpose: str,
+        code: str,
+        *,
+        ip: str | None,
+        also: bool = True,
     ) -> EmailChallengeModel:
         """Validate a one-time code. Failed attempts are committed; success returns the challenge
         (the caller consumes it inside its own transaction)."""
@@ -182,9 +202,11 @@ class IdentityService:
             self.c.codec.dummy_code_digest(purpose, clean)
             raise invalid_or_expired_code()
         digest = self.c.codec.code_digest(purpose, account.id, clean)
+        # B-02: failures are budgeted per source (an HMAC of the IP, never the IP itself).
+        source = self.c.codec.rate_key(f"code-src:{ip}")[:16] if ip else "-"
         window = timedelta(seconds=CODE_FAILURE_CAP.window_seconds)
-        failures, oldest = await self.repo.failed_code_window(account.id, purpose, now - window)
-        if failures >= CODE_FAILURE_CAP.limit and oldest is not None:
+        mine, total = await self.repo.failed_code_window(account.id, purpose, now - window, source)
+        if mine >= CODE_FAILURE_CAP.limit or total >= CODE_FAILURE_ACCOUNT_CAP.limit:
             # Budget spent: refuse *silently*. A 429 here would exist only for real accounts
             # (unknown mailboxes never accumulate failures), i.e. an existence oracle.
             raise invalid_or_expired_code()
@@ -197,7 +219,13 @@ class IdentityService:
             raise invalid_or_expired_code()
         if not (self.c.codec.equal(digest, challenge.code_hash) and also):
             challenge.attempts += 1
-            self._event("code_failed", account.id, purpose=purpose, attempts=challenge.attempts)
+            self._event(
+                "code_failed",
+                account.id,
+                purpose=purpose,
+                attempts=challenge.attempts,
+                src=source,
+            )
             await self.s.commit()
             raise invalid_or_expired_code()
         return challenge
@@ -347,6 +375,11 @@ class IdentityService:
         password_hash = await self.c.hasher.hash(normalized)
 
         account = await self.repo.account_by_email(email, lock=True)
+        if account is None and await self._sign_up_refused([("email", email)]):
+            # Same answer as an accepted sign-up (202, no body) and no email: nothing reveals that
+            # this address is bound to a suspension in force (B-01).
+            await self.s.commit()
+            return
         if account is None:
             try:
                 async with self.s.begin_nested():
@@ -399,7 +432,7 @@ class IdentityService:
             normalize_password(password),
         )
         challenge = await self._check_code(
-            account, VERIFY, code, also=password_ok and credential is not None
+            account, VERIFY, code, ip=info.ip, also=password_ok and credential is not None
         )
         assert account is not None  # noqa: S101 - _check_code raised otherwise
         if account.status != AccountStatus.ACTIVE:
@@ -583,7 +616,7 @@ class IdentityService:
         normalized = await self._check_password_policy(new_password, email)
         password_hash = await self.c.hasher.hash(normalized)
         account = await self.repo.account_by_email(email, lock=True) if email else None
-        challenge = await self._check_code(account, RESET, code)
+        challenge = await self._check_code(account, RESET, code, ip=info.ip)
         assert account is not None  # noqa: S101
         if account.status != AccountStatus.ACTIVE:
             raise invalid_or_expired_code()
@@ -682,6 +715,13 @@ class IdentityService:
                     "An account with this email exists: sign in and link explicitly.",
                 )
         to_record = documents.check_signup_acceptance(list(req.accepted_documents))
+        identifiers = [("oidc", oidc_identifier(provider.value, claims.subject))]
+        if email is not None:
+            identifiers.append(("email", normalize_email(email)))
+        if await self._sign_up_refused(identifiers):
+            # Only the holder of a valid provider token for this identity sees this answer.
+            await self.s.commit()
+            raise _err(403, AuthErrorCode.ACCOUNT_DISABLED, "The account is disabled.")
         await self._consume_nonce(req.nonce)
         try:
             async with self.s.begin_nested():

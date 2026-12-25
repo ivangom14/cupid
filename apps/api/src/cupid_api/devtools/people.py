@@ -43,6 +43,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cupid_api.core.config import Settings
+from cupid_api.core.db import set_local_timeouts
 from cupid_api.devtools.connections.clean import clean_connections
 from cupid_api.devtools.evaluations.clean import clean_evaluations
 from cupid_api.devtools.matchmaking.clean import clean_dataset
@@ -369,6 +370,8 @@ async def seed_targets(
     report = GenerationReport()
     for _attempt in range(30):
         async with sm() as guard:
+            # Intentionally idle while the other sessions work (A-02).
+            await set_local_timeouts(guard, idle_in_transaction_ms=0)
             got = await guard.scalar(
                 sa.text("SELECT pg_try_advisory_xact_lock(:a, :b)"),
                 {"a": GENERATOR_LOCK[0], "b": GENERATOR_LOCK[1]},

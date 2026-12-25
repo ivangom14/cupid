@@ -159,17 +159,19 @@ class IdentityRepository:
         )
 
     async def failed_code_window(
-        self, account_id: uuid.UUID, purpose: str, since: datetime
-    ) -> tuple[int, datetime | None]:
-        """(count, oldest) of `code_failed` events for the account/purpose since `since`."""
-        stmt = select(func.count(), func.min(SecurityEventModel.created_at)).where(
+        self, account_id: uuid.UUID, purpose: str, since: datetime, source: str
+    ) -> tuple[int, int]:
+        """(failures from `source`, failures from any source) of `code_failed` events for the
+        account/purpose since `since` (B-02: the owner is judged by their own source)."""
+        from_source = SecurityEventModel.details["src"].astext == source
+        stmt = select(func.count().filter(from_source), func.count()).where(
             SecurityEventModel.account_id == account_id,
             SecurityEventModel.event_type == "code_failed",
             SecurityEventModel.details["purpose"].astext == purpose,
             SecurityEventModel.created_at > since,
         )
-        count, oldest = (await self.s.execute(stmt)).one()
-        return int(count), oldest
+        mine, total = (await self.s.execute(stmt)).one()
+        return int(mine), int(total)
 
     # ---- nonces
     async def nonce_is_open(self, nonce_hash: bytes, now: datetime) -> bool:

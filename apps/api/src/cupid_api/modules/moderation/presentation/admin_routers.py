@@ -273,7 +273,12 @@ async def read_audit(
 ) -> s.AuditPage:
     """Audit entries, newest first (`resource` = kind or `kind:id`). No export."""
     A = AuditLogModel
-    stmt = sa.select(A).order_by(A.id.desc()).limit(limit + 1)
+    stmt = (
+        sa.select(A)
+        .where(cases.audit_case_visible(actor, A.case_id))
+        .order_by(A.id.desc())
+        .limit(limit + 1)
+    )
     if resource:
         kind, _, rid = resource.partition(":")
         stmt = stmt.where(A.resource_kind == kind)

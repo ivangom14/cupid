@@ -105,6 +105,69 @@ class AccountRestrictionModel(Base):
     )
 
 
+class EvasionGuardModel(Base):
+    """Phase 13 (B-01, ADR 0028): irreversible identifier (HMAC-SHA-256 of the normalized email or
+    of `provider:subject`) of an account deleted while a SUSPENSION was in force, so the person
+    cannot re-register to evade it. Bound to that restriction (FK, not to the account): it blocks
+    sign-up only while the restriction is in force and is purged at `expires_at` (temporary:
+    `ends_at` + the PROVISIONAL retention, pending legal review; permanent: NULL, kept while in
+    force and released when revoked). Never stores the email itself.
+    """
+
+    __tablename__ = "evasion_guards"
+
+    id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, primary_key=True, default=uuid.uuid4)
+    restriction_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid, sa.ForeignKey("account_restrictions.id", ondelete="CASCADE"), nullable=False
+    )
+    identifier_kind: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    # NULL once released (data minimisation: the row keeps only the trace).
+    digest: Mapped[bytes | None] = mapped_column(sa.LargeBinary)
+    key_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    status: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="active")
+    created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+    expires_at: Mapped[datetime | None] = mapped_column(_TZ)
+    released_at: Mapped[datetime | None] = mapped_column(_TZ)
+
+    __table_args__ = (
+        sa.CheckConstraint("identifier_kind IN ('email', 'oidc')", name="identifier_kind"),
+        sa.CheckConstraint("status IN ('active', 'released')", name="status"),
+        sa.CheckConstraint(
+            "(status = 'active' AND digest IS NOT NULL AND octet_length(digest) = 32"
+            " AND released_at IS NULL)"
+            " OR (status = 'released' AND digest IS NULL AND released_at IS NOT NULL)",
+            name="state",
+        ),
+        sa.UniqueConstraint(
+            "restriction_id", "identifier_kind", "key_version", "digest", name="uq_evasion_guards"
+        ),
+        sa.Index(
+            "ix_evasion_guards_lookup",
+            "key_version",
+            "digest",
+            postgresql_where=sa.text("status = 'active'"),
+        ),
+        sa.Index("ix_evasion_guards_restriction", "restriction_id"),
+        sa.Index(
+            "ix_evasion_guards_expires",
+            "expires_at",
+            postgresql_where=sa.text("expires_at IS NOT NULL"),
+        ),
+    )
+
+
+class EvasionKeyVersionModel(Base):
+    """B-01: a check value (HMAC of a fixed label) per key version, recorded on first use, so a
+    version name reused with a DIFFERENT secret is detected at start-up (guards would silently
+    stop matching otherwise). Not secret: it reveals nothing about emails or the key."""
+
+    __tablename__ = "evasion_key_versions"
+
+    version: Mapped[str] = mapped_column(sa.Text, primary_key=True)
+    check_value: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+
+
 class SafetyEventModel(Base):
     """Transactional outbox (ids only): consumers (chat, notifications) arrive in later phases."""
 

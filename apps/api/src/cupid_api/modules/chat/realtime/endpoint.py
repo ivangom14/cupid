@@ -72,13 +72,14 @@ async def serve(app: FastAPI, hub: ChatHub, ws: WebSocket) -> None:
     ip = _client_ip(ws, settings.trusted_proxy_hops)
     limiter = hub.identity.limiter
     if (
-        hub.total >= hub.max_connections
+        hub.full
         or limiter.hit(f"chat:ws:ip:{ip}", policy.connections_per_ip_per_minute, 60, now)
         is not None
     ):
         await ws.close(code=Close.TOO_MANY)
         return
     conn: Connection | None = None
+    hub.pending.add(ws)  # no await since the ceiling check
     try:
         conn = await _authenticate(hub, ws, ip)
         if conn is None:
@@ -91,6 +92,7 @@ async def serve(app: FastAPI, hub: ChatHub, ws: WebSocket) -> None:
         if conn is not None:
             await hub.close(conn, 1011, "error")
     finally:
+        hub.pending.discard(ws)
         if conn is not None:
             hub.unregister(conn)
             conn.closing = True
@@ -134,6 +136,7 @@ async def _authenticate(hub: ChatHub, ws: WebSocket, ip: str) -> Connection | No
         token_expires_at=verdict.token_expires_at,
         ip=ip,
     )
+    hub.pending.discard(ws)  # `register` counts it before its first await
     await hub.register(conn)
     with contextlib.suppress(Exception):  # the outbox reader starts with the first socket
         await hub.app.state.chat_outbox.ensure_started()

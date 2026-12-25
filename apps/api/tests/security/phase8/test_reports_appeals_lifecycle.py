@@ -28,6 +28,7 @@ from tests.security.phase8.helpers import (
     staff,
     trio,
 )
+from tests.settings_helpers import DEV_TEST_SECRET
 
 pytestmark = pytest.mark.db
 
@@ -260,8 +261,13 @@ async def test_the_panel_is_served_with_a_strict_csp_and_is_absent_in_production
     from cupid_api.core.config import Settings
     from cupid_api.modules.moderation.presentation.panel import mount_admin_panel
 
-    assert Settings(app_env="development").admin_panel_enabled is True
-    off = Settings(app_env="development", admin_panel_enabled=False)
+    assert (
+        Settings(app_env="development", auth_token_secret=DEV_TEST_SECRET).admin_panel_enabled
+        is True
+    )
+    off = Settings(
+        app_env="development", auth_token_secret=DEV_TEST_SECRET, admin_panel_enabled=False
+    )
     assert mount_admin_panel(bed.h.app, off) is False  # disabled: nothing is mounted
 
 

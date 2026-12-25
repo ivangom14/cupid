@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cupid_api.modules.identity.application.sessions import revoke_account_sessions
 from cupid_api.modules.safety.application import locks
 from cupid_api.modules.safety.application.context import SafetyContext
+from cupid_api.modules.safety.application.evasion import release_for_restriction
 from cupid_api.modules.safety.application.events import emit
 from cupid_api.modules.safety.application.policy import safety_of
 from cupid_api.modules.safety.domain.vocabulary import (
@@ -89,6 +90,8 @@ async def revoke_restriction(
     row.status = RestrictionStatus.REVOKED.value
     row.revoked_at = now
     row.settled_at = now
+    # B-01: a revoked suspension no longer justifies keeping the evasion identifier.
+    await release_for_restriction(session, row.id, now)
     await _notify(session, ctx, row.account_id, now)
     emit(
         session,

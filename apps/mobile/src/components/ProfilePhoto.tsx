@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Platform,
@@ -39,6 +39,9 @@ export function mediaCount(profile: PublicProfile): number {
   return Math.max(1, profile.photos.length || profile.portraits.length);
 }
 
+/** Espera antes del único reintento automático de una imagen que falló. */
+export const PHOTO_RETRY_MS = 5_000;
+
 interface Props {
   profile: PublicProfile;
   /** Posición en la galería (0 = principal). */
@@ -61,7 +64,23 @@ interface Props {
  */
 export function ProfilePhoto({ profile, index = 0, style, radius = 0, crop, testID }: Props) {
   const photo = profile.photos[index];
-  const [failedId, setFailedId] = useState<string | null>(null);
+  const source = crop === 'head' && photo?.thumbSource ? photo.thumbSource : photo?.source;
+  // El fallo se recuerda por URL (no por foto): una URL renovada se vuelve a intentar.
+  const sourceKey =
+    source === undefined ? '' : String(typeof source === 'number' ? source : source.uri);
+  const [failure, setFailure] = useState<{ key: string; count: number; showing: boolean } | null>(
+    null,
+  );
+  const failed = failure?.key === sourceKey && failure.showing;
+  const retryPending = failed && failure?.count === 1;
+  useEffect(() => {
+    if (!retryPending) return;
+    const timer = setTimeout(
+      () => setFailure((f) => (f ? { ...f, showing: false } : f)),
+      PHOTO_RETRY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [retryPending, sourceKey]);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const portraits = profile.portraits;
   const fallback = portraits[index % Math.max(1, portraits.length)] ?? portraits[0];
@@ -89,7 +108,7 @@ export function ProfilePhoto({ profile, index = 0, style, radius = 0, crop, test
     );
   };
 
-  if (photo && failedId !== photo.id) {
+  if (photo && source !== undefined && !failed) {
     // Con dimensiones conocidas, la imagen espera a la medida del contenedor (evita un salto de encuadre).
     const awaitingLayout = !!photo.width && !!photo.height && !rect;
     return (
@@ -99,7 +118,7 @@ export function ProfilePhoto({ profile, index = 0, style, radius = 0, crop, test
         onLayout={onLayout}
       >
         <Image
-          source={photo.source}
+          source={source}
           accessibilityRole="image"
           accessibilityLabel={`Foto ${index + 1} de ${profile.displayName}: ${photo.alt}`}
           style={
@@ -114,7 +133,13 @@ export function ProfilePhoto({ profile, index = 0, style, radius = 0, crop, test
               : [StyleSheet.absoluteFill, awaitingLayout && size === null && styles.pending]
           }
           resizeMode={rect ? 'stretch' : 'cover'}
-          onError={() => setFailedId(photo.id)}
+          onError={() =>
+            setFailure((f) => ({
+              key: sourceKey,
+              count: f?.key === sourceKey ? f.count + 1 : 1,
+              showing: true,
+            }))
+          }
         />
       </View>
     );

@@ -34,6 +34,7 @@ import argparse
 import json
 import logging
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -391,8 +392,8 @@ def run(api: Api, env: dict[str, str], db_url: str) -> None:
     check(not (walk_keys(ml) | walk_keys(mh)) & FORBIDDEN, "/matches sin campos prohibidos")
     detail = lucia.call("GET", f"/matches/{match_id}").json()
     check(
-        detail["status"] == "active" and detail["chat"] == {"available": False},
-        "detalle activo con el chat aún no disponible",
+        detail["status"] == "active" and detail["chat"]["available"] is True,
+        "detalle activo con el chat disponible (Fase 9)",
     )
     check(
         all(
@@ -723,6 +724,8 @@ def main() -> int:
     env = {
         **os.environ,
         "APP_ENV": "development",
+        # Phase 13 (B-03): development requires an explicit secret; random per run, never stored.
+        "AUTH_TOKEN_SECRET": secrets.token_urlsafe(48),
         "SYNTHETIC_PASSWORD": PASSWORD,
         "MEDIA_ROOT": media,
         "MATCHMAKING_GENERATION_INTERVAL_SECONDS": "0",

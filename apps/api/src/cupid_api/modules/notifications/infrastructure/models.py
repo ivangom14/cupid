@@ -248,6 +248,12 @@ class DeliveryModel(Base):
             "sent_at",
             postgresql_where=sa.text("status = 'sent'"),
         ),
+        # Phase 13 (A-08, migration 0013): `reclaim_stale` looks for stuck claims every tick.
+        sa.Index(
+            "ix_notification_deliveries_processing",
+            "claimed_at",
+            postgresql_where=sa.text("status = 'processing'"),
+        ),
         sa.Index("ix_notification_deliveries_account", "account_id", "created_at"),
         sa.Index("ix_notification_deliveries_device", "device_id"),
         sa.Index("ix_notification_deliveries_notification", "notification_id"),

@@ -206,7 +206,7 @@ describe('SessionManager', () => {
   it('logout works without network and always clears local tokens', async () => {
     const { manager, store } = setup(async () => Promise.reject(new TypeError('offline')));
     await manager.adopt(authResult(1, { now: NOW }).tokens);
-    await expect(manager.logout()).resolves.toBeUndefined();
+    await expect(manager.logout()).resolves.toEqual({ serverConfirmed: false });
     expect(store.value).toBeNull();
     expect(manager.hasAccessToken).toBe(false);
   });

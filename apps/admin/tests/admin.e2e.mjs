@@ -3,6 +3,7 @@
 // Cuentas sintéticas del escenario: mm-escenario-20 (supervisora A), -17 (supervisora B),
 // -19 (moderadora), -18 (sin rol). Contraseña: SYNTHETIC_PASSWORD del setup.
 import { spawn, execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import zlib from 'node:zlib';
@@ -33,6 +34,8 @@ const ENV = {
   ...process.env,
   DATABASE_URL: DB,
   APP_ENV: 'development',
+  // Fase 13 (B-03): secreto aleatorio por ejecución.
+  AUTH_TOKEN_SECRET: randomBytes(48).toString('base64url'),
   EMAIL_BACKEND: 'console',
   CORS_ORIGINS: JSON.stringify([ORIGIN]),
   ADMIN_PANEL_ENABLED: 'true',

@@ -94,3 +94,34 @@ async def account_facts_many(
         )
         for account_id, account in by_id.items()
     }
+
+
+async def sign_up_identifiers(
+    session: AsyncSession, account_id: uuid.UUID
+) -> list[tuple[str, str]]:
+    """Phase 13 (B-01): the identifiers a person could re-register with, for the safety module's
+    suspension-evasion guard, read BEFORE identity erases them on deletion.
+
+    `("email", <normalized email>)` and `("oidc", "<provider>:<subject>")`. The safety module only
+    keeps an HMAC of them (never the values) and only while a suspension justifies it.
+    """
+    from cupid_api.modules.identity.infrastructure.models import AuthIdentityModel
+
+    out: list[tuple[str, str]] = []
+    email = (
+        await session.execute(select(AccountModel.email).where(AccountModel.id == account_id))
+    ).scalar_one_or_none()
+    if email:
+        out.append(("email", email))
+    rows = await session.execute(
+        select(AuthIdentityModel.provider, AuthIdentityModel.subject).where(
+            AuthIdentityModel.account_id == account_id
+        )
+    )
+    out.extend(("oidc", oidc_identifier(provider, subject)) for provider, subject in rows.all())
+    return out
+
+
+def oidc_identifier(provider: str, subject: str) -> str:
+    """Canonical form of an external identity for the evasion guard."""
+    return f"{provider}:{subject}"

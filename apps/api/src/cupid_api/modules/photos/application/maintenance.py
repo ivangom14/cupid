@@ -21,6 +21,7 @@ from sqlalchemy import delete, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from cupid_api.core.config import Settings
+from cupid_api.core.db import set_local_timeouts
 from cupid_api.modules.photos.application.ports import ObjectStorage
 from cupid_api.modules.photos.application.service import compact_positions
 from cupid_api.modules.photos.infrastructure.models import ProfilePhotoModel as P
@@ -70,6 +71,8 @@ async def run_photo_maintenance(
     grace = settings.photo_delete_grace_seconds if grace_seconds is None else grace_seconds
     ttl = timedelta(seconds=settings.photo_pending_ttl_seconds)
     async with sessionmaker() as session:
+        # Idle in transaction while files are scanned or deleted (A-02).
+        await set_local_timeouts(session, idle_in_transaction_ms=0)
         got = await session.scalar(
             text("SELECT pg_try_advisory_xact_lock(:a, :b)"),
             {"a": MAINTENANCE_LOCK[0], "b": MAINTENANCE_LOCK[1]},

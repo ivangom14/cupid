@@ -94,6 +94,18 @@ def _not_conflicted(actor: AdminActor) -> sa.ColumnElement[bool]:
     )
 
 
+def audit_case_visible(
+    actor: AdminActor, case_id: sa.orm.InstrumentedAttribute[uuid.UUID | None]
+) -> sa.ColumnElement[bool]:
+    """Phase 13 (B-08): audit entries tied to a case follow the case's own visibility: never a
+    case the actor is the subject or a reporter of, never a restricted case without
+    `case.read_restricted`. Entries without a case stay visible to audit readers."""
+    visible = sa.select(_C.id).where(_not_conflicted(actor))
+    if not actor.has(perm.CASE_READ_RESTRICTED):
+        visible = visible.where(_C.restricted.is_(False))
+    return sa.or_(case_id.is_(None), case_id.in_(visible))
+
+
 def _check_version(row: CaseModel, expected: int) -> None:
     if row.version != expected:
         raise version_conflict(row.version)

@@ -204,7 +204,7 @@ Algoritmos deterministas, explicables y configurables; sin dependencia de modelo
 
 Observabilidad: logs JSON con `request_id` ✅ → métricas y trazas (OpenTelemetry) 🔜 → Sentry o equivalente (requiere autorización de costes) 🔜. Copia y restauración de BD + fotos (`make backup` / `make restore`) probadas en local y en Compose ✅ (Fase 4); copias cifradas y fuera del servidor antes de la beta 🔜.
 
-Objetivos de rendimiento iniciales (a validar con pruebas de carga en Fase 12; **no hay mediciones todavía**): p95 < 300 ms en lecturas y < 500 ms en escrituras de la API con la carga objetivo de la beta.
+Objetivos de rendimiento iniciales: p95 < 300 ms en lecturas y < 500 ms en escrituras de la API con la carga objetivo de la beta. **Medido en la Fase 13** ([infra/load/RESULTS.md](../infra/load/RESULTS.md); un proceso, API, PostgreSQL y generador en la misma máquina de 4 vCPU): ~50–57 req/s limitado por la CPU del único proceso; p95 ≈ 3 s con 100 usuarios virtuales (objetivo **no** alcanzado a esa concurrencia), agotamiento del pool a 500. Endurecimiento de la Fase 13 (entorno obligatorio, guarda contra la evasión de suspensiones, timeouts de PostgreSQL, latidos de bucles): [ADR 0028](decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md).
 
 ## 6. Seguridad por diseño
 

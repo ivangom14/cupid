@@ -29,7 +29,7 @@ async def test_openapi_contract(client: httpx.AsyncClient) -> None:
         "version",
         "environment",
     }
-    assert set(schemas["ReadinessResponse"]["properties"]) == {"status", "checks"}
+    assert set(schemas["ReadinessResponse"]["properties"]) == {"status", "checks", "jobs"}
     assert set(schemas["ReadinessChecks"]["properties"]) == {"database"}
     ready = spec["paths"]["/api/v1/health/ready"]["get"]["responses"]
     assert {"200", "503"} <= set(ready)
@@ -52,5 +52,6 @@ async def test_docs_disabled_in_production() -> None:
     ) as c:
         assert (await c.get("/docs")).status_code == 404
         assert (await c.get("/redoc")).status_code == 404
-        assert (await c.get("/api/v1/openapi.json")).status_code == 200
+        # B-04: the schema is not published in production either.
+        assert (await c.get("/api/v1/openapi.json")).status_code == 404
     await app.state.engine.dispose()

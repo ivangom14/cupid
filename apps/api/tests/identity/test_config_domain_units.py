@@ -19,6 +19,7 @@ from cupid_api.modules.identity.infrastructure.breached import HibpRangeChecker
 from cupid_api.modules.identity.infrastructure.hasher import Argon2PasswordHasher
 from cupid_api.modules.identity.infrastructure.tokens import JwtTokenIssuer
 from cupid_api.modules.identity.presentation.cookies import device_label
+from tests.settings_helpers import DEV_TEST_SECRET
 
 PROD_DB = SecretStr("postgresql+psycopg://cupid:S0me-Strong-Secret@db.internal:5432/cupid")
 GOOD = SecretStr("prod-secret-for-tests-0123456789-abcdefghijklmnop")
@@ -80,6 +81,8 @@ def test_email_backend_rules(env: str, backend: str, ok: bool) -> None:
     kwargs: dict[str, Any] = (
         {"database_url": PROD_DB, "auth_token_secret": GOOD}
         if env in ("staging", "production")
+        else {"auth_token_secret": DEV_TEST_SECRET}
+        if env == "development"
         else {}
     )
     if ok:
@@ -96,9 +99,14 @@ def test_invalid_email_backend_rejected() -> None:
 
 def test_cookie_secure_false_only_with_explicit_local_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("APP_ENV", raising=False)
-    with pytest.raises(ValidationError, match="auth_cookie_secure"):
+    with pytest.raises(ValidationError, match="app_env"):  # B-03: APP_ENV is mandatory
         Settings(_env_file=None, auth_cookie_secure=False)  # APP_ENV left implicit
-    assert Settings(app_env="development", auth_cookie_secure=False).auth_cookie_secure is False
+    assert (
+        Settings(
+            app_env="development", auth_token_secret=DEV_TEST_SECRET, auth_cookie_secure=False
+        ).auth_cookie_secure
+        is False
+    )
     assert Settings(app_env="test", auth_cookie_secure=False).auth_cookie_secure is False
     with pytest.raises(ValidationError, match="auth_cookie_secure"):
         prod(auth_cookie_secure=False)
@@ -109,7 +117,7 @@ def test_cookie_secure_false_only_with_explicit_local_env(monkeypatch: pytest.Mo
             auth_token_secret=GOOD,
             auth_cookie_secure=False,
         )
-    assert Settings(_env_file=None).auth_cookie_secure is True
+    assert Settings(app_env="test", _env_file=None).auth_cookie_secure is True
 
 
 def test_deployed_envs_require_strong_argon2() -> None:
@@ -121,7 +129,7 @@ def test_deployed_envs_require_strong_argon2() -> None:
 
 
 def test_identity_defaults() -> None:
-    s = Settings(app_env="development")
+    s = Settings(app_env="development", auth_token_secret=DEV_TEST_SECRET)
     assert (s.access_token_ttl_seconds, s.refresh_idle_days, s.refresh_absolute_days) == (
         600,
         30,

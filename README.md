@@ -7,9 +7,9 @@
 
 | | |
 |---|---|
-| **Fase actual** | **12 — Notificaciones y comunicaciones** · ✅ 🧪 implementada, **pendiente de tu validación** (iPhone: Safari por HTTPS y Expo Go); **push real sin probar** (faltan credenciales y *development build*); **no aceptada** · detalle: [phases/12](docs/phases/12-notifications.md). Las **Fases 10 y 11** siguen también pendientes de tu validación (G1–G16, W1–W14) |
-| **Último punto de control** | 2026-12-25 · commit `c6ee04a` (Fase 12). API: ruff, formato y mypy limpios (636/621 ficheros); `tests/notifications` **136 passed (49 de dominio, 87 con PostgreSQL)**; módulos afectados 1425 passed; suite completa: **2380 passed, 0 failed** (1 h 18 min; ejecutada antes de las correcciones de la revisión, que solo tocan `notifications` y la fachada de identidad para notificaciones: esas pruebas se repitieron después, 136/136). App **1273/1273** (107 suites); contratos al día. Chromium emulado contra la API real **48/48**. Revisión independiente C: 12 hallazgos (1 alto), 8 corregidos con prueba, el resto documentado. Migración `0012_notifications` sin deriva. |
-| **Próxima tarea concreta** | Tú: revisar la Fase 12 (ADR 0027), «Novedades de la Fase 12 en el servidor» y la batería **N1–N19** (abajo; N20–N22 necesitan tu autorización para credenciales de push y una *development build*), además de W1–W14 y G1–G16. **No empezar la Fase 13** hasta tu validación. |
+| **Fase actual** | **13 — Hardening, auditoría integral y preparación para beta cerrada** · 🛠 🧪 implementada en el árbol de trabajo (**sin commit**), **pendiente de tu validación** y de **revisión jurídica** del plazo de B-01; **no aceptada** y **no apta todavía para beta** (bloqueantes en la matriz) · detalle: [phases/13](docs/phases/13-hardening-beta-readiness.md). Las **Fases 10–12** siguen pendientes de tu validación (G1–G16, W1–W14, N1–N22) |
+| **Último punto de control** | 2026-12-25 · árbol de trabajo de la Fase 13 sobre `c6ee04a` (sin commit). Resultados reales en [phases/13 §Resultados](docs/phases/13-hardening-beta-readiness.md#resultados-reales). |
+| **Próxima tarea concreta** | Tú: revisar la Fase 13 ([ADR 0028](docs/decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md), matriz de preparación y checklist de validación manual de [phases/13](docs/phases/13-hardening-beta-readiness.md)); llevar a revisión jurídica el plazo de B-01; autorizar (o no) commit y push para que se ejecute la CI. **No empezar la Fase 14** hasta tu validación. |
 | **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
 
 **Completado (real):**
@@ -158,7 +158,11 @@ make check-api      # ruff + mypy + pytest (PostgreSQL real, nunca SQLite)
 make contracts-check
 make check-mobile   # eslint + prettier + tsc + jest
 make mobile-export-web
+make e2e            # E2E de API (Fases 4–8 + chat) con uvicorn y PostgreSQL reales (BD recreadas)
+make load-test USERS=100 DURATION=60   # carga con cuentas sintéticas (resultados en infra/load/RESULTS.md)
 ```
+
+Desde la Fase 13 **`APP_ENV` es obligatorio** (la API no arranca sin él) y en `development` hace falta un `AUTH_TOKEN_SECRET` propio (`make env` lo genera); las pruebas usan `APP_ENV=test` y se niegan a ejecutarse contra una BD cuyo nombre no contenga `test`.
 
 Estrategia, estado actual y clasificación de `npm audit`: [docs/QUALITY.md](docs/QUALITY.md).
 
@@ -394,6 +398,7 @@ Regresión: M1–M17 de la Fase 9 (arriba) y las baterías anteriores.
 ## Riesgos y pendientes
 
 - **Solo emulación:** en el contenedor cloud no se han probado Safari/WebKit real, Expo Go, iOS/Android nativos, SecureStore, Tailscale (`wss://`), el teclado de iOS ni Apple/Google reales. Eso cubre las baterías N1–N22, W1–W14, G1–G16, M1–M17, S1–S24, R1–R20, V1–V21, Q1–Q21, P1–P24 y A1–A27. Sí se probaron PostgreSQL/PostGIS, la API real (E2E con reinicios) y Chromium emulado.
+- **Beta cerrada (Fase 13):** **no apta todavía**. Bloqueantes: MFA administrativa (la API admin responde 503 fuera de desarrollo), moderación operativa, textos legales y plazo de B-01 sin revisión jurídica, infraestructura/SMTP/copias automáticas sin contratar. Rendimiento medido en un proceso: p95 ≈ 3 s a 100 usuarios virtuales ([infra/load/RESULTS.md](infra/load/RESULTS.md)). Matriz completa en [phases/13](docs/phases/13-hardening-beta-readiness.md).
 - **Notificaciones (Fase 12):** push real **sin probar** (necesita cuenta de Expo/EAS, credenciales APNs/FCM y una *development build*; Expo Go Android no admite push remoto); una sola instancia del bucle probada; sin benchmark de volumen; «Mi impacto» se resume a las 18:00 UTC (no en la zona de cada persona); cerrar sesión sin red deja el dispositivo vivo hasta que la sesión caduca ([phases/12 §Limitaciones](docs/phases/12-notifications.md)).
 - **Recompensas (Fase 11):** solo emulación (Chromium); sin benchmark de volumen; con pocos Cupidos con visibilidad, el tope semanal deja «Descubrir» vacío parte de la semana; nombres, duraciones y textos pendientes de revisión de producto y jurídica ([phases/11 §Limitaciones](docs/phases/11-rewards-and-visibility.md)).
 - **Reputación (Fase 10):** coeficientes y umbrales `rep-1` calibrados solo con ejemplos y pruebas (recalibrar con datos reales); sin benchmark de volumen; detección de multicuentas sin señales de dispositivo; el alta en la clasificación aparece en la siguiente reconstrucción (≤ 60 min); revisión jurídica pendiente de la información al usuario ([phases/10 §Limitaciones](docs/phases/10-ranking-levels-badges.md)).

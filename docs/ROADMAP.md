@@ -263,8 +263,11 @@ Detalle: [phases/12](phases/12-notifications.md) · [ADR 0027](decisions/0027-no
 
 Fuera de esta fase: «amigos» (citado en la propuesta inicial; no pedido en el encargo), correos de actividad, campañas y marketing.
 
-## Fase 13 — Moderación avanzada, robustez y pruebas de carga ⏳
-Pruebas de carga con usuarios sintéticos (RPS, concurrencia, p50/p95/p99, CPU, memoria, PostgreSQL, matchmaking, chat y sockets; `LISTEN/NOTIFY` si hay varias instancias), observabilidad completa, backups y restauración probados.
+## Fase 13 — Hardening, auditoría integral, rendimiento y preparación para beta cerrada 🛠 (implementada; pendiente de validación)
+Detalle, matriz de preparación y plan de beta: [phases/13](phases/13-hardening-beta-readiness.md) · [ADR 0028](decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md).
+- **Hecho:** auditoría A–D; B-01 (guarda contra la evasión de suspensiones, plazo **pendiente de validación jurídica**), B-02, B-03/B-04, B-05, B-07, B-08; timeouts de PostgreSQL, latidos de bucles en `/health/ready`, retención automática; app C-01…C-07, C-09, C-10; E2E corregidos, recorrido completo, guarda de BD de pruebas, job `e2e` en CI; prueba de carga medida (un proceso); guía de despliegue y simulacro de copia/restauración.
+- **Criterio de salida:** validación del propietario (checklist de la fase 13) y revisión jurídica; los bloqueantes de la matriz (MFA admin, moderación operativa, textos legales, infraestructura, SMTP y copias automáticas) pasan a la Fase 14 o a contratación.
+- **No hecho / fuera de alcance:** CAPTCHA, S3, MFA real, push real, `LISTEN/NOTIFY` (una sola instancia), varios workers, navegador E2E 8–12 sin ejecutar, C-08, C-11…C-14.
 
 ## Fase 14 — Beta privada y publicación ⏳
 Revisión legal, políticas, fichas de tienda, EAS Build, TestFlight / pruebas internas de Google Play, checklist de seguridad y privacidad verificada.

@@ -47,6 +47,7 @@ cupid/
 │   ├── src/cupid_api/
 │   │   ├── main.py             create_app (factory) ← punto de entrada (uvicorn cupid_api.main:app)
 │   │   ├── core/               [1] config (entornos, guardas, ajustes de medios [4]), db (`hide_parameters` [4]), errores RFC 9457, logs, middleware (request id, cabeceras, límite de cuerpo 413 [4]), account_changes.py (hub de cambios de cuenta entre módulos [5])
+│   │   │   (Fase 13)           [13] config: `APP_ENV` obligatorio, claves de evasión, timeouts de BD · db: `statement/lock/idle_in_transaction` + `set_local_timeouts` · jobs.py: latidos de bucles (en `/health/ready`) y bucles de un solo ejecutor
 │   │   ├── api/v1/router.py    build_api_router(settings): health + catálogo + /me/* + fotos + /media [4] + /cupid/* y /media/assignments [5]
 │   │   ├── health/             [1] liveness / readiness
 │   │   ├── contracts.py        [2] export/check de contracts/*.json
@@ -87,6 +88,7 @@ cupid/
 │   │   ├── devtools/evaluations/ [6] SOLO desarrollo: simulate (reglas de respaldo), seed / clean / scenario / bench
 │   │   │   (profiles/application/matchmaking_facts.py es la interfaz de profiles para el motor [5]; identity `account_facts_many` y photos `ready_photo_refs_many` / `read_ready_variant` [5])
 │   │   ├── modules/safety/     [8] seguridad transversal — ADR 0021, contrato 08
+│   │   │   ├── (Fase 13)       [13] application/evasion.py: guarda contra la evasión de suspensiones (HMAC versionado ligado a la restricción, purga, comprobación de claves) — ADR 0028
 │   │   │   ├── domain/         vocabulary (capacidades, restricciones, objetivos, contextos), policy (reglas puras: DENIES, REQUIRES, enfriamiento 90 días), errors, content (normas, consejos y ayuda; borrador)
 │   │   │   ├── application/    policy.py (POLÍTICA CENTRAL: authorize_pairs, authorize_cupid_members, safety_of_many, fragmentos SQL not_blocked/restricted_accounts; sin caché) · locks.py (consultivos) · blocks.py · restrictions.py (aplicar/revocar/conciliar; suspensión revoca sesiones) · targets.py + ports.py (manijas, resolutores y oyentes registrados por otros módulos) · events.py (outbox `safety_events`) · stats.py
 │   │   │   ├── presentation/   /safety/blocks, /safety/status, /safety/center · dependencies.member(capability) (403 account_suspended / capability_restricted)
@@ -176,12 +178,15 @@ cupid/
 ├── infra/postgres/init/        [1] 01: crea cupid_test · [5] 02: cupid_bench y cupid_e2e5 (con PostGIS; solo en volúmenes nuevos)
 ├── infra/scripts/              [3] dev-env.sh (`make env`) · [4] backup.sh / restore.sh (BD + fotos + manifiesto), build-localities.py (CSV de municipios)
 ├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación) · [7] phase7_connections.py (aceptación mutua y match de extremo a extremo) · [8] phase8_trust_safety.py (bloqueos, denuncias, medidas, apelaciones, administración, reinicio) y phase8_bench.py (1k–100k bloqueos)
+├── infra/e2e/run_all.sh        [13] ejecuta los E2E de API (4–8 + chat) con BD recreadas (`make e2e`; job `e2e` de CI)
+├── infra/load/                 [13] load_test.py (carga HTTP + WebSocket con cuentas sintéticas, `make load-test`) · RESULTS.md (resultados medidos)
 ├── docker-compose.yml          [1] PostGIS 16 + API · [3] Mailpit (127.0.0.1:1025/8025) · [4] volumen `cupii_media`
 ├── .github/workflows/ci.yml    [1] API, contratos [2], app, Docker
 └── docs/                       PRODUCT · ARCHITECTURE · PROJECT_TREE · ROADMAP · DESIGN_SYSTEM · CHANGELOG · QUALITY · DEMO_CATALOG
     ├── phases/                 INDEX + un documento por fase + contracts/ (contratos de trabajo)
     ├── matchmaking/            [5] simulations.md (estrategias A/B/C) · performance.md (benchmark y cómo repetirlo)
-    └── decisions/              ADR 0001–0027
+    ├── operations/             [13] DEPLOYMENT.md (guía de despliegue preparado) · BACKUP_RESTORE.md (copias, restauración, recuperación)
+    └── decisions/              ADR 0001–0028
 ```
 
 ## 3. Relación entre capas
@@ -241,6 +246,7 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 |---|---|
 | Pruebas API | `apps/api/tests/` (PostgreSQL real `cupid_test`); perfiles en `tests/profiles/`, fotos en `tests/photos/`, seguridad Fase 4 en `tests/security/phase4/` |
 | E2E de API | `infra/e2e/phase4_multidevice.py` (API real + Mailpit) · `infra/e2e/phase5_matchmaking.py` [5] · `infra/e2e/chat_e2e.py` (`make chat-e2e`) [9] · navegador contra la API real: `infra/e2e/phase8_app_browser.js` [8], `infra/e2e/phase9_app_browser.js` [9], `infra/e2e/phase10_app_browser.js` (+ fixture `phase10_seed.py`) [10], `infra/e2e/phase11_app_browser.js` [11], `infra/e2e/phase12_app_browser.js` [12] |
+| Recorrido completo y guarda de BD | `apps/api/tests/e2e/` (alta → match → chat → bloqueo → suspensión → eliminación → B-01; guarda: el nombre de la BD debe contener `test`) [13] |
 | Pruebas del chat | `apps/api/tests/chat/` (HTTP, dominio, integración Fases 7/8) y `tests/chat/realtime/` (WebSocket con uvicorn real) [9] |
 | Simulación y rendimiento del motor | `apps/api/src/cupid_api/devtools/matchmaking/` → informes en `docs/matchmaking/` [5] |
 | Simulación y rendimiento de evaluaciones | `apps/api/src/cupid_api/devtools/evaluations/` → informes en `docs/evaluations/` [6] |

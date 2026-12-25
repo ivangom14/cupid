@@ -15,6 +15,7 @@ from fastapi import FastAPI
 
 from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.core.config import Settings
+from cupid_api.core.jobs import jobs_of
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.photos.application.container import PhotosContainer
 from cupid_api.modules.photos.application.lifecycle import PhotosLifecycle
@@ -53,18 +54,20 @@ def install_photos(app: FastAPI, settings: Settings, identity: IdentityContainer
 async def _maintenance_loop(app: FastAPI) -> None:
     container: PhotosContainer = app.state.photos
     interval = container.settings.photo_maintenance_interval_seconds
+    job = jobs_of(app).register("photo-maintenance", interval)
     await asyncio.sleep(min(interval, 15))
     while True:
         try:
-            report = await run_photo_maintenance(
-                app.state.sessionmaker, container.storage, container.settings, container.now()
-            )
-            if report.ran and any(v for k, v in report.as_counts().items() if k != "ran"):
-                logger.info("photo maintenance", extra={"counts": report.as_counts()})
+            with job.run():
+                report = await run_photo_maintenance(
+                    app.state.sessionmaker, container.storage, container.settings, container.now()
+                )
+                if report.ran and any(v for k, v in report.as_counts().items() if k != "ran"):
+                    logger.info("photo maintenance", extra={"counts": report.as_counts()})
         except asyncio.CancelledError:
             raise
-        except Exception:
-            logger.exception("photo maintenance failed")
+        except Exception as exc:
+            logger.error("photo maintenance failed", extra={"error_type": type(exc).__name__})
         await asyncio.sleep(interval)
 
 

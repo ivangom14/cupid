@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from cupid_api.core.config import Settings
+from cupid_api.core.jobs import jobs_of
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.notifications.application.context import NotificationsContext
 from cupid_api.modules.notifications.application.lifecycle import NotificationsLifecycle
@@ -60,13 +61,15 @@ def install_notifications(app: FastAPI, settings: Settings, identity: IdentityCo
 async def _loop(app: FastAPI) -> None:
     ctx: NotificationsContext = app.state.notifications
     interval = ctx.settings.notifications_interval_seconds
+    job = jobs_of(app).register("notifications", interval)
     await asyncio.sleep(min(interval, 10))
     while True:
         try:
-            counts = await run_once(app.state.sessionmaker, ctx, ctx.now())
-            busy = {k: v for k, v in counts.items() if v}
-            if busy:
-                logger.info("notifications run", extra={"counts": busy})
+            with job.run():
+                counts = await run_once(app.state.sessionmaker, ctx, ctx.now())
+                busy = {k: v for k, v in counts.items() if v}
+                if busy:
+                    logger.info("notifications run", extra={"counts": busy})
         except asyncio.CancelledError:
             raise
         except Exception as exc:
