@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>cupii · Propuesta de rediseño UX/UI (prototipo)</title>
+    <meta name="claude:search" content="Prototipo navegable del rediseño de la app de citas cupii, donde la comunidad propone parejas. Permite recorrer catorce pantallas en tres direcciones artísticas (Sobremesa, Verbena y Nocturna), compararlas con capturas de la versión actual y consultar el sistema de diseño y el documento de decisiones. Teléfonos de alta fidelidad con tarjetas que se arrastran, animaciones y chat de demostración." />
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="src/styles.css" />
+  </head>
+  <body>
+    <header class="shell-top">
+      <div id="brand" class="brand"></div>
+      <div class="top-mid">
+        <div id="dirs" class="dirs" role="group" aria-label="Dirección artística"></div>
+      </div>
+      <div id="views" class="views" role="group" aria-label="Vista">
+        <button data-view="proto">Prototipo</button>
+        <button data-view="compare">Actual vs. nueva</button>
+        <button data-view="three">3 direcciones</button>
+        <button data-view="system">Sistema</button>
+        <button data-view="doc">Documento</button>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="side" aria-label="Pantallas">
+        <button id="rec" class="rec-btn">★ Ver la propuesta recomendada</button>
+        <div id="bgs" class="bgs"></div>
+        <div id="flows"></div>
+        <p class="hint">Atajos: <kbd>1</kbd>–<kbd>4</kbd> cambian de dirección · <kbd>←</kbd> <kbd>→</kbd> votan en Cupido y «Para ti». Arrastra las tarjetas.</p>
+        <p class="hint">Prototipo independiente: datos y fotos ficticios de la demo de cupii, sin backend ni cuentas.</p>
+      </aside>
+      <main id="stage"></main>
+      <aside id="notes" class="notes" aria-label="Notas de diseño"></aside>
+    </div>
+    <button id="toggle-notes" class="toggle-notes" aria-label="Mostrar notas">Notas</button>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

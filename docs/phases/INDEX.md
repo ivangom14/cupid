@@ -35,6 +35,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 11 | [Recompensas y ventajas de visibilidad](11-rewards-and-visibility.md) | ✅ 🧪 (API real + Chromium emulado; pendiente de tu validación: batería W1–W14; no aceptada) | `45a5bf4` |
 | 12 | [Notificaciones y comunicaciones](12-notifications.md) | ✅ 🧪 (API real + Chromium emulado; push real sin probar; pendiente de tu validación: batería N1–N22; no aceptada) | `c6ee04a` |
 | 13 | [Hardening, auditoría integral y preparación para beta cerrada](13-hardening-beta-readiness.md) | 🛠 🧪 (implementada; pendiente de tu validación y de revisión jurídica de B-01; no aceptada) | `722ae95` |
+| R1 | [Propuesta de rediseño UX/UI (prototipo independiente)](R1-redesign-proposal.md) | ✅ 🧪 (Chromium emulado; elegida **Verbena + Lavanda**; no toca la app) | ver git log |
 | 14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

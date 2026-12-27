@@ -2,6 +2,10 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-27 · R1 — Propuesta de rediseño UX/UI (prototipo independiente; elegida Verbena + Lavanda)
+
+- `prototypes/redesign/`: prototipo navegable sin dependencias (`npm run dev`), 14 pantallas en 3 direcciones (A Sobremesa, **B Verbena recomendada**, C Nocturna) + capturas reales de la versión actual, comparación, sistema de diseño y documento [PROPUESTA.md](../prototypes/redesign/PROPUESTA.md) ([phases/R1](phases/R1-redesign-proposal.md)). No toca `apps/`, la API ni la BD; fuentes OFL incluidas en el prototipo.
+
 ## 2026-12-25 · Fase 13 — Hardening y preparación para beta cerrada (implementada; pendiente de validación; commit `722ae95`)
 
 - Auditoría integral A–D ([phases/13](phases/13-hardening-beta-readiness.md)): sin críticos; 2 altos (B-01, CI roja), 16 medios.

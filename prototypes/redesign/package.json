@@ -1,0 +1,12 @@
+{
+  "name": "cupii-redesign-prototype",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Prototipo navegable e independiente del rediseño UX/UI de cupii (sin dependencias, sin backend).",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node build.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
