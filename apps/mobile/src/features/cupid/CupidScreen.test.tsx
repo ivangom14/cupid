@@ -108,6 +108,23 @@ describe('CupidScreen', () => {
     expect(counter().getByText('0 evaluadas · 0 flechazos')).toBeTruthy();
   });
 
+  it('votes from the profile sheet: closes it and registers exactly one definitive vote', async () => {
+    const repositories = createMockRepositories({ latencyMs: 0 });
+    const submit = jest.spyOn(repositories.cupid, 'submitEvaluation');
+    await renderWithProviders(<CupidScreen />, { repositories });
+    await screen.findByText(heading(p1));
+    await press(`Ver perfil de ${p1.first.displayName}`);
+    const sheet = within(await screen.findByTestId('profile-detail-sheet'));
+    expect(sheet.getByText('Valoras a la pareja, no a la persona')).toBeTruthy();
+    await fireEvent.press(sheet.getByRole('tab', { name: `Ver a ${p1.second.displayName}` }));
+    expect(await screen.findByText(p1.second.bio)).toBeTruthy();
+    await fireEvent.press(sheet.getByRole('button', { name: 'No encajan' }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0]![0]).toMatchObject({ verdict: 'no_fit' });
+    expect(screen.queryByTestId('profile-detail-sheet')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Deshacer/ })).toBeNull();
+  });
+
   it('shows how many photos each person has, discreetly', async () => {
     await renderWithProviders(<CupidScreen />);
     await screen.findByText(heading(p1));

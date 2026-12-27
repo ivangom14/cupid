@@ -77,6 +77,8 @@ function DemoCupidScreen({ active = true }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const [cardW, setCardW] = useState(() => Math.min(windowWidth - DECK_PAD_X * 2, 448));
   const [sheetProfile, setSheetProfile] = useState<PublicProfile | null>(null);
+  /** Voto pedido desde la ficha: se registra cuando la ficha ya se ha cerrado. */
+  const pendingVote = useRef<DeckAction | null>(null);
   const [areaH, setAreaH] = useState(0);
   const [moment, setMoment] = useState<MomentRequest | null>(null);
   const [safetyOpen, setSafetyOpen] = useState(false);
@@ -157,6 +159,12 @@ function DemoCupidScreen({ active = true }: Props) {
   useEffect(() => {
     commitRef.current = commit;
   }, [commit]);
+  useEffect(() => {
+    const vote = pendingVote.current;
+    if (sheetProfile || !vote) return;
+    pendingVote.current = null;
+    void commitRef.current(vote);
+  }, [sheetProfile]);
 
   const sheetOpen = sheetProfile !== null || safetyOpen;
   useEffect(() => {
@@ -307,7 +315,7 @@ function DemoCupidScreen({ active = true }: Props) {
     >
       {toast ? (
         <View style={styles.toast} accessibilityRole="alert" accessibilityLiveRegion="assertive">
-          <AppText variant="label" tone="onPrimary">
+          <AppText variant="label" tone="onStrong">
             {toast}
           </AppText>
         </View>
@@ -337,6 +345,24 @@ function DemoCupidScreen({ active = true }: Props) {
         visible={sheetOpen}
         onClose={() => setSheetProfile(null)}
         context="Parte de la pareja que estás valorando"
+        pair={current ?? undefined}
+        onSelectProfile={setSheetProfile}
+        footer={
+          current && status === 'ready' ? (
+            <View style={styles.sheetFooter}>
+              <AppText variant="caption" tone="subtle" style={styles.sheetHint}>
+                Valoras a la pareja, no a la persona
+              </AppText>
+              <ActionBar
+                onDecide={(a) => {
+                  // El voto se registra tras cerrar la ficha (la baraja no vota con la ficha abierta).
+                  pendingVote.current = a;
+                  setSheetProfile(null);
+                }}
+              />
+            </View>
+          ) : undefined
+        }
       />
     </Screen>
   );
@@ -344,6 +370,8 @@ function DemoCupidScreen({ active = true }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  sheetFooter: { gap: spacing.sm },
+  sheetHint: { textAlign: 'center' },
   screen: { paddingBottom: 0 },
   headerBox: { gap: spacing.xs },
   headerEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

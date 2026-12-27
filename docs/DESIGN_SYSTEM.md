@@ -10,18 +10,23 @@ Moderna, juvenil, *fashion*, elegante, social, cercana, divertida y profesional.
 - **Logo provisional:** el wordmark *cupii*, en el que los puntos de las dos «i» son **dos personas unidas por el arco de la flecha de Cupido**. La variante `mark` (solo los dos puntos y la flecha) sirve como icono y como `ConnectorMark` entre los dos perfiles de una pareja.
 - **Voz:** cercana, en segunda persona y con frases cortas. Se usa «¡Flechazo!» para la evaluación positiva. Nunca se presenta el apoyo comunitario como probabilidad ni se usa urgencia artificial.
 
-## 3. Color (tokens `palette` y `colors`)
-| Rol | Token | Uso |
-|---|---|---|
-| Marca | `primary` (violeta 600) | Acciones principales, pestaña activa y elementos de marca |
-| Lienzo | `background` (crema) / `surface` (blanco) | Fondo cálido y tarjetas |
-| Noche | `night` (violeta 900) | Fondos inmersivos (tarjeta de pareja, vista ampliada) |
-| «¡Flechazo!» | `accent` (coral) | Evaluación positiva e indicador de swipe a la derecha |
-| Chispas | `lime` (aficiones), `primarySoft` (hábitos y objetivos) | «Chispas en común», cada tipo con su icono y nombre accesible; sin repetidos ni km. No hay chispa de intención (retirada en la 2E) |
-| Dudas | `warning` (ámbar) | Acción «Tengo dudas» |
-| No encajan | `inkMuted` (neutro) | Swipe a la izquierda: nunca en rojo, para no avergonzar |
+## 3. Color (tokens `palette` y `colors`) · dirección «Verbena» (R2, desde 2026-12-27)
+Elegida por el propietario tras el prototipo R1 ([phases/R1](phases/R1-redesign-proposal.md), [PROPUESTA](../prototypes/redesign/PROPUESTA.md)): **Verbena con fondo Lavanda**. Los nombres semánticos se conservan; cambian los valores.
 
-Contraste: el texto principal supera 12:1 sobre el lienzo y el secundario 6:1. Las etiquetas sobre colores suaves usan sus tokens `on*`.
+| Rol | Token | Valor | Uso |
+|---|---|---|---|
+| Lienzo | `background` / `backgroundAlt` / `surface` | Lavanda `#F3F0FA` / `#E7E1F6` / blanco | Fondo, bloques secundarios y tarjetas |
+| Marca y «¡Flechazo!» | `primary` = `accent` | Mandarina `#FF5A2C` | CTA, pestaña activa, botón y sello de «¡Flechazo!». **Texto encima siempre `onPrimary` (ciruela, 5,5:1)**; nunca blanco (3,1:1) |
+| Marca como texto/icono | `primaryInk` | `#A8320C` (6:1 sobre lavanda) | Texto e iconos de marca sobre fondos claros (`tone="primary"`/`"accent"`) |
+| Tinta | `ink` / `stroke` / `night` | Ciruela `#25113A` | Texto, bordes de pegatina, barra inferior y momentos noche |
+| Texto sobre fuerte | `onStrong` | blanco | Sobre peligro, fotos o ciruela (antes se usaba `onPrimary`) |
+| Comunidad | `lilac` / `onLilac` | `#D9CCFF` / `#3E218C` | Chips, chispas en común, bloques de preguntas |
+| Logro | `lime` / `onLime` | Limón `#E4F45B` / ciruela | Pegatinas puntuales, insignia de la barra, cinta de polaroid |
+| No encajan | `surface` + borde `stroke` | blanco | Neutro y digno: nunca en rojo |
+
+Contraste: `ink` 15:1 y `inkMuted` 6,9:1 sobre el lienzo; `inkSubtle` (3,6:1) solo para texto ≥ 13 px no esencial. Los foco de campos usan `stroke`. Los violetas, corales y cremas anteriores siguen en `palette` solo para los retratos ilustrados.
+
+**Piezas tipo pegatina** (`strokes`, `shadows.sticker*`): borde de tinta de 2–2,5 px y sombra sólida desplazada sin desenfoque (`sticker` 0/4, `stickerPressed` 0/1, `stickerCorner` 4/5). Se usan en botones con relleno y secundarios, veredictos, polaroids, conector de la pareja y bloque lima de preguntas. Con moderación: el resto de superficies son planas o con `card`.
 
 ## 4. Tipografía (`typography`, `fonts`)
 - **Bricolage Grotesque** (700/800) para titulares (`display`, `h1`, `h2`): da carácter editorial.
@@ -30,9 +35,9 @@ Contraste: el texto principal supera 12:1 sobre el lienzo y el secundario 6:1. L
 - Todo el texto se escribe con `<AppText variant tone>`.
 
 ## 5. Forma, espacio y profundidad
-- **Radios:** `xs 6`, `sm 10`, `md 16` (chips y controles), `lg 24` (tarjetas), `xl 32` (tarjeta de pareja y hojas), `pill`.
+- **Radios:** `xs 6`, `sm 10`, `md 16` (chips y controles), `lg 24` (tarjetas), `xl 28` (barra inferior, bloques de la ficha), `pill`.
 - **Espaciado:** escala de 4 en 4 (`xs 4` … `huge 40`). Margen lateral de pantalla `lg` (16).
-- **Sombras:** `soft` (listas), `card` (tarjetas destacadas) y `floating` (botones de acción y barra inferior), todas teñidas de violeta.
+- **Sombras:** `soft` (listas), `card` (tarjetas destacadas), `floating` (barra inferior flotante) y las de pegatina (`sticker`, `stickerPressed`, `stickerCorner`), todas en ciruela.
 - **Ancho:** el contenido se limita a `CONTENT_MAX_WIDTH` (480) y se centra en escritorio. Se diseña de 320 a 430 px.
 
 ## 6. Iconografía
@@ -90,6 +95,13 @@ Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunt
 - **Cuenta suspendida (`SuspendedScreen`):** explica la medida y su duración y ofrece la apelación. Mantiene el acceso al centro, a la cuenta y a cerrar sesión. Sin rojo alarmante ni lenguaje acusatorio.
 - **Panel de moderación (`apps/admin`):** herramienta interna y sobria con la paleta de la app (crema y violeta, alto contraste) y densidad de información mayor; sin rosas ni corazones. Las fotos denunciadas no se cargan hasta pulsar «Ver». Las medidas graves piden confirmación explícita.
 
+### 7.5 Verbena (R2)
+- **Botones** (`Button`): `primary`/`accent` mandarina con texto ciruela, `secondary` blanco con texto ciruela; los tres con borde y sombra de pegatina que se aplasta al pulsar. `soft` (mandarina suave) y `ghost` sin borde; `danger` con texto blanco.
+- **Barra inferior** (`TabBar`): dock ciruela flotante (radio `xl`, sombra `floating`) sobre el lienzo; la pestaña activa es una píldora mandarina con icono ciruela; inactivas en `onNight`. Insignia de no leídos en limón con borde ciruela.
+- **Veredictos** (`ActionBar`): dos botones anchos con icono y texto (`No encajan` blanco, `¡Flechazo!` mandarina y 1,25× más ancho), borde y sombra de tinta. Binario y sin deshacer.
+- **Tarjeta de pareja** (`PairCard`): dos copias tipo polaroid sueltas y giradas (−3° / +2,6°), marco blanco con borde de tinta, cinta lila/limón, nombre, ciudad y «Ver perfil» en el pie; conector en círculo limón. Chispas: aficiones en lila; hábitos, rasgos, planes en blanco con texto `onLilac`.
+- **Ficha de persona** (`ProfileDetailSheet`): galería con borde de tinta, nombre en `display` y datos en píldoras (ciudad, profesión), frase de presentación en bloque noche con comilla mandarina, preguntas en bloques lila y limón intercaladas con las fotos 2 y 3 en polaroid (decorativas, ocultas a lectores), intereses en chips de contorno. En Cupido (`pair` + `onSelectProfile`): pestañas para comparar a las dos personas, «N chispas con …» con lo que comparten (no se repite en «Intereses»), acceso «Ver a …» y el veredicto en el pie («Valoras a la pareja, no a la persona»); votar cierra la ficha y registra un único voto definitivo. Sin distancias, apellidos ni porcentajes.
+
 ## 8. Movimiento y microinteracciones (`motion`)
 - Duraciones `fast 150`, `base 250` y `slow 420`, con muelles suaves (`motion.spring`).
 - **Swipe:** la tarjeta sigue al dedo con una rotación máxima de 10°. La decisión se toma al llegar al 28 % del ancho o al superar 900 px/s. Si no se alcanza el umbral, vuelve con un muelle; si se alcanza, sale de la pantalla en 260 ms y entra la siguiente pareja.
@@ -102,7 +114,7 @@ Se usa Ionicons (`@expo/vector-icons`) mediante `<Icon name>`, con un subconjunt
 ## 8 bis. Símbolo de «¡Flechazo!» (`FlechazoMark`)
 - **Forma:** corazón **sólido** atravesado en diagonal por una flecha de Cupido con **una sola punta** triangular y **plumas en hoja** en la cola, más un destello de cuatro puntas en el hueco superior. Todo relleno y redondeado (viewBox 48); bajo 22 px se simplifica a un par de plumas.
 - **Por qué:** el símbolo anterior (corazón de contorno + flecha de trazo con esquinas en L) se leía como un icono de redimensionar. Lo resuelven el relleno, la punta triangular distinta de las plumas y que la flecha pase *detrás* del corazón.
-- **Tonos** (`tone`): `onAccent` (corazón blanco, flecha violeta noche y destello lima sobre el coral del botón), `onLight` (corazón coral, flecha noche y destello violeta) y `onNight`.
+- **Tonos** (`tone`): `onAccent` (corazón blanco, flecha ciruela y destello limón sobre la mandarina del botón), `onLight` (corazón mandarina, flecha ciruela y destello lila) y `onNight`.
 - **Uso:** botón y sello de Cupido, contador, animación, tutorial, resumen y «Flechazos enviados». `FLECHAZO_PATHS` permite animar las piezas sin duplicar geometría. No sustituye al logotipo.
 
 ## 9. Imágenes de perfil

@@ -3,7 +3,16 @@ import { Platform, Text, type TextProps } from 'react-native';
 import { colors, typography, type TypographyVariant } from '@/design';
 
 export type TextTone =
-  'default' | 'muted' | 'subtle' | 'primary' | 'accent' | 'onPrimary' | 'onNight' | 'onAccentSoft';
+  | 'default'
+  | 'muted'
+  | 'subtle'
+  | 'primary'
+  | 'accent'
+  | 'onPrimary'
+  | 'onStrong'
+  | 'onNight'
+  | 'onAccentSoft'
+  | 'onLilac';
 
 const WEB_FALLBACK = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
@@ -11,11 +20,13 @@ export const toneColors: Record<TextTone, string> = {
   default: colors.ink,
   muted: colors.inkMuted,
   subtle: colors.inkSubtle,
-  primary: colors.primary,
-  accent: colors.accentPressed,
+  primary: colors.primaryInk,
+  accent: colors.primaryInk,
   onPrimary: colors.onPrimary,
+  onStrong: colors.onStrong,
   onNight: colors.onNight,
   onAccentSoft: colors.onAccentSoft,
+  onLilac: colors.onLilac,
 };
 
 export interface AppTextProps extends TextProps {

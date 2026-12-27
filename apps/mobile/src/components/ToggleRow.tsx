@@ -51,7 +51,7 @@ export function ToggleRow({
     >
       {icon ? (
         <View style={styles.icon}>
-          <Icon name={icon} size={20} color={colors.primary} />
+          <Icon name={icon} size={20} color={colors.primaryInk} />
         </View>
       ) : null}
       <View style={styles.text}>

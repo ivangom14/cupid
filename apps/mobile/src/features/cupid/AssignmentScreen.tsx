@@ -74,6 +74,8 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
   const [cardW, setCardW] = useState(() => Math.min(windowWidth - DECK_PAD_X * 2, 448));
   const [areaH, setAreaH] = useState(0);
   const [sheetProfile, setSheetProfile] = useState<PublicProfile | null>(null);
+  /** Voto pedido desde la ficha: se registra cuando la ficha ya se ha cerrado. */
+  const pendingVote = useRef<DeckAction | null>(null);
   const [moment, setMoment] = useState<MomentRequest | null>(null);
   const [safetyOpen, setSafetyOpen] = useState(false);
   const momentSeq = useRef(0);
@@ -129,6 +131,12 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
   useEffect(() => {
     commitRef.current = commit;
   }, [commit]);
+  useEffect(() => {
+    const vote = pendingVote.current;
+    if (sheetProfile || !vote) return;
+    pendingVote.current = null;
+    void commitRef.current(vote);
+  }, [sheetProfile]);
 
   const sheetOpen = sheetProfile !== null || safetyOpen;
   useEffect(() => {
@@ -291,7 +299,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
           accessibilityLiveRegion="assertive"
           testID="save-failed"
         >
-          <AppText variant="label" tone="onPrimary">
+          <AppText variant="label" tone="onStrong">
             {failedText}
           </AppText>
           <Button
@@ -358,6 +366,24 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
         visible={sheetOpen}
         onClose={() => setSheetProfile(null)}
         context="Parte de la pareja que estás valorando"
+        pair={current ?? undefined}
+        onSelectProfile={setSheetProfile}
+        footer={
+          current && status === 'ready' ? (
+            <View style={styles.sheetFooter}>
+              <AppText variant="caption" tone="subtle" style={styles.sheetHint}>
+                Valoras a la pareja, no a la persona
+              </AppText>
+              <ActionBar
+                onDecide={(a) => {
+                  // El voto se registra tras cerrar la ficha (la baraja no vota con la ficha abierta).
+                  pendingVote.current = a;
+                  setSheetProfile(null);
+                }}
+              />
+            </View>
+          ) : undefined
+        }
       />
     </Screen>
   );
@@ -365,6 +391,8 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  sheetFooter: { gap: spacing.sm },
+  sheetHint: { textAlign: 'center' },
   screen: { paddingBottom: 0 },
   headerEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   header: {

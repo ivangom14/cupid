@@ -81,6 +81,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     ...Platform.select({ web: { fontSize: WEB_FIELD_FONT_SIZE, outlineWidth: 0 } }),
   },
-  inputFocused: { borderColor: colors.primary },
+  inputFocused: { borderColor: colors.stroke },
   inputOver: { borderColor: colors.danger },
 });

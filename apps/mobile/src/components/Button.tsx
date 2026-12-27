@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, MIN_TOUCH, radii, spacing } from '@/design';
+import { colors, MIN_TOUCH, radii, shadows, spacing, strokes } from '@/design';
 import { useFocusVisible } from '@/platform';
 
 import { AppText } from './AppText';
@@ -33,12 +33,14 @@ interface Props {
 const variants = {
   primary: { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary },
   accent: { bg: colors.accent, pressed: colors.accentPressed, fg: colors.ink },
-  secondary: { bg: colors.surface, pressed: colors.primarySoft, fg: colors.primary },
-  soft: { bg: colors.primarySoft, pressed: colors.primaryLine, fg: colors.primary },
-  ghost: { bg: 'transparent', pressed: colors.primarySoft, fg: colors.primary },
+  secondary: { bg: colors.surface, pressed: colors.backgroundAlt, fg: colors.ink },
+  soft: { bg: colors.primarySoft, pressed: colors.primaryLine, fg: colors.onAccentSoft },
+  ghost: { bg: 'transparent', pressed: colors.backgroundAlt, fg: colors.ink },
   /** Acciones destructivas e irreversibles (p. ej. eliminar la cuenta). */
-  danger: { bg: colors.dangerStrong, pressed: colors.dangerStrongPressed, fg: colors.onPrimary },
+  danger: { bg: colors.dangerStrong, pressed: colors.dangerStrongPressed, fg: colors.onStrong },
 } as const;
+
+const STICKER = new Set<ButtonVariant>(['primary', 'accent', 'secondary']);
 
 export function Button({
   label,
@@ -71,7 +73,9 @@ export function Button({
         styles.base,
         size === 'lg' && styles.large,
         { backgroundColor: state.pressed ? v.pressed : v.bg },
-        variant === 'secondary' && styles.outlined,
+        // Verbena: los botones con relleno son «pegatinas» (borde de tinta + sombra sólida que se
+        // aplasta al pulsar).
+        STICKER.has(variant) && (state.pressed ? styles.stickerPressed : styles.sticker),
         disabled && styles.disabled,
         pressFeedback(state, undefined, focusVisible),
         style,
@@ -101,8 +105,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   large: { minHeight: 56, paddingHorizontal: spacing.xxl },
-  outlined: { borderWidth: 1.5, borderColor: colors.primary },
+  sticker: {
+    borderWidth: strokes.ink,
+    borderColor: colors.stroke,
+    marginBottom: 4,
+    ...shadows.sticker,
+  },
+  stickerPressed: {
+    borderWidth: strokes.ink,
+    borderColor: colors.stroke,
+    marginBottom: 4,
+    ...shadows.stickerPressed,
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  label: { fontSize: 15, lineHeight: 20, textAlign: 'center' },
+  label: { fontSize: 16, lineHeight: 20, textAlign: 'center', fontWeight: '800' },
   disabled: { opacity: 0.45 },
 });

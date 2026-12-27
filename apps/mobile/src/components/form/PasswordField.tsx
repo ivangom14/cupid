@@ -120,6 +120,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  focused: { borderColor: colors.primary },
+  focused: { borderColor: colors.stroke },
   invalid: { borderColor: colors.danger },
 });

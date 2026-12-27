@@ -5,8 +5,32 @@
  */
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
-/** Paleta base. Violeta como color de marca; crema como lienzo; coral = «¡Flechazo!»; lima = chispas. */
+/**
+ * Paleta base · dirección «Verbena» (rediseño R1/R2, elegida por el propietario el 2026-12-27):
+ * mandarina como marca y «¡Flechazo!», ciruela para texto, bordes y momentos noche, lienzo lavanda,
+ * lila para comunidad y chispas, limón solo para pegatinas de logro. Los tonos violeta/coral/crema
+ * anteriores se conservan solo para los retratos ilustrados.
+ */
 export const palette = {
+  // Verbena
+  mandarin500: '#FF5A2C',
+  mandarin600: '#E8471B',
+  mandarin800: '#A8320C',
+  mandarin100: '#FFE1D4',
+  mandarin200: '#FFC7B0',
+  mandarin900: '#8E2A0B',
+  plum900: '#25113A',
+  plum800: '#3A2353',
+  lavender50: '#F9F7FD',
+  lavender100: '#F3F0FA',
+  lavender200: '#E7E1F6',
+  lavender300: '#E3DCF1',
+  lilac300: '#D9CCFF',
+  lilac800: '#3E218C',
+  lemon300: '#E4F45B',
+  lemon200: '#F0F8A8',
+  horchata: '#FFF5EA',
+  // Ilustración (retratos de respaldo) y compatibilidad
   violet50: '#F6F3FF',
   violet100: '#ECE6FF',
   violet200: '#D9CCFF',
@@ -27,61 +51,73 @@ export const palette = {
   amber400: '#F7B940',
   amber100: '#FDF0D3',
   amber800: '#7A5200',
-  ink900: '#1A1433',
-  ink600: '#4E4766',
-  ink400: '#8A84A0',
-  ink200: '#E7E1EF',
+  ink900: '#25113A',
+  ink600: '#5B4C6C',
+  ink400: '#857A95',
+  ink200: '#E3DCF1',
   white: '#FFFFFF',
   black: '#000000',
 } as const;
 
 /**
- * Colores semánticos. Se conservan los nombres de la Fase 1 (ink, primary, accent…) con valores nuevos.
- * Contraste: ink sobre background/surface ≥ 12:1; inkMuted ≥ 6:1; onPrimary sobre primary ≥ 6:1.
+ * Colores semánticos (mismos nombres que antes, valores Verbena).
+ * Contraste sobre el lienzo lavanda: ink 15:1; inkMuted 6,9:1; inkSubtle 3,6:1 (solo ≥ 13 px y no
+ * esencial); primaryInk 6:1. Sobre mandarina el texto es SIEMPRE ciruela (`onPrimary`, 5,5:1): el
+ * blanco no llega (3,1:1). Para texto o iconos de marca sobre fondos claros, `primaryInk`.
  */
 export const colors = {
   // Lienzos
-  background: palette.cream100,
-  backgroundAlt: palette.violet50,
+  background: palette.lavender100,
+  backgroundAlt: palette.lavender200,
   surface: palette.white,
-  surfaceRaised: palette.cream50,
-  night: palette.violet900,
+  surfaceRaised: palette.lavender50,
+  night: palette.plum900,
+  nightSoft: palette.plum800,
   // Texto
   ink: palette.ink900,
   inkMuted: palette.ink600,
   inkSubtle: palette.ink400,
-  onPrimary: palette.white,
-  onNight: palette.cream50,
+  onPrimary: palette.plum900,
+  /** Texto e iconos claros sobre fondos fuertes u oscuros (peligro, fotos, ciruela). */
+  onStrong: palette.white,
+  onNight: palette.horchata,
   // Marca
-  primary: palette.violet600,
-  primaryPressed: palette.violet700,
-  primarySoft: palette.violet100,
-  primaryLine: palette.violet200,
-  accent: palette.coral500,
-  accentPressed: palette.coral600,
-  accentSoft: palette.coral100,
+  primary: palette.mandarin500,
+  primaryPressed: palette.mandarin600,
+  /** Texto e iconos de marca sobre fondos claros (la mandarina pura no llega a 3:1). */
+  primaryInk: palette.mandarin800,
+  primarySoft: palette.mandarin100,
+  primaryLine: palette.mandarin200,
+  accent: palette.mandarin500,
+  accentPressed: palette.mandarin600,
+  accentSoft: palette.mandarin100,
   /** Texto legible sobre accentSoft. */
-  onAccentSoft: '#A3361A',
-  lime: palette.lime400,
-  limeSoft: palette.lime300,
-  onLime: palette.ink900,
+  onAccentSoft: palette.mandarin900,
+  /** Comunidad, Cupidos y chispas en común. */
+  lilac: palette.lilac300,
+  onLilac: palette.lilac800,
+  lime: palette.lemon300,
+  limeSoft: palette.lemon200,
+  onLime: palette.plum900,
   // Estados
-  success: '#12A57A',
+  success: '#1A9A68',
   successSoft: '#DDF5EC',
   warning: palette.amber400,
   warningSoft: palette.amber100,
   onWarningSoft: palette.amber800,
-  danger: '#E5484D',
+  danger: '#C23A3A',
   dangerSoft: '#FCE4E5',
   /** Fondo de acciones destructivas con texto blanco (contraste AA ≥ 4.5:1). */
   dangerStrong: '#C2373C',
   dangerStrongPressed: '#A32E32',
-  border: palette.ink200,
-  overlay: 'rgba(26, 20, 51, 0.55)',
-  scrimTop: 'rgba(26, 20, 51, 0)',
-  scrimBottom: 'rgba(26, 20, 51, 0.72)',
+  border: palette.lavender300,
+  /** Borde de tinta de pegatinas, botones y polaroids. */
+  stroke: palette.plum900,
+  overlay: 'rgba(37, 17, 58, 0.55)',
+  scrimTop: 'rgba(37, 17, 58, 0)',
+  scrimBottom: 'rgba(37, 17, 58, 0.72)',
   /** Velo suave para leer texto/indicadores sobre la parte alta de una foto. */
-  scrimTopStrong: 'rgba(26, 20, 51, 0.38)',
+  scrimTopStrong: 'rgba(37, 17, 58, 0.38)',
   /** Texto e indicadores sobre fotos. */
   onPhoto: palette.white,
   onPhotoMuted: 'rgba(255, 255, 255, 0.82)',
@@ -89,13 +125,18 @@ export const colors = {
   galleryDot: 'rgba(255, 255, 255, 0.45)',
   galleryDotActive: palette.white,
   /** Fondo translúcido de chips sobre foto. */
-  photoChip: 'rgba(26, 20, 51, 0.48)',
+  photoChip: 'rgba(37, 17, 58, 0.48)',
 } as const;
 
-/** Acciones de evaluación. fit = «¡Flechazo!» (coral), no_fit = neutro (nunca rojo «vergüenza»). */
+/** Acciones de evaluación. fit = «¡Flechazo!» (mandarina, texto ciruela); no_fit = blanco con borde de tinta (nunca rojo). */
 export const verdictColors = {
-  fit: { fg: palette.white, bg: palette.coral100, solid: palette.coral500, label: '¡Flechazo!' },
-  no_fit: { fg: palette.white, bg: palette.ink200, solid: palette.ink600, label: 'No encajan' },
+  fit: {
+    fg: palette.plum900,
+    bg: palette.mandarin100,
+    solid: palette.mandarin500,
+    label: '¡Flechazo!',
+  },
+  no_fit: { fg: palette.plum900, bg: palette.ink200, solid: palette.plum900, label: 'No encajan' },
 } as const;
 
 /** Colores para retratos ilustrados (índices 0-5 en PortraitSpec). */
@@ -132,7 +173,10 @@ export const spacing = {
   huge: 40,
 } as const;
 
-export const radii = { xs: 6, sm: 10, md: 16, lg: 24, xl: 32, pill: 999 } as const;
+export const radii = { xs: 6, sm: 10, md: 16, lg: 24, xl: 28, pill: 999 } as const;
+
+/** Borde de tinta de las piezas tipo pegatina (botones, polaroids, sellos). */
+export const strokes = { hair: 1.5, ink: 2, bold: 2.5 } as const;
 
 /** Familias cargadas en app/_layout con expo-font (@expo-google-fonts). Hasta que cargan se usa la del sistema. */
 export const fonts = {
@@ -168,9 +212,9 @@ export type TypographyVariant = keyof typeof typography;
 
 function shadow(y: number, blur: number, opacity: number, elevation: number): ViewStyle {
   return Platform.select<ViewStyle>({
-    web: { boxShadow: `0px ${y}px ${blur}px rgba(30, 17, 71, ${opacity})` } as ViewStyle,
+    web: { boxShadow: `0px ${y}px ${blur}px rgba(37, 17, 58, ${opacity})` } as ViewStyle,
     default: {
-      shadowColor: palette.violet900,
+      shadowColor: palette.plum900,
       shadowOpacity: opacity,
       shadowRadius: blur / 2,
       shadowOffset: { width: 0, height: y },
@@ -179,10 +223,30 @@ function shadow(y: number, blur: number, opacity: number, elevation: number): Vi
   }) as ViewStyle;
 }
 
+/** Sombra sólida desplazada, sin desenfoque (pegatina): `x`,`y` en px. */
+function sticker(x: number, y: number): ViewStyle {
+  return Platform.select<ViewStyle>({
+    web: { boxShadow: `${x}px ${y}px 0px ${palette.plum900}` } as ViewStyle,
+    default: {
+      shadowColor: palette.plum900,
+      shadowOpacity: 1,
+      shadowRadius: 0,
+      shadowOffset: { width: x, height: y },
+      elevation: 0,
+    },
+  }) as ViewStyle;
+}
+
 export const shadows = {
   soft: shadow(6, 18, 0.08, 3),
-  card: shadow(14, 36, 0.14, 8),
-  floating: shadow(10, 28, 0.2, 12),
+  card: shadow(14, 34, 0.14, 8),
+  floating: shadow(16, 34, 0.28, 12),
+  /** Botones y veredictos (baja 4 px). */
+  sticker: sticker(0, 4),
+  /** Pulsado: casi pegado. */
+  stickerPressed: sticker(0, 1),
+  /** Polaroids y pegatinas giradas. */
+  stickerCorner: sticker(4, 5),
 } as const;
 
 /** Movimiento. Respetar «reducir movimiento»: usar `motion.reduced` (duraciones 0, sin rotación). */

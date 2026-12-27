@@ -135,7 +135,7 @@ export function RecommendationCard({
             </AppText>
             {reasons.map((a) => (
               <View key={a} style={styles.reason}>
-                <Icon name="sparkles-outline" size={16} color={colors.primary} />
+                <Icon name="sparkles-outline" size={16} color={colors.primaryInk} />
                 <AppText variant="body" style={styles.flex}>
                   {a}
                 </AppText>

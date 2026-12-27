@@ -23,7 +23,11 @@ export function rewardIcon(icon: string): IconName {
 export function RewardIcon({ icon, muted }: { icon: string; muted?: boolean }) {
   return (
     <View style={styles.circle} aria-hidden>
-      <Icon name={rewardIcon(icon)} size={20} color={muted ? colors.inkSubtle : colors.primary} />
+      <Icon
+        name={rewardIcon(icon)}
+        size={20}
+        color={muted ? colors.inkSubtle : colors.primaryInk}
+      />
     </View>
   );
 }

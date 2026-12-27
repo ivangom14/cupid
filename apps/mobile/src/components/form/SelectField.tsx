@@ -102,7 +102,9 @@ export function SelectField({
                     <AppText variant="bodyStrong" tone={selected ? 'primary' : 'default'}>
                       {option.label}
                     </AppText>
-                    {selected ? <Icon name="checkmark" size={20} color={colors.primary} /> : null}
+                    {selected ? (
+                      <Icon name="checkmark" size={20} color={colors.primaryInk} />
+                    ) : null}
                   </Pressable>
                 );
               })}

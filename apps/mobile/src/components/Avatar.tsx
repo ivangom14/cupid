@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   shape: { position: 'absolute' },
-  heroText: { fontSize: 56, fontWeight: '900', color: colors.onPrimary, letterSpacing: 2 },
+  heroText: { fontSize: 56, fontWeight: '900', color: colors.onStrong, letterSpacing: 2 },
   compactText: { fontSize: 38, letterSpacing: 1 },
-  smallText: { fontSize: 18, fontWeight: '800', color: colors.onPrimary },
+  smallText: { fontSize: 18, fontWeight: '800', color: colors.onStrong },
 });

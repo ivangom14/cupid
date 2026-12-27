@@ -2,6 +2,10 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-27 · R2 — Verbena en la app (bloque 1)
+
+- Tokens Verbena + Lavanda (mismos nombres semánticos; nuevos `primaryInk`, `onStrong`, `lilac`, `stroke`, sombras de pegatina). Botones, barra inferior flotante, chips, veredictos de Cupido, `PairCard` en polaroid y `ProfileDetailSheet` rediseñada con pestañas de la pareja, chispas y voto desde la ficha ([phases/R2](phases/R2-verbena-implementation.md), [DESIGN_SYSTEM](DESIGN_SYSTEM.md)). Sin dependencias nuevas; sin cambios en la API ni la BD.
+
 ## 2026-12-27 · R1 — Propuesta de rediseño UX/UI (prototipo independiente; elegida Verbena + Lavanda)
 
 - `prototypes/redesign/`: prototipo navegable sin dependencias (`npm run dev`), 14 pantallas en 3 direcciones (A Sobremesa, **B Verbena recomendada**, C Nocturna) + capturas reales de la versión actual, comparación, sistema de diseño y documento [PROPUESTA.md](../prototypes/redesign/PROPUESTA.md) ([phases/R1](phases/R1-redesign-proposal.md)). No toca `apps/`, la API ni la BD; fuentes OFL incluidas en el prototipo.

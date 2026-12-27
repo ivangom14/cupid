@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: 3,
   },
-  fictionalText: { color: colors.onPrimary, fontSize: 11.5, fontWeight: '800' },
+  fictionalText: { color: colors.onStrong, fontSize: 11.5, fontWeight: '800' },
   head: { gap: 2 },
   name: { ...typography.h2, color: colors.ink },
   meta: { ...typography.caption, color: colors.inkMuted },

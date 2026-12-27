@@ -24,7 +24,7 @@ function BadgeItem({ badge }: { badge: BadgeView }) {
         <Icon
           name={badge.earned ? badgeIcon(badge.icon) : 'lock-closed-outline'}
           size={24}
-          color={badge.earned ? colors.primary : colors.inkSubtle}
+          color={badge.earned ? colors.primaryInk : colors.inkSubtle}
         />
         <View style={styles.flex}>
           <AppText variant="bodyStrong">{badge.name}</AppText>

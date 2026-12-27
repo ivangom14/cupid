@@ -13,7 +13,7 @@ interface Props {
 }
 
 const TONES = {
-  brand: { main: colors.primary, spark: colors.accent },
+  brand: { main: colors.ink, spark: colors.accent },
   light: { main: colors.onNight, spark: colors.lime },
 } as const;
 

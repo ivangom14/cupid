@@ -19,7 +19,7 @@ interface Props {
 }
 
 const tones = {
-  neutral: { bg: colors.primarySoft, fg: colors.primary },
+  neutral: { bg: colors.lilac, fg: colors.onLilac },
   primary: { bg: colors.primary, fg: colors.onPrimary },
   accent: { bg: colors.accentSoft, fg: colors.onAccentSoft },
   lime: { bg: colors.lime, fg: colors.onLime },

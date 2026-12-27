@@ -62,11 +62,11 @@ function TabsNavigator() {
                   allowed.includes(name) && (name !== 'reputation' || hasReputation)
                     ? undefined
                     : null,
-                tabBarIcon: ({ focused }) => (
+                tabBarIcon: ({ focused, color }) => (
                   <Icon
                     name={focused ? meta.iconActive : meta.icon}
                     size={22}
-                    color={focused ? colors.primary : colors.inkMuted}
+                    color={typeof color === 'string' ? color : undefined}
                   />
                 ),
               }}

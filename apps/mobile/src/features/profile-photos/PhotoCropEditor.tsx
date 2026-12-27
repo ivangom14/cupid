@@ -181,10 +181,10 @@ function EditorBody({ image, initialCrop, focus, onCancel, onSave }: PhotoCropEd
       testID="crop-editor"
     >
       <View style={styles.header}>
-        <AppText variant="title" tone="onPrimary" accessibilityRole="header">
+        <AppText variant="title" tone="onStrong" accessibilityRole="header">
           Ajustar encuadre
         </AppText>
-        <AppText variant="caption" tone="onPrimary">
+        <AppText variant="caption" tone="onStrong">
           Arrastra y pellizca para elegir qué se ve
         </AppText>
       </View>
@@ -249,7 +249,7 @@ function EditorBody({ image, initialCrop, focus, onCancel, onSave }: PhotoCropEd
           >
             <AppText variant="title">−</AppText>
           </IconButton>
-          <AppText variant="caption" tone="onPrimary">
+          <AppText variant="caption" tone="onStrong">
             Zoom
           </AppText>
           <IconButton
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   frame: {
     position: 'absolute',
     borderWidth: 2,
-    borderColor: colors.onPrimary,
+    borderColor: colors.onStrong,
     borderRadius: radii.xs,
   },
   controls: { height: CONTROLS_HEIGHT, paddingHorizontal: spacing.lg, gap: spacing.md },

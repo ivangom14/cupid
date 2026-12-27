@@ -78,7 +78,7 @@ export function PublicCupidScreen({ handle }: { handle: string }) {
               if (!badge) return null;
               return (
                 <Card key={earned.id} style={styles.badge} testID={`public-badge-${earned.id}`}>
-                  <Icon name={badgeIcon(badge.icon)} size={24} color={colors.primary} />
+                  <Icon name={badgeIcon(badge.icon)} size={24} color={colors.primaryInk} />
                   <View style={styles.flex}>
                     <AppText variant="bodyStrong">{badge.name}</AppText>
                     <AppText variant="caption" tone="muted">

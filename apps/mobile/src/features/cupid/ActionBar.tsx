@@ -1,8 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, FlechazoMark, IconButton } from '@/components';
-import { spacing } from '@/design';
+import { AppText, FlechazoMark, Icon } from '@/components';
+import { pressFeedback, type PressState } from '@/components/interaction';
+import { colors, radii, shadows, spacing, strokes, verdictColors } from '@/design';
 import { VERDICT_LABELS } from '@/domain';
+import { useFocusVisible } from '@/platform';
 
 import type { DeckAction } from './deckReducer';
 
@@ -11,63 +14,84 @@ interface Props {
   disabled?: boolean;
 }
 
-const MARK_SIZE = 44;
+const MARK_SIZE = 30;
+const ICON_SIZE = 24;
+const HEIGHT = 60;
+
+function Verdict({
+  action,
+  onDecide,
+  disabled,
+  children,
+}: {
+  action: DeckAction;
+  onDecide: (action: DeckAction) => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const { focusVisible, focusProps } = useFocusVisible();
+  const fit = action === 'fit';
+  const label = fit ? VERDICT_LABELS.fit : VERDICT_LABELS.no_fit;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-disabled={!!disabled}
+      disabled={disabled}
+      onPress={() => onDecide(action)}
+      testID={fit ? 'action-fit' : 'action-no-fit'}
+      {...focusProps}
+      style={(state: PressState) => [
+        styles.verdict,
+        fit ? styles.fit : styles.noFit,
+        state.pressed ? shadows.stickerPressed : shadows.sticker,
+        disabled && styles.disabled,
+        pressFeedback(state, 0.97, focusVisible),
+      ]}
+    >
+      {children}
+      <View aria-hidden>
+        <AppText variant="title" style={styles.text}>
+          {label}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
 
 /**
- * Barra de acciones siempre visible, al alcance del pulgar: [✕ No encajan] [¡Flechazo!].
- * Solo dos botones, centrados; hacen lo mismo que el gesto. El texto bajo cada uno evita depender
- * del color y es decorativo para lectores de pantalla (el botón ya tiene su etiqueta).
+ * Barra de veredicto siempre visible, al alcance del pulgar (Verbena): [✕ No encajan] [¡Flechazo!].
+ * Dos botones anchos tipo pegatina (borde y sombra de tinta); «¡Flechazo!» es más ancho y en
+ * mandarina. Hacen lo mismo que el gesto. Binario y sin deshacer.
  */
 export function ActionBar({ onDecide, disabled }: Props) {
   return (
     <View style={styles.bar} testID="action-bar">
-      <View style={styles.slot}>
-        <View>
-          <IconButton
-            icon="close"
-            label={VERDICT_LABELS.no_fit}
-            tone="no_fit"
-            size="lg"
-            disabled={disabled}
-            onPress={() => onDecide('no_fit')}
-            testID="action-no-fit"
-          />
-        </View>
-        <View aria-hidden>
-          <AppText variant="label" tone="muted">
-            {VERDICT_LABELS.no_fit}
-          </AppText>
-        </View>
-      </View>
-      <View style={styles.slot}>
-        <View>
-          <IconButton
-            label={VERDICT_LABELS.fit}
-            tone="fit"
-            size="xl"
-            disabled={disabled}
-            onPress={() => onDecide('fit')}
-            testID="action-fit"
-          >
-            <FlechazoMark size={MARK_SIZE} tone="onAccent" />
-          </IconButton>
-        </View>
-        <View aria-hidden>
-          <AppText variant="label" tone="accent">
-            {VERDICT_LABELS.fit}
-          </AppText>
-        </View>
-      </View>
+      <Verdict action="no_fit" onDecide={onDecide} disabled={disabled}>
+        <Icon name="close" size={ICON_SIZE} color={colors.ink} />
+      </Verdict>
+      <Verdict action="fit" onDecide={onDecide} disabled={disabled}>
+        <FlechazoMark size={MARK_SIZE} tone="onAccent" />
+      </Verdict>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
+  bar: { flexDirection: 'row', gap: spacing.md, paddingBottom: 4 },
+  verdict: {
+    flex: 1,
+    height: HEIGHT,
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xxxl + spacing.lg,
+    gap: spacing.sm,
+    borderRadius: radii.pill,
+    borderWidth: strokes.bold,
+    borderColor: colors.stroke,
   },
-  slot: { alignItems: 'center', gap: spacing.xs },
+  fit: { flex: 1.25, backgroundColor: verdictColors.fit.solid },
+  noFit: { backgroundColor: colors.surface },
+  text: { color: colors.ink, fontSize: 17 },
+  disabled: { opacity: 0.4 },
 });

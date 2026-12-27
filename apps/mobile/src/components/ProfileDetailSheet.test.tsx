@@ -134,4 +134,42 @@ describe('ProfileDetailSheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Foto siguiente' }));
     expect(screen.getByLabelText('Foto 2 de Marta: Escena 2')).toBeTruthy();
   });
+
+  it('in Cupido mode compares the pair: tabs, shared sparks and a link to the other person', async () => {
+    const other: PublicProfile = {
+      ...profile,
+      id: 'p2',
+      displayName: 'Hugo',
+      interests: ['Cine', 'Pádel'],
+      prompts: [],
+    };
+    const both = { ...profile, interests: ['Cine', 'Yoga'] };
+    const onSelect = jest.fn();
+    await wrap(
+      <ProfileDetailSheet
+        profile={both}
+        visible
+        onClose={jest.fn()}
+        pair={{ first: both, second: other }}
+        onSelectProfile={onSelect}
+      />,
+    );
+    expect(screen.getByRole('tab', { name: 'Ver a Marta' })).toBeSelected();
+    expect(screen.getByText('1 chispa con Hugo')).toBeTruthy();
+    // La afición compartida aparece en las chispas, no repetida en «Intereses».
+    expect(screen.getAllByText('Cine')).toHaveLength(1);
+    expect(screen.getByText('Yoga')).toBeTruthy();
+    expect(screen.queryByText(/km|%/)).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Ver a Hugo' }));
+    expect(onSelect).toHaveBeenCalledWith(other);
+    await fireEvent.press(screen.getByTestId('profile-detail-next'));
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it('without a pair it shows no tabs or shared section', async () => {
+    await wrap(<ProfileDetailSheet profile={profile} visible onClose={jest.fn()} />);
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByTestId('profile-detail-shared')).toBeNull();
+    expect(screen.getByText('Cafés largos')).toBeTruthy();
+  });
 });

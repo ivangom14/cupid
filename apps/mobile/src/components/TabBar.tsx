@@ -9,7 +9,16 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, CONTENT_MAX_WIDTH, fonts, radii, spacing, TAB_BAR_HEIGHT } from '@/design';
+import {
+  colors,
+  CONTENT_MAX_WIDTH,
+  fonts,
+  radii,
+  shadows,
+  spacing,
+  strokes,
+  TAB_BAR_HEIGHT,
+} from '@/design';
 import { haptic } from '@/lib/haptics';
 import { useFocusVisible } from '@/platform';
 
@@ -46,7 +55,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
             typeof options.tabBarLabel === 'string'
               ? options.tabBarLabel
               : (options.title ?? route.name);
-          const color = focused ? colors.primary : colors.inkMuted;
+          const color = focused ? colors.onPrimary : colors.onNight;
           const onPress = () => {
             const event = emitter.emit({
               type: 'tabPress',
@@ -73,7 +82,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
                 {options.tabBarIcon?.({ focused, color, size: 22 })}
                 {hasBadge ? (
                   <View style={styles.badge} testID={`tab-badge-${route.name}`}>
-                    <AppText variant="caption" tone="onPrimary" style={styles.badgeText}>
+                    <AppText variant="caption" style={styles.badgeText}>
                       {String(badge)}
                     </AppText>
                   </View>
@@ -81,7 +90,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               </View>
               <AppText
                 variant="caption"
-                style={[styles.label, { color }, focused && styles.labelActive]}
+                style={[styles.label, focused && styles.labelActive]}
                 numberOfLines={1}
               >
                 {label}
@@ -95,23 +104,27 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
 }
 
 const styles = StyleSheet.create({
+  // Verbena: dock ciruela flotante sobre el lienzo; la pestaña activa es una píldora mandarina.
   bar: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: spacing.xs + 2,
-    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.background,
+    paddingTop: spacing.xs,
+    paddingHorizontal: spacing.md,
   },
   inner: {
     flexDirection: 'row',
     width: '100%',
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: 'center',
-    minHeight: TAB_BAR_HEIGHT - spacing.sm,
+    minHeight: TAB_BAR_HEIGHT + spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.xl,
+    backgroundColor: colors.night,
+    ...shadows.floating,
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 2 },
   pill: {
-    width: 60,
+    width: 56,
     height: 30,
     borderRadius: radii.pill,
     alignItems: 'center',
@@ -119,20 +132,33 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: -2,
-    right: spacing.sm,
+    top: -4,
+    right: spacing.xs,
     minWidth: 18,
     height: 18,
     paddingHorizontal: spacing.xs,
     borderRadius: radii.pill,
-    backgroundColor: colors.accentPressed,
+    backgroundColor: colors.lime,
+    borderWidth: strokes.hair,
+    borderColor: colors.night,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontSize: 11, lineHeight: 14, fontFamily: fonts.bodyExtraBold },
-  pillActive: { backgroundColor: colors.primarySoft },
-  label: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
-  labelActive: { fontFamily: fonts.bodyExtraBold },
+  badgeText: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontFamily: fonts.bodyExtraBold,
+    color: colors.onLime,
+  },
+  pillActive: { backgroundColor: colors.primary },
+  label: {
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: 'center',
+    color: colors.onNight,
+    opacity: 0.78,
+  },
+  labelActive: { fontFamily: fonts.bodyExtraBold, opacity: 1 },
 });
 
 /** «3» → «3 sin leer»; «9+» → «más de 9 sin leer» (lectores de pantalla). */

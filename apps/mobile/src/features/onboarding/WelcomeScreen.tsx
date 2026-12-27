@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     transform: [{ scale: 0.98 }],
   },
-  cardFocused: { borderColor: colors.primary, borderWidth: 3 },
+  cardFocused: { borderColor: colors.stroke, borderWidth: 3 },
   cardIcon: {
     width: 48,
     height: 48,

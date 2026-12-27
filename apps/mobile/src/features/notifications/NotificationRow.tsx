@@ -43,7 +43,7 @@ export function NotificationRow({
         <Icon
           name={(ICON_OF[item.icon] ?? 'information-circle-outline') as IconName}
           size={iconSizes.sm}
-          color={colors.primary}
+          color={colors.primaryInk}
         />
       </View>
       <View style={styles.text}>

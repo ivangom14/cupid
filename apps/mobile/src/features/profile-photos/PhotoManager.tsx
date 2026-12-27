@@ -317,7 +317,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
       </Pressable>
       {HIDDEN_LABELS[photo.moderationStatus] ? (
         <View style={styles.hiddenBadge} pointerEvents="none" testID={`${t}-hidden-${index}`}>
-          <AppText variant="overline" tone="onPrimary">
+          <AppText variant="overline" tone="onStrong">
             {HIDDEN_LABELS[photo.moderationStatus]}
           </AppText>
         </View>
@@ -349,7 +349,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     <View style={styles.dim} testID={`${t}-upload-${index}`}>
       {item.status === 'error' ? (
         <>
-          <AppText variant="caption" tone="onPrimary" testID={`${t}-upload-status-${index}`}>
+          <AppText variant="caption" tone="onStrong" testID={`${t}-upload-status-${index}`}>
             Error al subir
           </AppText>
           <Pressable
@@ -359,7 +359,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
             style={styles.uploadAction}
             testID={`${t}-upload-retry-${index}`}
           >
-            <AppText variant="label" tone="onPrimary">
+            <AppText variant="label" tone="onStrong">
               Reintentar
             </AppText>
           </Pressable>
@@ -370,7 +370,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
             style={styles.uploadAction}
             testID={`${t}-upload-discard-${index}`}
           >
-            <AppText variant="label" tone="onPrimary">
+            <AppText variant="label" tone="onStrong">
               Descartar
             </AppText>
           </Pressable>
@@ -379,7 +379,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         <>
           <AppText
             variant="caption"
-            tone="onPrimary"
+            tone="onStrong"
             accessibilityRole="progressbar"
             accessibilityLiveRegion="polite"
             testID={`${t}-upload-status-${index}`}
@@ -397,7 +397,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
             style={styles.uploadAction}
             testID={`${t}-upload-cancel-${index}`}
           >
-            <AppText variant="label" tone="onPrimary">
+            <AppText variant="label" tone="onStrong">
               Cancelar
             </AppText>
           </Pressable>
@@ -686,7 +686,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
                             />
                             {added ? (
                               <View style={styles.dim} pointerEvents="none">
-                                <Icon name="checkmark-circle" size={28} color={colors.onPrimary} />
+                                <Icon name="checkmark-circle" size={28} color={colors.onStrong} />
                               </View>
                             ) : null}
                           </Pressable>

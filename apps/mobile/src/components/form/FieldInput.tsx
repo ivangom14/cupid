@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
     ...Platform.select({ web: { fontSize: WEB_FIELD_FONT_SIZE, outlineWidth: 0 } }),
   },
   multiline: { minHeight: 112, textAlignVertical: 'top', paddingTop: spacing.md },
-  focused: { borderColor: colors.primary },
+  focused: { borderColor: colors.stroke },
   invalid: { borderColor: colors.danger },
 });

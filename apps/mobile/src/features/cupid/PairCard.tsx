@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -13,7 +12,7 @@ import {
   ProfilePhoto,
   type IconName,
 } from '@/components';
-import { colors, radii, shadows, spacing, verdictColors } from '@/design';
+import { colors, radii, shadows, spacing, strokes, verdictColors } from '@/design';
 import {
   sparksForPair,
   VERDICT_LABELS,
@@ -25,11 +24,11 @@ import {
 
 /** Cada tipo de chispa: icono + color (nunca solo color) y nombre para lectores de pantalla. */
 const SPARK_STYLES: Record<SparkKind, { icon: IconName; bg: string; fg: string; kind: string }> = {
-  interest: { icon: 'sparkles-outline', bg: colors.lime, fg: colors.onLime, kind: 'Afición' },
-  trait: { icon: 'person-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Rasgo' },
-  lifestyle: { icon: 'leaf-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Hábito' },
-  goal: { icon: 'flag-outline', bg: colors.primarySoft, fg: colors.primary, kind: 'Objetivo' },
-  plan: { icon: 'arrow-forward', bg: colors.primarySoft, fg: colors.primary, kind: 'Plan' },
+  interest: { icon: 'sparkles-outline', bg: colors.lilac, fg: colors.onLilac, kind: 'Afición' },
+  trait: { icon: 'person-outline', bg: colors.surface, fg: colors.onLilac, kind: 'Rasgo' },
+  lifestyle: { icon: 'leaf-outline', bg: colors.surface, fg: colors.onLilac, kind: 'Hábito' },
+  goal: { icon: 'flag-outline', bg: colors.surface, fg: colors.onLilac, kind: 'Objetivo' },
+  plan: { icon: 'arrow-forward', bg: colors.surface, fg: colors.onLilac, kind: 'Plan' },
   nearby: {
     icon: 'location-outline',
     bg: colors.backgroundAlt,
@@ -48,6 +47,13 @@ const PHOTO_MAX_RATIO = 3;
 const PHOTO_MIN_RATIO = 1.1;
 const GAP = spacing.xs;
 const PAD = spacing.sm;
+/** Marco de la polaroid: margen blanco y pie con nombre, ciudad y «Ver perfil». */
+const FRAME_PAD = spacing.sm;
+const CAPTION_H = 64;
+/** Hueco superior para la cinta y el giro. */
+const TAPE_SPACE = spacing.md;
+const FRAME_EXTRA = FRAME_PAD + CAPTION_H + TAPE_SPACE + spacing.md;
+const CONNECTOR_BOX = 52;
 
 interface Props {
   pair: CandidatePair;
@@ -75,21 +81,18 @@ function PersonPhoto({
   height,
   onOpen,
   voting,
+  side,
 }: {
   profile: PublicProfile;
   height: number;
   onOpen?: (profile: PublicProfile) => void;
   voting: boolean;
+  side: 'left' | 'right';
 }) {
   const count = mediaCount(profile);
-  const content = (
+  const photo = (
     <View style={[styles.photo, { height }]} testID={`photo-frame-${profile.id}`}>
       <ProfilePhoto profile={profile} index={0} style={StyleSheet.absoluteFill} />
-      <LinearGradient
-        colors={[colors.scrimTop, colors.scrimBottom]}
-        style={styles.scrim}
-        pointerEvents="none"
-      />
       {count > 1 ? (
         <View
           style={styles.count}
@@ -103,18 +106,37 @@ function PersonPhoto({
           </AppText>
         </View>
       ) : null}
+    </View>
+  );
+  // Copia tipo polaroid (Verbena): marco blanco con borde de tinta, cinta y un leve giro.
+  const content = (
+    <View style={[styles.polaroid, side === 'left' ? styles.tiltLeft : styles.tiltRight]}>
+      <View
+        style={[styles.tape, side === 'left' ? styles.tapeLeft : styles.tapeRight]}
+        pointerEvents="none"
+        aria-hidden
+      />
+      {photo}
       <View style={styles.caption} pointerEvents="none">
-        <AppText variant="bodyStrong" numberOfLines={1} style={styles.onPhoto}>
+        <AppText variant="title" numberOfLines={1} style={styles.name}>
           {`${profile.displayName}, ${profile.age}`}
         </AppText>
-        <AppText variant="caption" numberOfLines={1} style={styles.onPhotoMuted}>
+        <AppText variant="caption" tone="muted" numberOfLines={1}>
           {profile.city}
         </AppText>
+        {onOpen ? (
+          <View style={styles.more} aria-hidden>
+            <Icon name="eye-outline" size={SPARK_ICON} color={colors.onLilac} />
+            <AppText variant="caption" tone="onLilac" style={styles.moreText}>
+              Ver perfil
+            </AppText>
+          </View>
+        ) : null}
       </View>
     </View>
   );
   return (
-    <View style={styles.flex}>
+    <View style={[styles.flex, side === 'right' ? styles.raised : null]}>
       {onOpen ? (
         <Pressable
           accessibilityRole="button"
@@ -171,13 +193,16 @@ export function PairCard({
   const [sparksH, setSparksH] = useState(0);
   const sparks = sparksForPair(pair);
   const { first, second } = pair;
-  const colW = Math.max(0, (width - PAD * 2 - GAP) / 2);
+  const colW = Math.max(0, (width - PAD * 2 - GAP) / 2 - FRAME_PAD * 2 - strokes.ink * 2);
   const maxPhoto = colW * PHOTO_MAX_RATIO;
   const minPhoto = colW * PHOTO_MIN_RATIO;
   const photoH = Math.round(
     availableHeight === undefined
-      ? colW * 1.6
-      : Math.min(maxPhoto, Math.max(minPhoto, availableHeight - sparksH - PAD * 2 - GAP)),
+      ? colW * 1.5
+      : Math.min(
+          maxPhoto,
+          Math.max(minPhoto, availableHeight - sparksH - PAD * 2 - GAP - FRAME_EXTRA),
+        ),
   );
   const onSparksLayout = (e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
@@ -190,10 +215,25 @@ export function PairCard({
       testID={onOpenProfile ? 'pair-card' : undefined}
     >
       <View style={styles.people}>
-        <PersonPhoto profile={first} height={photoH} onOpen={onOpenProfile} voting={voting} />
-        <PersonPhoto profile={second} height={photoH} onOpen={onOpenProfile} voting={voting} />
+        <PersonPhoto
+          profile={first}
+          height={photoH}
+          onOpen={onOpenProfile}
+          voting={voting}
+          side="left"
+        />
+        <PersonPhoto
+          profile={second}
+          height={photoH}
+          onOpen={onOpenProfile}
+          voting={voting}
+          side="right"
+        />
         <View
-          style={[styles.connector, { top: photoH / 2 - CONNECTOR_WIDTH / 3 }]}
+          style={[
+            styles.connector,
+            { top: TAPE_SPACE + FRAME_PAD + photoH / 2 - CONNECTOR_BOX / 2 },
+          ]}
           pointerEvents="none"
         >
           <View style={styles.connectorBubble}>
@@ -215,7 +255,7 @@ export function PairCard({
           pointerEvents="none"
           aria-hidden
         >
-          <AppText variant="label" tone="onPrimary">
+          <AppText variant="label" tone="onStrong">
             {VERDICT_LABELS.no_fit}
           </AppText>
         </Animated.View>
@@ -244,17 +284,34 @@ export function PairCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: PAD,
-    gap: GAP,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    ...shadows.soft,
-  },
-  flex: { flex: 1 },
+  card: { padding: PAD, gap: GAP },
+  flex: { flex: 1, paddingTop: TAPE_SPACE },
+  raised: { paddingTop: TAPE_SPACE + spacing.md },
   people: { flexDirection: 'row', gap: GAP },
-  photo: { borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.backgroundAlt },
-  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, top: '55%' },
+  polaroid: {
+    padding: FRAME_PAD,
+    paddingBottom: 0,
+    backgroundColor: colors.surface,
+    borderRadius: radii.md - 2,
+    borderWidth: strokes.ink,
+    borderColor: colors.stroke,
+    ...shadows.stickerCorner,
+  },
+  tiltLeft: { transform: [{ rotate: '-3deg' }] },
+  tiltRight: { transform: [{ rotate: '2.6deg' }] },
+  tape: {
+    position: 'absolute',
+    zIndex: 2,
+    top: -spacing.md,
+    alignSelf: 'center',
+    width: 60,
+    height: 20,
+    borderRadius: 3,
+    opacity: 0.92,
+  },
+  tapeLeft: { backgroundColor: colors.lilac, transform: [{ rotate: '-4deg' }] },
+  tapeRight: { backgroundColor: colors.lime, transform: [{ rotate: '5deg' }] },
+  photo: { borderRadius: radii.sm - 2, overflow: 'hidden', backgroundColor: colors.backgroundAlt },
   count: {
     position: 'absolute',
     top: spacing.xs + spacing.xxs,
@@ -267,18 +324,29 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     backgroundColor: colors.photoChip,
   },
-  caption: { position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm },
+  caption: { height: CAPTION_H, justifyContent: 'center', paddingHorizontal: spacing.xxs },
+  name: { color: colors.ink },
+  more: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, marginTop: 2 },
+  moreText: { fontSize: 12, lineHeight: 16 },
   onPhoto: { color: colors.onPhoto },
-  onPhotoMuted: { color: colors.onPhotoMuted },
-  connector: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  connector: { position: 'absolute', zIndex: 3, left: 0, right: 0, alignItems: 'center' },
   connectorBubble: {
-    backgroundColor: colors.surface,
+    width: CONNECTOR_BOX,
+    height: CONNECTOR_BOX,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.lime,
     borderRadius: radii.pill,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xxs,
-    ...shadows.soft,
+    borderWidth: strokes.bold,
+    borderColor: colors.stroke,
+    ...shadows.stickerCorner,
   },
-  below: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  below: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+    paddingTop: spacing.sm,
+  },
   sparksBox: { gap: spacing.xs, paddingVertical: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   spark: {
@@ -293,13 +361,16 @@ const styles = StyleSheet.create({
   },
   stamp: {
     position: 'absolute',
-    top: spacing.sm,
+    zIndex: 4,
+    top: spacing.xl,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
     borderRadius: radii.pill,
+    borderWidth: strokes.bold,
+    borderColor: colors.stroke,
     opacity: 0,
   },
   stampLeft: { left: spacing.sm, backgroundColor: verdictColors.fit.solid },

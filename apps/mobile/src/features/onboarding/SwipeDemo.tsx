@@ -245,7 +245,7 @@ export function SwipeDemo({ onDecision }: Props) {
                 pointerEvents="none"
                 aria-hidden
               >
-                <AppText variant="label" tone="onPrimary">
+                <AppText variant="label" tone="onStrong">
                   No encajan
                 </AppText>
               </Animated.View>

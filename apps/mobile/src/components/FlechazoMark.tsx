@@ -33,9 +33,9 @@ export type FlechazoTone = 'onLight' | 'onAccent' | 'onNight';
 /** Combinaciones de color probadas: corazón · flecha · destello. */
 const TONES: Record<FlechazoTone, { heart: string; arrow: string; spark: string }> = {
   /** Sobre crema, blanco o violeta claro. */
-  onLight: { heart: colors.accent, arrow: colors.night, spark: colors.primary },
+  onLight: { heart: colors.accent, arrow: colors.night, spark: colors.lilac },
   /** Sobre el coral del botón «¡Flechazo!». */
-  onAccent: { heart: colors.onPrimary, arrow: colors.night, spark: colors.limeSoft },
+  onAccent: { heart: colors.onStrong, arrow: colors.night, spark: colors.limeSoft },
   /** Sobre violeta noche o fotos oscurecidas. */
   onNight: { heart: colors.accent, arrow: colors.onNight, spark: colors.lime },
 };

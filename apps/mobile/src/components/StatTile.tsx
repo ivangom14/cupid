@@ -25,7 +25,8 @@ export function StatTile({ value, label, icon, leading, tag }: Props) {
       accessibilityLabel={`${label}: ${value}${tag ? ` (${tag})` : ''}`}
     >
       <View style={styles.top}>
-        {leading ?? (icon ? <Icon name={icon} size={spacing.xl} color={colors.primary} /> : null)}
+        {leading ??
+          (icon ? <Icon name={icon} size={spacing.xl} color={colors.primaryInk} /> : null)}
         <AppText variant="h1" tone="primary">
           {value}
         </AppText>

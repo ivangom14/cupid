@@ -51,7 +51,7 @@ function Option({
       <Icon
         name={checked ? 'checkmark-circle' : 'help-circle-outline'}
         size={20}
-        color={checked ? colors.primary : colors.inkSubtle}
+        color={checked ? colors.primaryInk : colors.inkSubtle}
       />
       <AppText variant="bodyStrong">{label}</AppText>
     </Pressable>
