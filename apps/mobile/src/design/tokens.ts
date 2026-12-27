@@ -252,7 +252,7 @@ export const shadows = {
 /** Movimiento. Respetar «reducir movimiento»: usar `motion.reduced` (duraciones 0, sin rotación). */
 export const motion = {
   fast: 150,
-  base: 250,
+  base: 260,
   slow: 420,
   spring: { damping: 18, stiffness: 180, mass: 0.9 },
   swipe: {

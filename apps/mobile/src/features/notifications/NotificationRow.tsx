@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, type IconName } from '@/components';
 import { pressFeedback, type PressState } from '@/components/interaction';
-import { colors, iconSizes, MIN_TOUCH, radii, spacing } from '@/design';
+import { colors, iconSizes, MIN_TOUCH, radii, spacing, strokes } from '@/design';
 import { ICON_OF, relativeTime, type NotificationView } from '@/domain/notifications';
 import { useFocusVisible } from '@/platform';
 
@@ -43,7 +43,7 @@ export function NotificationRow({
         <Icon
           name={(ICON_OF[item.icon] ?? 'information-circle-outline') as IconName}
           size={iconSizes.sm}
-          color={colors.primaryInk}
+          color={colors.onLilac}
         />
       </View>
       <View style={styles.text}>
@@ -74,14 +74,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: MIN_TOUCH,
     padding: spacing.md,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
   },
-  unread: { backgroundColor: colors.surface },
+  unread: {
+    backgroundColor: colors.surface,
+    borderWidth: strokes.hair,
+    borderColor: colors.stroke,
+  },
   icon: {
     width: spacing.huge,
     height: spacing.huge,
     borderRadius: radii.pill,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.lilac,
     alignItems: 'center',
     justifyContent: 'center',
   },

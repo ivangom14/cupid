@@ -36,7 +36,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 12 | [Notificaciones y comunicaciones](12-notifications.md) | ✅ 🧪 (API real + Chromium emulado; push real sin probar; pendiente de tu validación: batería N1–N22; no aceptada) | `c6ee04a` |
 | 13 | [Hardening, auditoría integral y preparación para beta cerrada](13-hardening-beta-readiness.md) | 🛠 🧪 (implementada; pendiente de tu validación y de revisión jurídica de B-01; no aceptada) | `722ae95` |
 | R1 | [Propuesta de rediseño UX/UI (prototipo independiente)](R1-redesign-proposal.md) | ✅ 🧪 (Chromium emulado; elegida **Verbena + Lavanda**; no toca la app) | ver git log |
-| R2 | [Implementación de Verbena (bloque 1: fundamentos y Cupido)](R2-verbena-implementation.md) | 🛠 🧪 (Jest + Chromium emulado; pendiente de tu validación; bloques 2+ pendientes) | ver git log |
+| R2 | [Implementación de Verbena (bloques 1–3)](R2-verbena-implementation.md) | 🛠 🧪 (Jest + Chromium emulado; pendiente de tu validación) | ver git log |
 | 14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 
 ## Contratos de trabajo

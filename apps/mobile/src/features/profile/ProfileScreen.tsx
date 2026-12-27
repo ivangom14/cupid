@@ -17,7 +17,7 @@ import {
   StatTile,
   ToggleRow,
 } from '@/components';
-import { colors, MIN_TOUCH, radii, spacing } from '@/design';
+import { colors, MIN_TOUCH, radii, spacing, strokes } from '@/design';
 import {
   computeCompleteness,
   declaredAge,
@@ -478,11 +478,11 @@ function ProfileHeader({
           />
         </View>
         <View style={styles.headerText}>
-          <AppText variant="h1" accessibilityRole="header">
+          <AppText variant="h1" tone="onNight" accessibilityRole="header">
             {name}, {age}
           </AppText>
           {profile.basics.city ? (
-            <AppText variant="bodyStrong" tone="muted">
+            <AppText variant="bodyStrong" tone="onNight" style={styles.city}>
               {profile.basics.city}
             </AppText>
           ) : null}
@@ -502,7 +502,7 @@ function ProfileHeader({
           style={styles.flex}
           testID="profile-preview"
         />
-        <Button label="Editar" variant="soft" onPress={onEdit} testID="profile-edit" />
+        <Button label="Editar" variant="accent" onPress={onEdit} testID="profile-edit" />
       </View>
     </View>
   );
@@ -622,10 +622,24 @@ function MyProfileSection({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   skeleton: { height: 200, borderRadius: radii.lg, backgroundColor: colors.border },
-  header: { gap: spacing.md },
+  // Verbena: cabecera «Tú» en bloque noche, avatar con anillo mandarina.
+  header: {
+    gap: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radii.xl,
+    backgroundColor: colors.night,
+  },
   headerTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   headerText: { flex: 1, gap: spacing.xs },
-  avatar: { width: AVATAR, height: AVATAR, borderRadius: radii.pill, overflow: 'hidden' },
+  city: { opacity: 0.8 },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: radii.pill,
+    overflow: 'hidden',
+    borderWidth: strokes.bold + 1,
+    borderColor: colors.primary,
+  },
   tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   section: { gap: spacing.md },
@@ -634,7 +648,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   confirm: { gap: spacing.md },
   cta: { gap: spacing.md },
-  warning: { gap: spacing.md, backgroundColor: colors.accentSoft },
+  warning: { gap: spacing.md, backgroundColor: colors.lilac, borderColor: colors.lilac },
   list: { gap: spacing.xs },
   track: {
     height: spacing.sm,

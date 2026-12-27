@@ -313,7 +313,7 @@ export function RecommendationsScreen({ active = true }: { active?: boolean } = 
         onPress={() => setFilter(value)}
         style={[styles.segment, selected && styles.segmentSelected]}
       >
-        <AppText variant="label" tone={selected ? 'onPrimary' : 'primary'}>
+        <AppText variant="label" tone={selected ? 'onNight' : 'muted'}>
           {label} · {count}
         </AppText>
       </Pressable>
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.backgroundAlt,
     borderRadius: radii.pill,
     padding: spacing.xs,
   },
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radii.pill,
   },
-  segmentSelected: { backgroundColor: colors.primary },
+  segmentSelected: { backgroundColor: colors.night },
   skeleton: {
     width: '100%',
     aspectRatio: PHOTO_ASPECT,

@@ -30,7 +30,7 @@
 
 ## 2. Estado actual
 
-Rediseño R2 (2026-12-27, solo app móvil): `make check-mobile` ✅ ESLint, Prettier, `tsc`, Jest **1291/1291** (109 suites); revisión visual en Chromium emulado ([phases/R2](phases/R2-verbena-implementation.md)). La API no cambió.
+Rediseño R2 (2026-12-27, solo app móvil): `make check-mobile` ✅ ESLint, Prettier, `tsc`, Jest **1293/1293** (110 suites, bloques 1–3); revisión visual en Chromium emulado ([phases/R2](phases/R2-verbena-implementation.md)). La API no cambió.
 
 Última ejecución: **2026-12-25, Fase 13: hardening y preparación para beta** (entorno cloud, árbol de trabajo sin commit). Tabla completa en [phases/13 §Resultados reales](phases/13-hardening-beta-readiness.md#resultados-reales).
 

@@ -10,7 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, FlechazoMark, LoadingState, Logo, ProfilePhoto } from '@/components';
-import { colors, CONTENT_MAX_WIDTH, motion, radii, spacing } from '@/design';
+import { colors, CONTENT_MAX_WIDTH, motion, radii, spacing, strokes } from '@/design';
 import { useMyProfile } from '@/features/profile-editor/hooks';
 import { photosAsProfile } from '@/features/profile-photos';
 import { useReducedMotion } from '@/lib/motion';
@@ -121,7 +121,10 @@ export function MatchMoment({ matchId, onCelebrated, onClose, onViewConnection }
           ) : (
             <>
               <View style={styles.photos}>
-                <Animated.View style={leftStyle} testID="match-photo-mine">
+                <Animated.View
+                  style={[styles.ring, styles.ringMine, leftStyle]}
+                  testID="match-photo-mine"
+                >
                   {myProfile ? (
                     <ProfilePhoto
                       profile={myProfile}
@@ -136,7 +139,10 @@ export function MatchMoment({ matchId, onCelebrated, onClose, onViewConnection }
                 <Animated.View style={[styles.mark, markStyle]}>
                   <FlechazoMark size={spacing.huge + spacing.xl} tone="onNight" />
                 </Animated.View>
-                <Animated.View style={rightStyle} testID="match-photo-other">
+                <Animated.View
+                  style={[styles.ring, styles.ringOther, rightStyle]}
+                  testID="match-photo-other"
+                >
                   <ProfilePhoto
                     profile={other}
                     crop="head"
@@ -187,6 +193,10 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   photos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   mark: { marginHorizontal: -spacing.xl, zIndex: 1 },
+  // Verbena: anillos de color alrededor de las dos fotos sobre el fondo noche.
+  ring: { borderRadius: radii.pill, borderWidth: strokes.bold + 1, padding: spacing.xxs },
+  ringMine: { borderColor: colors.primary },
+  ringOther: { borderColor: colors.lime },
   placeholder: { borderRadius: radii.pill, backgroundColor: colors.primarySoft },
   text: { textAlign: 'center' },
   actions: { gap: spacing.sm, width: '100%' },

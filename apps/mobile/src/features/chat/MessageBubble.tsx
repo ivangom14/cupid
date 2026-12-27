@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components';
-import { colors, MIN_TOUCH, radii, spacing } from '@/design';
+import { MIN_TOUCH, colors, radii, spacing, strokes } from '@/design';
 
 import { clockTime } from './time';
 
@@ -110,14 +110,15 @@ const styles = StyleSheet.create({
   lineTheirs: { alignSelf: 'flex-start', alignItems: 'flex-start' },
   bubble: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.md,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radii.lg,
   },
+  // Verbena: propios en mandarina con texto ciruela; recibidos en blanco con filo de tinta.
   mine: { backgroundColor: colors.primary, borderBottomRightRadius: radii.xs },
   theirs: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: strokes.hair,
+    borderColor: colors.stroke,
     borderBottomLeftRadius: radii.xs,
   },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },

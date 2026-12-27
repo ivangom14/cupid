@@ -2,6 +2,11 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-27 · R2 — Verbena en la app (bloques 2 y 3)
+- «Para ti», celebración y detalle de conexión, chat (burbujas y campo), notificaciones, perfil «Tú» y estados vacío/error/carga con el lenguaje Verbena (pegatinas, bloques noche/lila, filos de tinta). Sin cambios de comportamiento, textos ni `testID`.
+- Iconos propios en SVG (`components/iconPaths.ts`) con los mismos nombres; `@expo/vector-icons` deja de importarse (sin dependencias nuevas: `react-native-svg` ya estaba). `durations.base` 260 ms.
+- `make check-mobile` ✅ (1293 pruebas); revisión en Chromium emulado. Detalle: [phases/R2](phases/R2-verbena-implementation.md).
+
 ## 2026-12-27 · R2 — Verbena en la app (bloque 1)
 
 - Tokens Verbena + Lavanda (mismos nombres semánticos; nuevos `primaryInk`, `onStrong`, `lilac`, `stroke`, sombras de pegatina). Botones, barra inferior flotante, chips, veredictos de Cupido, `PairCard` en polaroid y `ProfileDetailSheet` rediseñada con pestañas de la pareja, chispas y voto desde la ficha ([phases/R2](phases/R2-verbena-implementation.md), [DESIGN_SYSTEM](DESIGN_SYSTEM.md)). Sin dependencias nuevas; sin cambios en la API ni la BD.

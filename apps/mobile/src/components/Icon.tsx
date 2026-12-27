@@ -1,72 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { colors } from '@/design';
 
-/** Subconjunto tipado de Ionicons que usa la app. Añadir aquí antes de usar un icono nuevo. */
-export type IconName =
-  | 'sparkles'
-  | 'sparkles-outline'
-  | 'people'
-  | 'people-outline'
-  | 'person'
-  | 'person-outline'
-  | 'flash'
-  | 'close'
-  | 'checkmark'
-  | 'checkmark-circle'
-  | 'help'
-  | 'help-circle-outline'
-  | 'play-skip-forward'
-  | 'arrow-undo'
-  | 'arrow-back'
-  | 'arrow-forward'
-  | 'chevron-forward'
-  | 'chevron-back'
-  | 'chevron-down'
-  | 'information-circle-outline'
-  | 'location-outline'
-  | 'search'
-  | 'swap-horizontal'
-  | 'refresh'
-  | 'alert-circle-outline'
-  | 'hand-left-outline'
-  | 'hand-right-outline'
-  | 'settings-outline'
-  | 'eye-outline'
-  | 'leaf-outline'
-  | 'trash-outline'
-  | 'heart'
-  | 'heart-outline'
-  | 'images-outline'
-  | 'briefcase-outline'
-  | 'home-outline'
-  | 'ellipsis-horizontal'
-  | 'options-outline'
-  | 'stats-chart-outline'
-  | 'arrow-undo-outline'
-  | 'heart-circle-outline'
-  | 'hourglass-outline'
-  | 'link-outline'
-  | 'flag-outline'
-  | 'shield-checkmark-outline'
-  | 'chatbubble-ellipses-outline'
-  | 'chatbubble-ellipses'
-  | 'camera-outline'
-  | 'link'
-  | 'ribbon'
-  | 'trophy'
-  | 'trophy-outline'
-  | 'eye'
-  | 'locate'
-  | 'chatbubbles'
-  | 'thumbs-up'
-  | 'diamond'
-  | 'calendar'
-  | 'shield-checkmark'
-  | 'trending-up'
-  | 'lock-closed-outline'
-  | 'star'
-  | 'notifications-outline';
+import { GLYPHS, type Glyph } from './iconPaths';
+
+/**
+ * Nombres de icono (se conservan los de la etapa con Ionicons para no tocar las pantallas). Los
+ * glifos son propios (`iconPaths.ts`, rediseño Verbena). Añadir allí antes de usar un icono nuevo.
+ */
+export type IconName = keyof typeof GLYPHS;
 
 interface Props {
   name: IconName;
@@ -74,6 +16,30 @@ interface Props {
   color?: string;
 }
 
+const STROKE = 1.9;
+
+/** Icono decorativo (oculto a lectores de pantalla: el control que lo lleva tiene su etiqueta). */
 export function Icon({ name, size = 22, color = colors.ink }: Props) {
-  return <Ionicons name={name} size={size} color={color} aria-hidden />;
+  const glyph: Glyph = GLYPHS[name];
+  // Variante sólida: los nombres sin «-outline» rellenan los trazados marcados.
+  const solid = !name.endsWith('-outline');
+  const filled = new Set(solid ? (glyph.fill ?? []) : []);
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden testID={`icon-${name}`}>
+      {glyph.paths.map((d, i) => (
+        <Path
+          key={i}
+          d={d}
+          stroke={color}
+          strokeWidth={STROKE}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill={filled.has(i) ? color : 'none'}
+        />
+      ))}
+      {glyph.dots?.map(([cx, cy, r], i) => (
+        <Circle key={`d${i}`} cx={cx} cy={cy} r={r} fill={color} />
+      ))}
+    </Svg>
+  );
 }

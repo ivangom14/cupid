@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radii, spacing } from '@/design';
+import { colors, radii, spacing, strokes } from '@/design';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
@@ -14,7 +14,9 @@ interface Props {
 export function ErrorState({ message = 'Algo ha salido mal.', onRetry }: Props) {
   return (
     <View style={styles.box} accessibilityRole="alert">
-      <Icon name="alert-circle-outline" size={32} color={colors.danger} />
+      <View style={styles.icon} aria-hidden>
+        <Icon name="alert-circle-outline" size={30} color={colors.danger} />
+      </View>
       <AppText variant="h2" style={styles.center}>
         No hemos podido cargar los datos
       </AppText>
@@ -31,8 +33,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.xxl,
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    borderWidth: strokes.ink,
+    borderColor: colors.stroke,
+  },
+  icon: {
+    width: 56,
+    height: 56,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.dangerSoft,
-    borderRadius: radii.lg,
   },
   center: { textAlign: 'center' },
 });

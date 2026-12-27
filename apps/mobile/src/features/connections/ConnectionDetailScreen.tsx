@@ -11,7 +11,7 @@ import {
   LoadingState,
   PhotoGallery,
 } from '@/components';
-import { colors, PHOTO_ASPECT, radii, spacing } from '@/design';
+import { colors, PHOTO_ASPECT, radii, spacing, strokes } from '@/design';
 import { ConnectionsError } from '@/domain/connections';
 import { ConnectionError } from '@/domain/profile';
 import { matchTarget } from '@/domain/safety';
@@ -223,14 +223,20 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { gap: spacing.lg },
-  photo: { width: '100%', aspectRatio: PHOTO_ASPECT },
+  photo: {
+    width: '100%',
+    aspectRatio: PHOTO_ASPECT,
+    borderWidth: strokes.bold,
+    borderColor: colors.stroke,
+    borderRadius: radii.lg,
+  },
   head: { gap: spacing.xxs },
   section: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   confirm: {
     gap: spacing.sm,
-    backgroundColor: colors.primarySoft,
-    borderRadius: radii.md,
+    backgroundColor: colors.lilac,
+    borderRadius: radii.xl,
     padding: spacing.md,
   },
   actions: { flexDirection: 'row', gap: spacing.sm },

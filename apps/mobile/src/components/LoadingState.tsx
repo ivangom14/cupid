@@ -50,9 +50,9 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 280,
   },
-  avatar: { width: 56, height: 56, borderRadius: radii.pill, backgroundColor: colors.primaryLine },
+  avatar: { width: 56, height: 56, borderRadius: radii.pill, backgroundColor: colors.lilac },
   lines: { flex: 1, gap: spacing.sm },
-  line: { height: 12, borderRadius: radii.pill, backgroundColor: colors.primaryLine },
+  line: { height: 12, borderRadius: radii.pill, backgroundColor: colors.backgroundAlt },
   lineWide: { width: '90%' },
-  lineNarrow: { width: '55%', backgroundColor: colors.primarySoft },
+  lineNarrow: { width: '55%', backgroundColor: colors.lilac },
 });
