@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
@@ -411,6 +411,20 @@ describe('PhotoManager', () => {
     expect(screen.getByText('6 de 6')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /Opciones de la foto/ })).toHaveLength(6);
     expect(screen.queryByRole('button', { name: /Hueco libre/ })).toBeNull();
+  });
+
+  it('sizes every card explicitly at 4:5 once the grid is measured (not flattened on native)', async () => {
+    await renderHarness([device('a')]);
+    const empty = () => screen.getByRole('button', { name: 'Hueco libre 2: añadir foto' });
+    // 3 columnas en 342 px con 2 huecos de spacing.sm: celdas de ancho entero y alto = ancho / 0,8.
+    fireEvent(screen.getByTestId('photo-manager-grid'), 'layout', {
+      nativeEvent: { layout: { width: 342, height: 0, x: 0, y: 0 } },
+    });
+    await waitFor(() => {
+      const style = StyleSheet.flatten(empty().props.style) as { width: number; height: number };
+      expect(style.width).toBe(108);
+      expect(style.height).toBe(135);
+    });
   });
 });
 

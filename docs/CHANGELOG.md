@@ -2,12 +2,13 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
-## 2026-12-28 · S1 — Perfil simplificado y frases de Cupido (sin commit; pendiente de validación)
+## 2026-12-28 · S1 — Perfil simplificado y frases de Cupido (commit `1112b5d`)
 
 - Perfil: «Sobre ti» = bio, a qué te dedicas y ≤ 5 de 10 intereses planos (`interests-2`); **eliminados** preguntas, estilo de vida y rasgos en API, BD, motor, evaluaciones, conexiones, moderación, devtools, app, demo y pruebas. Asistente de 5 pasos. Migración `0014_simplified_profile` (mapeo de intereses, pérdida irreversible documentada). Afinidad `aff-2`, ciclos `cyc-2` ([ADR 0029](decisions/0029-perfil-simplificado-sin-preguntas.md)).
 - Cupido: «Chispas en común» sustituidas por una frase graciosa por pareja: puerto `core/llm`, tabla `matchmaking_pair_quips` (`0015`), `GET /cupid/assignments/{id}/quip`, respaldo local, `make quips-stats`; **proveedor desactivado por defecto** ([ADR 0030](decisions/0030-frases-de-cupido-generadas-por-llm.md)).
 - Dependencia nueva: `anthropic>=2.25.0` (SDK oficial del proveedor, solo en el adaptador; errores tipados y reintentos sin reimplementarlos).
-- API 2534/2534, app 1283/1283. Detalle: [phases/S1](phases/S1-simplified-profile-and-quips.md).
+- Corrección: en iOS/Android las miniaturas de «Tus fotos» salían achatadas (`width: '31%'` + `aspectRatio` en una fila con salto de línea cae a la altura mínima); ahora la rejilla se mide y cada celda recibe ancho y alto explícitos 4:5 (`PhotoManager`, prueba de regresión).
+- API 2534/2534, app 1284/1284. Detalle: [phases/S1](phases/S1-simplified-profile-and-quips.md).
 
 ## 2026-12-27 · R2 — Verbena en la app (bloques 2 y 3)
 - «Para ti», celebración y detalle de conexión, chat (burbujas y campo), notificaciones, perfil «Tú» y estados vacío/error/carga con el lenguaje Verbena (pegatinas, bloques noche/lila, filos de tinta). Sin cambios de comportamiento, textos ni `testID`.

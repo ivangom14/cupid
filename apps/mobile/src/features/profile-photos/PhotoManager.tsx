@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import type { LayoutChangeEvent, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, IconButton, Icon, PhotoGallery, ProfilePhoto } from '@/components';
@@ -80,6 +81,8 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
   const [editing, setEditing] = useState<Editing | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [viewing, setViewing] = useState<number | null>(null);
+  const grid = useGridCell();
+  const sampleGrid = useGridCell();
   const [picking, setPicking] = useState(false);
 
   const samples = useQuery({
@@ -299,7 +302,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     editing?.kind === 'new' ? editing.photo : editing ? photos[editing.index] : undefined;
 
   const renderThumb = (photo: MyPhoto, index: number) => (
-    <View key={photo.id} style={styles.cell}>
+    <View key={photo.id} style={[styles.cell, grid.cell]}>
       {renderReplacing(photo.id, index)}
       <Pressable
         accessibilityRole="button"
@@ -408,7 +411,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
 
   /** Tarjeta de una foto nueva que se está subiendo (aún no está en la lista del servidor). */
   const renderUpload = (item: UploadItem, index: number) => (
-    <View key={item.key} style={styles.cell}>
+    <View key={item.key} style={[styles.cell, grid.cell]}>
       <ProfilePhoto
         profile={photosAsProfile([item.preview], displayName)}
         crop="full"
@@ -431,7 +434,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
       accessibilityRole="button"
       accessibilityLabel={`Hueco libre ${index + 1}: añadir foto`}
       onPress={() => openPicker(null)}
-      style={[styles.cell, styles.empty]}
+      style={[styles.cell, grid.cell, styles.empty]}
       testID={`${t}-slot-${index}`}
     >
       <AppText variant="title" tone="muted" accessibilityElementsHidden>
@@ -464,7 +467,9 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
           La primera es tu foto principal
         </AppText>
       </View>
-      <View style={styles.grid}>{slots}</View>
+      <View style={styles.grid} onLayout={grid.onLayout} testID={`${t}-grid`}>
+        {slots}
+      </View>
       {hiddenCount > 0 ? (
         <AppText
           variant="caption"
@@ -658,7 +663,11 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
                       No se pudieron cargar las fotos de prueba.
                     </AppText>
                   ) : (
-                    <View style={styles.grid} testID={`${t}-samples`}>
+                    <View
+                      style={styles.grid}
+                      onLayout={sampleGrid.onLayout}
+                      testID={`${t}-samples`}
+                    >
                       {samples.data.map((sample, i) => {
                         const added = photos.some(
                           (p) =>
@@ -675,7 +684,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
                             aria-disabled={added}
                             disabled={added || (full && overlay.replaceIndex === null)}
                             onPress={() => addSample(sample, overlay.replaceIndex)}
-                            style={styles.cell}
+                            style={[styles.cell, sampleGrid.cell]}
                             testID={`${t}-sample-${i}`}
                           >
                             <ProfilePhoto
@@ -896,6 +905,28 @@ const HIDDEN_LABELS: Partial<Record<string, string>> = {
   removed: 'Retirada',
   needs_review: 'En revisión',
 };
+
+/** Columnas de la rejilla de fotos. */
+const GRID_COLUMNS = 3;
+
+/**
+ * Tamaño explícito de cada celda (proporción 4:5) a partir del ancho medido de la rejilla.
+ * En iOS/Android, `width: '%'` + `aspectRatio` dentro de una fila con salto de línea no
+ * respeta la proporción y la celda queda achatada a su altura mínima.
+ */
+function useGridCell(): { onLayout: (e: LayoutChangeEvent) => void; cell: ViewStyle | null } {
+  const [width, setWidth] = useState(0);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const next = Math.floor(e.nativeEvent.layout.width);
+    setWidth((prev) => (prev === next ? prev : next));
+  };
+  const cell = useMemo<ViewStyle | null>(() => {
+    if (width <= 0) return null;
+    const size = Math.floor((width - spacing.sm * (GRID_COLUMNS - 1)) / GRID_COLUMNS);
+    return { width: size, height: Math.round(size / PHOTO_ASPECT) };
+  }, [width]);
+  return { onLayout, cell };
+}
 
 const styles = StyleSheet.create({
   root: { gap: spacing.md },
