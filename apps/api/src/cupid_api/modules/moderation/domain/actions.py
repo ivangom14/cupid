@@ -28,7 +28,7 @@ PREVENTIVE_MAX_HOURS = 72
 REVOKE_OWN_WINDOW = timedelta(hours=24)
 APPEAL_WINDOW_ONE_SHOT = timedelta(days=30)
 
-REMOVABLE_FIELDS = frozenset({"first_name", "bio", "occupation"})  # + "answer:<question id>"
+REMOVABLE_FIELDS = frozenset({"first_name", "bio", "occupation"})
 
 
 @dataclass(frozen=True)
@@ -77,12 +77,8 @@ def requirement(kind: ActionKind, hours: int | None, *, preventive: bool) -> Act
 
 
 def parse_field(field: str) -> str | None:
-    """Normalised removable profile field (`first_name|bio|occupation|answer:<id>`) or None."""
-    if field in REMOVABLE_FIELDS:
-        return field
-    if field.startswith("answer:") and 8 <= len(field) <= 60:
-        return field
-    return None
+    """Normalised removable profile field (`first_name|bio|occupation`) or None."""
+    return field if field in REMOVABLE_FIELDS else None
 
 
 NOTICE_TEXT: dict[ActionKind, str] = {

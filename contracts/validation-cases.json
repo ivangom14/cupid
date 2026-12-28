@@ -331,17 +331,9 @@
         "bio": "Hola",
         "occupation": "Diseñadora",
         "interests": [
-          "running",
-          "books",
-          "wine"
-        ],
-        "lifestyle": [
-          "early_bird",
-          "has_dog"
-        ],
-        "traits": [
-          "calm",
-          "humor"
+          "sport",
+          "reading",
+          "food"
         ]
       },
       "expect": {
@@ -354,9 +346,7 @@
       "input": {
         "bio": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "occupation": null,
-        "interests": [],
-        "lifestyle": [],
-        "traits": []
+        "interests": []
       },
       "expect": {
         "errors": []
@@ -368,9 +358,7 @@
       "input": {
         "bio": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "occupation": null,
-        "interests": [],
-        "lifestyle": [],
-        "traits": []
+        "interests": []
       },
       "expect": {
         "errors": [
@@ -382,14 +370,24 @@
       }
     },
     {
+      "name": "about: occupation 50",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": "oooooooooooooooooooooooooooooooooooooooooooooooooo",
+        "interests": []
+      },
+      "expect": {
+        "errors": []
+      }
+    },
+    {
       "name": "about: occupation 51",
       "section": "about",
       "input": {
         "bio": "",
         "occupation": "ooooooooooooooooooooooooooooooooooooooooooooooooooo",
-        "interests": [],
-        "lifestyle": [],
-        "traits": []
+        "interests": []
       },
       "expect": {
         "errors": [
@@ -407,16 +405,33 @@
         "bio": "",
         "occupation": null,
         "interests": [
-          "running",
+          "sport",
           "chess"
-        ],
-        "lifestyle": [],
-        "traits": []
+        ]
       },
       "expect": {
         "errors": [
           {
             "field": "about.interests[1]",
+            "code": "unknown_option"
+          }
+        ]
+      }
+    },
+    {
+      "name": "about: retired interest id is unknown",
+      "section": "about",
+      "input": {
+        "bio": "",
+        "occupation": null,
+        "interests": [
+          "running"
+        ]
+      },
+      "expect": {
+        "errors": [
+          {
+            "field": "about.interests[0]",
             "code": "unknown_option"
           }
         ]
@@ -429,12 +444,10 @@
         "bio": "",
         "occupation": null,
         "interests": [
-          "running",
-          "yoga",
-          "running"
-        ],
-        "lifestyle": [],
-        "traits": []
+          "sport",
+          "music",
+          "sport"
+        ]
       },
       "expect": {
         "errors": [
@@ -446,416 +459,43 @@
       }
     },
     {
-      "name": "about: 10 interests",
+      "name": "about: 5 interests",
       "section": "about",
       "input": {
         "bio": "",
         "occupation": null,
         "interests": [
-          "running",
-          "cycling",
-          "swimming",
-          "padel",
-          "football",
-          "yoga",
-          "skating",
-          "climbing",
-          "gym",
-          "live_music"
-        ],
-        "lifestyle": [],
-        "traits": []
+          "sport",
+          "music",
+          "travel",
+          "food",
+          "film_series"
+        ]
       },
       "expect": {
         "errors": []
       }
     },
     {
-      "name": "about: 11 interests",
+      "name": "about: 6 interests",
       "section": "about",
       "input": {
         "bio": "",
         "occupation": null,
         "interests": [
-          "running",
-          "cycling",
-          "swimming",
-          "padel",
-          "football",
-          "yoga",
-          "skating",
-          "climbing",
-          "gym",
-          "live_music",
-          "guitar"
-        ],
-        "lifestyle": [],
-        "traits": []
+          "sport",
+          "music",
+          "travel",
+          "food",
+          "film_series",
+          "nature"
+        ]
       },
       "expect": {
         "errors": [
           {
             "field": "about.interests",
             "code": "too_many"
-          }
-        ]
-      }
-    },
-    {
-      "name": "about: exclusive schedule conflict",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [
-          "early_bird",
-          "night_owl"
-        ],
-        "traits": []
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "about.lifestyle[1]",
-            "code": "exclusive_conflict"
-          }
-        ]
-      }
-    },
-    {
-      "name": "about: exclusive pace conflict",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [
-          "quiet_life",
-          "has_dog",
-          "spontaneous"
-        ],
-        "traits": []
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "about.lifestyle[2]",
-            "code": "exclusive_conflict"
-          }
-        ]
-      }
-    },
-    {
-      "name": "about: non-exclusive category allows several",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [
-          "has_dog",
-          "has_cat"
-        ],
-        "traits": []
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "about: 7 lifestyle options",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [
-          "regular_exercise",
-          "has_dog",
-          "has_cat",
-          "home_cooking",
-          "vegetarian",
-          "remote_work",
-          "car_free"
-        ],
-        "traits": []
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "about.lifestyle",
-            "code": "too_many"
-          }
-        ]
-      }
-    },
-    {
-      "name": "about: unknown lifestyle",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [
-          "sleepwalker"
-        ],
-        "traits": []
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "about.lifestyle[0]",
-            "code": "unknown_option"
-          }
-        ]
-      }
-    },
-    {
-      "name": "about: 3 traits",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [],
-        "traits": [
-          "calm",
-          "humor",
-          "empathy"
-        ]
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "about: 4 traits",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [],
-        "traits": [
-          "calm",
-          "humor",
-          "empathy",
-          "adventure"
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "about.traits",
-            "code": "too_many"
-          }
-        ]
-      }
-    },
-    {
-      "name": "about: duplicate trait",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [],
-        "traits": [
-          "calm",
-          "calm"
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "about.traits[1]",
-            "code": "duplicate"
-          }
-        ]
-      }
-    },
-    {
-      "name": "about: unknown trait",
-      "section": "about",
-      "input": {
-        "bio": "",
-        "occupation": null,
-        "interests": [],
-        "lifestyle": [],
-        "traits": [
-          "telepathy"
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "about.traits[0]",
-            "code": "unknown_option"
-          }
-        ]
-      }
-    },
-    {
-      "name": "prompts: valid",
-      "section": "prompts",
-      "input": {
-        "prompts": [
-          {
-            "questionId": "sunday",
-            "answer": "Café y paseo."
-          },
-          {
-            "questionId": "date",
-            "answer": "Una exposición."
-          }
-        ]
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "prompts: empty list",
-      "section": "prompts",
-      "input": {
-        "prompts": []
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "prompts: duplicate question",
-      "section": "prompts",
-      "input": {
-        "prompts": [
-          {
-            "questionId": "sunday",
-            "answer": "a"
-          },
-          {
-            "questionId": "sunday",
-            "answer": "b"
-          }
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "prompts[1].questionId",
-            "code": "duplicate"
-          }
-        ]
-      }
-    },
-    {
-      "name": "prompts: empty answer",
-      "section": "prompts",
-      "input": {
-        "prompts": [
-          {
-            "questionId": "sunday",
-            "answer": "  "
-          }
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "prompts[0].answer",
-            "code": "required"
-          }
-        ]
-      }
-    },
-    {
-      "name": "prompts: answer 140",
-      "section": "prompts",
-      "input": {
-        "prompts": [
-          {
-            "questionId": "sunday",
-            "answer": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-          }
-        ]
-      },
-      "expect": {
-        "errors": []
-      }
-    },
-    {
-      "name": "prompts: answer 141",
-      "section": "prompts",
-      "input": {
-        "prompts": [
-          {
-            "questionId": "sunday",
-            "answer": "ok"
-          },
-          {
-            "questionId": "date",
-            "answer": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-          }
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "prompts[1].answer",
-            "code": "too_long"
-          }
-        ]
-      }
-    },
-    {
-      "name": "prompts: four prompts",
-      "section": "prompts",
-      "input": {
-        "prompts": [
-          {
-            "questionId": "sunday",
-            "answer": "a"
-          },
-          {
-            "questionId": "date",
-            "answer": "a"
-          },
-          {
-            "questionId": "laugh",
-            "answer": "a"
-          },
-          {
-            "questionId": "talk",
-            "answer": "a"
-          }
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "prompts",
-            "code": "too_many"
-          }
-        ]
-      }
-    },
-    {
-      "name": "prompts: unknown question",
-      "section": "prompts",
-      "input": {
-        "prompts": [
-          {
-            "questionId": "pet_peeve",
-            "answer": "a"
-          }
-        ]
-      },
-      "expect": {
-        "errors": [
-          {
-            "field": "prompts[0].questionId",
-            "code": "unknown_option"
           }
         ]
       }
@@ -1774,11 +1414,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": null,
         "photoCount": 0
       },
@@ -1792,10 +1429,9 @@
           ],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
           "percent": 0
         }
@@ -1816,11 +1452,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": null,
         "photoCount": 0
       },
@@ -1831,12 +1464,11 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 18
+          "percent": 20
         }
       }
     },
@@ -1856,11 +1488,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": null,
         "photoCount": 0
       },
@@ -1875,12 +1504,11 @@
           ],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 27
+          "percent": 30
         }
       }
     },
@@ -1896,11 +1524,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": null,
         "photoCount": 0
       },
@@ -1918,10 +1543,9 @@
           ],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
           "percent": 0
         }
@@ -1944,11 +1568,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [
             "man"
@@ -1964,12 +1585,11 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 55
+          "percent": 60
         }
       }
     },
@@ -1991,21 +1611,11 @@
           "bio": "Hola",
           "occupation": null,
           "interests": [
-            "running",
-            "books",
-            "wine"
-          ],
-          "lifestyle": [
-            "early_bird"
-          ],
-          "traits": []
+            "sport",
+            "reading",
+            "food"
+          ]
         },
-        "prompts": [
-          {
-            "questionId": "sunday",
-            "answer": "Paseo"
-          }
-        ],
         "preferences": {
           "genders": [
             "man",
@@ -2020,8 +1630,10 @@
           "cupidReady": true,
           "seekingReady": true,
           "missingRequired": [],
-          "missingRecommended": [],
-          "percent": 100
+          "missingRecommended": [
+            "occupation"
+          ],
+          "percent": 90
         }
       }
     },
@@ -2042,11 +1654,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [
             "man"
@@ -2064,12 +1673,11 @@
           ],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 45
+          "percent": 50
         }
       }
     },
@@ -2090,11 +1698,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [
             "man"
@@ -2110,12 +1715,11 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 55
+          "percent": 60
         }
       }
     },
@@ -2136,11 +1740,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [
             "man"
@@ -2156,11 +1757,10 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
-            "interests",
-            "prompts",
-            "lifestyle"
+            "occupation",
+            "interests"
           ],
-          "percent": 64
+          "percent": 70
         }
       }
     },
@@ -2181,11 +1781,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [
             "man"
@@ -2203,12 +1800,11 @@
           ],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 45
+          "percent": 50
         }
       }
     },
@@ -2229,11 +1825,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [],
           "anyGender": false
@@ -2249,12 +1842,11 @@
           ],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 45
+          "percent": 50
         }
       }
     },
@@ -2276,13 +1868,10 @@
           "bio": "",
           "occupation": null,
           "interests": [
-            "running",
-            "books"
-          ],
-          "lifestyle": [],
-          "traits": []
+            "sport",
+            "reading"
+          ]
         },
-        "prompts": [],
         "preferences": {
           "genders": [
             "man"
@@ -2298,12 +1887,11 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 55
+          "percent": 60
         }
       }
     },
@@ -2322,11 +1910,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": null,
         "photoCount": 0
       },
@@ -2337,12 +1922,11 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 18
+          "percent": 20
         }
       }
     },
@@ -2363,11 +1947,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [],
           "anyGender": true
@@ -2381,12 +1962,11 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 55
+          "percent": 60
         }
       }
     },
@@ -2407,11 +1987,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [
             "woman"
@@ -2427,12 +2004,11 @@
           "missingRequired": [],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 55
+          "percent": 60
         }
       }
     },
@@ -2453,11 +2029,8 @@
         "about": {
           "bio": "",
           "occupation": null,
-          "interests": [],
-          "lifestyle": [],
-          "traits": []
+          "interests": []
         },
-        "prompts": [],
         "preferences": {
           "genders": [],
           "anyGender": false
@@ -2473,12 +2046,11 @@
           ],
           "missingRecommended": [
             "bio",
+            "occupation",
             "interests",
-            "prompts",
-            "more_photos",
-            "lifestyle"
+            "more_photos"
           ],
-          "percent": 45
+          "percent": 50
         }
       }
     }

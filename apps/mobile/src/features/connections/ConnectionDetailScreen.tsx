@@ -99,14 +99,6 @@ export function ConnectionDetailScreen({ id }: { id: string }) {
           </AppText>
         </View>
         {profile.bio ? <AppText>{profile.bio}</AppText> : null}
-        {profile.prompts.map((p) => (
-          <View key={p.id}>
-            <AppText variant="caption" tone="muted">
-              {p.question}
-            </AppText>
-            <AppText variant="h2">{p.answer}</AppText>
-          </View>
-        ))}
         {data.sparks.length > 0 ? (
           <View style={styles.section}>
             <AppText variant="overline" tone="subtle" accessibilityRole="header">

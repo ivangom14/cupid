@@ -15,7 +15,8 @@ from pydantic import ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from cupid_api.core.schemas import ApiModel
-from cupid_api.modules.profiles.domain.catalog import InterestId, LifestyleId, PromptId, TraitId
+from cupid_api.modules.matchmaking.application.quips import QuipSource
+from cupid_api.modules.profiles.domain.catalog import InterestId
 from cupid_api.modules.profiles.presentation.schemas import PhotoCrop
 
 
@@ -59,21 +60,6 @@ class PairSlot(StrEnum):
     SECOND = "second"
 
 
-class SparkKind(StrEnum):
-    INTEREST = "interest"
-    LIFESTYLE = "lifestyle"
-    TRAIT = "trait"
-    NEARBY = "nearby"
-
-
-class Spark(ApiModel):
-    """A real coincidence declared by BOTH people. `id` = catalog id (null for `nearby`)."""
-
-    kind: SparkKind
-    id: str | None
-    label: str
-
-
 class AssignmentPhotoUrls(ApiModel):
     """Relative, assignment-bound signed URLs (valid until `mediaExpiresAt`)."""
 
@@ -89,11 +75,6 @@ class AssignmentPhoto(ApiModel):
     urls: AssignmentPhotoUrls
 
 
-class MemberPrompt(ApiModel):
-    question_id: PromptId
-    answer: str
-
-
 class PairMember(ApiModel):
     """Public profile of one person of the pair (no surname, no distance, no identifiers)."""
 
@@ -104,10 +85,16 @@ class PairMember(ApiModel):
     occupation: str | None
     bio: str
     interests: list[InterestId]
-    lifestyle: list[LifestyleId]
-    traits: list[TraitId]
-    prompts: list[MemberPrompt]
     photos: list[AssignmentPhoto]
+
+
+class PairQuip(ApiModel):
+    """A light-hearted line about the pair (never a promise, score or private datum)."""
+
+    text: str
+    source: QuipSource
+    # Only for a fallback that may be replaced by a generated one if asked again later.
+    retry_after_seconds: int | None
 
 
 class CupidAssignment(ApiModel):
@@ -120,7 +107,8 @@ class CupidAssignment(ApiModel):
     viewed_at: datetime | None
     first: PairMember
     second: PairMember
-    sparks: list[Spark]
+    # Only a stored generated line of the current profiles; otherwise ask `…/quip`.
+    quip: PairQuip | None
     media_expires_at: datetime
 
 

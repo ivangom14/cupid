@@ -90,8 +90,6 @@ def _values_of(facts: CandidateFacts) -> dict[str, object]:
         "max_distance_km": facts.max_distance_km,
         "locality_id": facts.locality_id,
         "interests": sorted(i.value for i in facts.interests),
-        "lifestyle": sorted(i.value for i in facts.lifestyle),
-        "traits": sorted(i.value for i in facts.traits),
         "profile_version": facts.profile_version,
         "preferences_version": facts.preferences_version,
     }
@@ -100,7 +98,7 @@ def _values_of(facts: CandidateFacts) -> dict[str, object]:
 def _differs(row: CandidateModel, values: dict[str, object]) -> bool:
     for key, value in values.items():
         stored = getattr(row, key)
-        if key in ("interests", "lifestyle", "traits", "accepted_genders"):
+        if key in ("interests", "accepted_genders"):
             stored = sorted(stored)
         if stored != value:
             return True

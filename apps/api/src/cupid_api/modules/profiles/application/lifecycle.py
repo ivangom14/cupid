@@ -22,7 +22,7 @@ class ProfilesLifecycleListener:
     async def on_account_deleted(
         self, session: AsyncSession, account_id: uuid.UUID, now: datetime
     ) -> None:
-        # Cascades to interests, lifestyle, traits, prompts and search preferences.
+        # Cascades to interests and search preferences.
         await session.execute(sa.delete(ProfileModel).where(ProfileModel.account_id == account_id))
         await session.execute(
             sa.delete(OnboardingDraftModel).where(OnboardingDraftModel.account_id == account_id)

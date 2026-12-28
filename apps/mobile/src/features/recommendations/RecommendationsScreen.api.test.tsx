@@ -55,7 +55,7 @@ describe('«Para ti» con recomendaciones reales', () => {
     const card = await screen.findByTestId('rec-r1');
     expect(within(card).getByText('Lucía, 31')).toBeTruthy();
     expect(within(card).getByText('Los Cupidos creen que podríais encajar')).toBeTruthy();
-    expect(within(card).getByText('Senderismo')).toBeTruthy();
+    expect(within(card).getByText('Naturaleza')).toBeTruthy();
     expect(screen.queryByTestId('rec-r2')).toBeNull();
     expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.queryByText(/\d+ Cupidos|%| km/)).toBeNull();

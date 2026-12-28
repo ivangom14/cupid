@@ -17,7 +17,6 @@ export function errorMessage(code: ValidationCode, field = ''): string {
       if (is('basics.gender')) return 'Elige una opción para buscar pareja';
       if (is('photos')) return 'Añade al menos una foto para buscar pareja';
       if (is('preferences.genders')) return 'Elige al menos una opción';
-      if (field.startsWith('prompts[')) return 'Escribe una respuesta o quita la pregunta';
       if (is('roles')) return 'Elige al menos un modo';
       return 'Este campo es obligatorio';
     case 'too_short':
@@ -27,13 +26,12 @@ export function errorMessage(code: ValidationCode, field = ''): string {
       if (is('basics.firstName')) return `El nombre admite hasta ${L.firstNameMax} caracteres`;
       if (is('basics.city')) return `La ciudad admite hasta ${L.cityMax} caracteres`;
       if (is('about.bio')) return `La descripción admite hasta ${L.bioMax} caracteres`;
-      if (is('about.occupation')) return `La profesión admite hasta ${L.occupationMax} caracteres`;
-      if (field.startsWith('prompts['))
-        return `La respuesta admite hasta ${L.promptAnswerMax} caracteres`;
+      if (is('about.occupation'))
+        return `«A qué te dedicas» admite hasta ${L.occupationMax} caracteres`;
       return 'Es demasiado largo';
     case 'invalid_format':
       // Enlaces o correos en un texto público (422 `profile_text_not_allowed`).
-      if (is('about.bio') || is('about.occupation') || /^prompts\[\d+\]\.answer/.test(field)) {
+      if (is('about.bio') || is('about.occupation')) {
         return 'No incluyas enlaces ni correos electrónicos en tu perfil público';
       }
       if (is('basics.firstName')) {
@@ -55,14 +53,8 @@ export function errorMessage(code: ValidationCode, field = ''): string {
       return 'Esa opción está repetida';
     case 'too_many':
       if (is('about.interests')) return `Puedes elegir hasta ${L.interestsMax} intereses`;
-      if (is('about.lifestyle'))
-        return `Puedes elegir hasta ${L.lifestyleMax} opciones de estilo de vida`;
-      if (is('about.traits')) return `Puedes elegir hasta ${L.traitsMax} rasgos`;
-      if (is('prompts')) return `Puedes responder hasta ${L.promptsMax} preguntas`;
       if (is('photos')) return `Puedes subir hasta ${L.photosMax} fotos`;
       return 'Has elegido demasiadas opciones';
-    case 'exclusive_conflict':
-      return 'En este grupo solo puedes elegir una opción';
     case 'invalid_range':
       if (is('preferences.ageMin')) return 'La edad mínima no puede ser mayor que la máxima';
       return 'El rango no es válido';

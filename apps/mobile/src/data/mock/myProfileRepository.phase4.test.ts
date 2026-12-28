@@ -80,8 +80,7 @@ describe('mock repository (demo) — phase 4 operations', () => {
         cityId: '28079',
         gender: null,
       },
-      about: { bio: '', occupation: null, interests: [], lifestyle: [], traits: [] },
-      prompts: [],
+      about: { bio: '', occupation: null, interests: [] },
       photos: [],
     });
     expect(saved.basics.cityId).toBe('28079');

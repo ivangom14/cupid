@@ -21,8 +21,6 @@ from cupid_api.modules.profiles.domain.catalog import (
     PROFILE_LIMITS,
     Gender,
     InterestId,
-    LifestyleId,
-    TraitId,
 )
 
 CityMode = Literal["realistic", "madrid_dense", "spread"]
@@ -190,11 +188,9 @@ def generate_population(
     config: PopulationConfig, seed: int, today: date = date(2026, 12, 11)
 ) -> Population:
     """Deterministic for (config, seed). Candidates are seek-only + both; Cupids are cupid-only +
-    both. Interests/lifestyle/traits use real catalog ids; optional lists may be empty."""
+    both. Interests use real catalog ids (at most `PROFILE_LIMITS.interests_max`)."""
     rng = random.Random(f"population|{seed}")
     interest_ids = list(InterestId)
-    lifestyle_ids = list(LifestyleId)
-    trait_ids = list(TraitId)
     rng.shuffle(interest_ids)  # which interests are "popular" depends on the seed
     people: list[SyntheticPerson] = []
     for _ in range(config.n_people):
@@ -223,9 +219,9 @@ def generate_population(
                 age_max=hi,
                 max_distance_km=km,
                 locality_id=_pick_city(rng, config.city_mode).locality_id,
-                interests=_zipf_sample(rng, interest_ids, rng.randint(3, 10)),
-                lifestyle=_zipf_sample(rng, lifestyle_ids, rng.choice((0, 0, 1, 2, 3, 4, 5))),
-                traits=_zipf_sample(rng, trait_ids, rng.choice((0, 0, 1, 2, 3, 4))),
+                interests=_zipf_sample(
+                    rng, interest_ids, rng.randint(2, PROFILE_LIMITS.interests_max)
+                ),
             )
         people.append(SyntheticPerson(account_id, seeks, cupid, is_new, facts))
     candidates = sorted(

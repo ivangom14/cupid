@@ -32,14 +32,7 @@ async def presentation_facts_many(
         out[account_id] = PresentationFacts(
             photo_ids=tuple(str(p.id) for p in photos.get(account_id, [])),
             bio=about.bio or "",
-            tags=frozenset(
-                [
-                    *(i.value for i in about.interests),
-                    *(i.value for i in about.lifestyle),
-                    *(i.value for i in about.traits),
-                ]
-            ),
-            prompts=tuple(p.answer for p in profile.prompts),
+            tags=frozenset(i.value for i in about.interests),
             locality_id=profile.basics.city.id if profile.basics.city is not None else None,
         )
     return out

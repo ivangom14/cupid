@@ -70,13 +70,6 @@ BIOS = (
     "Prefiero un plan pequeño y bueno a una fiesta enorme.",
     "Curioso con casi todo, sobre todo con la gente.",
 )
-ANSWERS = (
-    "Un paseo largo y una cena improvisada.",
-    "Cualquier plan que acabe con risas.",
-    "Música en directo y conversación sin móvil.",
-    "Un mercado, un vermut y ninguna prisa.",
-)
-_PROMPT_IDS = ("sunday", "date", "laugh", "talk", "win", "know")
 
 
 # ------------------------------------------------------------------------------------ guards
@@ -260,11 +253,8 @@ class Person:
     age_max: int = 99
     km: int = 50
     interests: tuple[str, ...] = ()
-    lifestyle: tuple[str, ...] = ()
-    traits: tuple[str, ...] = ()
     bio: str = ""
     occupation: str | None = None
-    prompts: tuple[tuple[str, str], ...] = ()
     photos: int = 0
     sensitive_consent: bool = False
     preferences: bool = False
@@ -357,26 +347,11 @@ async def insert_people(
             for p in persons
         ),
     )
-    for table, column, attr in (
-        ("profile_interests", "interest_id", "interests"),
-        ("profile_lifestyle", "lifestyle_id", "lifestyle"),
-        ("profile_traits", "trait_id", "traits"),
-    ):
-        await copy_rows(
-            session,
-            table,
-            ("account_id", column, "position"),
-            (
-                (p.account_id, value, pos)
-                for p in persons
-                for pos, value in enumerate(getattr(p, attr))
-            ),
-        )
     await copy_rows(
         session,
-        "profile_prompts",
-        ("account_id", "question_id", "answer", "position"),
-        ((p.account_id, q, a, pos) for p in persons for pos, (q, a) in enumerate(p.prompts)),
+        "profile_interests",
+        ("account_id", "interest_id", "position"),
+        ((p.account_id, value, pos) for p in persons for pos, value in enumerate(p.interests)),
     )
     await copy_rows(
         session,

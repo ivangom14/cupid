@@ -14,9 +14,7 @@ BASICS = {"firstName": "Zoe", "cityId": "28079", "gender": "woman"}
 ABOUT = {
     "bio": "BIO-MARKER-77 camino por la sierra.",
     "occupation": "Diseñadora",
-    "interests": ["running", "books", "wine"],
-    "lifestyle": ["early_bird"],
-    "traits": ["curiosity"],
+    "interests": ["sport", "reading", "food"],
 }
 PREFS = {"genders": ["man"], "anyGender": False, "ageMin": 25, "ageMax": 40, "maxDistanceKm": 50}
 
@@ -139,7 +137,8 @@ async def test_all_inputs_forbid_extra_fields(ana: Session) -> None:
     cases: list[tuple[str, str, Any]] = [
         ("PATCH", "/profile", {"basics": {**BASICS, "extra": 1}}),
         ("PATCH", "/profile", {"about": {**ABOUT, "extra": 1}}),
-        ("PATCH", "/profile", {"prompts": [{"questionId": "x", "answer": "y", "extra": 1}]}),
+        ("PATCH", "/profile", {"prompts": []}),
+        ("PATCH", "/profile", {"about": {"lifestyle": []}}),
         ("PUT", "/roles", {"cupid": True, "seeking": False, "extra": 1}),
         ("PUT", "/preferences", {**PREFS, "extra": 1}),
         ("PUT", "/onboarding-draft", {"step": "basics", "values": {}, "extra": 1}),
@@ -322,7 +321,6 @@ NUL = "a\u0000b"
         "draft_nan",
         "name_nul",
         "bio_nul",
-        "prompt_nul",
         "occupation_nul",
         "draft_surrogate",
         "draft_deep",
@@ -371,11 +369,7 @@ async def test_hostile_text_never_causes_a_500(ana: Session, vector: str) -> Non
             f"{ME}/profile", json={"about": {"occupation": NUL}}, headers=bearer(t)
         )
     else:
-        r = await h.client.patch(
-            f"{ME}/profile",
-            json={"prompts": [{"questionId": "sunday", "answer": NUL}]},
-            headers=bearer(t),
-        )
+        raise AssertionError(vector)
     assert r.status_code < 500, (vector, r.status_code, r.text[:200])
 
 

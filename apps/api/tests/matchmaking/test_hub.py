@@ -69,7 +69,7 @@ async def real(
     await user.patch(
         {
             "basics": {"firstName": name, "cityId": "28079", "gender": gender},
-            "about": {"bio": "Hola", "interests": ["running", "books"]},
+            "about": {"bio": "Hola", "interests": ["sport", "reading"]},
         }
     )
     await user.put("/me/roles", {"cupid": True, "seeking": True})
@@ -100,7 +100,7 @@ async def test_the_index_follows_every_step_of_the_api(bed: Bed) -> None:
     assert await ana.indexed()  # the photo completes the profile: indexed in the SAME request
     row = await ana.row()
     assert (row.gender, row.accepted_genders, row.preferences_version) == ("woman", ["man"], 1)
-    assert row.interests == ["books", "running"]
+    assert row.interests == ["reading", "sport"]
 
     await ana.put(
         "/me/preferences",
@@ -121,8 +121,8 @@ async def test_the_index_follows_every_step_of_the_api(bed: Bed) -> None:
     )
     assert sorted(row.accepted_genders) == ["man", "nonbinary"]
 
-    await ana.patch({"about": {"bio": "Hola", "interests": ["yoga"]}})
-    assert (await ana.row()).interests == ["yoga"]
+    await ana.patch({"about": {"bio": "Hola", "interests": ["plans"]}})
+    assert (await ana.row()).interests == ["plans"]
 
     await ana.put("/me/roles", {"cupid": True, "seeking": False})
     assert not await ana.indexed()  # Cupid only

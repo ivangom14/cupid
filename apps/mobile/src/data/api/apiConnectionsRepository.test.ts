@@ -35,8 +35,8 @@ describe('api connections repository: feed mapping', () => {
     expect(first).toMatchObject({
       origin: 'community',
       communitySupport: { supporters: 0, evaluations: 0, isSimulated: false },
-      sharedInterests: ['Senderismo'],
-      affinityReasons: ['Senderismo'],
+      sharedInterests: ['Naturaleza'],
+      affinityReasons: ['Naturaleza'],
     });
     expect(first.profile).toMatchObject({
       id: 'r1',
@@ -44,7 +44,7 @@ describe('api connections repository: feed mapping', () => {
       age: 31,
       city: 'Madrid',
       isSynthetic: false,
-      interests: ['Senderismo'],
+      interests: ['Naturaleza'],
     });
     expect(first.profile.distanceKm).toBeUndefined();
     expect(first.profile.photos[0]?.source).toEqual({
@@ -191,7 +191,7 @@ describe('api connections repository: connections, celebration and impact', () =
     );
     const d = await repo.getConnection('m1');
     expect(d.profile?.displayName).toBe('Lucía');
-    expect(d.sparks).toEqual([{ kind: 'interest', label: 'Senderismo' }]);
+    expect(d.sparks).toEqual([{ kind: 'interest', label: 'Naturaleza' }]);
     expect(d.chatAvailable).toBe(false);
     expect((await repo.getConnection('m2')).profile).toBeNull();
     await expect(repo.getConnection('zz')).rejects.toMatchObject({ code: 'match_not_found' });

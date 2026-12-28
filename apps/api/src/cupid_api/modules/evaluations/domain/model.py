@@ -83,8 +83,7 @@ class PresentationFacts:
 
     photo_ids: tuple[str, ...]  # ready photos, in display order (position 0 = main photo)
     bio: str
-    tags: frozenset[str]  # interest, lifestyle and trait ids
-    prompts: tuple[str, ...]  # prompt answers (text)
+    tags: frozenset[str]  # interest ids
     locality_id: str | None
 
 
@@ -95,7 +94,6 @@ class Fingerprint:
     photo_ids: tuple[str, ...]
     bio: frozenset[str]
     tags: frozenset[str]
-    prompts: frozenset[str]
     locality_id: str | None
 
     def to_json(self) -> dict[str, Any]:
@@ -103,17 +101,16 @@ class Fingerprint:
             "photos": list(self.photo_ids),
             "bio": sorted(self.bio),
             "tags": sorted(self.tags),
-            "prompts": sorted(self.prompts),
             "locality": self.locality_id,
         }
 
     @classmethod
     def from_json(cls, raw: dict[str, Any]) -> "Fingerprint":
+        """Tolerant of older stored JSON: unknown keys (e.g. `prompts`) are ignored."""
         return cls(
             photo_ids=tuple(str(x) for x in raw.get("photos", [])),
             bio=frozenset(str(x) for x in raw.get("bio", [])),
             tags=frozenset(str(x) for x in raw.get("tags", [])),
-            prompts=frozenset(str(x) for x in raw.get("prompts", [])),
             locality_id=raw.get("locality"),
         )
 

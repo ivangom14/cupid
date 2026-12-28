@@ -28,9 +28,6 @@ export function emptyFormValues(): ProfileFormValues {
     bio: '',
     occupation: '',
     interests: [],
-    lifestyle: [],
-    traits: [],
-    prompts: [],
     preferences: null,
   };
 }
@@ -47,9 +44,6 @@ export function profileToFormValues(profile: MyProfile): ProfileFormValues {
     bio: profile.about.bio,
     occupation: profile.about.occupation ?? '',
     interests: [...profile.about.interests],
-    lifestyle: [...profile.about.lifestyle],
-    traits: [...profile.about.traits],
-    prompts: profile.prompts.map((p) => ({ ...p })),
     preferences: profile.preferences
       ? { ...profile.preferences, genders: [...profile.preferences.genders] }
       : null,

@@ -55,9 +55,7 @@ async def _pool(bed: Bed, *, shared: bool = True) -> list[uuid.UUID]:
             await bed.person(
                 f"Ana{i}",
                 born=date(1992, 1, 1 + i),
-                interests=("running", "books") if shared else ("yoga" if i == 0 else "wine",),
-                lifestyle=("early_bird",) if shared else (),
-                traits=("curiosity",) if shared else (),
+                interests=("sport", "reading") if shared else ("plans" if i == 0 else "food",),
             )
         )
         people.append(
@@ -66,9 +64,7 @@ async def _pool(bed: Bed, *, shared: bool = True) -> list[uuid.UUID]:
                 gender="man",
                 genders=("woman",),
                 born=date(1991, 1, 1 + i),
-                interests=("running", "books") if shared else ("cinema" if False else "guitar",),
-                lifestyle=("early_bird",) if shared else (),
-                traits=("curiosity",) if shared else (),
+                interests=("sport", "reading") if shared else ("music",),
             )
         )
     await bed.generate(max_seeds=50)
@@ -128,7 +124,7 @@ async def test_top_up_returns_pairs_without_private_data(bed: Bed) -> None:
         "viewedAt",
         "first",
         "second",
-        "sparks",
+        "quip",
         "mediaExpiresAt",
     }
     assert item["status"] == "assigned" and item["viewedAt"] is None
@@ -142,9 +138,6 @@ async def test_top_up_returns_pairs_without_private_data(bed: Bed) -> None:
             "occupation",
             "bio",
             "interests",
-            "lifestyle",
-            "traits",
-            "prompts",
             "photos",
         }
         assert member["city"] == "Madrid" and isinstance(member["age"], int)
@@ -155,34 +148,6 @@ async def test_top_up_returns_pairs_without_private_data(bed: Bed) -> None:
             "crop",
             "urls",
         }
-    kinds = {s["kind"] for s in item["sparks"]}
-    assert kinds == {"interest", "lifestyle", "trait"}  # at most 4: 2 interests + 1 + 1
-    assert len(item["sparks"]) == 4
-    assert len([s for s in item["sparks"] if s["kind"] == "interest"]) == 2
-
-
-async def test_nearby_spark_has_no_catalog_id(bed: Bed) -> None:
-    await bed.person("Ana", interests=("yoga",))
-    await bed.person("Beto", gender="man", genders=("woman",), interests=("yoga", "guitar"))
-    await bed.generate()
-    cupid = await bed.api_user()
-    sparks = (await cupid.request(1)).json()["items"][0]["sparks"]
-    assert [(x["kind"], x["id"]) for x in sparks] == [("interest", "yoga"), ("nearby", None)]
-    assert sparks[1]["label"] == "Viven cerca"
-
-
-async def test_no_sparks_when_nothing_is_shared(bed: Bed) -> None:
-    await bed.person("Ana", interests=("yoga",), city="28065")
-    await bed.person(
-        "Beto", gender="man", genders=("woman",), interests=("guitar",), city="45161", km=60
-    )
-    await bed.sql("UPDATE search_preferences SET max_distance_km = 60")
-    await bed.refresh(bed.people["Ana"])
-    await bed.refresh(bed.people["Beto"])
-    await bed.generate()
-    cupid = await bed.api_user()
-    body = (await cupid.request(1)).json()
-    assert len(body["items"]) == 1 and body["items"][0]["sparks"] == []  # natural empty state
 
 
 async def test_repeating_the_request_keeps_the_same_assignments_in_the_same_order(

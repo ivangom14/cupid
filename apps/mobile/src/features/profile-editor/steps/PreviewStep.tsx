@@ -44,14 +44,6 @@ export function PreviewStep({ values, today }: StepProps) {
             ))}
           </View>
         ) : null}
-        {profile.prompts.map((p) => (
-          <View key={p.id} style={styles.prompt}>
-            <AppText variant="caption" tone="muted">
-              {p.question}
-            </AppText>
-            <AppText variant="body">{p.answer}</AppText>
-          </View>
-        ))}
         <AppText variant="caption" tone="muted">
           {`${profile.photos.length} ${profile.photos.length === 1 ? 'foto' : 'fotos'}`}
         </AppText>
@@ -77,5 +69,4 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.lg },
   card: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 },
-  prompt: { gap: spacing.xxs },
 });

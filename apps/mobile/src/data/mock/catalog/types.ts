@@ -21,17 +21,6 @@ export interface Identity extends PublicProfile {
   eligibility: Eligibility;
 }
 
-export const PROMPT_QUESTIONS = {
-  sunday: 'Mi domingo perfecto es…',
-  date: 'Mi cita ideal sería…',
-  laugh: 'Algo que siempre me hace reír…',
-  talk: 'Podría pasar horas hablando de…',
-  win: 'La mejor forma de conquistarme es…',
-  know: 'Una cosa que deberías saber de mí…',
-} as const;
-
-export const ALLOWED_PROMPT_QUESTIONS: readonly string[] = Object.values(PROMPT_QUESTIONS);
-
 type Hair = PortraitSpec['hair'];
 type Accessory = PortraitSpec['accessory'];
 
@@ -55,10 +44,6 @@ export interface IdentitySeed {
   bio: string;
   persona: string;
   interests: string[];
-  lifestyle: string[];
-  goals: string[];
-  idealPlan: string;
-  prompts: [[string, string], [string, string], [string, string]];
   look: Look;
   eligibility: Eligibility;
 }

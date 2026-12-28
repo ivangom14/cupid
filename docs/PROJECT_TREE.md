@@ -48,6 +48,7 @@ cupid/
 │   │   ├── main.py             create_app (factory) ← punto de entrada (uvicorn cupid_api.main:app)
 │   │   ├── core/               [1] config (entornos, guardas, ajustes de medios [4]), db (`hide_parameters` [4]), errores RFC 9457, logs, middleware (request id, cabeceras, límite de cuerpo 413 [4]), account_changes.py (hub de cambios de cuenta entre módulos [5])
 │   │   │   (Fase 13)           [13] config: `APP_ENV` obligatorio, claves de evasión, timeouts de BD · db: `statement/lock/idle_in_transaction` + `set_local_timeouts` · jobs.py: latidos de bucles (en `/health/ready`) y bucles de un solo ejecutor
+│   │   │   └── llm/            [S1] puerto `TextGenerator` + adaptadores `disabled`, `fake` (solo test) y `anthropic` (SDK oficial), factoría desde `LLM_*` — ADR 0030
 │   │   ├── api/v1/router.py    build_api_router(settings): health + catálogo + /me/* + fotos + /media [4] + /cupid/* y /media/assignments [5]
 │   │   ├── health/             [1] liveness / readiness
 │   │   ├── contracts.py        [2] export/check de contracts/*.json
@@ -59,17 +60,17 @@ cupid/
 │   │   │   └── bootstrap.py · maintenance.py · cli.py (disable | enable | purge)
 │   │   │   (application/ también publica facts.py `account_facts` y lifecycle.py oyentes de cuenta [4])
 │   │   ├── modules/profiles/   [2→4] perfiles en PostgreSQL — ADR 0015
-│   │   │   ├── domain/         catalog.py (enums, ids, límites), models.py, rules.py (validación, completitud, elegibilidad, proyecciones), localities.py, errors.py
+│   │   │   ├── domain/         catalog.py (enums, ids, límites; intereses planos `interests-2` [S1]), models.py, rules.py (validación, completitud, elegibilidad, proyecciones), localities.py, errors.py
 │   │   │   ├── application/    service.py (ProfileService transaccional, borrador, consentimiento bajo bloqueo), ports.py (PhotoDirectory), lifecycle.py (oyente de cuenta)
 │   │   │   ├── infrastructure/ models.py (+ tipo Geography), repository.py, localities_loader.py, data/localities_es.csv (+ README, CC BY 4.0)
 │   │   │   ├── presentation/   schemas.py (contratos), mapping.py, routers.py (/me/profile, roles, preferences, onboarding-draft, /catalog/localities), errors.py
 │   │   │   └── bootstrap.py · cli.py (localities-sync)
 │   │   ├── modules/matchmaking/ [5] motor de emparejamiento — ADR 0016, contrato 05
-│   │   │   ├── domain/         puro: model (tipos), config (EngineConfig versionada + JSON opcional), compatibility (recíproca, ventanas de nacimiento), affinity (aff-1), selection (cubos, rank_for_cupid), exposure (periodos), sparks (chispas)
-│   │   │   ├── application/    sync (índice + invalidación dirigida, oyente del hub y de identity), generation (run_generation acotado), assignment (reservas, topes, authorize_assignment para la Fase 6), serving (vista para el Cupido), media (firma ligada a la asignación), pairs, queries (stats), context, errors
-│   │   │   ├── infrastructure/ models.py (5 tablas), search.py (predicado recíproco único + búsqueda acotada)
+│   │   │   ├── domain/         puro: model (tipos), config (EngineConfig versionada + JSON opcional), compatibility (recíproca, ventanas de nacimiento), affinity (aff-2 [S1]), selection (cubos, rank_for_cupid), exposure (periodos), sparks (chispas de conexiones), quips + quip_fallbacks (frases de Cupido, política quip-1, respaldo local) [S1]
+│   │   │   ├── application/    sync (índice + invalidación dirigida, oyente del hub y de identity), generation (run_generation acotado), assignment (reservas, topes, authorize_assignment para la Fase 6), serving (vista para el Cupido), media (firma ligada a la asignación), pairs, queries (stats), quips (reclamo, generación, reutilización y respaldo) [S1], context, errors
+│   │   │   ├── infrastructure/ models.py (5 tablas), quip_models.py (matchmaking_pair_quips) [S1], search.py (predicado recíproco único + búsqueda acotada)
 │   │   │   ├── application/    + evaluation_hooks.py [6] (única vía de escritura de evaluations sobre parejas y asignaciones) · connection_hooks.py [7] (validación en vivo de parejas y `recommendation_lock` para connections)
-│   │   │   ├── presentation/   schemas.py, routers.py (/cupid/assignments…, /media/assignments/…), mapping.py, errors.py
+│   │   │   ├── presentation/   schemas.py, routers.py (/cupid/assignments…, /cupid/assignments/{id}/quip [S1], /media/assignments/…), mapping.py, errors.py
 │   │   │   └── bootstrap.py (bucle de generación y expiración) · cli.py (generate | stats | reconcile | expire)
 │   │   ├── modules/evaluations/ [6] evaluaciones comunitarias y respaldo — ADR 0017/0018, contrato 06
 │   │   │   ├── domain/         puro: model (tipos), policy (política versionada y presets), support (Wilson, decide, apply_vote ≡ replay, prioridad), cycles (huellas con hashes, cambio material, nuevo ciclo)
@@ -159,7 +160,7 @@ cupid/
 │       │   ├── recommendations/[1B–1C] Para ti, Revisadas; [7] una sola pantalla para demo y cuentas (recomendaciones reales, decisiones con cola, deshacer, recuperar)
 │       │   ├── connections/    [7] MatchMoment («¡Habéis conectado!», una vez), Mis conexiones, detalle y finalizar, ImpactCard («Mi impacto»), decisionQueue (cola en memoria por ámbito, mismo operationId), useCelebration
 │       │   ├── profile/        [1B→2] pestaña Perfil: cabecera, completitud, mi perfil, actividad, conexiones, modos, configuración
-│       │   ├── profile-editor/ [2] asistente (6 pasos [2E]), edición por secciones, vista previa, hooks, mensajes de error
+│       │   ├── profile-editor/ [2] asistente (5 pasos desde S1: sin preguntas), edición por secciones, `steps/InterestPicker` (10 intereses, máx. 5) [S1], vista previa, hooks, mensajes de error
 │       │   │                   [4] sync, autosave, consent (tarjeta de consentimiento), localImport, saveErrors
 │       │   ├── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo; [4] subida al servidor (hooks); [8] aviso de fotos propias no visibles
 │       │   ├── chat/           [9] ConversationsScreen (lista), ConversationScreen (historial, compositor, scroll, lectura), MessageBubble, Composer, outbox (cola en memoria, mismo clientMessageId), cache, useKeyboardInset, hooks

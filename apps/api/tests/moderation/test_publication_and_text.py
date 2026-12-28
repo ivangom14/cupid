@@ -60,10 +60,6 @@ async def test_profile_rejects_links_in_public_texts(world: World) -> None:
     for body, field in (
         ({"about": {"bio": "mi web https://ejemplo.org"}}, "about.bio"),
         ({"about": {"bio": "ok", "occupation": "escribe a x@y.com"}}, "about.occupation"),
-        (
-            {"prompts": [{"questionId": "sunday", "answer": "www.ejemplo.es"}]},
-            "prompts[0].answer",
-        ),
     ):
         r = await _patch(world, ben.token, body)
         assert r.status_code == 422, r.text

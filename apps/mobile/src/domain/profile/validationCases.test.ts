@@ -3,19 +3,13 @@ import path from 'node:path';
 
 import { computeCompleteness } from './completeness';
 import type { CompletenessSubject } from './completeness';
-import type { FieldError, RawAbout, RawBasics, RawPhoto, RawPreferences, RawPrompt } from './types';
-import {
-  validateAbout,
-  validateBasics,
-  validatePhoto,
-  validatePreferences,
-  validatePrompts,
-} from './validation';
+import type { FieldError, RawAbout, RawBasics, RawPhoto, RawPreferences } from './types';
+import { validateAbout, validateBasics, validatePhoto, validatePreferences } from './validation';
 
 // Los MISMOS casos que ejecuta pytest (apps/api): contracts/validation-cases.json.
 interface Case {
   name: string;
-  section: 'basics' | 'about' | 'prompts' | 'preferences' | 'photo' | 'completeness';
+  section: 'basics' | 'about' | 'preferences' | 'photo' | 'completeness';
   roles?: { cupid: boolean; seeking: boolean };
   input: Record<string, unknown>;
   expect: { errors?: FieldError[]; completeness?: unknown };
@@ -35,8 +29,6 @@ function errorsFor(c: Case): FieldError[] {
       return validateBasics(input as RawBasics, doc.today);
     case 'about':
       return validateAbout(input as RawAbout);
-    case 'prompts':
-      return validatePrompts(input.prompts as RawPrompt[]);
     case 'preferences':
       return validatePreferences(input as unknown as RawPreferences);
     case 'photo':

@@ -547,13 +547,12 @@ function summaries(profile: MyProfile): Record<EditSection, string> {
     photos: `${profile.photos.length} de ${PROFILE_LIMITS.photosMax}`,
     about: about.interests.length
       ? `${about.interests.length} ${about.interests.length === 1 ? 'interés' : 'intereses'}`
-      : about.bio
+      : about.bio || about.occupation
         ? 'Descripción añadida'
         : 'Sin completar',
     preferences: preferences
       ? `${preferences.ageMin}–${preferences.ageMax} años · hasta ${preferences.maxDistanceKm} km`
       : 'Sin completar',
-    prompts: `${profile.prompts.length} de ${PROFILE_LIMITS.promptsMax}`,
   };
 }
 
@@ -562,7 +561,6 @@ const SECTION_TITLES: Record<EditSection, string> = {
   photos: 'Fotos',
   about: 'Sobre ti',
   preferences: 'Preferencias',
-  prompts: 'Preguntas',
 };
 
 function MyProfileSection({
@@ -576,7 +574,7 @@ function MyProfileSection({
 }) {
   const sums = summaries(profile);
   const sections: EditSection[] = seeking
-    ? ['basics', 'photos', 'about', 'preferences', 'prompts']
+    ? ['basics', 'photos', 'about', 'preferences']
     : ['basics'];
   return (
     <View style={styles.section} testID="my-profile-section">

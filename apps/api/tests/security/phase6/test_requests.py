@@ -262,6 +262,8 @@ async def test_there_is_no_route_to_read_or_change_votes_counters_or_states(bed:
         ("POST", "/api/v1/cupid/assignments"),
         ("GET", "/api/v1/cupid/assignments/{assignment_id}"),
         ("POST", "/api/v1/cupid/assignments/{assignment_id}/view"),
+        # S1: the playful phrase of an assigned pair (read only).
+        ("GET", "/api/v1/cupid/assignments/{assignment_id}/quip"),
         ("POST", "/api/v1/cupid/assignments/{assignment_id}/evaluation"),
         ("GET", "/api/v1/cupid/evaluations/operations/{operation_id}"),
         ("GET", "/api/v1/cupid/activity"),

@@ -18,7 +18,6 @@ import { useFocusVisible } from '@/platform';
 
 import { AppText } from './AppText';
 import { Chip } from './Chip';
-import { FlechazoMark } from './FlechazoMark';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { pressFeedback, type PressState } from './interaction';
@@ -41,8 +40,8 @@ interface Props {
   /** Acción discreta a la derecha de la barra superior (p. ej. el menú «⋯» de seguridad). */
   headerAction?: ReactNode;
   /**
-   * Modo Cupido: la pareja que se valora. Añade pestañas para comparar a las dos personas, sus
-   * chispas en común y un acceso a la otra persona. `onSelectProfile` cambia de pestaña.
+   * Modo Cupido: la pareja que se valora. Añade pestañas para comparar a las dos personas y un
+   * acceso a la otra persona. `onSelectProfile` cambia de pestaña.
    */
   pair?: { first: PublicProfile; second: PublicProfile };
   onSelectProfile?: (profile: PublicProfile) => void;
@@ -142,8 +141,6 @@ function SheetBody({
           ? pair.first
           : null
       : null;
-  const shared = companion ? profile.interests.filter((i) => companion.interests.includes(i)) : [];
-  const own = profile.interests.filter((i) => !shared.includes(i));
   const extraPhotos = [1, 2].filter((i) => i < profile.photos.length);
   const polaroidWidth = Math.round(photoWidth * 0.78);
 
@@ -242,112 +239,32 @@ function SheetBody({
 
             {profile.bio ? <AppText>{profile.bio}</AppText> : null}
 
-            {companion ? (
-              <View style={styles.shared} testID="profile-detail-shared">
-                <View style={styles.duo} aria-hidden>
-                  <ProfilePhoto
-                    profile={profile}
-                    crop="head"
-                    radius={DUO / 2}
-                    style={styles.duoPhoto}
-                  />
-                  <View style={styles.duoMark}>
-                    <FlechazoMark size={22} tone="onLight" sparkle={false} />
-                  </View>
-                  <ProfilePhoto
-                    profile={companion}
-                    crop="head"
-                    radius={DUO / 2}
-                    style={styles.duoPhoto}
-                  />
-                </View>
-                <AppText variant="h2">
-                  {shared.length === 0
-                    ? `Sin aficiones en común con ${companion.displayName}`
-                    : `${shared.length} ${shared.length === 1 ? 'chispa' : 'chispas'} con ${companion.displayName}`}
-                </AppText>
-                {shared.length > 0 ? (
-                  <View style={styles.chips}>
-                    {shared.map((i) => (
-                      <Chip key={i} label={i} icon="sparkles-outline" />
-                    ))}
-                  </View>
-                ) : (
-                  <AppText variant="caption" tone="muted">
-                    Decide con tu intuición: a veces lo distinto encaja.
-                  </AppText>
-                )}
+            {extraPhotos.map((index, i) => (
+              <View
+                key={index}
+                style={[
+                  styles.polaroid,
+                  { width: polaroidWidth },
+                  i % 2 === 0 ? styles.polaroidLeft : styles.polaroidRight,
+                ]}
+                aria-hidden
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <ProfilePhoto
+                  profile={profile}
+                  index={index}
+                  radius={radii.sm - 4}
+                  style={{ width: '100%', height: Math.round(polaroidWidth * 1.1) }}
+                />
               </View>
-            ) : null}
-
-            {profile.prompts.length > 0 ? (
-              <View style={styles.prompts}>
-                {profile.prompts.map((p, i) => (
-                  <View key={p.id} style={styles.prompts}>
-                    {extraPhotos[i] !== undefined ? (
-                      <View
-                        style={[
-                          styles.polaroid,
-                          { width: polaroidWidth },
-                          i % 2 === 0 ? styles.polaroidLeft : styles.polaroidRight,
-                        ]}
-                        aria-hidden
-                        accessibilityElementsHidden
-                        importantForAccessibility="no-hide-descendants"
-                      >
-                        <ProfilePhoto
-                          profile={profile}
-                          index={extraPhotos[i]}
-                          radius={radii.sm - 4}
-                          style={{ width: '100%', height: Math.round(polaroidWidth * 1.1) }}
-                        />
-                      </View>
-                    ) : null}
-                    <View
-                      style={[styles.prompt, i % 2 === 0 ? styles.promptLilac : styles.promptLime]}
-                    >
-                      <AppText variant="overline" tone={i % 2 === 0 ? 'onLilac' : 'default'}>
-                        {p.question}
-                      </AppText>
-                      <AppText variant="h2" tone={i % 2 === 0 ? 'onLilac' : 'default'}>
-                        {p.answer}
-                      </AppText>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ) : null}
+            ))}
 
             {profile.interests.length > 0 ? (
               <Section title="Intereses">
                 <View style={styles.chips}>
-                  {(companion ? own : profile.interests).map((i) => (
+                  {profile.interests.map((i) => (
                     <Chip key={i} label={i} tone="outline" />
-                  ))}
-                  {companion && own.length === 0 ? (
-                    <AppText variant="caption" tone="muted">
-                      Todas sus aficiones las comparte con {companion.displayName}.
-                    </AppText>
-                  ) : null}
-                </View>
-              </Section>
-            ) : null}
-
-            {profile.lifestyle.length > 0 ? (
-              <Section title="Estilo de vida">
-                <View style={styles.chips}>
-                  {profile.lifestyle.map((i) => (
-                    <Chip key={i} label={i} />
-                  ))}
-                </View>
-              </Section>
-            ) : null}
-
-            {profile.traits && profile.traits.length > 0 ? (
-              <Section title="Personalidad">
-                <View style={styles.chips}>
-                  {profile.traits.map((i) => (
-                    <Chip key={i} label={i} />
                   ))}
                 </View>
               </Section>
@@ -513,29 +430,7 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '900',
   },
-  shared: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radii.xl,
-    backgroundColor: colors.surface,
-    borderWidth: strokes.ink,
-    borderColor: colors.stroke,
-  },
-  duo: { flexDirection: 'row', alignItems: 'center' },
   duoPhoto: { width: DUO, height: DUO, borderRadius: DUO / 2, overflow: 'hidden' },
-  duoMark: {
-    width: 36,
-    height: 36,
-    marginHorizontal: -spacing.sm,
-    zIndex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-    backgroundColor: colors.surface,
-    borderWidth: strokes.hair,
-    borderColor: colors.border,
-  },
-  prompts: { gap: spacing.lg },
   polaroid: {
     padding: spacing.sm,
     paddingBottom: spacing.xxl,
@@ -550,13 +445,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '2.5deg' }],
     alignSelf: 'flex-end',
     marginRight: spacing.xs,
-  },
-  promptLilac: { backgroundColor: colors.lilac },
-  promptLime: {
-    backgroundColor: colors.lime,
-    borderWidth: strokes.ink,
-    borderColor: colors.stroke,
-    ...shadows.stickerCorner,
   },
   next: {
     flexDirection: 'row',
@@ -574,7 +462,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: spacing.lg, gap: spacing.xl },
   head: { gap: spacing.xs },
   section: { gap: spacing.sm },
-  prompt: { gap: spacing.sm, padding: spacing.xl, borderRadius: radii.xl },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   footer: {
     backgroundColor: colors.background,

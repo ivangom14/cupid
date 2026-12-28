@@ -5,7 +5,6 @@ import { BasicsStep } from './BasicsStep';
 import { PhotosStep } from './PhotosStep';
 import { PreferencesStep } from './PreferencesStep';
 import { PreviewStep } from './PreviewStep';
-import { PromptsStep } from './PromptsStep';
 import type { StepProps } from './types';
 
 interface Props extends StepProps {
@@ -50,8 +49,6 @@ export function StepContent({
       return <AboutStep {...common} />;
     case 'preferences':
       return <PreferencesStep {...common} />;
-    case 'prompts':
-      return <PromptsStep {...common} />;
     case 'preview':
       return <PreviewStep {...common} />;
   }

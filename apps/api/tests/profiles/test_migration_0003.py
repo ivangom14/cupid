@@ -22,9 +22,6 @@ PROFILE_TABLES = {
     "localities",
     "profiles",
     "profile_interests",
-    "profile_lifestyle",
-    "profile_traits",
-    "profile_prompts",
     "search_preferences",
     "onboarding_drafts",
 }

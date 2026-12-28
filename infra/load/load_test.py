@@ -261,8 +261,7 @@ async def insert_couples(password: str) -> tuple[list[tuple[str, str]], list[str
                     age_max=40,
                     km=1,
                     photos=1,
-                    interests=("indie_film", "climbing", "market_cooking"),
-                    prompts=(("laugh", "Los juegos de palabras malos."),),
+                    interests=("film_series", "sport", "food"),
                     sensitive_consent=True,
                     preferences=True,
                 )

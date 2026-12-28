@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.core.config import Settings
 from cupid_api.core.jobs import jobs_of
+from cupid_api.core.llm import build_text_generator
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.matchmaking.application.assignment import expire_assignments
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
@@ -50,6 +51,7 @@ def build_context(
             settings.assignment_media_signing_key(), config.media_url_ttl_seconds
         ),
         identity=identity,
+        generator=build_text_generator(settings),
     )
 
 

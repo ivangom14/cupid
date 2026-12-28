@@ -76,11 +76,8 @@ async def seeker(h: Harness, name: str, born: str, gender: str, wants: str) -> P
                 "about": {
                     "bio": "Me gusta caminar.",
                     "occupation": "Docente",
-                    "interests": ["indie_film", "climbing", "market_cooking"],
-                    "lifestyle": [],
-                    "traits": [],
+                    "interests": ["film_series", "sport", "food"],
                 },
-                "prompts": [{"questionId": "laugh", "answer": "Los juegos de palabras malos."}],
             },
             headers={"Authorization": f"Bearer {person.token}"},
         )

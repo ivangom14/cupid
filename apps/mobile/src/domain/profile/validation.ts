@@ -1,14 +1,5 @@
 import { declaredAge, isAfter, parseIsoDate, toIsoDate, type DateInput } from './age';
-import {
-  GENDER_IDS,
-  INTEREST_IDS,
-  LIFESTYLE_IDS,
-  MIME_TYPES,
-  PROFILE_LIMITS as LIMITS,
-  PROMPT_IDS,
-  TRAIT_IDS,
-  lifestyleCategoryOf,
-} from './catalog';
+import { GENDER_IDS, INTEREST_IDS, MIME_TYPES, PROFILE_LIMITS as LIMITS } from './catalog';
 import { validateCrop } from './crop';
 import type {
   FieldError,
@@ -17,14 +8,13 @@ import type {
   RawBasics,
   RawPhoto,
   RawPreferences,
-  RawPrompt,
   ValidationCode,
 } from './types';
 
 // Reglas idénticas a `apps/api/.../profiles/domain/rules.py`; las comprueban los mismos casos
 // (`contracts/validation-cases.json`). Cualquier cambio de regla se hace en AMBOS lados.
 
-/** Error de validación del dominio, con rutas camelCase (`basics.firstName`, `prompts[1].answer`). */
+/** Error de validación del dominio, con rutas camelCase (`basics.firstName`, `about.interests[1]`). */
 export class ProfileValidationError extends Error {
   readonly errors: FieldError[];
 
@@ -107,43 +97,6 @@ export function validateAbout(raw: RawAbout): FieldError[] {
     errors.push(err('about.occupation', 'too_long'));
   }
   checkIds(raw.interests ?? [], INTEREST_IDS, 'about.interests', LIMITS.interestsMax, errors);
-  const lifestyle = checkIds(
-    raw.lifestyle ?? [],
-    LIFESTYLE_IDS,
-    'about.lifestyle',
-    LIMITS.lifestyleMax,
-    errors,
-  );
-  const exclusiveTaken = new Set<string>();
-  lifestyle.forEach((option, index) => {
-    if (option === null) return;
-    const category = lifestyleCategoryOf(option);
-    if (!category?.exclusive) return;
-    if (exclusiveTaken.has(category.id)) {
-      errors.push(err(`about.lifestyle[${index}]`, 'exclusive_conflict'));
-    }
-    exclusiveTaken.add(category.id);
-  });
-  checkIds(raw.traits ?? [], TRAIT_IDS, 'about.traits', LIMITS.traitsMax, errors);
-  return errors;
-}
-
-export function validatePrompts(raw: readonly RawPrompt[]): FieldError[] {
-  const errors: FieldError[] = [];
-  if (raw.length > LIMITS.promptsMax) errors.push(err('prompts', 'too_many'));
-  const seen = new Set<string>();
-  raw.forEach((item, index) => {
-    if (!PROMPT_IDS.has(item.questionId)) {
-      errors.push(err(`prompts[${index}].questionId`, 'unknown_option'));
-    } else if (seen.has(item.questionId)) {
-      errors.push(err(`prompts[${index}].questionId`, 'duplicate'));
-    } else seen.add(item.questionId);
-    const answer = item.answer.trim();
-    if (!answer) errors.push(err(`prompts[${index}].answer`, 'required'));
-    else if (length(answer) > LIMITS.promptAnswerMax) {
-      errors.push(err(`prompts[${index}].answer`, 'too_long'));
-    }
-  });
   return errors;
 }
 
@@ -180,11 +133,7 @@ export function validatePhoto(raw: RawPhoto, prefix = 'photo'): FieldError[] {
 
 /** Valida un perfil completo (lo que hace el repositorio antes de guardar). */
 export function validateProfileInput(input: MyProfileInput, today: DateInput): FieldError[] {
-  const errors = [
-    ...validateBasics(input.basics, today),
-    ...validateAbout(input.about),
-    ...validatePrompts(input.prompts),
-  ];
+  const errors = [...validateBasics(input.basics, today), ...validateAbout(input.about)];
   if (input.photos.length > LIMITS.photosMax) errors.push(err('photos', 'too_many'));
   input.photos.forEach((photo, index) => {
     // Las fotos de prueba no tienen tamaño en bytes (`byteSize: null`): solo se comprueba el resto.

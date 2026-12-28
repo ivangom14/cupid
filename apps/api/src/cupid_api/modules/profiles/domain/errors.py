@@ -7,7 +7,7 @@ from cupid_api.modules.profiles.domain.catalog import ValidationCode
 
 @dataclass(frozen=True)
 class FieldError:
-    """A validation failure: `field` is a camelCase path such as `prompts[1].answer`."""
+    """A validation failure: `field` is a camelCase path such as `about.interests[5]`."""
 
     field: str
     code: ValidationCode

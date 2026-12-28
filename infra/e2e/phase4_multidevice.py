@@ -162,8 +162,7 @@ def phase_setup(api: str, mailpit: str, state: dict[str, Any]) -> None:
     r = a.call("PATCH", "/me/profile", json={
         "basics": {"firstName": "Lúa", "cityId": MADRID, "gender": "woman"},
         "about": {"bio": "Me encanta el cine de verano.", "occupation": "Diseñadora",
-                  "interests": ["indie_film", "climbing", "market_cooking"], "lifestyle": [], "traits": []},
-        "prompts": [{"questionId": "laugh", "answer": "Los juegos de palabras malos."}]})
+                  "interests": ["film_series", "sport", "food"]}})
     if r.status_code != 200:
         print(r.text[:400])
     check(r.status_code == 200, "A: perfil guardado (secciones)")
@@ -195,7 +194,7 @@ def phase_setup(api: str, mailpit: str, state: dict[str, Any]) -> None:
           "B: mismos encuadres")
     check(me["preferences"]["genders"] == ["man"] and me["preferences"]["ageMin"] == 27,
           "B: mismas preferencias")
-    check(me["about"]["interests"] == ["indie_film", "climbing", "market_cooking"], "B: mismos intereses")
+    check(me["about"]["interests"] == ["film_series", "sport", "food"], "B: mismos intereses")
     check(me["basics"]["city"]["id"] == MADRID and me["basics"]["birthDate"] == "1994-05-17",
           "B: ciudad del catálogo y fecha de la cuenta")
     full = httpx.get(api + got[0]["urls"]["full"])

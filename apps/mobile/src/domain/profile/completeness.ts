@@ -11,13 +11,7 @@ const REQUIRED: readonly RequirementId[] = [
   'photo',
   'preference_genders',
 ];
-const RECOMMENDED: readonly RequirementId[] = [
-  'bio',
-  'interests',
-  'prompts',
-  'more_photos',
-  'lifestyle',
-];
+const RECOMMENDED: readonly RequirementId[] = ['bio', 'occupation', 'interests', 'more_photos'];
 const CUPID: readonly RequirementId[] = ['first_name', 'birth_date'];
 
 /** Lo mínimo del perfil que necesita el cálculo (un `MyProfile` lo cumple). */
@@ -30,8 +24,7 @@ export interface CompletenessSubject {
     cityId?: string | null;
     gender?: Gender | null;
   };
-  about: { bio: string; interests: readonly unknown[]; lifestyle: readonly unknown[] };
-  prompts: readonly unknown[];
+  about: { bio: string; occupation?: string | null; interests: readonly unknown[] };
   /** Fotos con su estado (demo). Si llega `photoCount` (ya filtrado por el servidor), manda éste. */
   photos?: readonly Pick<MyPhoto, 'processingStatus' | 'moderationStatus'>[];
   photoCount?: number;
@@ -63,10 +56,9 @@ function fulfilled(profile: CompletenessSubject, today: DateInput): Set<Requirem
   if (prefs && (prefs.genders.length > 0 || prefs.anyGender === true))
     done.add('preference_genders');
   if (profile.about.bio.trim()) done.add('bio');
+  if (profile.about.occupation?.trim()) done.add('occupation');
   if (profile.about.interests.length >= LIMITS.interestsRecommended) done.add('interests');
-  if (profile.prompts.length > 0) done.add('prompts');
   if (photos >= 2) done.add('more_photos');
-  if (profile.about.lifestyle.length > 0) done.add('lifestyle');
   return done;
 }
 

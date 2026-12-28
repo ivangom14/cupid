@@ -2,7 +2,7 @@ from datetime import date
 from uuid import UUID, uuid4
 
 from cupid_api.modules.matchmaking.domain.model import CandidateFacts
-from cupid_api.modules.profiles.domain.catalog import Gender, InterestId, LifestyleId, TraitId
+from cupid_api.modules.profiles.domain.catalog import Gender, InterestId
 
 TODAY = date(2026, 12, 11)
 
@@ -17,8 +17,6 @@ def make(
     km: int = 50,
     locality: str = "28079",
     interests: frozenset[InterestId] = frozenset(),
-    lifestyle: frozenset[LifestyleId] = frozenset(),
-    traits: frozenset[TraitId] = frozenset(),
     account_id: UUID | None = None,
 ) -> CandidateFacts:
     return CandidateFacts(
@@ -32,6 +30,4 @@ def make(
         max_distance_km=km,
         locality_id=locality,
         interests=interests,
-        lifestyle=lifestyle,
-        traits=traits,
     )

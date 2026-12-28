@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { createMockRepositories } from '@/data/mock';
 import type { Repositories } from '@/data/repositories';
-import { PROFILE_LIMITS, defaultPreferences } from '@/domain/profile';
+import { PROFILE_CATALOG, PROFILE_LIMITS, defaultPreferences } from '@/domain/profile';
 import { renderWithProviders } from '@/test/utils';
 
 import { ProfileSetupWizard } from './ProfileSetupWizard';
@@ -98,13 +98,13 @@ describe('ProfileSetupWizard', () => {
   it('walks every step for someone seeking a partner and saves', async () => {
     const repositories = newRepos();
     await renderWizard(repositories, ['candidate']);
-    expect(await screen.findByLabelText('Paso 1 de 6')).toBeTruthy();
+    expect(await screen.findByLabelText('Paso 1 de 5')).toBeTruthy();
     await fillBasics(birthYearFor(30));
     await press('wizard-next');
 
     // Fotos
     expect(await screen.findByText('Tus fotos')).toBeTruthy();
-    expect(screen.getByLabelText('Paso 2 de 6')).toBeTruthy();
+    expect(screen.getByLabelText('Paso 2 de 5')).toBeTruthy();
     // Sin foto, Siguiente está desactivado y la ayuda dice qué falta; tocarlo enseña el error.
     expect(screen.getByTestId('wizard-next')).toBeDisabled();
     expect(screen.getByTestId('wizard-next-help')).toHaveTextContent(
@@ -119,27 +119,22 @@ describe('ProfileSetupWizard', () => {
     // Sobre ti
     expect(await screen.findByTestId('step-about')).toBeTruthy();
     await type('field-bio', 'Me gusta caminar.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Deporte' }));
-    await press('interest-running');
+    // Los intereses están todos a la vista, sin categorías que desplegar.
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Deporte' }));
     await press('wizard-next');
 
     // Preferencias (ya no hay paso «Qué buscas»)
     expect(await screen.findByText('Solo tú ves tus preferencias')).toBeTruthy();
-    expect(screen.getByLabelText('Paso 4 de 6')).toBeTruthy();
+    expect(screen.getByLabelText('Paso 4 de 5')).toBeTruthy();
     expect(screen.queryByText(/Qué buscas|Qué buscan|imprescindible/i)).toBeNull();
     expect(screen.getByTestId('wizard-next')).toBeDisabled();
     await press('pref-gender-man');
     await press('wizard-next');
 
-    // Preguntas
-    expect(await screen.findByLabelText('Paso 5 de 6')).toBeTruthy();
-    await press('prompt-add-sunday');
-    await type('prompt-answer-sunday', 'Paseo y café');
-    await press('wizard-next');
-
+    // Ya no hay paso de preguntas.
     // Vista previa
     expect(await screen.findByText('Así te verán otras personas en cupii')).toBeTruthy();
-    expect(screen.getByLabelText('Paso 6 de 6')).toBeTruthy();
+    expect(screen.getByLabelText('Paso 5 de 5')).toBeTruthy();
     expect(screen.getByTestId('preview-name').props.children).toBe('Lucía, 30');
     // Privacidad: las preferencias no salen en la vista previa; tampoco hay intención.
     expect(screen.queryByText(/Hombres|50 km|años\b.*–|Cualquier género/)).toBeNull();
@@ -151,8 +146,8 @@ describe('ProfileSetupWizard', () => {
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/recommendations'));
     const saved = await repositories.me.getMyProfile();
-    expect(saved?.about.interests).toEqual(['running']);
-    expect(saved?.prompts).toEqual([{ questionId: 'sunday', answer: 'Paseo y café' }]);
+    expect(saved?.about.interests).toEqual(['sport']);
+    expect(saved).not.toHaveProperty('prompts');
     expect(saved?.preferences?.genders).toEqual(['man']);
     expect(saved?.photos).toHaveLength(1);
     expect(await repositories.me.getDraft()).toBeNull();
@@ -248,43 +243,57 @@ describe('ProfileSetupWizard', () => {
     expect(await screen.findByText('La edad mínima no puede ser mayor que la máxima')).toBeTruthy();
   });
 
-  it('limits interests to 10, traits to 3 and keeps lifestyle groups exclusive', async () => {
+  it('shows the ten interests at once and never lets a sixth be chosen', async () => {
     const repositories = newRepos();
     await repositories.me.saveDraft({
       step: 'about',
-      values: validValues({
-        interests: [
-          'running',
-          'cycling',
-          'swimming',
-          'padel',
-          'football',
-          'yoga',
-          'skating',
-          'climbing',
-          'gym',
-          'surfing',
-        ],
-        traits: ['calm', 'humor', 'empathy'],
-      }),
+      values: validValues({ interests: ['sport', 'music', 'travel', 'food'] }),
       updatedAt: new Date().toISOString(),
     });
     await renderWizard(repositories, ['candidate']);
-    expect(await screen.findByText('10/10')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Música' }));
-    await press('interest-guitar');
-    expect(await screen.findByTestId('interests-limit')).toBeTruthy();
-    expect(screen.getByText('10/10')).toBeTruthy();
-    expect(screen.getByTestId('interest-guitar')).not.toBeSelected();
+    expect(await screen.findByText('4/5')).toBeTruthy();
+    expect(screen.getAllByRole('checkbox', { name: /./ }).length).toBeGreaterThanOrEqual(10);
+    for (const interest of PROFILE_CATALOG.interests) {
+      expect(screen.getByRole('checkbox', { name: interest.label })).toBeTruthy();
+    }
+    expect(screen.queryByTestId('interests-limit')).toBeNull();
 
-    await press('trait-curiosity');
-    expect(await screen.findByTestId('traits-limit')).toBeTruthy();
-    expect(screen.getByTestId('trait-curiosity')).not.toBeSelected();
+    await press('interest-reading');
+    expect(screen.getByText('5/5')).toBeTruthy();
+    expect(screen.getByTestId('interests-limit')).toHaveTextContent(
+      'Ya tienes 5. Quita alguno para elegir otro.',
+    );
+    expect(screen.getByTestId('interest-plans')).toBeDisabled();
+    await press('interest-plans');
+    expect(screen.getByTestId('interest-plans')).not.toBeChecked();
+    expect(screen.getByText('5/5')).toBeTruthy();
 
-    await press('lifestyle-early_bird');
-    await press('lifestyle-night_owl');
-    expect(screen.getByTestId('lifestyle-night_owl')).toBeSelected();
-    expect(screen.getByTestId('lifestyle-early_bird')).not.toBeSelected();
+    // Quitar uno libera el hueco.
+    expect(screen.getByTestId('interest-music')).toBeEnabled();
+    await press('interest-music');
+    expect(screen.getByText('4/5')).toBeTruthy();
+    expect(screen.getByTestId('interest-plans')).toBeEnabled();
+    await press('interest-plans');
+    expect(screen.getByTestId('interest-plans')).toBeChecked();
+  });
+
+  it('lets you continue without any interest, bio or job', async () => {
+    const repositories = newRepos();
+    await repositories.me.saveDraft({
+      step: 'about',
+      values: validValues({ interests: [], bio: '', occupation: '' }),
+      updatedAt: new Date().toISOString(),
+    });
+    await renderWizard(repositories, ['candidate']);
+    expect(await screen.findByText('0/5')).toBeTruthy();
+    expect(screen.getByLabelText('A qué te dedicas')).toBeTruthy();
+    expect(screen.getByTestId('field-bio-counter')).toHaveTextContent(`0/${PROFILE_LIMITS.bioMax}`);
+    expect(screen.getByTestId('field-occupation-counter')).toHaveTextContent(
+      `0/${PROFILE_LIMITS.occupationMax}`,
+    );
+    expect(screen.getByTestId('wizard-next')).toBeEnabled();
+    await press('wizard-next');
+    expect(await screen.findByText('Solo tú ves tus preferencias')).toBeTruthy();
   });
 
   it('shows an inline save error when saving fails', async () => {
@@ -339,28 +348,21 @@ describe('ProfileSetupWizard', () => {
     expect(screen.queryByTestId('wizard-save-later-blocked')).toBeNull();
   });
 
-  it('recovers a draft in the saved step of the six-step wizard', async () => {
+  it('recovers a draft in the saved step of the five-step wizard', async () => {
     const repositories = newRepos();
     await repositories.me.saveDraft({
-      step: 'prompts',
+      step: 'preview',
       values: validValues(),
       updatedAt: new Date().toISOString(),
     });
     await renderWizard(repositories, ['candidate']);
-    expect(await screen.findByLabelText('Paso 5 de 6')).toBeTruthy();
-    expect(screen.getByText('Tus preguntas')).toBeTruthy();
+    expect(await screen.findByLabelText('Paso 5 de 5')).toBeTruthy();
+    expect(screen.queryByText('Tus preguntas')).toBeNull();
   });
 
   it('never shows a step about relationship intent', async () => {
     const repositories = newRepos();
-    for (const step of [
-      'basics',
-      'photos',
-      'about',
-      'preferences',
-      'prompts',
-      'preview',
-    ] as const) {
+    for (const step of ['basics', 'photos', 'about', 'preferences', 'preview'] as const) {
       await repositories.me.saveDraft({
         step,
         values: validValues({
@@ -422,12 +424,11 @@ describe('ProfileSetupWizard', () => {
     const repositories = newRepos();
     await repositories.me.saveDraft({
       step: 'preferences',
-      values: validValues({ prompts: [] }),
+      values: validValues(),
       updatedAt: new Date().toISOString(),
     });
     await renderWizard(repositories, ['candidate']);
     await press('pref-gender-any');
-    await press('wizard-next');
     await press('wizard-next');
     await press('wizard-save');
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/recommendations'));

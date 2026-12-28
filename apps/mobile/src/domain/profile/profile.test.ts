@@ -1,12 +1,5 @@
 import { birthDateParts, declaredAge, parseBirthDate, parseIsoDate } from './age';
-import {
-  labelToInterestId,
-  labelToLifestyleId,
-  interestLabel,
-  interestsByCategory,
-  lifestyleCategoryOf,
-  cloneCatalog,
-} from './catalog';
+import { interestLabel, cloneCatalog, PROFILE_CATALOG } from './catalog';
 import { computeCompleteness, isCandidateEligible, roleFlags } from './completeness';
 import { defaultPreferences, emptyFormValues, profileToFormValues } from './defaults';
 import { toPublicProfile } from './publicView';
@@ -26,11 +19,8 @@ const profile: MyProfile = {
   about: {
     bio: 'Cocino los domingos y paseo por el río siempre que puedo.',
     occupation: 'Diseñadora',
-    interests: ['running', 'books', 'wine'],
-    lifestyle: ['early_bird', 'has_dog'],
-    traits: ['calm'],
+    interests: ['sport', 'reading', 'food'],
   },
-  prompts: [{ questionId: 'sunday', answer: 'Café y paseo.' }],
   photos: [
     {
       id: 'p1',
@@ -85,13 +75,22 @@ describe('declared age', () => {
 });
 
 describe('catalog helpers', () => {
-  it('resolves labels and ids', () => {
-    expect(interestLabel('live_music')).toBe('Música en directo');
-    expect(labelToInterestId('Cocina de mercado')).toBe('market_cooking');
-    expect(labelToInterestId('Inexistente')).toBeNull();
-    expect(labelToLifestyleId('Madrugar')).toBe('early_bird');
-    expect(lifestyleCategoryOf('night_owl')).toEqual({ id: 'schedule', exclusive: true });
-    expect(interestsByCategory().length).toBe(12);
+  it('has the flat catalog of ten interests with a maximum of five', () => {
+    expect(PROFILE_CATALOG.interests.map((i) => i.id)).toEqual([
+      'sport',
+      'music',
+      'travel',
+      'food',
+      'film_series',
+      'nature',
+      'technology',
+      'art_culture',
+      'reading',
+      'plans',
+    ]);
+    expect(PROFILE_CATALOG.limits.interestsMax).toBe(5);
+    expect(interestLabel('art_culture')).toBe('Arte y cultura');
+    expect(PROFILE_CATALOG).not.toHaveProperty('prompts');
   });
 
   it('exposes a mutable copy without sentimental intents', () => {
@@ -115,6 +114,11 @@ describe('completeness', () => {
     expect(result.seekingReady).toBe(true);
     expect(result.missingRequired).toEqual([]);
     expect(result.missingRecommended).toEqual(['more_photos']);
+    const noJob = { ...profile, about: { ...profile.about, occupation: null } };
+    expect(computeCompleteness(noJob, roles, TODAY).missingRecommended).toEqual([
+      'occupation',
+      'more_photos',
+    ]);
     expect(isCandidateEligible(profile, roles, TODAY)).toBe(true);
     expect(isCandidateEligible(profile, roleFlags(['cupid']), TODAY)).toBe(false);
   });
@@ -132,11 +136,9 @@ describe('public view', () => {
     expect(view.age).toBe(31);
     expect(view.isSynthetic).toBe(false);
     expect(view.displayName).toBe('Ana');
-    expect(view.interests).toEqual(['Running', 'Libros', 'Vino']);
-    expect(view.lifestyle).toEqual(['Madrugar', 'Con perro']);
+    expect(view.interests).toEqual(['Deporte', 'Lectura', 'Gastronomía']);
     expect(view).not.toHaveProperty('relationshipIntent');
     expect(view).not.toHaveProperty('lookingFor');
-    expect(view.prompts[0]?.question).toBe('Mi domingo perfecto es…');
     expect(view.photos).toHaveLength(1);
     expect(view.portraits.length).toBeGreaterThanOrEqual(1);
     expect(view.tagline.length).toBeLessThanOrEqual(70);

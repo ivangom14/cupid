@@ -14,13 +14,6 @@
             "title": "Interests",
             "type": "array"
           },
-          "lifestyle": {
-            "items": {
-              "$ref": "#/components/schemas/LifestyleId"
-            },
-            "title": "Lifestyle",
-            "type": "array"
-          },
           "occupation": {
             "anyOf": [
               {
@@ -31,21 +24,12 @@
               }
             ],
             "title": "Occupation"
-          },
-          "traits": {
-            "items": {
-              "$ref": "#/components/schemas/TraitId"
-            },
-            "title": "Traits",
-            "type": "array"
           }
         },
         "required": [
           "bio",
           "occupation",
-          "interests",
-          "lifestyle",
-          "traits"
+          "interests"
         ],
         "title": "About",
         "type": "object"
@@ -68,15 +52,6 @@
             "title": "Interests",
             "type": "array"
           },
-          "lifestyle": {
-            "items": {
-              "maxLength": 64,
-              "type": "string"
-            },
-            "maxItems": 50,
-            "title": "Lifestyle",
-            "type": "array"
-          },
           "occupation": {
             "anyOf": [
               {
@@ -88,15 +63,6 @@
               }
             ],
             "title": "Occupation"
-          },
-          "traits": {
-            "items": {
-              "maxLength": 64,
-              "type": "string"
-            },
-            "maxItems": 50,
-            "title": "Traits",
-            "type": "array"
           }
         },
         "title": "AboutInput",
@@ -2934,8 +2900,6 @@
       "ConnectionSparkKind": {
         "enum": [
           "interest",
-          "lifestyle",
-          "trait",
           "nearby"
         ],
         "title": "ConnectionSparkKind",
@@ -3298,15 +3262,18 @@
             "title": "Mediaexpiresat",
             "type": "string"
           },
+          "quip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairQuip"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "second": {
             "$ref": "#/components/schemas/PairMember"
-          },
-          "sparks": {
-            "items": {
-              "$ref": "#/components/schemas/Spark"
-            },
-            "title": "Sparks",
-            "type": "array"
           },
           "status": {
             "$ref": "#/components/schemas/AssignmentStatus"
@@ -3332,7 +3299,7 @@
           "viewedAt",
           "first",
           "second",
-          "sparks",
+          "quip",
           "mediaExpiresAt"
         ],
         "title": "CupidAssignment",
@@ -4141,111 +4108,19 @@
         "title": "GenderOption",
         "type": "object"
       },
-      "InterestCategory": {
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/InterestCategoryId"
-          },
-          "interests": {
-            "items": {
-              "$ref": "#/components/schemas/InterestOption"
-            },
-            "title": "Interests",
-            "type": "array"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "interests"
-        ],
-        "title": "InterestCategory",
-        "type": "object"
-      },
-      "InterestCategoryId": {
+      "InterestId": {
+        "description": "Flat catalog `interests-2`; declaration order is the presentation order.",
         "enum": [
           "sport",
           "music",
           "travel",
           "food",
-          "screen",
-          "culture",
+          "film_series",
           "nature",
-          "tech",
+          "technology",
+          "art_culture",
           "reading",
-          "art",
-          "social",
-          "animals"
-        ],
-        "title": "InterestCategoryId",
-        "type": "string"
-      },
-      "InterestId": {
-        "enum": [
-          "running",
-          "cycling",
-          "swimming",
-          "padel",
-          "football",
-          "yoga",
-          "skating",
-          "climbing",
-          "gym",
-          "surfing",
-          "live_music",
-          "guitar",
-          "dance",
-          "flamenco",
-          "singing",
-          "festivals",
-          "travel",
-          "getaways",
-          "beach",
-          "languages",
-          "market_cooking",
-          "specialty_coffee",
-          "wine",
-          "baking",
-          "tapas",
-          "indie_film",
-          "series",
-          "documentaries",
-          "classic_film",
-          "museums",
-          "theatre",
-          "podcasts",
-          "history",
-          "city_walks",
-          "hiking",
-          "mountains",
-          "gardening",
-          "camping",
-          "beach_walks",
-          "video_games",
-          "programming",
-          "science",
-          "gadgets",
-          "books",
-          "poetry",
-          "comics",
-          "book_clubs",
-          "photography",
-          "illustration",
-          "ceramics",
-          "painting",
-          "design",
-          "board_games",
-          "volunteering",
-          "karaoke",
-          "friends_plans",
-          "dogs",
-          "cats",
-          "birdwatching",
-          "animal_shelters"
+          "plans"
         ],
         "title": "InterestId",
         "type": "string"
@@ -4466,87 +4341,6 @@
           "met"
         ],
         "title": "LevelRequirement",
-        "type": "object"
-      },
-      "LifestyleCategory": {
-        "properties": {
-          "exclusive": {
-            "title": "Exclusive",
-            "type": "boolean"
-          },
-          "id": {
-            "$ref": "#/components/schemas/LifestyleCategoryId"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "options": {
-            "items": {
-              "$ref": "#/components/schemas/LifestyleOption"
-            },
-            "title": "Options",
-            "type": "array"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "exclusive",
-          "options"
-        ],
-        "title": "LifestyleCategory",
-        "type": "object"
-      },
-      "LifestyleCategoryId": {
-        "enum": [
-          "schedule",
-          "activity",
-          "pets",
-          "food",
-          "work",
-          "mobility",
-          "home",
-          "pace",
-          "habits"
-        ],
-        "title": "LifestyleCategoryId",
-        "type": "string"
-      },
-      "LifestyleId": {
-        "enum": [
-          "early_bird",
-          "night_owl",
-          "regular_exercise",
-          "has_dog",
-          "has_cat",
-          "home_cooking",
-          "vegetarian",
-          "remote_work",
-          "car_free",
-          "houseplants",
-          "quiet_life",
-          "spontaneous",
-          "non_smoker"
-        ],
-        "title": "LifestyleId",
-        "type": "string"
-      },
-      "LifestyleOption": {
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/LifestyleId"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ],
-        "title": "LifestyleOption",
         "type": "object"
       },
       "LinkedIdentity": {
@@ -5047,23 +4841,6 @@
         "title": "MediaUrls",
         "type": "object"
       },
-      "MemberPrompt": {
-        "properties": {
-          "answer": {
-            "title": "Answer",
-            "type": "string"
-          },
-          "questionId": {
-            "$ref": "#/components/schemas/PromptId"
-          }
-        },
-        "required": [
-          "questionId",
-          "answer"
-        ],
-        "title": "MemberPrompt",
-        "type": "object"
-      },
       "MessageKey": {
         "description": "Motivation copy chosen by the backend; the app owns the text. Never «recommend more».",
         "enum": [
@@ -5217,13 +4994,6 @@
           "profileStatus": {
             "$ref": "#/components/schemas/ProfileStatus"
           },
-          "prompts": {
-            "items": {
-              "$ref": "#/components/schemas/PromptAnswer"
-            },
-            "title": "Prompts",
-            "type": "array"
-          },
           "roles": {
             "$ref": "#/components/schemas/Roles"
           },
@@ -5249,7 +5019,6 @@
           "roles",
           "basics",
           "about",
-          "prompts",
           "preferences",
           "declaredAge",
           "ageVerified",
@@ -6138,13 +5907,6 @@
             "title": "Interests",
             "type": "array"
           },
-          "lifestyle": {
-            "items": {
-              "$ref": "#/components/schemas/LifestyleId"
-            },
-            "title": "Lifestyle",
-            "type": "array"
-          },
           "occupation": {
             "anyOf": [
               {
@@ -6163,22 +5925,8 @@
             "title": "Photos",
             "type": "array"
           },
-          "prompts": {
-            "items": {
-              "$ref": "#/components/schemas/MemberPrompt"
-            },
-            "title": "Prompts",
-            "type": "array"
-          },
           "slot": {
             "$ref": "#/components/schemas/PairSlot"
-          },
-          "traits": {
-            "items": {
-              "$ref": "#/components/schemas/TraitId"
-            },
-            "title": "Traits",
-            "type": "array"
           }
         },
         "required": [
@@ -6189,12 +5937,39 @@
           "occupation",
           "bio",
           "interests",
-          "lifestyle",
-          "traits",
-          "prompts",
           "photos"
         ],
         "title": "PairMember",
+        "type": "object"
+      },
+      "PairQuip": {
+        "description": "A light-hearted line about the pair (never a promise, score or private datum).",
+        "properties": {
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retryafterseconds"
+          },
+          "source": {
+            "$ref": "#/components/schemas/QuipSource"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "source",
+          "retryAfterSeconds"
+        ],
+        "title": "PairQuip",
         "type": "object"
       },
       "PairSlot": {
@@ -6298,13 +6073,6 @@
             "title": "Interests",
             "type": "array"
           },
-          "lifestyle": {
-            "items": {
-              "$ref": "#/components/schemas/LifestyleId"
-            },
-            "title": "Lifestyle",
-            "type": "array"
-          },
           "occupation": {
             "anyOf": [
               {
@@ -6322,20 +6090,6 @@
             },
             "title": "Photos",
             "type": "array"
-          },
-          "prompts": {
-            "items": {
-              "$ref": "#/components/schemas/PersonPrompt"
-            },
-            "title": "Prompts",
-            "type": "array"
-          },
-          "traits": {
-            "items": {
-              "$ref": "#/components/schemas/TraitId"
-            },
-            "title": "Traits",
-            "type": "array"
           }
         },
         "required": [
@@ -6345,29 +6099,9 @@
           "occupation",
           "bio",
           "interests",
-          "lifestyle",
-          "traits",
-          "prompts",
           "photos"
         ],
         "title": "PersonProfile",
-        "type": "object"
-      },
-      "PersonPrompt": {
-        "properties": {
-          "answer": {
-            "title": "Answer",
-            "type": "string"
-          },
-          "questionId": {
-            "$ref": "#/components/schemas/PromptId"
-          }
-        },
-        "required": [
-          "questionId",
-          "answer"
-        ],
-        "title": "PersonPrompt",
         "type": "object"
       },
       "PhotoCrop": {
@@ -6908,44 +6642,20 @@
             "title": "Genders",
             "type": "array"
           },
-          "interestCategories": {
+          "interests": {
             "items": {
-              "$ref": "#/components/schemas/InterestCategory"
+              "$ref": "#/components/schemas/InterestOption"
             },
-            "title": "Interestcategories",
-            "type": "array"
-          },
-          "lifestyleCategories": {
-            "items": {
-              "$ref": "#/components/schemas/LifestyleCategory"
-            },
-            "title": "Lifestylecategories",
+            "title": "Interests",
             "type": "array"
           },
           "limits": {
             "$ref": "#/components/schemas/ProfileLimits"
-          },
-          "prompts": {
-            "items": {
-              "$ref": "#/components/schemas/PromptOption"
-            },
-            "title": "Prompts",
-            "type": "array"
-          },
-          "traits": {
-            "items": {
-              "$ref": "#/components/schemas/TraitOption"
-            },
-            "title": "Traits",
-            "type": "array"
           }
         },
         "required": [
-          "interestCategories",
-          "lifestyleCategories",
-          "traits",
+          "interests",
           "genders",
-          "prompts",
           "limits"
         ],
         "title": "ProfileCatalog",
@@ -7056,10 +6766,6 @@
             "title": "Interestsrecommended",
             "type": "integer"
           },
-          "lifestyleMax": {
-            "title": "Lifestylemax",
-            "type": "integer"
-          },
           "localityQueryMin": {
             "title": "Localityquerymin",
             "type": "integer"
@@ -7118,18 +6824,6 @@
           "photosMinForSeeking": {
             "title": "Photosminforseeking",
             "type": "integer"
-          },
-          "promptAnswerMax": {
-            "title": "Promptanswermax",
-            "type": "integer"
-          },
-          "promptsMax": {
-            "title": "Promptsmax",
-            "type": "integer"
-          },
-          "traitsMax": {
-            "title": "Traitsmax",
-            "type": "integer"
           }
         },
         "required": [
@@ -7143,10 +6837,6 @@
           "occupationMax",
           "interestsMax",
           "interestsRecommended",
-          "lifestyleMax",
-          "traitsMax",
-          "promptsMax",
-          "promptAnswerMax",
           "photosMax",
           "photosMinForSeeking",
           "photoMaxBytes",
@@ -7210,91 +6900,9 @@
               }
             ],
             "title": "Expectedversion"
-          },
-          "prompts": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PromptAnswerInput"
-                },
-                "maxItems": 50,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Prompts"
           }
         },
         "title": "ProfileUpdate",
-        "type": "object"
-      },
-      "PromptAnswer": {
-        "properties": {
-          "answer": {
-            "title": "Answer",
-            "type": "string"
-          },
-          "questionId": {
-            "$ref": "#/components/schemas/PromptId"
-          }
-        },
-        "required": [
-          "questionId",
-          "answer"
-        ],
-        "title": "PromptAnswer",
-        "type": "object"
-      },
-      "PromptAnswerInput": {
-        "additionalProperties": false,
-        "properties": {
-          "answer": {
-            "maxLength": 2000,
-            "title": "Answer",
-            "type": "string"
-          },
-          "questionId": {
-            "maxLength": 64,
-            "title": "Questionid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "questionId",
-          "answer"
-        ],
-        "title": "PromptAnswerInput",
-        "type": "object"
-      },
-      "PromptId": {
-        "enum": [
-          "sunday",
-          "date",
-          "laugh",
-          "talk",
-          "win",
-          "know"
-        ],
-        "title": "PromptId",
-        "type": "string"
-      },
-      "PromptOption": {
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/PromptId"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ],
-        "title": "PromptOption",
         "type": "object"
       },
       "PublicCupidReputation": {
@@ -7452,13 +7060,6 @@
             "title": "Interests",
             "type": "array"
           },
-          "lifestyle": {
-            "items": {
-              "$ref": "#/components/schemas/LifestyleId"
-            },
-            "title": "Lifestyle",
-            "type": "array"
-          },
           "occupation": {
             "anyOf": [
               {
@@ -7476,20 +7077,6 @@
             },
             "title": "Photos",
             "type": "array"
-          },
-          "prompts": {
-            "items": {
-              "$ref": "#/components/schemas/PromptAnswer"
-            },
-            "title": "Prompts",
-            "type": "array"
-          },
-          "traits": {
-            "items": {
-              "$ref": "#/components/schemas/TraitId"
-            },
-            "title": "Traits",
-            "type": "array"
           }
         },
         "required": [
@@ -7499,9 +7086,6 @@
           "occupation",
           "bio",
           "interests",
-          "lifestyle",
-          "traits",
-          "prompts",
           "photos"
         ],
         "title": "PublicProfileView",
@@ -7574,6 +7158,14 @@
         ],
         "title": "QuietHoursView",
         "type": "object"
+      },
+      "QuipSource": {
+        "enum": [
+          "generated",
+          "fallback"
+        ],
+        "title": "QuipSource",
+        "type": "string"
       },
       "RankingEntry": {
         "properties": {
@@ -8516,10 +8108,9 @@
           "photo",
           "preference_genders",
           "bio",
+          "occupation",
           "interests",
-          "prompts",
-          "more_photos",
-          "lifestyle"
+          "more_photos"
         ],
         "title": "RequirementId",
         "type": "string"
@@ -9383,46 +8974,6 @@
         "title": "SignInMethods",
         "type": "object"
       },
-      "Spark": {
-        "description": "A real coincidence declared by BOTH people. `id` = catalog id (null for `nearby`).",
-        "properties": {
-          "id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/SparkKind"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "id",
-          "label"
-        ],
-        "title": "Spark",
-        "type": "object"
-      },
-      "SparkKind": {
-        "enum": [
-          "interest",
-          "lifestyle",
-          "trait",
-          "nearby"
-        ],
-        "title": "SparkKind",
-        "type": "string"
-      },
       "SpotlightCupid": {
         "properties": {
           "featuredBadges": {
@@ -9767,39 +9318,6 @@
         "title": "Tier",
         "type": "string"
       },
-      "TraitId": {
-        "enum": [
-          "curiosity",
-          "calm",
-          "humor",
-          "spontaneity",
-          "organization",
-          "empathy",
-          "adventure",
-          "creativity",
-          "sociability",
-          "introspection"
-        ],
-        "title": "TraitId",
-        "type": "string"
-      },
-      "TraitOption": {
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/TraitId"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ],
-        "title": "TraitOption",
-        "type": "object"
-      },
       "TransitionIn": {
         "properties": {
           "expectedVersion": {
@@ -9871,7 +9389,6 @@
           "unknown_option",
           "duplicate",
           "too_many",
-          "exclusive_conflict",
           "invalid_range",
           "out_of_range",
           "unsupported_type",
@@ -9921,7 +9438,6 @@
           "photos",
           "about",
           "preferences",
-          "prompts",
           "preview"
         ],
         "title": "WizardStep",
@@ -15410,6 +14926,104 @@
           }
         ],
         "summary": "Evaluate an open assignment (fit / no_fit) — idempotent by operationId",
+        "tags": [
+          "cupid"
+        ]
+      }
+    },
+    "/api/v1/cupid/assignments/{assignment_id}/quip": {
+      "get": {
+        "operationId": "get_assignment_quip_api_v1_cupid_assignments__assignment_id__quip_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairQuip"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Requirements pending or Cupid role required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment not found (or not yours)."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Assignment expired or pair no longer available."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchmakingProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The line about the pair of one of my assignments (generated once, else a fallback)",
         "tags": [
           "cupid"
         ]

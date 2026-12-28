@@ -66,6 +66,7 @@ import type {
   MyProfile,
   MyProfileInput,
   Page,
+  PairQuip,
   ProfileCatalog,
   PhotoCrop,
   PhotoUploadInput,
@@ -96,6 +97,8 @@ export interface CupidAssignmentsRepository {
   /** Repone hasta `want` abiertas (idempotente: nunca más que el tope del servidor). */
   requestAssignments(want: number): Promise<AssignmentBatch>;
   getAssignment(id: string): Promise<AssignedPair>;
+  /** Frase divertida de la pareja asignada (generada o de respaldo); nunca un juicio. */
+  getQuip(assignmentId: string): Promise<PairQuip>;
   /** Confirma que la pareja se mostró de verdad (idempotente en el servidor). */
   confirmView(id: string): Promise<AssignedPair>;
   /**

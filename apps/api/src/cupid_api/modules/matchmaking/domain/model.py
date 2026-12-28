@@ -10,7 +10,7 @@ from datetime import date
 from enum import StrEnum
 from uuid import UUID
 
-from cupid_api.modules.profiles.domain.catalog import Gender, InterestId, LifestyleId, TraitId
+from cupid_api.modules.profiles.domain.catalog import Gender, InterestId
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,8 +32,6 @@ class CandidateFacts:
     max_distance_km: int
     locality_id: str
     interests: frozenset[InterestId] = frozenset()
-    lifestyle: frozenset[LifestyleId] = frozenset()
-    traits: frozenset[TraitId] = frozenset()
     profile_version: int = 1
     preferences_version: int = 1
 
@@ -62,15 +60,11 @@ class AffinitySignals:
     """Structured, declared, non-sensitive overlaps between two people (inputs of the score)."""
 
     shared_interests: frozenset[InterestId]
-    shared_lifestyle: frozenset[LifestyleId]
-    shared_traits: frozenset[TraitId]
     distance_km: float
     # Sizes of each side's lists: used to normalise WITHOUT penalising short profiles.
     # min(max_distance) of both people: proximity = 1 - distance / limit.
     distance_limit_km: float = 0.0
     interests_sizes: tuple[int, int] = (0, 0)
-    lifestyle_sizes: tuple[int, int] = (0, 0)
-    traits_sizes: tuple[int, int] = (0, 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,8 +105,6 @@ class PartnerChoice:
 
 class SparkKind(StrEnum):
     INTEREST = "interest"
-    LIFESTYLE = "lifestyle"
-    TRAIT = "trait"
     NEARBY = "nearby"
 
 

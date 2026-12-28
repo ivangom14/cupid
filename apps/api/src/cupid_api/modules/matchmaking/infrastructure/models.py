@@ -50,10 +50,6 @@ class CandidateModel(Base):
     interests: Mapped[list[str]] = mapped_column(
         ARRAY(sa.Text), nullable=False, server_default=_EMPTY
     )
-    lifestyle: Mapped[list[str]] = mapped_column(
-        ARRAY(sa.Text), nullable=False, server_default=_EMPTY
-    )
-    traits: Mapped[list[str]] = mapped_column(ARRAY(sa.Text), nullable=False, server_default=_EMPTY)
     profile_version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     preferences_version: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     active_pair_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")

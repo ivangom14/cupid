@@ -24,11 +24,8 @@ const input: MyProfileInput = {
   about: {
     bio: ' Hola ',
     occupation: null,
-    interests: ['running', 'books', 'wine'],
-    lifestyle: [],
-    traits: [],
+    interests: ['sport', 'reading', 'food'],
   },
-  prompts: [{ questionId: 'sunday', answer: ' Paseo ' }],
   photos: [],
 };
 
@@ -172,9 +169,6 @@ describe('api repository: draft', () => {
         bio: 'Hola',
         occupation: '',
         interests: [],
-        lifestyle: [],
-        traits: [],
-        prompts: [],
         preferences: null,
       },
     });
@@ -192,6 +186,29 @@ describe('api repository: draft', () => {
     expect(draft?.values.photos.map((p) => p.id)).toEqual(['p1']);
     await repo.discardDraft();
     expect(await repo.getDraft()).toBeNull();
+  });
+});
+
+describe('api repository: borradores antiguos', () => {
+  it('loads a draft with removed fields, old interest ids and the removed «prompts» step', async () => {
+    const { repo } = make({
+      draft: {
+        step: 'prompts',
+        updatedAt: 'x',
+        values: {
+          firstName: 'Ana',
+          interests: ['running', 'cycling', 'books', 'dogs', 'nope', 'music'],
+          lifestyle: ['early_bird'],
+          traits: ['curious'],
+          prompts: [{ questionId: 'sunday', answer: 'Paseo' }],
+        },
+      } as never,
+    });
+    const draft = await repo.getDraft();
+    expect(draft?.step).toBe('preview');
+    expect(draft?.values.interests).toEqual(['sport', 'reading', 'music']);
+    expect(draft?.values).not.toHaveProperty('lifestyle');
+    expect(draft?.values).not.toHaveProperty('prompts');
   });
 });
 

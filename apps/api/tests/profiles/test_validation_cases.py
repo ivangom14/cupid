@@ -11,16 +11,12 @@ import pytest
 from cupid_api.modules.profiles.domain.catalog import (
     Gender,
     InterestId,
-    LifestyleId,
-    PromptId,
-    TraitId,
 )
 from cupid_api.modules.profiles.domain.models import (
     About,
     Basics,
     Locality,
     Profile,
-    PromptAnswer,
     Roles,
     SearchPreferences,
 )
@@ -30,14 +26,12 @@ from cupid_api.modules.profiles.domain.rules import (
     RawCrop,
     RawPhoto,
     RawPreferences,
-    RawPrompt,
     compute_completeness,
     parse_birth_date,
     validate_about,
     validate_basics,
     validate_photo,
     validate_preferences,
-    validate_prompts,
 )
 
 DOC = json.loads(
@@ -54,17 +48,7 @@ def _errors(case: dict[str, Any]) -> list[dict[str, str]]:
     if section == "basics":
         found = validate_basics(RawBasics(data["firstName"], data["cityId"], data["gender"]))
     elif section == "about":
-        found = validate_about(
-            RawAbout(
-                data["bio"],
-                data["occupation"],
-                data["interests"],
-                data["lifestyle"],
-                data["traits"],
-            )
-        )
-    elif section == "prompts":
-        found = validate_prompts([RawPrompt(p["questionId"], p["answer"]) for p in data["prompts"]])
+        found = validate_about(RawAbout(data["bio"], data["occupation"], data["interests"]))
     elif section == "preferences":
         found = validate_preferences(
             RawPreferences(
@@ -111,10 +95,7 @@ def _profile(case: dict[str, Any]) -> Profile:
             a["bio"],
             a["occupation"],
             [InterestId(i) for i in a["interests"]],
-            [LifestyleId(i) for i in a["lifestyle"]],
-            [TraitId(i) for i in a["traits"]],
         ),
-        prompts=[PromptAnswer(PromptId(p["questionId"]), p["answer"]) for p in data["prompts"]],
         photo_count=data["photoCount"],
         preferences=(
             SearchPreferences(

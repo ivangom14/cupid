@@ -20,7 +20,7 @@ from sqlalchemy.orm import defer
 from cupid_api.modules.matchmaking.domain.compatibility import age_on, birth_date_window
 from cupid_api.modules.matchmaking.domain.model import CandidateFacts
 from cupid_api.modules.matchmaking.infrastructure.models import CandidateModel, PairModel
-from cupid_api.modules.profiles.domain.catalog import Gender, InterestId, LifestyleId, TraitId
+from cupid_api.modules.profiles.domain.catalog import Gender, InterestId
 from cupid_api.modules.profiles.infrastructure.models import LocalityModel
 from cupid_api.modules.safety.application.policy import not_blocked, restricted_accounts
 from cupid_api.modules.safety.domain.vocabulary import Capability, InteractionContext
@@ -38,8 +38,6 @@ def facts_of_row(row: CandidateModel) -> CandidateFacts:
         max_distance_km=row.max_distance_km,
         locality_id=row.locality_id,
         interests=frozenset(InterestId(i) for i in row.interests),
-        lifestyle=frozenset(LifestyleId(i) for i in row.lifestyle),
-        traits=frozenset(TraitId(i) for i in row.traits),
         profile_version=row.profile_version,
         preferences_version=row.preferences_version,
     )

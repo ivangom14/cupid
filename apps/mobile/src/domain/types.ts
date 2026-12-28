@@ -1,4 +1,6 @@
-import type { PhotoCrop } from '@/contracts/api.generated';
+import type { PairQuip, PhotoCrop } from '@/contracts/api.generated';
+
+export type { PairQuip };
 
 export type Role = 'cupid' | 'candidate';
 export type ModeChoice = 'cupid' | 'candidate' | 'both';
@@ -17,13 +19,6 @@ export interface PortraitSpec {
   accessory: 'none' | 'glasses' | 'earrings' | 'cap';
   /** 0-5: índice en tokens `portrait.backdrop`. */
   backdrop: number;
-}
-
-/** Pregunta/respuesta personal tipo «Mi domingo perfecto es…». */
-export interface ProfilePrompt {
-  id: string;
-  question: string;
-  answer: string;
 }
 
 /**
@@ -66,12 +61,6 @@ export interface PublicProfile {
   tagline: string;
   bio: string;
   interests: string[];
-  lifestyle: string[];
-  /** Rasgos de personalidad (etiquetas del catálogo). Solo perfiles servidos por la API. */
-  traits?: string[];
-  goals: string[];
-  idealPlan?: string;
-  prompts: ProfilePrompt[];
   /** Fotos (0-4), la primera es la principal. Vacío ⇒ se usan los retratos ilustrados. */
   photos: ProfilePhoto[];
   /** ≥ 1 retrato ilustrado: respaldo de cada foto (mismo índice) o galería si no hay fotos. */
@@ -82,9 +71,9 @@ export interface PublicProfile {
   isSynthetic: boolean;
 }
 
-export type SparkKind = 'interest' | 'lifestyle' | 'trait' | 'goal' | 'plan' | 'nearby';
+export type SparkKind = 'interest' | 'nearby';
 
-/** Punto de afinidad entre dos personas («Chispas en común»), derivado de sus datos. */
+/** Punto en común entre dos personas («Para ti» y conexiones). */
 export interface AffinitySpark {
   kind: SparkKind;
   label: string;
@@ -98,10 +87,9 @@ export interface CandidatePair {
   distanceBetweenKm?: number;
   /** Cuentas (Fase 5): id de la asignación del servidor (única referencia que el cliente necesita). */
   assignmentId?: string;
-  /** Cuentas (Fase 5): chispas calculadas por el servidor (solo coincidencias reales de ambas). */
-  sparks?: AffinitySpark[];
+  /** Frase divertida de la pareja (Cupido); `null`/sin valor: aún no disponible. */
+  quip?: PairQuip | null;
   sharedInterests: string[];
-  affinityHints: string[];
 }
 
 /** Fase 1C: decisión binaria. fit = «¡Flechazo!» (recomendación, nunca match); no_fit = «No encajan». */

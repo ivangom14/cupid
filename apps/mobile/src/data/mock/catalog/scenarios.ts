@@ -9,13 +9,13 @@ import type {
 import { reasonsForRecommendation } from '@/domain';
 
 import { identities } from './identities';
+import { demoQuip } from './quips';
 import type { Eligibility, Identity } from './types';
 
 /** Etiquetas internas (no públicas) que describen qué situación ilustra cada par. */
 export type Scenario =
   | 'many_affinities'
   | 'complementary'
-  | 'different_goals'
   | 'few_affinities'
   | 'nearby_city'
   | 'same_gender'
@@ -37,24 +37,6 @@ export function toPublicProfile(i: Identity): PublicProfile {
 
 const intersect = (a: readonly string[], b: readonly string[]): string[] =>
   a.filter((x) => b.includes(x));
-
-const joinEs = (items: readonly string[]): string => {
-  const lower = items.map((x) => x.toLowerCase());
-  if (lower.length <= 1) return lower.join('');
-  return `${lower.slice(0, -1).join(', ')} y ${lower[lower.length - 1]}`;
-};
-
-/** Frases veraces derivadas solo de los datos de ambas personas (puede ser vacío). */
-function hintsFor(a: PublicProfile, b: PublicProfile, shared: string[]): string[] {
-  const hints: string[] = [];
-  if (shared.length > 0) hints.push(`Les gusta ${joinEs(shared.slice(0, 3))}`);
-  const goal = intersect(a.goals, b.goals)[0];
-  if (goal) hints.push(`Los dos quieren: ${goal.toLowerCase()}`);
-  const lifestyle = intersect(a.lifestyle, b.lifestyle)[0];
-  if (lifestyle && hints.length < 3)
-    hints.push(`Estilo de vida parecido: ${lifestyle.toLowerCase()}`);
-  return hints.slice(0, 3);
-}
 
 // ---------------------------------------------------------------------------
 // Pares candidatos (modo Cupido)
@@ -89,7 +71,7 @@ const PAIR_SPECS: PairSpec[] = [
     firstId: 'irene',
     secondId: 'marcos',
     distanceBetweenKm: 5,
-    scenarios: ['different_goals', 'few_affinities'],
+    scenarios: ['few_affinities'],
   },
   // Después, parejas con retratos ilustrados (identidades sin fotos todavía).
   {
@@ -103,7 +85,7 @@ const PAIR_SPECS: PairSpec[] = [
     firstId: 'lorena',
     secondId: 'marina',
     distanceBetweenKm: 6,
-    scenarios: ['same_gender', 'different_goals', 'few_affinities'],
+    scenarios: ['same_gender', 'few_affinities'],
   },
   {
     firstId: 'adrian',
@@ -121,14 +103,14 @@ const PAIR_SPECS: PairSpec[] = [
     firstId: 'vera',
     secondId: 'hugo',
     distanceBetweenKm: 5,
-    scenarios: ['different_goals', 'few_affinities'],
+    scenarios: ['few_affinities'],
   },
   { firstId: 'noa', secondId: 'lorena', distanceBetweenKm: 4, scenarios: ['many_affinities'] },
   {
     firstId: 'samir',
     secondId: 'pau',
     distanceBetweenKm: 10,
-    scenarios: ['nearby_city', 'different_goals', 'few_affinities'],
+    scenarios: ['nearby_city', 'few_affinities'],
   },
   { firstId: 'marta', secondId: 'jorge', distanceBetweenKm: 4, scenarios: ['many_affinities'] },
   { firstId: 'toni', secondId: 'aina', distanceBetweenKm: 3, scenarios: ['complementary'] },
@@ -144,7 +126,7 @@ function buildPair(spec: PairSpec, index: number): CandidatePair {
     second,
     distanceBetweenKm: spec.distanceBetweenKm,
     sharedInterests,
-    affinityHints: hintsFor(first, second, sharedInterests),
+    quip: demoQuip(spec.firstId, spec.secondId),
   };
 }
 
@@ -180,7 +162,7 @@ export const me: UserSummary = {
   age: 30,
   city: 'Madrid',
   bio: 'Me gustan los planes sencillos, los libros y caminar por la sierra. Perfil de ejemplo para la demo.',
-  interests: ['Cocina de mercado', 'Senderismo', 'Cine independiente', 'Libros', 'Yoga', 'Viajar'],
+  interests: ['Gastronomía', 'Naturaleza', 'Cine y series', 'Lectura', 'Viajar'],
   portrait: anaPortrait,
   stats: { evaluations: 18, recommendationsReceived: 8, proposalsAccepted: 2 },
   isSynthetic: true,

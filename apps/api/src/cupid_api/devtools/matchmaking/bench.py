@@ -655,7 +655,7 @@ async def bench_assignment(
 
 MAINTAINED = (
     "matchmaking_assignments", "matchmaking_pairs", "matchmaking_candidates", "matchmaking_exposure",
-    "profile_photos", "profile_interests", "profile_lifestyle", "profile_traits", "profile_prompts",
+    "profile_photos", "profile_interests",
     "search_preferences", "consent_records", "password_credentials", "profiles", "accounts",
     "dev_synthetic_accounts",
 )  # fmt: skip

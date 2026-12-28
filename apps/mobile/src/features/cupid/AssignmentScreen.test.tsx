@@ -22,6 +22,7 @@ import {
   SAVING_LABEL,
 } from './AssignmentScreen';
 import { CupidScreen } from './CupidScreen';
+import { QUIP_UNAVAILABLE } from './hooks';
 import { setRetryDelaysForTests } from './evaluationQueue';
 import {
   ALREADY_RECORDED_NOTICE,
@@ -76,7 +77,8 @@ describe('Cupido en cuentas: baraja de asignaciones', () => {
         .slice(0, 2),
     ).toEqual(['GET /cupid/assignments', 'POST /cupid/assignments']);
     expect(api.calls.find((c) => c.method === 'POST')?.body).toEqual({ want: 2 });
-    expect(screen.getByText('Senderismo')).toBeTruthy();
+    // La frase de la pareja actual y la de la siguiente (vista previa bajo la tarjeta).
+    expect(screen.getByText('Ocurrencia de ejemplo a1')).toBeTruthy();
     expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.queryByTestId('session-counter')).toBeNull();
     // Nunca datos del catálogo ficticio.
@@ -253,15 +255,54 @@ describe('Cupido en cuentas: baraja de asignaciones', () => {
     expect(await screen.findByText(heading('Pa2'))).toBeTruthy();
     expect(paths(api).some((p) => p.includes('/old/view'))).toBe(false);
   });
+});
 
-  it('falls back to the natural sentence when the server sends no sparks', async () => {
-    const { api, repositories } = setup({
-      pool: [assignment('s1', ['Sol', 'Tom'], { sparks: [] })],
-    });
+describe('Cupido: la frase de la pareja', () => {
+  const quipCalls = (api: ReturnType<typeof setup>['api']) =>
+    paths(api).filter((p) => p.endsWith('/quip'));
+
+  it('shows the quip that comes inline without asking for it', async () => {
+    const { api, repositories } = setup();
     await show(api, repositories);
-    expect(
-      await screen.findByText('Dos formas diferentes de ver la vida. ¿Crees que podrían encajar?'),
-    ).toBeTruthy();
+    expect((await screen.findAllByText('Ocurrencia de ejemplo a1')).length).toBeGreaterThan(0);
+    expect(quipCalls(api)).toEqual([]);
+  });
+
+  it('asks for a missing quip, keeps a placeholder meanwhile and never blocks the vote', async () => {
+    const { api, repositories } = setup({
+      pool: ids('a1', 'a2').map((a) => ({ ...a, quip: null })),
+    });
+    const hold = api.hold('GET /cupid/assignments/a1/quip');
+    await show(api, repositories);
+    await screen.findByText(heading('Pa1'));
+    expect(screen.getByTestId('quip-loading')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '¡Flechazo!' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'No encajan' })).toBeEnabled();
+    // La de la pareja siguiente se precarga.
+    await waitFor(() => expect(quipCalls(api)).toContain('GET /cupid/assignments/a2/quip'));
+    await act(async () => hold.release());
+    expect(await screen.findByText('Frase pedida a1')).toBeTruthy();
+    expect(screen.queryByText(/error|No se ha podido/i)).toBeNull();
+  });
+
+  it('asks again only once when the server says to retry', async () => {
+    const { api, repositories } = setup({ pool: [{ ...assignment('r1'), quip: null }] });
+    api.cupid.quips.r1 = { text: 'De momento', source: 'fallback', retryAfterSeconds: 1 };
+    await show(api, repositories);
+    expect(await screen.findByText('De momento')).toBeTruthy();
+    api.cupid.quips.r1 = { text: 'La buena', source: 'fallback', retryAfterSeconds: 1 };
+    expect(await screen.findByText('La buena', {}, { timeout: 3000 })).toBeTruthy();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1400)));
+    expect(quipCalls(api)).toHaveLength(2);
+  }, 10_000);
+
+  it('shows a plain local line when the quip cannot be fetched, never a technical error', async () => {
+    const { api, repositories } = setup({ pool: [{ ...assignment('e1'), quip: null }] });
+    api.failNext('GET /cupid/assignments/e1/quip', apiError(500, 'internal_error'));
+    await show(api, repositories);
+    expect(await screen.findByText(QUIP_UNAVAILABLE)).toBeTruthy();
+    expect(screen.queryByText(/500|internal|error/i)).toBeNull();
+    expect(screen.getByRole('button', { name: '¡Flechazo!' })).toBeEnabled();
   });
 });
 

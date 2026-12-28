@@ -33,6 +33,7 @@ import { ActionBar } from './ActionBar';
 import { FlechazoMoment, type MomentRequest } from './FlechazoMoment';
 import { PairCard } from './PairCard';
 import type { DeckAction } from './deckReducer';
+import { useQuip } from './hooks';
 import { useAssignmentDeck } from './useAssignmentDeck';
 
 const DECK_PAD_TOP = spacing.xs;
@@ -97,6 +98,9 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
   });
   const { animateOut, enter, hide } = swipe;
   const { current, status, evaluate } = deck;
+  // La de la pareja siguiente se pide ya (precarga), junto a la tarjeta que se ve debajo.
+  const quip = useQuip(current);
+  const nextQuip = useQuip(deck.next);
 
   /** Punto único de entrada: gesto, botones y teclado terminan aquí. Una operación por tarjeta. */
   const commit = useCallback(
@@ -108,7 +112,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
         if (action === 'fit') {
           // La pareja que se va se anima como instantánea: el envío no espera a la animación.
           momentSeq.current += 1;
-          setMoment({ id: momentSeq.current, pair: current, fromX: Math.max(0, fromX) });
+          setMoment({ id: momentSeq.current, pair: current, quip, fromX: Math.max(0, fromX) });
           hide();
         } else {
           await new Promise<void>((resolve) => animateOut('left', resolve));
@@ -126,7 +130,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
         busy.current = false;
       }
     },
-    [animateOut, current, enter, evaluate, hide, safetyOpen, sheetProfile, status],
+    [animateOut, current, enter, evaluate, hide, quip, safetyOpen, sheetProfile, status],
   );
   useEffect(() => {
     commitRef.current = commit;
@@ -223,7 +227,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
             importantForAccessibility="no-hide-descendants"
             testID="next-pair-preview"
           >
-            <PairCard pair={deck.next} width={cardW} availableHeight={cardH} />
+            <PairCard pair={deck.next} width={cardW} availableHeight={cardH} quip={nextQuip} />
           </View>
         ) : null}
         <GestureDetector gesture={swipe.pan}>
@@ -235,6 +239,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
             <PairCard
               key={current.assignmentId}
               pair={current}
+              quip={quip}
               width={cardW}
               availableHeight={cardH}
               onOpenProfile={openProfile}

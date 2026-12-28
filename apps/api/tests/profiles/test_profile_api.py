@@ -6,12 +6,10 @@ import pytest
 
 from tests.profiles.conftest import ABOUT, BASICS, MADRID, PREFS, P, User
 
-PROMPTS = [{"questionId": "sunday", "answer": "Un paseo largo y café."}]
-
 
 async def _full_profile(user: User, photos: int = 2) -> Any:
     assert (await user.consent()).status_code == 200
-    r = await user.patch({"basics": BASICS, "about": ABOUT, "prompts": PROMPTS})
+    r = await user.patch({"basics": BASICS, "about": ABOUT})
     assert r.status_code == 200, r.text
     assert (await user.put("/preferences", PREFS)).status_code == 200
     user.photos(photos)
@@ -47,7 +45,7 @@ async def test_get_without_row_is_not_started_and_creates_nothing(user: User) ->
 
 
 async def test_patch_creates_and_get_recovers(consenting: User) -> None:
-    r = await consenting.patch({"basics": BASICS, "about": ABOUT, "prompts": PROMPTS})
+    r = await consenting.patch({"basics": BASICS, "about": ABOUT})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["version"] == 1
@@ -55,8 +53,8 @@ async def test_patch_creates_and_get_recovers(consenting: User) -> None:
     assert body["basics"]["firstName"] == "Ana"
     assert body["basics"]["city"] == {"id": MADRID, "name": "Madrid", "province": "Madrid"}
     assert body["basics"]["gender"] == "woman"
-    assert body["about"]["interests"] == ["running", "books", "wine"]  # order kept
-    assert body["prompts"] == [{"questionId": "sunday", "answer": "Un paseo largo y café."}]
+    assert body["about"]["interests"] == ["sport", "reading", "food"]  # order kept
+    assert "prompts" not in body
     again = (await consenting.get("/profile")).json()
     assert again == body | {"updatedAt": again["updatedAt"]}
 
@@ -70,22 +68,50 @@ async def test_cupid_only_profile_is_complete_with_name(user: User) -> None:
 
 
 async def test_sections_not_sent_are_kept_and_sent_ones_replace(consenting: User) -> None:
-    await consenting.patch({"basics": BASICS, "about": ABOUT, "prompts": PROMPTS})
-    r = await consenting.patch({"about": {"bio": "Otra", "interests": ["yoga"]}})
+    await consenting.patch({"basics": BASICS, "about": ABOUT})
+    r = await consenting.patch({"about": {"bio": "Otra", "interests": ["music"]}})
     body = r.json()
     assert body["basics"]["firstName"] == "Ana"  # untouched
-    assert body["prompts"] == [{"questionId": "sunday", "answer": "Un paseo largo y café."}]
-    assert body["about"] == {
-        "bio": "Otra",
-        "occupation": None,
-        "interests": ["yoga"],
-        "lifestyle": [],
-        "traits": [],
-    }
+    assert body["about"] == {"bio": "Otra", "occupation": None, "interests": ["music"]}
     assert body["version"] == 2
-    cleared = (await consenting.patch({"prompts": []})).json()
-    assert cleared["prompts"] == []
-    assert cleared["version"] == 3
+
+
+async def test_interests_are_preserved_and_reordered_on_edit(consenting: User) -> None:
+    await consenting.patch({"about": {"interests": ["sport", "music", "travel", "food", "plans"]}})
+    body = (await consenting.patch({"basics": BASICS})).json()  # other section: kept
+    assert body["about"]["interests"] == ["sport", "music", "travel", "food", "plans"]
+    edited = await consenting.patch({"about": {"interests": ["plans", "sport"]}})
+    assert edited.json()["about"]["interests"] == ["plans", "sport"]
+    assert (await consenting.get("/profile")).json()["about"]["interests"] == ["plans", "sport"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"prompts": []},
+        {"prompts": [{"questionId": "sunday", "answer": "x"}]},
+        {"about": {"lifestyle": []}},
+        {"about": {"traits": ["calm"]}},
+    ],
+)
+async def test_removed_fields_are_rejected(consenting: User, body: dict[str, Any]) -> None:
+    r = await consenting.patch(body)
+    assert r.status_code == 422, r.text
+    assert (await consenting.get("/profile")).json()["version"] == 0  # nothing written
+
+
+async def test_public_catalog_is_a_flat_list_of_ten_interests(user: User) -> None:
+    r = await user.h.client.get("/api/v1/catalog/profile")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert set(body) == {"interests", "genders", "limits"}
+    assert [i["id"] for i in body["interests"]] == [
+        "sport", "music", "travel", "food", "film_series",
+        "nature", "technology", "art_culture", "reading", "plans",
+    ]  # fmt: skip
+    assert all(set(i) == {"id", "label"} and i["label"] for i in body["interests"])
+    assert body["limits"]["interestsMax"] == 5
+    assert body["limits"]["interestsRecommended"] == 3
 
 
 async def test_basics_replacement_clears_missing_fields(consenting: User) -> None:
@@ -106,61 +132,14 @@ async def test_basics_replacement_clears_missing_fields(consenting: User) -> Non
         ({"basics": {"firstName": "Ana", "gender": "robot"}}, "basics.gender", "unknown_option"),
         ({"about": {"bio": "x" * 301}}, "about.bio", "too_long"),
         ({"about": {"interests": ["nope"]}}, "about.interests[0]", "unknown_option"),
-        ({"about": {"interests": ["yoga", "yoga"]}}, "about.interests[1]", "duplicate"),
+        ({"about": {"interests": ["sport", "sport"]}}, "about.interests[1]", "duplicate"),
         (
-            {
-                "about": {
-                    "interests": [
-                        i
-                        for i in (
-                            "running",
-                            "yoga",
-                            "gym",
-                            "padel",
-                            "football",
-                            "swimming",
-                            "cycling",
-                            "climbing",
-                            "surfing",
-                            "skating",
-                            "books",
-                        )
-                    ]
-                }
-            },
+            {"about": {"interests": ["sport", "music", "travel", "food", "nature", "plans"]}},
             "about.interests",
             "too_many",
         ),
-        (
-            {"about": {"lifestyle": ["early_bird", "night_owl"]}},
-            "about.lifestyle[1]",
-            "exclusive_conflict",
-        ),
-        (
-            {"about": {"traits": ["calm", "humor", "empathy", "curiosity"]}},
-            "about.traits",
-            "too_many",
-        ),
-        (
-            {"prompts": [{"questionId": "zzz", "answer": "x"}]},
-            "prompts[0].questionId",
-            "unknown_option",
-        ),
-        (
-            {
-                "prompts": [
-                    {"questionId": "sunday", "answer": "a"},
-                    {"questionId": "sunday", "answer": "b"},
-                ]
-            },
-            "prompts[1].questionId",
-            "duplicate",
-        ),
-        (
-            {"prompts": [{"questionId": "sunday", "answer": "x" * 141}]},
-            "prompts[0].answer",
-            "too_long",
-        ),
+        ({"about": {"interests": ["running"]}}, "about.interests[0]", "unknown_option"),
+        ({"about": {"occupation": "x" * 51}}, "about.occupation", "too_long"),
     ],
 )
 async def test_validation_errors_have_code_and_field(
@@ -389,8 +368,7 @@ async def test_preview_is_the_public_projection(user: User) -> None:
     assert body["city"] == "Madrid"
     assert len(body["photos"]) == 2
     assert set(body) == {
-        "firstName", "age", "city", "occupation", "bio", "interests", "lifestyle", "traits",
-        "prompts", "photos",
+        "firstName", "age", "city", "occupation", "bio", "interests", "photos",
     }  # fmt: skip
     text = r.text.lower()
     for private in (

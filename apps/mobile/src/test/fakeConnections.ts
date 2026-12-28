@@ -58,7 +58,7 @@ export function fakeRec(id: string, name: string, over: Partial<FakeRec> = {}): 
     undoable: false,
     recovered: false,
     otherInterested: false,
-    sparks: [{ id: 'hiking', kind: 'interest', label: 'Senderismo' }],
+    sparks: [{ id: 'nature', kind: 'interest', label: 'Naturaleza' }],
     ...over,
   };
 }
@@ -68,8 +68,7 @@ const person = (name: string, tag: string): PersonProfile => ({
   bio: `Bio de ${name}.`,
   city: 'Madrid',
   firstName: name,
-  interests: ['hiking'] as PersonProfile['interests'],
-  lifestyle: [],
+  interests: ['nature'] as PersonProfile['interests'],
   occupation: null,
   photos: [
     {
@@ -83,8 +82,6 @@ const person = (name: string, tag: string): PersonProfile => ({
       width: 960,
     },
   ],
-  prompts: [],
-  traits: [],
 });
 
 const apiRec = (r: FakeRec, windowOpen = true): Recommendation => ({
@@ -123,7 +120,7 @@ const detail = (m: FakeMatch): MatchDetail => ({
   id: m.id,
   mediaExpiresAt: new Date(Date.now() + 600_000).toISOString(),
   person: m.status === 'active' ? person(m.name, m.id) : null,
-  sparks: [{ id: 'hiking', kind: 'interest', label: 'Senderismo' }],
+  sparks: [{ id: 'nature', kind: 'interest', label: 'Naturaleza' }],
   status: m.status,
 });
 

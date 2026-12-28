@@ -4,17 +4,14 @@ from uuid import uuid4
 import pytest
 
 from cupid_api.modules.profiles.domain.catalog import (
-    INTEREST_CATEGORIES,
     INTEREST_LABELS,
-    LIFESTYLE_CATEGORIES,
-    LIFESTYLE_LABELS,
+    INTERESTS,
+    INTERESTS_CATALOG_VERSION,
     PROFILE_LIMITS,
     EligibilityBlocker,
     Gender,
     InterestId,
-    LifestyleId,
     ProfileStatus,
-    PromptId,
     RequirementId,
     ValidationCode,
 )
@@ -26,7 +23,6 @@ from cupid_api.modules.profiles.domain.models import (
     Locality,
     PhotoCrop,
     Profile,
-    PromptAnswer,
     PublicPhotoView,
     Roles,
     SearchPreferences,
@@ -63,8 +59,7 @@ def _seeking_profile() -> Profile:
         id=uuid4(),
         roles=Roles(cupid=True, seeking=True),
         basics=Basics("Ana", date(1995, 6, 15), MADRID, Gender.WOMAN),
-        about=About(bio="Hola", interests=[InterestId.RUNNING, InterestId.BOOKS, InterestId.WINE]),
-        prompts=[],
+        about=About(bio="Hola", interests=[InterestId.SPORT, InterestId.READING, InterestId.FOOD]),
         photo_count=1,
         preferences=SearchPreferences([Gender.MAN], 25, 40, 50),
         version=3,
@@ -101,13 +96,12 @@ def test_limits_are_the_contract_values() -> None:
 
 
 def test_catalog_is_consistent() -> None:
-    listed = [i for c in INTEREST_CATEGORIES for i in c.interests]
-    assert sorted(listed) == sorted(InterestId)
+    assert INTERESTS_CATALOG_VERSION == "interests-2"
+    assert len(INTERESTS) == 10
+    assert list(INTERESTS) == list(InterestId)
     assert set(INTEREST_LABELS) == set(InterestId)
-    options = [o for c in LIFESTYLE_CATEGORIES for o in c.options]
-    assert sorted(options) == sorted(LifestyleId)
-    assert set(LIFESTYLE_LABELS) == set(LifestyleId)
-    assert {c.id.value for c in LIFESTYLE_CATEGORIES if c.exclusive} == {"schedule", "pace"}
+    assert PROFILE_LIMITS.interests_max == 5
+    assert PROFILE_LIMITS.interests_recommended == 3
 
 
 def _eligibility(profile: Profile, account: AccountState = ACCOUNT):  # type: ignore[no-untyped-def]
@@ -119,7 +113,7 @@ def test_completeness_and_eligibility_for_seeking() -> None:
     result = compute_completeness(profile, TODAY)
     assert result.seeking_ready
     assert result.missing_required == []
-    assert RequirementId.PROMPTS in result.missing_recommended
+    assert RequirementId.OCCUPATION in result.missing_recommended
     eligibility = _eligibility(profile)
     assert eligibility.eligible
     assert eligibility.visible
@@ -192,7 +186,6 @@ def test_owner_view_takes_the_birth_date_from_the_account() -> None:
 
 def _rich_profile() -> Profile:
     profile = _seeking_profile()
-    profile.prompts = [PromptAnswer(PromptId.SUNDAY, "Un paseo largo")]
     profile.about.occupation = "Diseñadora"
     return profile
 

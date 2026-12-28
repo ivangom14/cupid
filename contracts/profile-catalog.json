@@ -17,435 +17,46 @@
       "label": "Otra identidad"
     }
   ],
-  "interestCategories": [
+  "interests": [
     {
       "id": "sport",
-      "interests": [
-        {
-          "id": "running",
-          "label": "Running"
-        },
-        {
-          "id": "cycling",
-          "label": "Ciclismo"
-        },
-        {
-          "id": "swimming",
-          "label": "Natación"
-        },
-        {
-          "id": "padel",
-          "label": "Pádel"
-        },
-        {
-          "id": "football",
-          "label": "Fútbol"
-        },
-        {
-          "id": "yoga",
-          "label": "Yoga"
-        },
-        {
-          "id": "skating",
-          "label": "Patinaje"
-        },
-        {
-          "id": "climbing",
-          "label": "Escalada"
-        },
-        {
-          "id": "gym",
-          "label": "Gimnasio"
-        },
-        {
-          "id": "surfing",
-          "label": "Surf"
-        }
-      ],
       "label": "Deporte"
     },
     {
       "id": "music",
-      "interests": [
-        {
-          "id": "live_music",
-          "label": "Música en directo"
-        },
-        {
-          "id": "guitar",
-          "label": "Guitarra"
-        },
-        {
-          "id": "dance",
-          "label": "Baile"
-        },
-        {
-          "id": "flamenco",
-          "label": "Flamenco"
-        },
-        {
-          "id": "singing",
-          "label": "Cantar"
-        },
-        {
-          "id": "festivals",
-          "label": "Festivales"
-        }
-      ],
       "label": "Música"
     },
     {
       "id": "travel",
-      "interests": [
-        {
-          "id": "travel",
-          "label": "Viajar"
-        },
-        {
-          "id": "getaways",
-          "label": "Escapadas"
-        },
-        {
-          "id": "beach",
-          "label": "Playa"
-        },
-        {
-          "id": "languages",
-          "label": "Idiomas"
-        }
-      ],
-      "label": "Viajes"
+      "label": "Viajar"
     },
     {
       "id": "food",
-      "interests": [
-        {
-          "id": "market_cooking",
-          "label": "Cocina de mercado"
-        },
-        {
-          "id": "specialty_coffee",
-          "label": "Café de especialidad"
-        },
-        {
-          "id": "wine",
-          "label": "Vino"
-        },
-        {
-          "id": "baking",
-          "label": "Repostería"
-        },
-        {
-          "id": "tapas",
-          "label": "Tapeo"
-        }
-      ],
       "label": "Gastronomía"
     },
     {
-      "id": "screen",
-      "interests": [
-        {
-          "id": "indie_film",
-          "label": "Cine independiente"
-        },
-        {
-          "id": "series",
-          "label": "Series"
-        },
-        {
-          "id": "documentaries",
-          "label": "Documentales"
-        },
-        {
-          "id": "classic_film",
-          "label": "Cine clásico"
-        }
-      ],
+      "id": "film_series",
       "label": "Cine y series"
     },
     {
-      "id": "culture",
-      "interests": [
-        {
-          "id": "museums",
-          "label": "Museos"
-        },
-        {
-          "id": "theatre",
-          "label": "Teatro"
-        },
-        {
-          "id": "podcasts",
-          "label": "Podcasts"
-        },
-        {
-          "id": "history",
-          "label": "Historia"
-        },
-        {
-          "id": "city_walks",
-          "label": "Paseos por la ciudad"
-        }
-      ],
-      "label": "Cultura"
-    },
-    {
       "id": "nature",
-      "interests": [
-        {
-          "id": "hiking",
-          "label": "Senderismo"
-        },
-        {
-          "id": "mountains",
-          "label": "Montaña"
-        },
-        {
-          "id": "gardening",
-          "label": "Jardinería"
-        },
-        {
-          "id": "camping",
-          "label": "Acampada"
-        },
-        {
-          "id": "beach_walks",
-          "label": "Paseos por la playa"
-        }
-      ],
       "label": "Naturaleza"
     },
     {
-      "id": "tech",
-      "interests": [
-        {
-          "id": "video_games",
-          "label": "Videojuegos"
-        },
-        {
-          "id": "programming",
-          "label": "Programación"
-        },
-        {
-          "id": "science",
-          "label": "Ciencia"
-        },
-        {
-          "id": "gadgets",
-          "label": "Gadgets"
-        }
-      ],
+      "id": "technology",
       "label": "Tecnología"
     },
     {
+      "id": "art_culture",
+      "label": "Arte y cultura"
+    },
+    {
       "id": "reading",
-      "interests": [
-        {
-          "id": "books",
-          "label": "Libros"
-        },
-        {
-          "id": "poetry",
-          "label": "Poesía"
-        },
-        {
-          "id": "comics",
-          "label": "Cómics"
-        },
-        {
-          "id": "book_clubs",
-          "label": "Clubs de lectura"
-        }
-      ],
       "label": "Lectura"
     },
     {
-      "id": "art",
-      "interests": [
-        {
-          "id": "photography",
-          "label": "Fotografía"
-        },
-        {
-          "id": "illustration",
-          "label": "Ilustración"
-        },
-        {
-          "id": "ceramics",
-          "label": "Cerámica"
-        },
-        {
-          "id": "painting",
-          "label": "Pintura"
-        },
-        {
-          "id": "design",
-          "label": "Diseño"
-        }
-      ],
-      "label": "Arte"
-    },
-    {
-      "id": "social",
-      "interests": [
-        {
-          "id": "board_games",
-          "label": "Juegos de mesa"
-        },
-        {
-          "id": "volunteering",
-          "label": "Voluntariado"
-        },
-        {
-          "id": "karaoke",
-          "label": "Karaoke"
-        },
-        {
-          "id": "friends_plans",
-          "label": "Planes con amigos"
-        }
-      ],
-      "label": "Vida social"
-    },
-    {
-      "id": "animals",
-      "interests": [
-        {
-          "id": "dogs",
-          "label": "Perros"
-        },
-        {
-          "id": "cats",
-          "label": "Gatos"
-        },
-        {
-          "id": "birdwatching",
-          "label": "Observar aves"
-        },
-        {
-          "id": "animal_shelters",
-          "label": "Protectoras de animales"
-        }
-      ],
-      "label": "Animales"
-    }
-  ],
-  "lifestyleCategories": [
-    {
-      "exclusive": true,
-      "id": "schedule",
-      "label": "Horarios",
-      "options": [
-        {
-          "id": "early_bird",
-          "label": "Madrugar"
-        },
-        {
-          "id": "night_owl",
-          "label": "Trasnochar"
-        }
-      ]
-    },
-    {
-      "exclusive": false,
-      "id": "activity",
-      "label": "Actividad",
-      "options": [
-        {
-          "id": "regular_exercise",
-          "label": "Deporte habitual"
-        }
-      ]
-    },
-    {
-      "exclusive": false,
-      "id": "pets",
-      "label": "Mascotas",
-      "options": [
-        {
-          "id": "has_dog",
-          "label": "Con perro"
-        },
-        {
-          "id": "has_cat",
-          "label": "Con gato"
-        }
-      ]
-    },
-    {
-      "exclusive": false,
-      "id": "food",
-      "label": "Comida",
-      "options": [
-        {
-          "id": "home_cooking",
-          "label": "Cocina en casa"
-        },
-        {
-          "id": "vegetarian",
-          "label": "Cocina vegetariana"
-        }
-      ]
-    },
-    {
-      "exclusive": false,
-      "id": "work",
-      "label": "Trabajo",
-      "options": [
-        {
-          "id": "remote_work",
-          "label": "Teletrabajo"
-        }
-      ]
-    },
-    {
-      "exclusive": false,
-      "id": "mobility",
-      "label": "Movilidad",
-      "options": [
-        {
-          "id": "car_free",
-          "label": "Sin coche"
-        }
-      ]
-    },
-    {
-      "exclusive": false,
-      "id": "home",
-      "label": "Hogar",
-      "options": [
-        {
-          "id": "houseplants",
-          "label": "Plantas en casa"
-        }
-      ]
-    },
-    {
-      "exclusive": true,
-      "id": "pace",
-      "label": "Ritmo",
-      "options": [
-        {
-          "id": "quiet_life",
-          "label": "Vida tranquila"
-        },
-        {
-          "id": "spontaneous",
-          "label": "Planes de última hora"
-        }
-      ]
-    },
-    {
-      "exclusive": false,
-      "id": "habits",
-      "label": "Hábitos",
-      "options": [
-        {
-          "id": "non_smoker",
-          "label": "No fumo"
-        }
-      ]
+      "id": "plans",
+      "label": "Planes y ocio"
     }
   ],
   "limits": {
@@ -459,9 +70,8 @@
     "draftMaxBytes": 32768,
     "firstNameMax": 30,
     "firstNameMin": 1,
-    "interestsMax": 10,
+    "interestsMax": 5,
     "interestsRecommended": 3,
-    "lifestyleMax": 6,
     "localityQueryMin": 2,
     "localityResultsMax": 20,
     "maxAge": 99,
@@ -479,77 +89,6 @@
     ],
     "photoMinDimension": 320,
     "photosMax": 6,
-    "photosMinForSeeking": 1,
-    "promptAnswerMax": 140,
-    "promptsMax": 3,
-    "traitsMax": 3
-  },
-  "prompts": [
-    {
-      "id": "sunday",
-      "label": "Mi domingo perfecto es…"
-    },
-    {
-      "id": "date",
-      "label": "Mi cita ideal sería…"
-    },
-    {
-      "id": "laugh",
-      "label": "Algo que siempre me hace reír…"
-    },
-    {
-      "id": "talk",
-      "label": "Podría pasar horas hablando de…"
-    },
-    {
-      "id": "win",
-      "label": "La mejor forma de conquistarme es…"
-    },
-    {
-      "id": "know",
-      "label": "Una cosa que deberías saber de mí…"
-    }
-  ],
-  "traits": [
-    {
-      "id": "curiosity",
-      "label": "Curiosidad"
-    },
-    {
-      "id": "calm",
-      "label": "Calma"
-    },
-    {
-      "id": "humor",
-      "label": "Sentido del humor"
-    },
-    {
-      "id": "spontaneity",
-      "label": "Espontaneidad"
-    },
-    {
-      "id": "organization",
-      "label": "Organización"
-    },
-    {
-      "id": "empathy",
-      "label": "Empatía"
-    },
-    {
-      "id": "adventure",
-      "label": "Aventura"
-    },
-    {
-      "id": "creativity",
-      "label": "Creatividad"
-    },
-    {
-      "id": "sociability",
-      "label": "Sociabilidad"
-    },
-    {
-      "id": "introspection",
-      "label": "Introspección"
-    }
-  ]
+    "photosMinForSeeking": 1
+  }
 }

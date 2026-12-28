@@ -33,43 +33,51 @@ describe('api cupid repository: mapping', () => {
       city: 'Madrid',
       occupation: 'Diseñadora',
       isSynthetic: false,
-      interests: ['Senderismo'],
+      interests: ['Naturaleza'],
     });
     expect(pair.first.photos[0]?.source).toEqual({
       uri: `${BASE}/api/v1/media/assignments/a1/first/0/full?exp=1&sig=a`,
     });
     expect(pair.first.portraits.length).toBeGreaterThanOrEqual(1);
-    // Chispas del servidor; sin distancia (la API nunca la expone).
-    expect(pair.sparks).toEqual([{ kind: 'interest', label: 'Senderismo' }]);
+    // Sin distancia (la API nunca la expone) ni chispas: la frase llega incluida.
+    expect(pair.quip).toEqual({
+      text: 'Ocurrencia de ejemplo a1',
+      source: 'generated',
+      retryAfterSeconds: null,
+    });
     expect(pair.distanceBetweenKm).toBeUndefined();
   });
 
-  it('maps catalogue labels, prompt questions, traits and the photo crop', async () => {
+  it('maps a null quip, the photo crop and missing city or occupation', async () => {
     const { api, repo } = make([]);
     const crop = { x: 0.1, y: 0, width: 0.8, height: 1 };
-    const a = assignment('b1');
-    a.first = pairMember(
-      'first',
-      'Ana',
-      {
-        traits: ['curious'] as never,
-        prompts: [{ questionId: 'sunday', answer: 'Paseo' }],
-        city: null,
-        occupation: null,
-      },
-      2,
-      'b1',
-    );
+    const a = assignment('b1', ['Ana', 'Beto'], { quip: null });
+    a.first = pairMember('first', 'Ana', { city: null, occupation: null }, 2, 'b1');
     a.first.photos[0]!.crop = crop;
     api.cupid.pool = [a];
-    const first = (await repo.requestAssignments(1)).items[0]!.first;
-    expect(first.photos).toHaveLength(2);
-    expect(first.photos[0]?.crop).toEqual(crop);
-    expect(first.prompts[0]).toMatchObject({ answer: 'Paseo' });
-    expect(first.prompts[0]?.question).not.toBe('sunday');
-    expect(first.traits).toHaveLength(1);
-    expect(first.city).toBe('');
-    expect(first.occupation).toBeUndefined();
+    const pair = (await repo.requestAssignments(1)).items[0]!;
+    expect(pair.quip).toBeNull();
+    expect(pair.first.photos).toHaveLength(2);
+    expect(pair.first.photos[0]?.crop).toEqual(crop);
+    expect(pair.first.city).toBe('');
+    expect(pair.first.occupation).toBeUndefined();
+  });
+
+  it('getQuip uses the assignment quip route and keeps only the documented fields', async () => {
+    const { api, repo } = make();
+    await repo.requestAssignments(1);
+    api.cupid.quips.a1 = {
+      text: 'Una frase',
+      source: 'fallback',
+      retryAfterSeconds: 4,
+      model: 'secreto',
+    } as never;
+    await expect(repo.getQuip('a1')).resolves.toEqual({
+      text: 'Una frase',
+      source: 'fallback',
+      retryAfterSeconds: 4,
+    });
+    expect(api.calls.at(-1)).toMatchObject({ method: 'GET', path: '/cupid/assignments/a1/quip' });
   });
 
   it('the domain contains no field the API does not provide (privacy allow-list)', async () => {
@@ -102,15 +110,14 @@ describe('api cupid repository: mapping', () => {
     }
     expect(Object.keys(pair).sort()).toEqual(
       [
-        'affinityHints',
         'assignmentId',
         'expiresAt',
         'first',
         'id',
         'mediaExpiresAt',
+        'quip',
         'second',
         'sharedInterests',
-        'sparks',
         'viewed',
       ].sort(),
     );
@@ -121,17 +128,13 @@ describe('api cupid repository: mapping', () => {
         'bio',
         'city',
         'displayName',
-        'goals',
         'id',
         'interests',
         'isSynthetic',
-        'lifestyle',
         'occupation',
         'photos',
         'portraits',
-        'prompts',
         'tagline',
-        'traits',
       ].sort(),
     );
   });

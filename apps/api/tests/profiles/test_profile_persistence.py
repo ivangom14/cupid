@@ -14,8 +14,6 @@ from cupid_api.main import create_app
 from tests.identity.conftest import PASSWORD, TEST_DB, Harness, HarnessFactory, make_settings
 from tests.profiles.conftest import ABOUT, BASICS, PREFS, User, make_user
 
-PROMPTS = [{"questionId": "sunday", "answer": "Un paseo largo y café."}]
-
 
 @pytest.fixture
 async def engine() -> AsyncIterator[AsyncEngine]:
@@ -34,7 +32,7 @@ async def test_profile_survives_a_new_app_instance(
     h: Harness, make_harness: HarnessFactory, consenting: User
 ) -> None:
     assert (await consenting.put("/preferences", PREFS)).status_code == 200
-    r = await consenting.patch({"basics": BASICS, "about": ABOUT, "prompts": PROMPTS})
+    r = await consenting.patch({"basics": BASICS, "about": ABOUT})
     assert r.status_code == 200
     expected = r.json()
 
@@ -52,7 +50,6 @@ async def test_profile_survives_a_new_app_instance(
         body = again.json()
         assert body["basics"] == expected["basics"]
         assert body["about"] == expected["about"]
-        assert body["prompts"] == expected["prompts"]
         assert body["preferences"] == expected["preferences"]
         assert body["version"] == expected["version"]
     finally:
@@ -74,14 +71,14 @@ async def test_birth_date_is_not_stored_in_profiles(engine: AsyncEngine, consent
 async def test_lists_are_stored_normalised_and_ordered(
     engine: AsyncEngine, consenting: User
 ) -> None:
-    await consenting.patch({"about": {"interests": ["wine", "running", "books"]}})
+    await consenting.patch({"about": {"interests": ["food", "sport", "reading"]}})
     async with engine.connect() as conn:
         rows = (
             await conn.execute(
                 text("SELECT interest_id, position FROM profile_interests ORDER BY position")
             )
         ).all()
-    assert [tuple(r) for r in rows] == [("wine", 0), ("running", 1), ("books", 2)]
+    assert [tuple(r) for r in rows] == [("food", 0), ("sport", 1), ("reading", 2)]
 
 
 # ------------------------------------------------------------------ optimistic concurrency
@@ -221,7 +218,7 @@ async def test_consent_withdrawal_without_profile_is_harmless(user: User) -> Non
 
 # ------------------------------------------------------------------ account deletion
 async def test_account_deletion_erases_the_profile(engine: AsyncEngine, consenting: User) -> None:
-    await consenting.patch({"basics": BASICS, "about": ABOUT, "prompts": PROMPTS})
+    await consenting.patch({"basics": BASICS, "about": ABOUT})
     await consenting.put("/preferences", PREFS)
     await consenting.put("/roles", {"cupid": True, "seeking": True})
     await consenting.put("/onboarding-draft", {"step": "about", "values": {"bio": "borrador"}})
@@ -237,9 +234,6 @@ async def test_account_deletion_erases_the_profile(engine: AsyncEngine, consenti
     for table in (
         "profiles",
         "profile_interests",
-        "profile_lifestyle",
-        "profile_traits",
-        "profile_prompts",
         "search_preferences",
         "onboarding_drafts",
     ):
@@ -356,7 +350,7 @@ async def test_database_rejects_invalid_rows(engine: AsyncEngine, consenting: Us
         f"max_distance_km) VALUES ('{consenting.id}', '{{man}}', false, 40, 30, 10)",
         "INSERT INTO search_preferences (account_id, genders, any_gender, age_min, age_max, "
         f"max_distance_km) VALUES ('{consenting.id}', '{{man}}', false, 20, 30, 301)",
-        f"INSERT INTO profile_interests VALUES ('{consenting.id}', 'yoga', 12)",
+        f"INSERT INTO profile_interests VALUES ('{consenting.id}', 'sport', 5)",
         f"INSERT INTO onboarding_drafts (account_id, step, values) VALUES ('{consenting.id}', 'zz', '{{}}')",
     ]
     for sql in bad:
@@ -366,13 +360,13 @@ async def test_database_rejects_invalid_rows(engine: AsyncEngine, consenting: Us
     # Duplicate position and cascade from the profile.
     async with engine.begin() as conn:
         await conn.execute(
-            text("INSERT INTO profile_interests VALUES (:a, 'yoga', 0), (:a, 'gym', 1)"),
+            text("INSERT INTO profile_interests VALUES (:a, 'sport', 0), (:a, 'music', 1)"),
             {"a": consenting.id},
         )
     with pytest.raises(IntegrityError):
         async with engine.begin() as conn:
             await conn.execute(
-                text("INSERT INTO profile_interests VALUES (:a, 'padel', 1)"), {"a": consenting.id}
+                text("INSERT INTO profile_interests VALUES (:a, 'food', 1)"), {"a": consenting.id}
             )
     async with engine.begin() as conn:
         await conn.execute(text("DELETE FROM profiles WHERE account_id = :a"), {"a": consenting.id})

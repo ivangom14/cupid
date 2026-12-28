@@ -61,7 +61,7 @@ async def test_a_policy_is_registered_once_and_a_changed_content_stops_the_start
 ) -> None:
     ctx = ev_ctx(bed)
     first = await register_policy(bed.sm, ctx.policy, bed.now)
-    assert sorted(first) == ["abu-1", "cyc-1", "sup-1"]
+    assert sorted(first) == ["abu-1", "cyc-2", "sup-1"]
     assert await register_policy(bed.sm, ctx.policy, bed.now) == []  # same content: fine
     rows = await bed.sql(
         "SELECT version, kind, sha256, policy FROM evaluation_policies ORDER BY version"

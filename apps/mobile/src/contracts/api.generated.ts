@@ -3,17 +3,13 @@
 export interface About {
   bio: string;
   interests: InterestId[];
-  lifestyle: LifestyleId[];
   occupation: string | null;
-  traits: TraitId[];
 }
 
 export interface AboutInput {
   bio?: string;
   interests?: string[];
-  lifestyle?: string[];
   occupation?: string | null;
-  traits?: string[];
 }
 
 /** Generic 202 answer (identical whether or not the email exists). */
@@ -636,7 +632,7 @@ export interface ConnectionSpark {
   label: string;
 }
 
-export type ConnectionSparkKind = 'interest' | 'lifestyle' | 'trait' | 'nearby';
+export type ConnectionSparkKind = 'interest' | 'nearby';
 
 export interface ConsentDecision {
   granted: boolean;
@@ -722,8 +718,8 @@ export interface CupidAssignment {
   first: PairMember;
   id: string;
   mediaExpiresAt: string;
+  quip: PairQuip | null;
   second: PairMember;
-  sparks: Spark[];
   status: AssignmentStatus;
   viewedAt: string | null;
 }
@@ -914,87 +910,18 @@ export interface GenderOption {
   label: string;
 }
 
-export interface InterestCategory {
-  id: InterestCategoryId;
-  interests: InterestOption[];
-  label: string;
-}
-
-export type InterestCategoryId =
+/** Flat catalog `interests-2`; declaration order is the presentation order. */
+export type InterestId =
   | 'sport'
   | 'music'
   | 'travel'
   | 'food'
-  | 'screen'
-  | 'culture'
+  | 'film_series'
   | 'nature'
-  | 'tech'
+  | 'technology'
+  | 'art_culture'
   | 'reading'
-  | 'art'
-  | 'social'
-  | 'animals';
-
-export type InterestId =
-  | 'running'
-  | 'cycling'
-  | 'swimming'
-  | 'padel'
-  | 'football'
-  | 'yoga'
-  | 'skating'
-  | 'climbing'
-  | 'gym'
-  | 'surfing'
-  | 'live_music'
-  | 'guitar'
-  | 'dance'
-  | 'flamenco'
-  | 'singing'
-  | 'festivals'
-  | 'travel'
-  | 'getaways'
-  | 'beach'
-  | 'languages'
-  | 'market_cooking'
-  | 'specialty_coffee'
-  | 'wine'
-  | 'baking'
-  | 'tapas'
-  | 'indie_film'
-  | 'series'
-  | 'documentaries'
-  | 'classic_film'
-  | 'museums'
-  | 'theatre'
-  | 'podcasts'
-  | 'history'
-  | 'city_walks'
-  | 'hiking'
-  | 'mountains'
-  | 'gardening'
-  | 'camping'
-  | 'beach_walks'
-  | 'video_games'
-  | 'programming'
-  | 'science'
-  | 'gadgets'
-  | 'books'
-  | 'poetry'
-  | 'comics'
-  | 'book_clubs'
-  | 'photography'
-  | 'illustration'
-  | 'ceramics'
-  | 'painting'
-  | 'design'
-  | 'board_games'
-  | 'volunteering'
-  | 'karaoke'
-  | 'friends_plans'
-  | 'dogs'
-  | 'cats'
-  | 'birdwatching'
-  | 'animal_shelters';
+  | 'plans';
 
 export interface InterestOption {
   id: InterestId;
@@ -1042,36 +969,6 @@ export interface LevelRequirement {
   id: Requirement;
   met: boolean;
   target?: number | null;
-}
-
-export interface LifestyleCategory {
-  exclusive: boolean;
-  id: LifestyleCategoryId;
-  label: string;
-  options: LifestyleOption[];
-}
-
-export type LifestyleCategoryId =
-  'schedule' | 'activity' | 'pets' | 'food' | 'work' | 'mobility' | 'home' | 'pace' | 'habits';
-
-export type LifestyleId =
-  | 'early_bird'
-  | 'night_owl'
-  | 'regular_exercise'
-  | 'has_dog'
-  | 'has_cat'
-  | 'home_cooking'
-  | 'vegetarian'
-  | 'remote_work'
-  | 'car_free'
-  | 'houseplants'
-  | 'quiet_life'
-  | 'spontaneous'
-  | 'non_smoker';
-
-export interface LifestyleOption {
-  id: LifestyleId;
-  label: string;
 }
 
 export interface LinkedIdentity {
@@ -1185,11 +1082,6 @@ export interface MediaUrls {
   thumb: string;
 }
 
-export interface MemberPrompt {
-  answer: string;
-  questionId: PromptId;
-}
-
 /** Motivation copy chosen by the backend; the app owns the text. Never «recommend more». */
 export type MessageKey =
   'getting_started' | 'connections_growing' | 'near_badge' | 'keep_quality' | 'paused';
@@ -1226,7 +1118,6 @@ export interface MyProfile {
   photoCount: number;
   preferences: StoredSearchPreferences | null;
   profileStatus: ProfileStatus;
-  prompts: PromptAnswer[];
   roles: Roles;
   updatedAt: string | null;
   version: number;
@@ -1449,12 +1340,16 @@ export interface PairMember {
   city: string | null;
   firstName: string;
   interests: InterestId[];
-  lifestyle: LifestyleId[];
   occupation: string | null;
   photos: AssignmentPhoto[];
-  prompts: MemberPrompt[];
   slot: PairSlot;
-  traits: TraitId[];
+}
+
+/** A light-hearted line about the pair (never a promise, score or private datum). */
+export interface PairQuip {
+  retryAfterSeconds: number | null;
+  source: QuipSource;
+  text: string;
 }
 
 export type PairSlot = 'first' | 'second';
@@ -1477,16 +1372,8 @@ export interface PersonProfile {
   city: string | null;
   firstName: string;
   interests: InterestId[];
-  lifestyle: LifestyleId[];
   occupation: string | null;
   photos: ConnectionPhoto[];
-  prompts: PersonPrompt[];
-  traits: TraitId[];
-}
-
-export interface PersonPrompt {
-  answer: string;
-  questionId: PromptId;
 }
 
 /** Normalised rectangle (fractions 0-1 of the full image); aspect 4:5 in pixels. */
@@ -1601,11 +1488,8 @@ export interface ProblemDetail {
 
 export interface ProfileCatalog {
   genders: GenderOption[];
-  interestCategories: InterestCategory[];
-  lifestyleCategories: LifestyleCategory[];
+  interests: InterestOption[];
   limits: ProfileLimits;
-  prompts: PromptOption[];
-  traits: TraitOption[];
 }
 
 export interface ProfileCompleteness {
@@ -1641,7 +1525,6 @@ export interface ProfileLimits {
   firstNameMin: number;
   interestsMax: number;
   interestsRecommended: number;
-  lifestyleMax: number;
   localityQueryMin: number;
   localityResultsMax: number;
   maxAge: number;
@@ -1656,9 +1539,6 @@ export interface ProfileLimits {
   photoMinDimension: number;
   photosMax: number;
   photosMinForSeeking: number;
-  promptAnswerMax: number;
-  promptsMax: number;
-  traitsMax: number;
 }
 
 export type ProfileStatus = 'not_started' | 'incomplete' | 'complete';
@@ -1668,24 +1548,6 @@ export interface ProfileUpdate {
   about?: AboutInput | null;
   basics?: BasicsInput | null;
   expectedVersion?: number | null;
-  prompts?: PromptAnswerInput[] | null;
-}
-
-export interface PromptAnswer {
-  answer: string;
-  questionId: PromptId;
-}
-
-export interface PromptAnswerInput {
-  answer: string;
-  questionId: string;
-}
-
-export type PromptId = 'sunday' | 'date' | 'laugh' | 'talk' | 'win' | 'know';
-
-export interface PromptOption {
-  id: PromptId;
-  label: string;
 }
 
 /** Public card of a Cupid who chose to be public (ranking and/or «Descubrir Cupidos»). */
@@ -1717,11 +1579,8 @@ export interface PublicProfileView {
   city: string | null;
   firstName: string;
   interests: InterestId[];
-  lifestyle: LifestyleId[];
   occupation: string | null;
   photos: PublicPhoto[];
-  prompts: PromptAnswer[];
-  traits: TraitId[];
 }
 
 /** The only thing the Cupid learns about a revocation (no security detail). */
@@ -1740,6 +1599,8 @@ export interface QuietHoursView {
   start: string;
   timeZone: string;
 }
+
+export type QuipSource = 'generated' | 'fallback';
 
 export interface RankingEntry {
   featuredBadges: string[];
@@ -1955,10 +1816,9 @@ export type RequirementId =
   | 'photo'
   | 'preference_genders'
   | 'bio'
+  | 'occupation'
   | 'interests'
-  | 'prompts'
-  | 'more_photos'
-  | 'lifestyle';
+  | 'more_photos';
 
 export type RequirementKind = 'min_level' | 'max_level' | 'badge';
 
@@ -2139,15 +1999,6 @@ export interface SignInMethods {
   password: boolean;
 }
 
-/** A real coincidence declared by BOTH people. `id` = catalog id (null for `nearby`). */
-export interface Spark {
-  id: string | null;
-  kind: SparkKind;
-  label: string;
-}
-
-export type SparkKind = 'interest' | 'lifestyle' | 'trait' | 'nearby';
-
 export interface SpotlightCupid {
   featuredBadges: string[];
   firstName: string;
@@ -2225,23 +2076,6 @@ export interface TargetRefIn {
 /** Public, coarse reputation indicator (never the internal number). */
 export type Tier = 'building' | 'good' | 'high' | 'very_high' | 'excellent';
 
-export type TraitId =
-  | 'curiosity'
-  | 'calm'
-  | 'humor'
-  | 'spontaneity'
-  | 'organization'
-  | 'empathy'
-  | 'adventure'
-  | 'creativity'
-  | 'sociability'
-  | 'introspection';
-
-export interface TraitOption {
-  id: TraitId;
-  label: string;
-}
-
 export interface TransitionIn {
   expectedVersion: number;
   reason?: string | null;
@@ -2267,7 +2101,6 @@ export type ValidationCode =
   | 'unknown_option'
   | 'duplicate'
   | 'too_many'
-  | 'exclusive_conflict'
   | 'invalid_range'
   | 'out_of_range'
   | 'unsupported_type'
@@ -2285,4 +2118,4 @@ export interface VerifyEmailRequest {
   password: string;
 }
 
-export type WizardStep = 'basics' | 'photos' | 'about' | 'preferences' | 'prompts' | 'preview';
+export type WizardStep = 'basics' | 'photos' | 'about' | 'preferences' | 'preview';

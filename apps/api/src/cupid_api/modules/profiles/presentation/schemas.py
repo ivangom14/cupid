@@ -11,16 +11,11 @@ from cupid_api.core.schemas import ApiModel
 from cupid_api.modules.profiles.domain.catalog import (
     EligibilityBlocker,
     Gender,
-    InterestCategoryId,
     InterestId,
-    LifestyleCategoryId,
-    LifestyleId,
     PhotoMimeType,
     ProfileErrorCode,
     ProfileStatus,
-    PromptId,
     RequirementId,
-    TraitId,
     ValidationCode,
     WizardStep,
 )
@@ -77,13 +72,6 @@ class AboutInput(InputModel):
     bio: InputText = ""
     occupation: InputText | None = None
     interests: InputIds = Field(default_factory=list)
-    lifestyle: InputIds = Field(default_factory=list)
-    traits: InputIds = Field(default_factory=list)
-
-
-class PromptAnswerInput(InputModel):
-    question_id: InputId
-    answer: InputText
 
 
 class ProfileUpdate(InputModel):
@@ -92,7 +80,6 @@ class ProfileUpdate(InputModel):
     expected_version: int | None = None
     basics: BasicsInput | None = None
     about: AboutInput | None = None
-    prompts: Annotated[list[PromptAnswerInput], Field(max_length=MAX_INPUT_ITEMS)] | None = None
 
 
 class RolesUpdate(InputModel):
@@ -142,13 +129,6 @@ class About(ApiModel):
     bio: str
     occupation: str | None
     interests: list[InterestId]
-    lifestyle: list[LifestyleId]
-    traits: list[TraitId]
-
-
-class PromptAnswer(ApiModel):
-    question_id: PromptId
-    answer: str
 
 
 class SearchPreferences(ApiModel):
@@ -200,7 +180,6 @@ class MyProfile(ApiModel):
     roles: Roles
     basics: Basics
     about: About
-    prompts: list[PromptAnswer]
     preferences: StoredSearchPreferences | None
     declared_age: int | None
     age_verified: bool
@@ -229,9 +208,6 @@ class PublicProfileView(ApiModel):
     occupation: str | None
     bio: str
     interests: list[InterestId]
-    lifestyle: list[LifestyleId]
-    traits: list[TraitId]
-    prompts: list[PromptAnswer]
     photos: list[PublicPhoto]
 
 
@@ -258,36 +234,8 @@ class InterestOption(ApiModel):
     label: str
 
 
-class InterestCategory(ApiModel):
-    id: InterestCategoryId
-    label: str
-    interests: list[InterestOption]
-
-
-class LifestyleOption(ApiModel):
-    id: LifestyleId
-    label: str
-
-
-class LifestyleCategory(ApiModel):
-    id: LifestyleCategoryId
-    label: str
-    exclusive: bool
-    options: list[LifestyleOption]
-
-
-class TraitOption(ApiModel):
-    id: TraitId
-    label: str
-
-
 class GenderOption(ApiModel):
     id: Gender
-    label: str
-
-
-class PromptOption(ApiModel):
-    id: PromptId
     label: str
 
 
@@ -302,10 +250,6 @@ class ProfileLimits(ApiModel):
     occupation_max: int
     interests_max: int
     interests_recommended: int
-    lifestyle_max: int
-    traits_max: int
-    prompts_max: int
-    prompt_answer_max: int
     photos_max: int
     photos_min_for_seeking: int
     photo_max_bytes: int
@@ -325,9 +269,6 @@ class ProfileLimits(ApiModel):
 
 
 class ProfileCatalog(ApiModel):
-    interest_categories: list[InterestCategory]
-    lifestyle_categories: list[LifestyleCategory]
-    traits: list[TraitOption]
+    interests: list[InterestOption]
     genders: list[GenderOption]
-    prompts: list[PromptOption]
     limits: ProfileLimits

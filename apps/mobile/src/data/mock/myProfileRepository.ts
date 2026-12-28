@@ -2,26 +2,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   GENDER_IDS,
-  INTEREST_IDS,
-  LIFESTYLE_IDS,
   MIME_TYPES,
-  PROMPT_IDS,
   PROFILE_LIMITS,
-  TRAIT_IDS,
   ProfileValidationError,
   cloneCatalog,
   emptyFormValues,
   isValidCrop,
+  migrateInterestIds,
   validatePreferences,
   validateProfileInput,
   type Gender,
-  type InterestId,
-  type LifestyleId,
   type MyPhoto,
   type MyPhotoRef,
   type MyProfile,
   type MyProfileInput,
-  type MyPrompt,
   type PhotoCrop,
   type PhotoMimeType,
   type PhotoUploadInput,
@@ -30,9 +24,7 @@ import {
   type PhotoProcessingStatus,
   type ProfileDraft,
   type ProfileFormValues,
-  type PromptId,
   type SearchPreferences,
-  type TraitId,
   type WizardStepId,
 } from '@/domain';
 
@@ -58,7 +50,6 @@ const WIZARD_STEPS: readonly WizardStepId[] = [
   'photos',
   'about',
   'preferences',
-  'prompts',
   'preview',
 ];
 const PROCESSING: readonly string[] = ['pending_upload', 'processing', 'ready', 'failed'];
@@ -173,15 +164,6 @@ const hydratePhotos = (raw: unknown): MyPhoto[] =>
   Array.isArray(raw) ? raw.flatMap((p) => hydratePhoto(p) ?? []) : [];
 
 // ------------------------------------------------------------------------------ (de)serialize
-function parsePrompts(raw: unknown): MyPrompt[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((p) =>
-    isObj(p) && isStr(p.questionId) && PROMPT_IDS.has(p.questionId) && isStr(p.answer)
-      ? [{ questionId: p.questionId as PromptId, answer: p.answer }]
-      : [],
-  );
-}
-
 function parsePreferences(raw: unknown): SearchPreferences | null {
   if (!isObj(raw) || !isNum(raw.ageMin) || !isNum(raw.ageMax) || !isNum(raw.maxDistanceKm)) {
     return null;
@@ -224,11 +206,8 @@ function parseProfile(
       about: {
         bio: isStr(about.bio) ? about.bio : '',
         occupation: isStr(about.occupation) ? about.occupation : null,
-        interests: strList(about.interests, INTEREST_IDS) as InterestId[],
-        lifestyle: strList(about.lifestyle, LIFESTYLE_IDS) as LifestyleId[],
-        traits: strList(about.traits, TRAIT_IDS) as TraitId[],
+        interests: migrateInterestIds(about.interests),
       },
-      prompts: parsePrompts(p.prompts),
       photos: hydratePhotos(p.photos),
       preferences: parsePreferences(p.preferences),
       updatedAt: p.updatedAt,
@@ -256,8 +235,8 @@ function parseDraft(
     const root: unknown = JSON.parse(rawText);
     if (!isObj(root) || root.v !== version || !isObj(root.draft)) return null;
     const d = root.draft;
-    // El paso «Qué buscas» ya no existe: un borrador que se quedó ahí sigue en «preferences».
-    const step = d.step === 'intent' ? 'preferences' : d.step;
+    // Pasos que ya no existen: «Qué buscas» sigue en «preferences»; las preguntas, en la vista previa.
+    const step = d.step === 'intent' ? 'preferences' : d.step === 'prompts' ? 'preview' : d.step;
     if (!isStr(step) || !WIZARD_STEPS.includes(step as WizardStepId)) return null;
     if (!isStr(d.updatedAt) || !isObj(d.values)) return null;
     const v = d.values;
@@ -276,10 +255,7 @@ function parseDraft(
       photos: hydratePhotos(v.photos),
       bio: isStr(v.bio) ? v.bio : base.bio,
       occupation: isStr(v.occupation) ? v.occupation : base.occupation,
-      interests: strList(v.interests, INTEREST_IDS) as InterestId[],
-      lifestyle: strList(v.lifestyle, LIFESTYLE_IDS) as LifestyleId[],
-      traits: strList(v.traits, TRAIT_IDS) as TraitId[],
-      prompts: parsePrompts(v.prompts),
+      interests: migrateInterestIds(v.interests),
       preferences: parsePreferences(v.preferences),
     };
     return { step: step as WizardStepId, values, updatedAt: d.updatedAt };
@@ -431,10 +407,7 @@ export function createMockMyProfileRepository(
           bio: input.about.bio.trim(),
           occupation: input.about.occupation?.trim() || null,
           interests: [...input.about.interests],
-          lifestyle: [...input.about.lifestyle],
-          traits: [...input.about.traits],
         },
-        prompts: input.prompts.map((p) => ({ ...p, answer: p.answer.trim() })),
         photos: input.photos,
         preferences: existing?.preferences ?? null,
         updatedAt: now().toISOString(),

@@ -4,10 +4,7 @@ import type {
   FieldError,
   LocalityOption,
   Gender,
-  InterestCategoryId,
   InterestId,
-  LifestyleCategoryId,
-  LifestyleId,
   PhotoCrop,
   PhotoMimeType,
   PhotoModerationStatus,
@@ -17,10 +14,8 @@ import type {
   ProfileErrorCode,
   ProfileLimits,
   ProfileStatus,
-  PromptId,
   RequirementId,
   StoredSearchPreferences,
-  TraitId,
   ValidationCode,
 } from '@/contracts/api.generated';
 
@@ -34,10 +29,7 @@ export type {
   FieldError,
   LocalityOption,
   Gender,
-  InterestCategoryId,
   InterestId,
-  LifestyleCategoryId,
-  LifestyleId,
   PhotoCrop,
   PhotoMimeType,
   PhotoModerationStatus,
@@ -47,9 +39,7 @@ export type {
   ProfileErrorCode,
   ProfileLimits,
   ProfileStatus,
-  PromptId,
   RequirementId,
-  TraitId,
   ValidationCode,
 };
 
@@ -107,13 +97,6 @@ export interface MyAbout {
   bio: string;
   occupation: string | null;
   interests: InterestId[];
-  lifestyle: LifestyleId[];
-  traits: TraitId[];
-}
-
-export interface MyPrompt {
-  questionId: PromptId;
-  answer: string;
 }
 
 /**
@@ -123,7 +106,6 @@ export interface MyPrompt {
 export interface MyProfile {
   basics: MyBasics;
   about: MyAbout;
-  prompts: MyPrompt[];
   photos: MyPhoto[];
   /** PRIVADAS. */
   preferences: SearchPreferences | null;
@@ -181,7 +163,7 @@ export interface PhotoUploadOptions {
   signal?: AbortSignal;
 }
 
-export type WizardStepId = 'basics' | 'photos' | 'about' | 'preferences' | 'prompts' | 'preview';
+export type WizardStepId = 'basics' | 'photos' | 'about' | 'preferences' | 'preview';
 
 /** Borrador editable del asistente (textos tal como se escriben). */
 export interface ProfileFormValues {
@@ -196,9 +178,6 @@ export interface ProfileFormValues {
   bio: string;
   occupation: string;
   interests: InterestId[];
-  lifestyle: LifestyleId[];
-  traits: TraitId[];
-  prompts: MyPrompt[];
   preferences: SearchPreferences | null;
 }
 
@@ -227,13 +206,6 @@ export interface RawAbout {
   bio?: string;
   occupation?: string | null;
   interests?: readonly string[];
-  lifestyle?: readonly string[];
-  traits?: readonly string[];
-}
-
-export interface RawPrompt {
-  questionId: string;
-  answer: string;
 }
 
 export interface RawPreferences {

@@ -269,5 +269,9 @@ Detalle, matriz de preparación y plan de beta: [phases/13](phases/13-hardening-
 - **Criterio de salida:** validación del propietario (checklist de la fase 13) y revisión jurídica; los bloqueantes de la matriz (MFA admin, moderación operativa, textos legales, infraestructura, SMTP y copias automáticas) pasan a la Fase 14 o a contratación.
 - **No hecho / fuera de alcance:** CAPTCHA, S3, MFA real, push real, `LISTEN/NOTIFY` (una sola instancia), varios workers, navegador E2E 8–12 sin ejecutar, C-08, C-11…C-14.
 
+## S1 — Perfil simplificado y frases de Cupido ✅ 🧪 (pendiente de tu validación)
+
+Encargo transversal fuera de la numeración de fases ([phases/S1](phases/S1-simplified-profile-and-quips.md)). Criterios: perfil con básicos, fotos, «Sobre ti» (bio, ocupación, ≤ 5 de 10 intereses) y preferencias; preguntas, estilo de vida y rasgos eliminados en todas las capas con migración segura; motor `aff-2`; frase de Cupido por pareja persistida, con respaldo local y proveedor LLM desactivado por defecto. Pendiente: tu validación, revisión jurídica antes de activar el proveedor y decidir el modelo.
+
 ## Fase 14 — Beta privada y publicación ⏳
 Revisión legal, políticas, fichas de tienda, EAS Build, TestFlight / pruebas internas de Google Play, checklist de seguridad y privacidad verificada.

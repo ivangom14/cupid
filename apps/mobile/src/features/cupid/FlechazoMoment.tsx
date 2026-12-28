@@ -16,6 +16,7 @@ import { colors, motion, radii, spacing } from '@/design';
 import type { CandidatePair } from '@/domain';
 import { useReducedMotion } from '@/lib/motion';
 
+import type { QuipView } from './hooks';
 import { PairCard } from './PairCard';
 
 /**
@@ -48,6 +49,8 @@ export interface MomentRequest {
   id: number;
   /** La pareja que se va (instantánea): la siguiente ya está debajo. */
   pair: CandidatePair;
+  /** La frase que se veía en la tarjeta (cuentas). */
+  quip?: QuipView;
   /** Desplazamiento horizontal con el que venía la tarjeta (px): evita saltos tras un swipe. */
   fromX: number;
 }
@@ -219,6 +222,7 @@ export function FlechazoMoment({ moment, cardWidth, cardHeight, onDone }: Props)
     >
       <PairCard
         pair={moment.pair}
+        quip={moment.quip}
         width={cardWidth}
         availableHeight={cardHeight}
         overlay={

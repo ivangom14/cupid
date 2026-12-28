@@ -51,25 +51,19 @@ from cupid_api.modules.profiles.domain.rules import (
     RawAbout,
     RawBasics,
     RawPreferences,
-    RawPrompt,
     build_about,
     build_basics,
     build_preferences,
-    build_prompts,
     has_forbidden_controls,
     to_owner_view,
     to_preview,
     validate_about,
     validate_basics,
     validate_preferences,
-    validate_prompts,
 )
 from cupid_api.modules.profiles.domain.text_rules import contains_link_or_email
 from cupid_api.modules.profiles.infrastructure.models import (
-    ProfileInterestModel,
-    ProfileLifestyleModel,
     ProfileModel,
-    ProfileTraitModel,
 )
 from cupid_api.modules.profiles.infrastructure.repository import ProfileRepository
 
@@ -81,7 +75,6 @@ class ProfileUpdateInput:
     expected_version: int | None = None
     basics: RawBasics | None = None
     about: RawAbout | None = None
-    prompts: list[RawPrompt] | None = None
 
 
 @dataclass(frozen=True)
@@ -216,8 +209,6 @@ class ProfileService:
             errors += validate_basics(data.basics)
         if data.about is not None:
             errors += validate_about(data.about)
-        if data.prompts is not None:
-            errors += validate_prompts(data.prompts)
         if errors:
             raise DomainValidationError(errors)
         self._reject_links(data)
@@ -247,20 +238,7 @@ class ProfileService:
             about = build_about(data.about)
             row.bio = about.bio
             row.occupation = about.occupation
-            await self.repo.replace_list(
-                ProfileInterestModel, account_id, [i.value for i in about.interests], "interest_id"
-            )
-            await self.repo.replace_list(
-                ProfileLifestyleModel,
-                account_id,
-                [i.value for i in about.lifestyle],
-                "lifestyle_id",
-            )
-            await self.repo.replace_list(
-                ProfileTraitModel, account_id, [i.value for i in about.traits], "trait_id"
-            )
-        if data.prompts is not None:
-            await self.repo.replace_prompts(account_id, build_prompts(data.prompts))
+            await self.repo.replace_interests(account_id, [i.value for i in about.interests])
         self._touch(row, created)
         await clear_rewritten_notices(self.s, account_id, self._now())
         view = await self._view(account_id, facts)  # still under the row lock: this write's state
@@ -276,9 +254,6 @@ class ProfileService:
                 raise ProfileTextNotAllowedError("about.bio")
             if contains_link_or_email(data.about.occupation):
                 raise ProfileTextNotAllowedError("about.occupation")
-        for index, prompt in enumerate(data.prompts or []):
-            if contains_link_or_email(prompt.answer):
-                raise ProfileTextNotAllowedError(f"prompts[{index}].answer")
 
     async def set_roles(self, account_id: UUID, cupid: bool, seeking: bool) -> OwnerView:
         if not (cupid or seeking):

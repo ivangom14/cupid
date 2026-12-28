@@ -32,7 +32,10 @@ ALLOWED_KEYS = {
     "viewedAt",
     "first",
     "second",
-    "sparks",
+    "quip",
+    "text",
+    "source",
+    "retryAfterSeconds",
     "mediaExpiresAt",
     "slot",
     "firstName",
@@ -41,12 +44,7 @@ ALLOWED_KEYS = {
     "occupation",
     "bio",
     "interests",
-    "lifestyle",
-    "traits",
-    "prompts",
     "photos",
-    "questionId",
-    "answer",
     "position",
     "width",
     "height",
@@ -56,8 +54,6 @@ ALLOWED_KEYS = {
     "thumb",
     "x",
     "y",
-    "kind",
-    "label",
 }
 
 

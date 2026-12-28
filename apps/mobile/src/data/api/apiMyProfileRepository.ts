@@ -108,10 +108,7 @@ export function createApiMyProfileRepository(
       bio: input.about.bio.trim(),
       occupation: input.about.occupation?.trim() || null,
       interests: [...input.about.interests],
-      lifestyle: [...input.about.lifestyle],
-      traits: [...input.about.traits],
     },
-    prompts: input.prompts.map((p) => ({ questionId: p.questionId, answer: p.answer.trim() })),
   });
 
   const reload = async (api: ApiMyProfile): Promise<MyProfile> =>

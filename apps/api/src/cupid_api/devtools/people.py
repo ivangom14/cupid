@@ -117,14 +117,9 @@ NAMES: tuple[tuple[str, str, str], ...] = (
     ("Nuria", "woman", "rocio"), ("Raúl", "man", "marcos"),
 )  # fmt: skip
 INTERESTS = (
-    ("running", "books", "hiking"), ("tapas", "series", "indie_film"), ("baking", "books", "running"),
-    ("hiking", "series", "tapas"), ("indie_film", "running", "baking"),
+    ("sport", "reading", "nature"), ("food", "film_series", "music"), ("food", "reading", "sport"),
+    ("nature", "film_series", "travel"), ("film_series", "sport", "art_culture"),
 )  # fmt: skip
-PROMPTS = (
-    ("sunday", "Un paseo largo y una cena improvisada."),
-    ("sunday", "Mercadillo por la mañana y siesta sin culpa."),
-    ("sunday", "Bici temprano y vermú con amigos."),
-)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 DOMAIN_RE = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+$")
 
@@ -225,10 +220,8 @@ def build_person(n: int, today: date, *, domain: str, city: str, ages: tuple[int
         age_max=PROFILE_LIMITS.max_age,
         km=PROFILE_LIMITS.distance_max_km,
         interests=INTERESTS[n % len(INTERESTS)],
-        lifestyle=("regular_exercise",),
         bio=f"{BIOS[n % len(BIOS)]} (Persona ficticia de prueba.)",
         occupation=OCCUPATIONS[n % len(OCCUPATIONS)],
-        prompts=(PROMPTS[n % len(PROMPTS)],),
         photos=3,
         sensitive_consent=True,
         preferences=True,

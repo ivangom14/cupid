@@ -26,14 +26,13 @@ class SupportPolicy:
 
 @dataclass(frozen=True, slots=True)
 class CyclePolicy:
-    version: str = "cyc-1"
+    version: str = "cyc-2"
     min_cycle_interval_days: int = 14
     max_cycles: int = 3
     max_cycle_age_days: int = 180
     photo_jaccard_min: float = 0.5
     bio_jaccard_min: float = 0.5
     tags_jaccard_min: float = 0.5
-    prompts_jaccard_min: float = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,7 +125,7 @@ def validate_policy(policy: EvaluationsPolicy) -> EvaluationsPolicy:
     _in("cycle.max_cycle_age_days", c.max_cycle_age_days, 1, 3650)
     if c.min_cycle_interval_days > c.max_cycle_age_days:
         raise ValueError("cycle: min_cycle_interval_days must not exceed max_cycle_age_days")
-    for n in ("photo", "bio", "tags", "prompts"):
+    for n in ("photo", "bio", "tags"):
         _open01(f"cycle.{n}_jaccard_min", getattr(c, f"{n}_jaccard_min"))
     _in("abuse.votes_per_minute", a.votes_per_minute, 1, 10_000)
     _in("abuse.daily_cap", a.daily_cap, 1, 100_000)

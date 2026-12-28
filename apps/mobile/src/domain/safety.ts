@@ -170,13 +170,10 @@ export function appealOutcomeText(appeal: AppealSummary): string {
 export const FIELD_LABELS: Record<string, string> = {
   bio: 'Descripción',
   occupation: 'Ocupación',
-  prompts: 'Respuestas',
-  prompt: 'Respuesta',
   first_name: 'Nombre',
 };
 
-export const fieldLabel = (field: string): string =>
-  FIELD_LABELS[field] ?? (field.startsWith('prompt') ? 'Respuesta' : 'Un texto de tu perfil');
+export const fieldLabel = (field: string): string => FIELD_LABELS[field] ?? 'Un texto de tu perfil';
 
 export const CAPABILITY_RESTRICTED_NOTICE =
   'Esta función no está disponible ahora mismo en tu cuenta.';

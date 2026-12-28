@@ -1,6 +1,6 @@
 """Profile operations for the moderation module (Phase 8, ADR 0023). Nothing here commits.
 
-`remove_field` empties ONE public text field (first name, bio, occupation or one prompt answer) and
+`remove_field` empties ONE public text field (first name, bio or occupation) and
 records a notice the owner sees until they rewrite it. The evidence keeps the reported text. Only
 profiles writes `profiles` and `profile_moderation_notices`.
 """
@@ -15,9 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.modules.moderation.infrastructure.models import ProfileModerationNoticeModel as N
-from cupid_api.modules.profiles.infrastructure.models import ProfileModel, ProfilePromptModel
-
-ANSWER_PREFIX = "answer:"
+from cupid_api.modules.profiles.infrastructure.models import ProfileModel
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,19 +30,11 @@ async def snapshot(session: AsyncSession, account_id: uuid.UUID) -> dict[str, An
     row = await session.get(ProfileModel, account_id)
     if row is None:
         return None
-    answers = (
-        await session.execute(
-            sa.select(ProfilePromptModel.question_id, ProfilePromptModel.answer)
-            .where(ProfilePromptModel.account_id == account_id)
-            .order_by(ProfilePromptModel.position)
-        )
-    ).all()
     return {
         "profileVersion": row.version,
         "firstName": row.first_name,
         "bio": row.bio,
         "occupation": row.occupation,
-        "answers": {r[0]: r[1] for r in answers},
     }
 
 
@@ -71,14 +61,6 @@ async def remove_field(
     elif field == "occupation":
         removed = row.occupation is not None
         row.occupation = None
-    elif field.startswith(ANSWER_PREFIX):
-        result = await session.execute(
-            sa.delete(ProfilePromptModel).where(
-                ProfilePromptModel.account_id == account_id,
-                ProfilePromptModel.question_id == field.removeprefix(ANSWER_PREFIX),
-            )
-        )
-        removed = bool(result.rowcount)  # type: ignore[attr-defined]
     if not removed:
         return False
     row.version = row.version + 1
@@ -115,14 +97,10 @@ async def clear_rewritten_notices(
     if not notices:
         return
     current = await snapshot(session, account_id) or {}
-    answers: dict[str, str] = current.get("answers", {})
-    done: list[uuid.UUID] = []
-    for notice_id, field in notices:
-        if field.startswith(ANSWER_PREFIX):
-            value: Any = answers.get(field.removeprefix(ANSWER_PREFIX))
-        else:
-            value = current.get({"first_name": "firstName"}.get(field, field))
-        if value:
-            done.append(notice_id)
+    done: list[uuid.UUID] = [
+        notice_id
+        for notice_id, field in notices
+        if current.get({"first_name": "firstName"}.get(field, field))
+    ]
     if done:
         await session.execute(sa.update(N).where(N.id.in_(done)).values(cleared_at=now))

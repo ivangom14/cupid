@@ -56,7 +56,7 @@ async def test_a_fit_is_recorded_everywhere_in_one_transaction(bed: Bed) -> None
     assert row.operation_id == op and row.created_at == bed.now
     assert (row.policy_version, row.cycle_policy_version, row.engine_version) == (
         "sup-1",
-        "cyc-1",
+        "cyc-2",
         "mm-1",
     )
     assert row.assignment_delivered_at is not None

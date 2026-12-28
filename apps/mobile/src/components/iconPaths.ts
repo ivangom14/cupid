@@ -101,7 +101,66 @@ const star: Glyph = {
   fill: [0],
 };
 
+// Intereses del perfil (rejilla de «Sobre ti»).
+const interestGlyphs = {
+  'sport-outline': {
+    paths: [
+      circle(12, 12, 8.6),
+      'M12 3.4v17.2M3.4 12h17.2',
+      'M6 6c3.4 3 3.4 9 0 12M18 6c-3.4 3-3.4 9 0 12',
+    ],
+  },
+  'music-outline': {
+    paths: ['M9 17.5V5.5l10-2v12', circle(6.5, 17.5, 2.5), circle(16.5, 15.5, 2.5)],
+  },
+  'travel-outline': {
+    paths: [
+      'M3.5 13.5l7-1.5V5.2a1.5 1.5 0 0 1 3 0V12l7 1.5v2.2l-7-.7v3.5l2.3 1.6v1.4L12 20.6l-3.8.9v-1.4l2.3-1.6V15l-7 .7z',
+    ],
+  },
+  'food-outline': {
+    paths: [
+      'M7 3.5v17',
+      'M4.5 3.5v5a2.5 2.5 0 0 0 5 0v-5',
+      'M17 20.5v-17c-2.2 1-3.5 3.8-3.5 7.5h3.5',
+    ],
+  },
+  'film-outline': {
+    paths: [
+      'M3.5 9.5h17V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z',
+      'M3.5 9.5L4 5.5l16-2 .5 4z',
+      'M8 5l2.5 3.8M13.5 4.3L16 8.1',
+    ],
+  },
+  'technology-outline': {
+    paths: ['M5 5.5h14v10H5z', 'M2.5 19h19'],
+  },
+  'art-outline': {
+    paths: [
+      'M12 3.5a8.5 8.5 0 1 0 0 17c1.6 0 2-1 1.6-2-.6-1.6.3-2.8 2-2.8h2a2.9 2.9 0 0 0 2.9-3.2C20 7.2 16.4 3.5 12 3.5z',
+    ],
+    dots: [
+      [7.8, 11.5, 1.2],
+      [10.3, 7.7, 1.2],
+      [14.8, 7.8, 1.2],
+    ],
+  },
+  'book-outline': {
+    paths: [
+      'M12 6.5C10 4.8 7 4.5 3.5 5v13.5c3.5-.5 6.5-.2 8.5 1.5 2-1.7 5-2 8.5-1.5V5C17 4.5 14 4.8 12 6.5z',
+      'M12 6.5V20',
+    ],
+  },
+  'plans-outline': {
+    paths: [
+      'M3.5 7h17v3a2 2 0 0 0 0 4v3h-17v-3a2 2 0 0 0 0-4z',
+      'M14.5 7.5v2M14.5 11v2M14.5 14.5v2',
+    ],
+  },
+} satisfies Record<string, Glyph>;
+
 export const GLYPHS = {
+  ...interestGlyphs,
   sparkles: spark,
   'sparkles-outline': spark,
   people: users,

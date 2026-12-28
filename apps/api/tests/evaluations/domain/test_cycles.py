@@ -21,7 +21,6 @@ FACTS = PresentationFacts(
     photo_ids=("p1", "p2", "p3"),
     bio=BIO,
     tags=frozenset({"i:hiking", "i:cooking", "l:vegan", "t:curious"}),
-    prompts=("Mi plan perfecto: una ruta y cena tranquila", "Me hace reír: los chistes malos"),
     locality_id="28079",
 )
 
@@ -35,7 +34,7 @@ def test_fingerprint_has_no_text_and_short_hashes() -> None:
     dumped = f.dumps()
     for word in ("senderismo", "cocina", "Sevilla", "ruta", "chistes"):
         assert word.lower() not in dumped.lower()
-    assert all(len(h) == 8 and int(h, 16) >= 0 for h in f.bio | f.prompts)
+    assert all(len(h) == 8 and int(h, 16) >= 0 for h in f.bio)
     assert json.loads(dumped)["photos"] == ["p1", "p2", "p3"]
     assert Fingerprint.from_json(json.loads(dumped)) == f
 
@@ -50,12 +49,21 @@ def test_fingerprint_stable_and_normalised() -> None:
     assert fp(bio="").bio == frozenset()
 
 
+def test_old_stored_json_with_prompts_is_tolerated() -> None:
+    stored = {**fingerprint(FACTS).to_json(), "prompts": ["deadbeef"]}
+    assert Fingerprint.from_json(stored) == fingerprint(FACTS)
+
+
+def test_cycle_policy_version_is_cyc_2() -> None:
+    assert CyclePolicy().version == "cyc-2"
+
+
 def test_identical_is_minor() -> None:
     assert material_change(fp(), fp(), POL) == ()
 
 
 def test_both_empty_sets_are_no_change() -> None:
-    empty = fp(photo_ids=(), bio="", tags=frozenset(), prompts=(), locality_id=None)
+    empty = fp(photo_ids=(), bio="", tags=frozenset(), locality_id=None)
     assert material_change(empty, empty, POL) == ()
 
 
@@ -64,7 +72,6 @@ def test_minor_edits_do_not_reset() -> None:
         bio=BIO + " Y me gusta viajar.",
         tags=FACTS.tags | {"i:travel"},
         photo_ids=("p1", "p3", "p2"),  # reordered but same main photo
-        prompts=("Mi plan perfecto: una ruta y cena tranquila", "Me hace reír: los chistes malos!"),
     )
     assert material_change(fp(), cur, POL) == ()
 
@@ -88,20 +95,18 @@ def test_bio_rewrite_is_material() -> None:
 
 
 def test_bio_jaccard_threshold_exact() -> None:
-    base = Fingerprint((), frozenset("abcd"), frozenset(), frozenset(), None)
-    half = Fingerprint((), frozenset("abxy"), frozenset(), frozenset(), None)  # 2/6 = 0.33
-    keep = Fingerprint((), frozenset("abcx"), frozenset(), frozenset(), None)  # 3/5 = 0.6
+    base = Fingerprint((), frozenset("abcd"), frozenset(), None)
+    half = Fingerprint((), frozenset("abxy"), frozenset(), None)  # 2/6 = 0.33
+    keep = Fingerprint((), frozenset("abcx"), frozenset(), None)  # 3/5 = 0.6
     assert material_change(base, half, POL) == ("bio",)
     assert material_change(base, keep, POL) == ()
-    exact = Fingerprint((), frozenset("ab"), frozenset(), frozenset(), None)  # 2/4 = 0.5
+    exact = Fingerprint((), frozenset("ab"), frozenset(), None)  # 2/4 = 0.5
     assert material_change(base, exact, POL) == ()  # strictly below the minimum is material
 
 
-def test_tags_prompts_and_locality() -> None:
+def test_tags_and_locality() -> None:
     cur = fp(tags=frozenset({"x:1", "x:2", "x:3"}))
     assert material_change(fp(), cur, POL) == ("tags",)
-    cur = fp(prompts=("Nada que ver con antes en absoluto",))
-    assert material_change(fp(), cur, POL) == ("prompts",)
     assert material_change(fp(), fp(locality_id="08019"), POL) == ("locality",)
     assert material_change(fp(), fp(locality_id=None), POL) == ("locality",)
 

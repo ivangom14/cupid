@@ -44,7 +44,6 @@ export const EDITABLE_SECTIONS = [
   'photos',
   'about',
   'preferences',
-  'prompts',
 ] as const satisfies readonly WizardStepId[];
 
 export type EditableSection = (typeof EDITABLE_SECTIONS)[number];

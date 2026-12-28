@@ -24,28 +24,17 @@ import type {
 } from '@/domain/types';
 import {
   GENDER_IDS,
-  INTEREST_IDS,
-  LIFESTYLE_IDS,
   MIME_TYPES,
-  PROMPT_IDS,
-  TRAIT_IDS,
   emptyFormValues,
   interestLabel,
-  lifestyleLabel,
-  promptLabel,
-  traitLabel,
+  migrateInterestIds,
   type Gender,
-  type InterestId,
-  type LifestyleId,
   type MyPhoto,
   type MyProfile,
-  type MyPrompt,
   type PhotoMimeType,
   type ProfileDraft,
   type ProfileFormValues,
-  type PromptId,
   type SearchPreferences,
-  type TraitId,
   type WizardStepId,
 } from '@/domain/profile';
 
@@ -56,14 +45,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const strList = (v: unknown, known: ReadonlySet<string>): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => isStr(x) && known.has(x)) : [];
 
-const STEPS: readonly WizardStepId[] = [
-  'basics',
-  'photos',
-  'about',
-  'preferences',
-  'prompts',
-  'preview',
-];
+const STEPS: readonly WizardStepId[] = ['basics', 'photos', 'about', 'preferences', 'preview'];
 
 /** Foto del servidor → foto de dominio (URLs firmadas absolutas; nunca se persisten). */
 export function toMyPhoto(meta: PhotoMeta, absoluteUrl: (path: string) => string): MyPhoto {
@@ -107,10 +89,7 @@ export function toMyProfile(api: ApiMyProfile, photos: MyPhoto[]): MyProfile {
       bio: api.about.bio,
       occupation: api.about.occupation,
       interests: [...api.about.interests],
-      lifestyle: [...api.about.lifestyle],
-      traits: [...api.about.traits],
     },
-    prompts: api.prompts.map((p) => ({ questionId: p.questionId, answer: p.answer })),
     photos,
     preferences: prefs,
     updatedAt: api.updatedAt ?? '',
@@ -120,15 +99,6 @@ export function toMyProfile(api: ApiMyProfile, photos: MyPhoto[]): MyProfile {
     eligibility: api.eligibility,
     completeness: api.completeness,
   };
-}
-
-function parsePrompts(raw: unknown): MyPrompt[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((p) =>
-    isObj(p) && isStr(p.questionId) && PROMPT_IDS.has(p.questionId) && isStr(p.answer)
-      ? [{ questionId: p.questionId as PromptId, answer: p.answer }]
-      : [],
-  );
 }
 
 function parsePreferences(raw: unknown): SearchPreferences | null {
@@ -157,16 +127,16 @@ export function draftValuesToForm(values: Obj, photos: MyPhoto[]): ProfileFormVa
     photos,
     bio: isStr(values.bio) ? values.bio : base.bio,
     occupation: isStr(values.occupation) ? values.occupation : base.occupation,
-    interests: strList(values.interests, INTEREST_IDS) as InterestId[],
-    lifestyle: strList(values.lifestyle, LIFESTYLE_IDS) as LifestyleId[],
-    traits: strList(values.traits, TRAIT_IDS) as TraitId[],
-    prompts: parsePrompts(values.prompts),
+    interests: migrateInterestIds(values.interests),
     preferences: parsePreferences(values.preferences),
   };
 }
 
 export function toDraft(draft: OnboardingDraft, photos: MyPhoto[]): ProfileDraft {
-  const step = STEPS.includes(draft.step as WizardStepId) ? (draft.step as WizardStepId) : 'basics';
+  // El paso «prompts» ya no existe: un borrador que se quedó ahí sigue en la vista previa.
+  const saved: string = draft.step;
+  const raw = saved === 'prompts' ? 'preview' : saved;
+  const step = STEPS.includes(raw as WizardStepId) ? (raw as WizardStepId) : 'basics';
   return { step, values: draftValuesToForm(draft.values, photos), updatedAt: draft.updatedAt };
 }
 
@@ -183,9 +153,6 @@ export function formToDraftValues(values: ProfileFormValues): Record<string, unk
     bio: values.bio,
     occupation: values.occupation,
     interests: values.interests,
-    lifestyle: values.lifestyle,
-    traits: values.traits,
-    prompts: values.prompts,
     preferences: values.preferences,
   };
 }
@@ -264,14 +231,6 @@ export function memberToProfile(
     tagline: shortLine(member.bio),
     bio: member.bio,
     interests: member.interests.map(interestLabel),
-    lifestyle: member.lifestyle.map(lifestyleLabel),
-    traits: member.traits.map(traitLabel),
-    goals: [],
-    prompts: member.prompts.map((p, i) => ({
-      id: `${id}:q${i + 1}`,
-      question: promptLabel(p.questionId),
-      answer: p.answer,
-    })),
     photos,
     portraits: Array.from({ length: Math.max(1, photos.length) }, (_, i) =>
       fallbackPortrait(id, i),
@@ -293,8 +252,7 @@ export function toAssignedPair(
     first,
     second,
     sharedInterests: [],
-    affinityHints: [],
-    sparks: a.sparks.map((s) => ({ kind: s.kind, label: s.label })),
+    quip: a.quip ? { ...a.quip } : null,
     expiresAt: a.expiresAt,
     mediaExpiresAt: a.mediaExpiresAt,
     viewed: a.viewedAt !== null,
@@ -349,9 +307,6 @@ export function cardToProfile(
       bio: '',
       occupation: null,
       interests: [],
-      lifestyle: [],
-      traits: [],
-      prompts: [],
       photos,
     },
     absoluteUrl,

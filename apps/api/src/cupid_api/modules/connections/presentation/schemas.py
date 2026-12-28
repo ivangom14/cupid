@@ -1,7 +1,7 @@
 """Wire schemas of recommendations, matches and Cupid impact (Phase 7, contract 07 §5). camelCase.
 
 Privacy (ADR 0020): a recommendation carries ONLY the caller's own decision and the other
-person's public projection (first name, age, city, occupation, bio, lists, prompts, photos through
+person's public projection (first name, age, city, occupation, bio, interests, photos through
 signed URLs). Never: account/photo/opportunity ids, e-mail, birth date, gender, preferences,
 coordinates, distance, scores, support counters, Cupid identities, the other person's decision,
 whether they viewed it, or who ended a connection.
@@ -16,7 +16,7 @@ from pydantic import ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from cupid_api.core.schemas import ApiModel
-from cupid_api.modules.profiles.domain.catalog import InterestId, LifestyleId, PromptId, TraitId
+from cupid_api.modules.profiles.domain.catalog import InterestId
 from cupid_api.modules.profiles.presentation.schemas import PhotoCrop
 
 
@@ -88,8 +88,6 @@ class OperationKind(StrEnum):
 
 class ConnectionSparkKind(StrEnum):
     INTEREST = "interest"
-    LIFESTYLE = "lifestyle"
-    TRAIT = "trait"
     NEARBY = "nearby"
 
 
@@ -116,11 +114,6 @@ class ConnectionPhoto(ApiModel):
     urls: MediaUrls
 
 
-class PersonPrompt(ApiModel):
-    question_id: PromptId
-    answer: str
-
-
 class PersonProfile(ApiModel):
     """Public projection of the other person (no surname, no distance, no identifiers)."""
 
@@ -130,9 +123,6 @@ class PersonProfile(ApiModel):
     occupation: str | None
     bio: str
     interests: list[InterestId]
-    lifestyle: list[LifestyleId]
-    traits: list[TraitId]
-    prompts: list[PersonPrompt]
     photos: list[ConnectionPhoto]
 
 

@@ -16,12 +16,10 @@ def _default_mix() -> dict[str, float]:
 @dataclass(frozen=True, slots=True)
 class EngineConfig:
     version: str = "mm-1"
-    affinity_formula_version: str = "aff-1"
-    # Affinity weights (aff-1): only components known for BOTH people take part.
-    weight_interests: float = 0.40
-    weight_lifestyle: float = 0.20
-    weight_traits: float = 0.15
-    weight_proximity: float = 0.25
+    affinity_formula_version: str = "aff-2"
+    # Affinity weights (aff-2): only components known for BOTH people take part.
+    weight_interests: float = 0.60
+    weight_proximity: float = 0.40
     overlap_smoothing: float = 1.0  # overlap = shared / (min(len a, len b) + smoothing)
     # Generation
     pairs_per_seed: int = 6
@@ -52,8 +50,6 @@ DEFAULT_CONFIG = EngineConfig()
 # name -> (type, min, max) for scalar fields; floats for weights.
 _RANGES: dict[str, tuple[type, float, float]] = {
     "weight_interests": (float, 0.0, 100.0),
-    "weight_lifestyle": (float, 0.0, 100.0),
-    "weight_traits": (float, 0.0, 100.0),
     "weight_proximity": (float, 0.0, 100.0),
     "overlap_smoothing": (float, 0.0, 10.0),
     "pairs_per_seed": (int, 1, 100),
@@ -95,8 +91,6 @@ def validate_config(config: EngineConfig) -> EngineConfig:
             raise ValueError(f"{name}: texto no válido")
     weights = (
         config.weight_interests,
-        config.weight_lifestyle,
-        config.weight_traits,
         config.weight_proximity,
     )
     if sum(weights) <= 0 or config.weight_proximity <= 0:

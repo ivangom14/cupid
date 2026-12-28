@@ -9,6 +9,7 @@ Catálogo de **27 identidades completamente ficticias** que alimentan los reposi
 - Solo desarrollo. En producción los datos mock están prohibidos: `parseEnv` rechaza `EXPO_PUBLIC_DATA_SOURCE=mock` con `EXPO_PUBLIC_APP_ENV=production` y `createMockRepositories` lanza además un error propio (guard defensivo).
 - Solo el nombre de pila (sin apellidos); adultas (22-58 años). Una misma identidad es coherente con sus fotos (aspecto, edad aparente, aficiones).
 - Los datos de elegibilidad (`gender`, `interestedIn`, `ageRange`, `maxDistanceKm`) y la `persona` son internos y nunca forman parte de `PublicProfile`.
+- Desde S1 cada identidad pública tiene solo nombre, edad, ciudad, profesión, bio, **hasta 5 de los 10 intereses** del catálogo `interests-2` y fotos (sin estilo de vida, objetivos, plan ideal, rasgos ni preguntas). Las parejas de la demo tienen una frase de Cupido escrita a mano en `catalog/quips.ts` (ficticia, sin red ni LLM).
 - Las pantallas no importan `@/data/mock`; solo `src/data`, las pruebas y `src/test` lo hacen (lo verifica `isolation.test.ts`).
 
 ## Identidades

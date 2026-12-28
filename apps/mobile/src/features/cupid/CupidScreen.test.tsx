@@ -9,11 +9,11 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { createMockRepositories } from '@/data/mock';
 import { pairs } from '@/data/mock/fixtures';
 import { mediaCount } from '@/components';
-import { sparksForPair } from '@/domain';
 import { ACTIVITY_STORAGE_KEY } from '@/session/SessionProvider';
 import { renderWithProviders } from '@/test/utils';
 
 import { CupidScreen } from './CupidScreen';
+import { QUIP_CAPTION } from './PairCard';
 
 const [p1, p2, p3] = [pairs[0]!, pairs[1]!, pairs[2]!];
 /** «Nombre, edad» de la primera persona de un par (derivado de los fixtures, nunca a mano). */
@@ -28,35 +28,23 @@ const setViewport = (height: number) =>
 const counter = () => within(screen.getByTestId('session-counter'));
 
 describe('CupidScreen', () => {
-  it('shows the first pair with names and ages, sparks and demo labelling', async () => {
+  it('shows the first pair with names and ages, the quip and demo labelling', async () => {
     await renderWithProviders(<CupidScreen />);
     expect(await screen.findByText(heading(p1))).toBeTruthy();
     expect(screen.getByText(new RegExp(`^${p1.second.displayName}, \\d+`))).toBeTruthy();
-    expect(screen.getByText('Chispas en común')).toBeTruthy();
+    expect(screen.queryByText('Chispas en común')).toBeNull();
+    expect(screen.getByText(p1.quip!.text)).toBeTruthy();
     expect(screen.getByText('Demo')).toBeTruthy();
     expect(counter().getByText('0 evaluadas · 0 flechazos')).toBeTruthy();
   });
 
-  it('shows the common sparks inside the card, typed by kind with an icon and an accessible name', async () => {
+  it('shows the pair quip as a game, with its caption and no score or new buttons', async () => {
     await renderWithProviders(<CupidScreen />);
     await screen.findByText(heading(p1));
-    const sparks = sparksForPair(p1);
-    expect(sparks.length).toBeGreaterThan(0);
-    for (const sp of sparks) {
-      expect(screen.getByText(sp.label)).toBeTruthy();
-      expect(screen.getAllByTestId(`spark-${sp.kind}`).length).toBeGreaterThan(0);
-    }
-    const first = sparks[0]!;
-    expect(screen.getAllByTestId(`spark-${first.kind}`)[0]!.props.accessibilityLabel).toMatch(
-      new RegExp(`: ${first.label}$`),
-    );
-  });
-
-  it('shows no relationship-intent sparks or texts (Cupido compara afinidad, no intenciones)', async () => {
-    await renderWithProviders(<CupidScreen />);
-    await screen.findByText(heading(p1));
-    expect(screen.queryByTestId('spark-intent')).toBeNull();
-    expect(sparksForPair(p1).some((sp) => (sp.kind as string) === 'intent')).toBe(false);
+    expect(screen.getByText(p1.quip!.text)).toBeTruthy();
+    expect(screen.getAllByText(QUIP_CAPTION).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('quip-loading')).toBeNull();
+    expect(screen.queryByText(/%|compatib|recomendad/i)).toBeNull();
     expect(
       screen.queryByText(
         /Intención|Qué busca|Buscáis lo mismo|Relación estable|Relación seria|Sin compromiso|Formar una familia/i,

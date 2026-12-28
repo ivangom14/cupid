@@ -1,7 +1,7 @@
 import type { PortraitSpec } from '@/domain';
 
 import { DEMO_PHOTOS } from '../photos.generated';
-import { type Identity, type IdentitySeed, type Look, PROMPT_QUESTIONS as Q } from './types';
+import type { Identity, IdentitySeed, Look } from './types';
 
 // Las 27 personas de este catálogo son completamente ficticias (datos sintéticos de desarrollo).
 // Cualquier parecido con personas reales es casual. Solo las usan los repositorios mock y
@@ -29,14 +29,6 @@ function build(seed: IdentitySeed, index: number): Identity {
     tagline: seed.tagline,
     bio: seed.bio,
     interests: seed.interests,
-    lifestyle: seed.lifestyle,
-    goals: seed.goals,
-    idealPlan: seed.idealPlan,
-    prompts: seed.prompts.map(([question, answer], i) => ({
-      id: `${seed.id}-q${i + 1}`,
-      question,
-      answer,
-    })),
     photos: DEMO_PHOTOS[seed.id] ?? [],
     portraits: portraitsFor(index + 1, seed.look),
     avatarSeed: index + 1,
@@ -57,15 +49,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Del mercado a la mesa y de la mesa a la sierra.',
     bio: 'Cocino en un bistró de barrio y los lunes, que libro, me escapo a la sierra de Guadarrama. Me gusta improvisar y que los planes salgan sobre la marcha.',
     persona: 'Cercano y bromista; cuida a la gente con comida. Algo desordenado con las horas.',
-    interests: ['Cocina de mercado', 'Senderismo', 'Música en directo', 'Libros', 'Ciclismo'],
-    lifestyle: ['Madrugar', 'Sin coche', 'Cocina en casa'],
-    goals: ['Abrir mi propio local', 'Viajar un año entero'],
-    idealPlan: 'Ruta por la sierra y comida improvisada en un bar de pueblo.',
-    prompts: [
-      [Q.sunday, 'Ruta por La Pedriza, cocinar con lo que traigamos y vinilos por la tarde.'],
-      [Q.laugh, 'Los camareros que me explican cómo se hace lo que yo mismo he cocinado.'],
-      [Q.win, 'Recomiéndame una novela y te preparo la cena. Negociable, pero tentador.'],
-    ],
+    interests: ['Gastronomía', 'Naturaleza', 'Música', 'Lectura', 'Deporte'],
     look: {
       skin: 2,
       hair: 'short',
@@ -85,18 +69,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Yoga al amanecer, café de especialidad y paseos por el barrio.',
     bio: 'Trabajo con deportistas aficionados y yo misma soy una de ellas: hago yoga y salgo al monte los fines de semana. Entre semana paseo por mi barrio, busco cafeterías nuevas y leo en el metro; si me dejas, te cuento el último libro entero.',
     persona: 'Tranquila, ordenada y muy atenta. Se ríe tarde pero fuerte.',
-    interests: ['Yoga', 'Senderismo', 'Libros', 'Café de especialidad', 'Paseos por la ciudad'],
-    lifestyle: ['Madrugar', 'Deporte habitual', 'Sin coche'],
-    goals: ['Correr un maratón', 'Mudarme al campo'],
-    idealPlan: 'Subir a un pico cercano, comer un bocadillo y volver para el café de la tarde.',
-    prompts: [
-      [
-        Q.sunday,
-        'Clase de yoga, café en una terraza al sol, paseo por el barrio y un libro hasta que me quedo dormida.',
-      ],
-      [Q.talk, 'De rutinas de sueño, de por qué el hummus siempre es mejor casero y de montañas.'],
-      [Q.know, 'Me levanto a las 6:30 incluso sin despertador. No me lo tengas en cuenta.'],
-    ],
+    interests: ['Deporte', 'Naturaleza', 'Lectura', 'Gastronomía'],
     look: {
       skin: 1,
       hair: 'bob',
@@ -121,28 +94,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Entre papeles viejos, buenas novelas y paseos junto al mar.',
     bio: 'Trabajo catalogando documentos de un archivo municipal y fuera de la oficina juego a juegos de mesa que nadie conoce. Prefiero una conversación larga a una noche de ruido y, en cuanto puedo, me escapo a pasear por la orilla de la playa.',
     persona: 'Reservado, irónico y leal. Tarda en abrirse pero luego se acuerda de todo.',
-    interests: [
-      'Libros',
-      'Cine independiente',
-      'Viajar',
-      'Museos',
-      'Juegos de mesa',
-      'Paseos por la playa',
-    ],
-    lifestyle: ['Sin coche', 'Vida tranquila'],
-    goals: ['Escribir un libro', 'Viajar un año entero'],
-    idealPlan: 'Exposición por la mañana, vermut, y partida de mesa en casa de unos amigos.',
-    prompts: [
-      [
-        Q.date,
-        'Una exposición pequeña, una cena sin pantallas y quedarnos hablando hasta el cierre.',
-      ],
-      [Q.laugh, 'Los errores de catalogación: una vez archivé «Gato» entre las actas de 1952.'],
-      [
-        Q.know,
-        'A mis 42 soy más divertido de lo que sugiere mi profesión. Necesito veinte minutos para demostrarlo.',
-      ],
-    ],
+    interests: ['Lectura', 'Cine y series', 'Viajar', 'Arte y cultura', 'Planes y ocio'],
     look: {
       skin: 1,
       hair: 'short',
@@ -162,15 +114,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Obra de lunes a viernes, monte el resto.',
     bio: 'Superviso obras de carreteras y desconecto en la sierra con la bici o a pie. Ahora mismo no busco nada serio: me apetece conocer gente y ver qué pasa.',
     persona: 'Directa, segura y divertida. Odia los rodeos y valora la sinceridad.',
-    interests: ['Montaña', 'Senderismo', 'Ciclismo', 'Vino', 'Cocina de mercado'],
-    lifestyle: ['Deporte habitual', 'Planes de última hora'],
-    goals: ['Aprender un idioma nuevo'],
-    idealPlan: 'Salir en bici temprano, comer en un pueblo y acabar con una copa de vino.',
-    prompts: [
-      [Q.sunday, 'Bici por la Casa de Campo, tortilla en una fuente y siesta al sol.'],
-      [Q.win, 'Con sinceridad y un plan que no incluya mirar el móvil.'],
-      [Q.laugh, 'Mis compañeros de obra poniendo nombre a las excavadoras.'],
-    ],
+    interests: ['Naturaleza', 'Deporte', 'Gastronomía'],
     look: {
       skin: 2,
       hair: 'bob',
@@ -195,18 +139,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Huerto en la terraza, libros en el sofá y cero prisa.',
     bio: 'Dirijo la ejecución de obras de rehabilitación y en casa cuido un pequeño huerto en la terraza. Ya sé lo que quiero: una relación tranquila y con buena conversación.',
     persona: 'Sereno, paciente y observador. Cuenta historias largas con mucho detalle.',
-    interests: ['Libros', 'Senderismo', 'Cocina de mercado', 'Jardinería', 'Cine independiente'],
-    lifestyle: ['Madrugar', 'Plantas en casa', 'Vida tranquila'],
-    goals: ['Comprar una casa con huerto'],
-    idealPlan: 'Paseo por la Casa de Campo, comida casera con tomates de mi huerto y cine.',
-    prompts: [
-      [Q.sunday, 'Regar las plantas, guisar algo lento y leer con la ventana abierta.'],
-      [
-        Q.talk,
-        'De rehabilitar edificios viejos, de jardinería y de cómo mejora un guiso al segundo día.',
-      ],
-      [Q.know, 'Tengo un tomate cherry que tiene nombre propio. No voy a decir cuál.'],
-    ],
+    interests: ['Lectura', 'Naturaleza', 'Gastronomía', 'Cine y series'],
     look: {
       skin: 1,
       hair: 'short',
@@ -231,15 +164,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Dibujo, cerámica y conciertos en salas pequeñas.',
     bio: 'Ilustro libros infantiles desde casa y los jueves voy a un taller de cerámica. Me cuesta abrirme con gente nueva, así que prefiero empezar como amigas y ver adónde llega.',
     persona: 'Tímida con desconocidos, muy cálida en confianza. Detallista y algo despistada.',
-    interests: ['Ilustración', 'Cerámica', 'Libros', 'Cine independiente', 'Música en directo'],
-    lifestyle: ['Trasnochar', 'Con gato', 'Teletrabajo'],
-    goals: ['Proyecto propio'],
-    idealPlan: 'Taller de cerámica, tapas en el barrio y concierto pequeño por la noche.',
-    prompts: [
-      [Q.sunday, 'Manta, gato en las rodillas, tinta y una serie de fondo.'],
-      [Q.laugh, 'Mi gato tirando cosas de la mesa mirándome a los ojos mientras lo hace.'],
-      [Q.know, 'Tardo un rato en soltarme, pero cuando lo hago no hay quien me pare.'],
-    ],
+    interests: ['Arte y cultura', 'Lectura', 'Cine y series', 'Música'],
     look: {
       skin: 0,
       hair: 'wavy',
@@ -265,18 +190,7 @@ const seeds: IdentitySeed[] = [
     bio: 'Fotografío objetos para marcas pequeñas y, el resto del tiempo, paisajes y gente sin posar. Me interesa más una buena conversación que una cita al uso, así que sin prisa y con amistad por delante.',
     persona:
       'Persona no binaria. Reflexiva, curiosa y bastante irónica. Prefiere escuchar antes que hablar.',
-    interests: ['Fotografía', 'Ilustración', 'Cerámica', 'Música en directo', 'Juegos de mesa'],
-    lifestyle: ['Trasnochar', 'Plantas en casa'],
-    goals: ['Proyecto propio', 'Aprender un idioma nuevo'],
-    idealPlan: 'Pasear con la cámara, merendar en un bar de barrio y acabar en un concierto.',
-    prompts: [
-      [Q.sunday, 'Rastro, cámara al hombro y revelar fotos con un café delante.'],
-      [
-        Q.talk,
-        'De luz, de películas que casi nadie ha visto y de por qué amo los mercados de barrio.',
-      ],
-      [Q.win, 'Con una playlist que no esperara y preguntas que no sean las de siempre.'],
-    ],
+    interests: ['Arte y cultura', 'Música', 'Planes y ocio', 'Lectura'],
     look: {
       skin: 3,
       hair: 'curly',
@@ -301,18 +215,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Historia por la mañana, juegos de mesa por la tarde.',
     bio: 'Doy clase de Historia en un instituto y me muevo en bici por todo el sur de Madrid. Tengo una colección de juegos de mesa que va camino de ocupar el salón entero.',
     persona: 'Paciente, con mucho sentido del humor y siempre con una anécdota. Muy puntual.',
-    interests: ['Libros', 'Juegos de mesa', 'Ciclismo', 'Podcasts', 'Jardinería'],
-    lifestyle: ['Vida tranquila', 'Deporte habitual', 'Con perro'],
-    goals: ['Comprar una casa con huerto', 'Viajar un año entero'],
-    idealPlan: 'Vuelta en bici por el Manzanares, comida en casa y una partida.',
-    prompts: [
-      [
-        Q.sunday,
-        'Bici por la vía verde, vermut y una partida de mesa que dure más de lo previsto.',
-      ],
-      [Q.laugh, 'Los exámenes donde el alumno inventa una batalla que nunca ocurrió.'],
-      [Q.date, 'Un paseo en bici, una cena en casa y el postre más ridículo que podamos preparar.'],
-    ],
+    interests: ['Lectura', 'Planes y ocio', 'Deporte', 'Arte y cultura', 'Naturaleza'],
     look: {
       skin: 2,
       hair: 'buzz',
@@ -333,21 +236,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Escribo sobre teatro y fotografío todo lo demás.',
     bio: 'Escribo reseñas de teatro y cine para una revista digital y llevo siempre una cámara pequeña en el bolso. Viajo en cuanto puedo, preferiblemente con una mochila ligera.',
     persona: 'Sociable, ingeniosa y puntual. Habla rápido cuando se emociona.',
-    interests: ['Fotografía', 'Viajar', 'Cine independiente', 'Café de especialidad', 'Teatro'],
-    lifestyle: ['Sin coche', 'Planes de última hora'],
-    goals: ['Viajar un año entero', 'Aprender un idioma nuevo'],
-    idealPlan: 'Café, función de teatro y paseo nocturno por Gràcia.',
-    prompts: [
-      [Q.sunday, 'Café largo en Gràcia, una exposición y cenar tarde en un bar pequeño.'],
-      [
-        Q.talk,
-        'De la última obra que vi, de lo mal que me salen las fotos con prisa y de viajes pendientes.',
-      ],
-      [
-        Q.win,
-        'Con un plan improvisado y alguna foto torcida que luego presumas de tu mejor trabajo.',
-      ],
-    ],
+    interests: ['Arte y cultura', 'Viajar', 'Cine y series', 'Gastronomía'],
     look: {
       skin: 1,
       hair: 'bob',
@@ -372,22 +261,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Surf cuando hay olas, focos cuando no las hay.',
     bio: 'Hago la iluminación de funciones de teatro y, cuando el mar lo permite, me meto al agua con la tabla. Siempre llevo una cámara compacta por si surge una foto bonita.',
     persona: 'Relajado, curioso y espontáneo. Tiende a llegar tarde pero con buena excusa.',
-    interests: [
-      'Fotografía',
-      'Viajar',
-      'Cine independiente',
-      'Café de especialidad',
-      'Surf',
-      'Música en directo',
-    ],
-    lifestyle: ['Planes de última hora', 'Deporte habitual'],
-    goals: ['Viajar un año entero'],
-    idealPlan: 'Amanecer en la playa, café, cine y cena tardía en el barrio.',
-    prompts: [
-      [Q.sunday, 'Surf al amanecer si hay olas, brunch eterno y siesta con el ventilador.'],
-      [Q.laugh, 'Los actores que se salen de su marca en el suelo y se quedan a oscuras.'],
-      [Q.know, 'Siempre llego un poco tarde, pero nunca con las manos vacías.'],
-    ],
+    interests: ['Arte y cultura', 'Viajar', 'Cine y series', 'Gastronomía', 'Deporte'],
     look: {
       skin: 3,
       hair: 'wavy',
@@ -412,15 +286,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Entre apuntes, fútbol sala y podcasts de madrugada.',
     bio: 'Estoy acabando la carrera y trabajo a ratos en una tienda de informática. Salgo a correr por el paseo marítimo y, si hay concierto de una banda del barrio, me apunto.',
     persona: 'Divertido, directo y algo impulsivo. No planifica y se adapta rápido.',
-    interests: ['Videojuegos', 'Fútbol', 'Música en directo', 'Running', 'Podcasts'],
-    lifestyle: ['Trasnochar', 'Deporte habitual'],
-    goals: ['Aprender un idioma nuevo'],
-    idealPlan: 'Fútbol sala con amigos, cena de bocatas y un concierto en directo.',
-    prompts: [
-      [Q.sunday, 'Correr por el paseo, partido con los colegas y pizza sin remordimientos.'],
-      [Q.laugh, 'Mi abuela corrigiéndome cómo se pronuncia «Wi-Fi».'],
-      [Q.win, 'Con una buena playlist y ganas de salir sin hacer planes.'],
-    ],
+    interests: ['Tecnología', 'Deporte', 'Música'],
     look: {
       skin: 3,
       hair: 'short',
@@ -447,25 +313,7 @@ const seeds: IdentitySeed[] = [
     bio: 'Diseño interfaces en una startup pequeña y por las noches lleno cuadernos de bocetos. Los fines de semana me escapo a pueblos con la cámara y la mochila. Vivo a diez minutos del mercado de Ruzafa y organizo la semana alrededor de él.',
     persona:
       'Curiosa y observadora. Habla poco al principio y suelta bromas secas cuando coge confianza.',
-    interests: [
-      'Senderismo',
-      'Ilustración',
-      'Fotografía',
-      'Cocina de mercado',
-      'Cine independiente',
-      'Playa',
-    ],
-    lifestyle: ['Madrugar', 'Sin coche', 'Cocina vegetariana'],
-    goals: ['Vivir cerca del mar', 'Proyecto propio'],
-    idealPlan: 'Mercado por la mañana, arroz al horno en casa y una película en versión original.',
-    prompts: [
-      [Q.sunday, 'Mercado, vermut sin prisa y dibujar en la terraza hasta que se va la luz.'],
-      [Q.laugh, 'Los carteles mal traducidos de los bares. Tengo una colección en el móvil.'],
-      [
-        Q.know,
-        'Siempre llevo la cámara encima y tardo en contestar si estoy dibujando, pero contesto.',
-      ],
-    ],
+    interests: ['Naturaleza', 'Arte y cultura', 'Gastronomía', 'Cine y series', 'Viajar'],
     look: {
       skin: 1,
       hair: 'curly',
@@ -485,21 +333,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Cocino lo que encuentro en el mercado y camino lo que me dejan.',
     bio: 'Trabajo en un restaurante pequeño del barrio y, en mi día libre, juego al pádel, busco rutas por el Turia o la sierra Calderona y saco a pasear a mi golden. Me gusta que los planes salgan sobre la marcha.',
     persona: 'Afable, despreocupado y muy generoso. Cocina para quien tenga delante.',
-    interests: ['Cocina de mercado', 'Senderismo', 'Cine independiente', 'Pádel', 'Playa'],
-    lifestyle: ['Madrugar', 'Con perro', 'Deporte habitual'],
-    goals: ['Vivir cerca del mar', 'Abrir mi propio local'],
-    idealPlan: 'Ruta por la Calderona y comida improvisada con lo que llevemos en la mochila.',
-    prompts: [
-      [
-        Q.sunday,
-        'Pádel por la mañana, paseo con mi perro, arroz al horno y una película que nadie conozca.',
-      ],
-      [Q.date, 'Elegir juntos qué comprar en el mercado y cocinarlo sin receta.'],
-      [
-        Q.know,
-        'Mi perro viene en el pack, y soy incapaz de ir a casa de alguien sin llevar algo de comer.',
-      ],
-    ],
+    interests: ['Gastronomía', 'Naturaleza', 'Cine y series', 'Deporte', 'Viajar'],
     look: {
       skin: 5,
       hair: 'short',
@@ -520,15 +354,7 @@ const seeds: IdentitySeed[] = [
     bio: 'Llevo una clínica veterinaria pequeña y me divorcié hace poco más de un año. No tengo claro qué busco todavía, solo que quiero conocer a gente con calma y sin guion.',
     persona:
       'Sensata, cálida y con un humor muy seco. Está reordenando su vida y lo cuenta sin dramatizar.',
-    interests: ['Libros', 'Teatro', 'Vino', 'Jardinería', 'Museos'],
-    lifestyle: ['Con perro', 'Plantas en casa', 'Vida tranquila'],
-    goals: ['Mudarme al campo'],
-    idealPlan: 'Función de teatro, cena ligera y paseo con mi perro hasta la playa.',
-    prompts: [
-      [Q.sunday, 'Paseo largo con mi perra, vermut y obra de teatro por la tarde.'],
-      [Q.laugh, 'Los dueños que me aseguran que su perro «jamás muerde» mientras me lo enseñan.'],
-      [Q.know, 'Estoy rehaciendo muchas cosas y no tengo prisa por tenerlo todo claro.'],
-    ],
+    interests: ['Lectura', 'Arte y cultura', 'Gastronomía'],
     look: {
       skin: 1,
       hair: 'long',
@@ -554,21 +380,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Taconeo en el estudio y bici hasta la playa.',
     bio: 'Doy clases de flamenco por las tardes, por las mañanas hago cerámica en un taller de mi barrio y los fines de semana me escapo en bici o a la playa. Me gusta una relación estable, con alguien que no tenga miedo a los planes de verdad.',
     persona: 'Alegre, intensa y muy expresiva. Mucha energía, pero también necesita rutina.',
-    interests: ['Baile', 'Flamenco', 'Ciclismo', 'Playa', 'Cerámica'],
-    lifestyle: ['Con gato', 'Vida tranquila'],
-    goals: ['Escribir un libro', 'Proyecto propio'],
-    idealPlan: 'Clase de baile, tapeo en Triana y paseo junto al río.',
-    prompts: [
-      [
-        Q.sunday,
-        'Vuelta en bici, taller de cerámica, almuerzo largo con mi familia y paseo al atardecer por el río.',
-      ],
-      [
-        Q.talk,
-        'De flamenco, de cómo hace falta un año para entender una soleá y de por qué me encanta mi barrio.',
-      ],
-      [Q.win, 'Con constancia: un mensaje cada semana me convence más que veinte el primer día.'],
-    ],
+    interests: ['Música', 'Viajar', 'Arte y cultura'],
     look: {
       skin: 2,
       hair: 'curly',
@@ -588,19 +400,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Gravel entre olivos y guitarra en el sofá.',
     bio: 'Trabajo en un club de fútbol base y salgo en mi bici de gravel antes de que apriete el calor. Por las noches toco la guitarra en el sofá. Me gusta tener una pareja con la que formar un hogar, con perro incluido.',
     persona: 'Noble, constante y cariñoso. Se toma la vida con orden y humor.',
-    interests: ['Ciclismo', 'Guitarra', 'Música en directo', 'Fútbol', 'Podcasts'],
-    lifestyle: ['Madrugar', 'Con gato', 'Deporte habitual'],
-    goals: ['Escribir un libro'],
-    idealPlan:
-      'Rodar en bici por el Guadalquivir, desayuno con tostada de aceite y paseo con calma.',
-    prompts: [
-      [Q.sunday, 'Ruta en bici de gravel, desayuno largo y partido con mi padre y mi hermano.'],
-      [
-        Q.laugh,
-        'Mi madre llamándome por mi nombre completo cuando suspendía el carnet de conducir.',
-      ],
-      [Q.date, 'Un paseo largo con helado y sin mirar el móvil.'],
-    ],
+    interests: ['Deporte', 'Naturaleza', 'Música'],
     look: {
       skin: 2,
       hair: 'short',
@@ -621,18 +421,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Conciertos pequeños, rutas en bici y buen café.',
     bio: 'Grabo bandas locales y me escapo en bici cuando el cielo lo permite. Prefiero una sala de cien personas a un estadio y un café largo a una noche larga.',
     persona: 'Tranquilo, culto y con un humor discreto. Escucha mucho y habla justo.',
-    interests: ['Música en directo', 'Ciclismo', 'Montaña', 'Café de especialidad', 'Libros'],
-    lifestyle: ['Trasnochar', 'Deporte habitual', 'Sin coche'],
-    goals: ['Viajar un año entero', 'Proyecto propio'],
-    idealPlan: 'Pintxos, un concierto en una sala pequeña y paseo por la ría.',
-    prompts: [
-      [Q.sunday, 'Café largo, ruta en bici por la ría y vinilos hasta la hora de cenar.'],
-      [
-        Q.talk,
-        'De discos que casi nadie recuerda y de por qué una buena mezcla cambia una canción.',
-      ],
-      [Q.know, 'Escucho tanto que a veces olvido contar mis cosas. Pregúntame y no pararé.'],
-    ],
+    interests: ['Música', 'Deporte', 'Naturaleza', 'Gastronomía', 'Lectura'],
     look: {
       skin: 1,
       hair: 'short',
@@ -653,15 +442,7 @@ const seeds: IdentitySeed[] = [
     bio: 'Tuesto café en un obrador de Bilbao y los fines de semana subo a algún monte cercano. Me gusta cocinar con calma, ir a conciertos y tener a alguien con quien compartir el sofá.',
     persona:
       'Cariñoso, detallista y un poco perfeccionista. Reservado al principio, muy entregado después.',
-    interests: ['Música en directo', 'Ciclismo', 'Montaña', 'Café de especialidad', 'Senderismo'],
-    lifestyle: ['Madrugar', 'Cocina en casa', 'Deporte habitual'],
-    goals: ['Viajar un año entero', 'Mudarme al campo'],
-    idealPlan: 'Subir a un monte cercano, comer algo sencillo y volver a casa a por un buen café.',
-    prompts: [
-      [Q.sunday, 'Monte por la mañana, vermut en un pueblo y concierto pequeño por la noche.'],
-      [Q.laugh, 'Cuando alguien me pide un café «descafeinado, pero fuerte».'],
-      [Q.win, 'Cocina para mí y no hace falta nada más. Bueno, algo de música también.'],
-    ],
+    interests: ['Música', 'Deporte', 'Naturaleza', 'Gastronomía'],
     look: {
       skin: 1,
       hair: 'wavy',
@@ -683,15 +464,7 @@ const seeds: IdentitySeed[] = [
     bio: 'Enseño buceo en una escuela de la costa y paso más horas en el mar que en casa. Ahora disfruto sin compromisos y sin etiquetas, con alguien que respete ese ritmo.',
     persona:
       'Libre, risueña y muy segura. Odia las agendas y le encantan los planes de última hora.',
-    interests: ['Natación', 'Playa', 'Viajar', 'Baile', 'Música en directo'],
-    lifestyle: ['Planes de última hora', 'Deporte habitual', 'Madrugar'],
-    goals: ['Vivir cerca del mar', 'Viajar un año entero'],
-    idealPlan: 'Inmersión de mañana, pescaíto en un chiringuito y baile hasta tarde.',
-    prompts: [
-      [Q.sunday, 'Mar, chiringuito y atardecer con los pies en la arena.'],
-      [Q.laugh, 'Alumnos que se asustan de un pez de diez centímetros.'],
-      [Q.win, 'Con un plan improvisado, sin agenda y con buena música.'],
-    ],
+    interests: ['Deporte', 'Viajar', 'Música'],
     look: {
       skin: 2,
       hair: 'wavy',
@@ -711,15 +484,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Chiringuito de día, kayak al atardecer.',
     bio: 'Trabajo en un chiringuito y los días libres guío rutas en kayak por la costa. No busco nada serio por ahora: prefiero buena compañía y buen rollo.',
     persona: 'Encantador, bromista y desenfadado. Cuenta historias exageradas con una sonrisa.',
-    interests: ['Playa', 'Natación', 'Música en directo', 'Viajar', 'Fútbol'],
-    lifestyle: ['Planes de última hora', 'Madrugar'],
-    goals: ['Vivir cerca del mar'],
-    idealPlan: 'Kayak al amanecer, almuerzo en el chiringuito y música en vivo por la noche.',
-    prompts: [
-      [Q.sunday, 'Kayak por la costa, espetos en la arena y siesta bajo la sombrilla.'],
-      [Q.laugh, 'Los turistas que preguntan si el mar es «el de verdad».'],
-      [Q.know, 'Sé improvisar casi todo, menos una carta de menú sin errores.'],
-    ],
+    interests: ['Viajar', 'Deporte', 'Música'],
     look: {
       skin: 2,
       hair: 'short',
@@ -740,18 +505,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Libros, huerto en el pueblo y cenas largas con amigos.',
     bio: 'Doy clase de Lengua y en cuanto acaba el curso me voy al pueblo, donde cuido un pequeño huerto. Mis hijos ya son mayores y tengo ganas de compartir esta etapa con alguien que sume.',
     persona: 'Cálida, culta y paciente. Cuenta anécdotas de clase con mucho cariño.',
-    interests: ['Libros', 'Jardinería', 'Senderismo', 'Teatro', 'Vino'],
-    lifestyle: ['Vida tranquila', 'Plantas en casa', 'Con perro'],
-    goals: ['Mudarme al campo', 'Viajar un año entero'],
-    idealPlan: 'Paseo por el Ebro, tapas en el Tubo y una función de teatro.',
-    prompts: [
-      [Q.sunday, 'Huerto, comida con familia y un libro bajo el árbol hasta que refresca.'],
-      [
-        Q.talk,
-        'De libros que me cambiaron la vida y de por qué las tomateras nunca salen como en el vídeo.',
-      ],
-      [Q.know, 'Subrayo los libros a lápiz. No es un defecto: es una afición.'],
-    ],
+    interests: ['Lectura', 'Naturaleza', 'Arte y cultura', 'Gastronomía'],
     look: {
       skin: 1,
       hair: 'bob',
@@ -771,15 +525,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Restauro muebles viejos y aprendo algo en cada uno.',
     bio: 'Tengo un taller pequeño donde restauro muebles antiguos. Enviudé hace unos años y ahora me apetece volver a tener a alguien con quien salir a pasear y cocinar los domingos.',
     persona: 'Sereno, amable y con mucha mano para lo práctico. Cuenta pocas cosas, pero bien.',
-    interests: ['Jardinería', 'Senderismo', 'Libros', 'Vino', 'Museos'],
-    lifestyle: ['Vida tranquila', 'Madrugar', 'Con perro'],
-    goals: ['Mudarme al campo'],
-    idealPlan: 'Paseo por la ribera, comida en casa y siesta con un buen libro.',
-    prompts: [
-      [Q.sunday, 'Paseo con mi perro, guiso lento y una pieza en el taller con la radio puesta.'],
-      [Q.laugh, 'Los clientes que me dicen que un mueble de 1900 «sólo necesita un retoque».'],
-      [Q.date, 'Un paseo largo, una comida casera y una conversación sin reloj.'],
-    ],
+    interests: ['Naturaleza', 'Lectura', 'Gastronomía', 'Arte y cultura'],
     look: {
       skin: 1,
       hair: 'short',
@@ -800,15 +546,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'El mar de lunes a domingo y cena temprano.',
     bio: 'Llevo barcos de recreo por las Baleares y vivo a cinco minutos del puerto. Tengo un hijo adolescente que me enseña música nueva y busco una relación tranquila, con alguien que disfrute del mar.',
     persona: 'Tranquilo, bromista y muy de rutinas. Se emociona hablando de su hijo.',
-    interests: ['Natación', 'Playa', 'Cocina de mercado', 'Fútbol', 'Podcasts'],
-    lifestyle: ['Madrugar', 'Vida tranquila', 'Cocina en casa'],
-    goals: ['Vivir cerca del mar', 'Escribir un libro'],
-    idealPlan: 'Salida en barco al amanecer, paella a bordo y puesta de sol en la cala.',
-    prompts: [
-      [Q.sunday, 'Salir en barco, fondear en una cala y cocinar lo que se pesque.'],
-      [Q.laugh, 'Los turistas que preguntan si el Mediterráneo «tiene olas de verdad».'],
-      [Q.know, 'Mi hijo me gana en todo lo que tenga pantalla. En el mar, no.'],
-    ],
+    interests: ['Deporte', 'Viajar', 'Gastronomía', 'Arte y cultura'],
     look: {
       skin: 2,
       hair: 'short',
@@ -828,18 +566,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Cerámica, plantas y siestas en la playa de Ciutat Jardí.',
     bio: 'Restauro muebles antiguos y tengo más plantas que metros cuadrados. Mi hija estudia fuera y me apetece ahora volver a tener planes de pareja con alguien tranquilo.',
     persona: 'Pausada, muy creativa y con un humor tímido. Se ilumina hablando de oficios.',
-    interests: ['Cerámica', 'Jardinería', 'Libros', 'Playa', 'Museos'],
-    lifestyle: ['Plantas en casa', 'Vida tranquila', 'Con gato'],
-    goals: ['Vivir cerca del mar', 'Proyecto propio'],
-    idealPlan: 'Mercado de pueblo, comida en una cala y museo de sobremesa.',
-    prompts: [
-      [Q.sunday, 'Mercadillo, restaurar algo que no necesita ser restaurado y baño tardío.'],
-      [
-        Q.talk,
-        'De oficios que se pierden, de plantas rebeldes y de por qué una silla bien hecha es un poema.',
-      ],
-      [Q.win, 'Con un detalle hecho a mano; no hace falta que sea bonito.'],
-    ],
+    interests: ['Arte y cultura', 'Naturaleza', 'Lectura', 'Viajar'],
     look: {
       skin: 2,
       hair: 'bun',
@@ -860,16 +587,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Patines en el Retiro y música en directo.',
     bio: 'Trabajo con niños en un centro de logopedia y me desconecto patinando en línea por el Retiro. Cuando hay buen tiempo me pierdo con la cámara por parques y mercados, y los viernes busco conciertos pequeños.',
     persona: 'Enérgica, curiosa y muy risueña. Siempre tiene un plan B y un chicle en el bolsillo.',
-    interests: ['Patinaje', 'Senderismo', 'Música en directo', 'Cocina de mercado', 'Fotografía'],
-    lifestyle: ['Madrugar', 'Deporte habitual', 'Sin coche'],
-    goals: ['Viajar un año entero', 'Aprender un idioma nuevo'],
-    idealPlan:
-      'Patinar por el parque, comprar algo en el mercado y acabar en un concierto pequeño.',
-    prompts: [
-      [Q.sunday, 'Patines por el Retiro, vermut en un mercado y concierto por la tarde.'],
-      [Q.laugh, 'Mis caídas patinando: las cuento mejor de lo que las sufro.'],
-      [Q.win, 'Con un plan al aire libre y una lista de reproducción bien pensada.'],
-    ],
+    interests: ['Deporte', 'Naturaleza', 'Música', 'Gastronomía', 'Arte y cultura'],
     look: {
       skin: 0,
       hair: 'wavy',
@@ -895,21 +613,7 @@ const seeds: IdentitySeed[] = [
     bio: 'Trabajo desde casa analizando datos y lo compenso cocinando: llevo dos años puliendo mi masa de pizza. Los fines de semana alterno cine, juegos de mesa y cafeterías nuevas.',
     persona:
       'Tranquilo, detallista y bromista. Perfeccionista con la masa y desastre con las llaves.',
-    interests: [
-      'Cocina de mercado',
-      'Juegos de mesa',
-      'Cine independiente',
-      'Café de especialidad',
-      'Videojuegos',
-    ],
-    lifestyle: ['Cocina en casa', 'Teletrabajo', 'Trasnochar'],
-    goals: ['Comprar una casa con huerto'],
-    idealPlan: 'Pizza casera, una partida de mesa y una película con subtítulos.',
-    prompts: [
-      [Q.sunday, 'Masa madre en reposo, partida de mesa y película por la tarde.'],
-      [Q.laugh, 'Que mi pizza «casi perfecta» siga sin tener un nombre digno.'],
-      [Q.know, 'Cocino para seis aunque seamos dos. Los restos son un plan.'],
-    ],
+    interests: ['Gastronomía', 'Planes y ocio', 'Cine y series', 'Tecnología'],
     look: {
       skin: 1,
       hair: 'short',
@@ -929,15 +633,7 @@ const seeds: IdentitySeed[] = [
     tagline: 'Barro en las manos y café en el balcón.',
     bio: 'Doy clases de cerámica en un taller pequeño y por las mañanas desayuno en mi balcón entre macetas. Me gusta lo hecho a mano, los libros y las tardes lentas.',
     persona: 'Serena, observadora y de humor seco. Paciente con el barro y con las personas.',
-    interests: ['Cerámica', 'Café de especialidad', 'Libros', 'Cine independiente', 'Jardinería'],
-    lifestyle: ['Plantas en casa', 'Cocina en casa', 'Vida tranquila'],
-    goals: ['Proyecto propio', 'Mudarme al campo'],
-    idealPlan: 'Mercadillo, taller de cerámica y cena en casa con música baja.',
-    prompts: [
-      [Q.sunday, 'Café en el balcón, un rato en el torno y una película por la noche.'],
-      [Q.talk, 'De esmaltes que salen distintos a lo previsto, de libros y de plantas rebeldes.'],
-      [Q.win, 'Con paciencia y un detalle hecho a mano, aunque salga torcido.'],
-    ],
+    interests: ['Arte y cultura', 'Gastronomía', 'Lectura', 'Cine y series', 'Naturaleza'],
     look: {
       skin: 1,
       hair: 'short',

@@ -31,8 +31,7 @@ describe('local data import (phase 4)', () => {
         cityId: null,
         gender: 'woman',
       },
-      about: { bio: 'Hola', occupation: null, interests: [], lifestyle: [], traits: [] },
-      prompts: [],
+      about: { bio: 'Hola', occupation: null, interests: [] },
       photos: sample ? [sample] : [],
     });
     const data = await readLocalProfileData(A);

@@ -5,6 +5,7 @@ import type {
   CupidAssignmentBatch,
   LocalityOption,
   PairMember,
+  PairQuip,
   MyProfile,
   OnboardingDraft,
   PhotoMeta,
@@ -19,7 +20,7 @@ export const EXPIRES = '2026-12-10T16:00:00.000Z';
 
 export function emptyProfile(overrides: Partial<MyProfile> = {}): MyProfile {
   return {
-    about: { bio: '', interests: [], lifestyle: [], occupation: null, traits: [] },
+    about: { bio: '', interests: [], occupation: null },
     ageVerified: false,
     basics: { birthDate: '1995-06-15', city: null, firstName: null, gender: null },
     completeness: {
@@ -43,7 +44,6 @@ export function emptyProfile(overrides: Partial<MyProfile> = {}): MyProfile {
     photoCount: 0,
     preferences: null,
     profileStatus: 'not_started',
-    prompts: [],
     roles: { cupid: true, seeking: false },
     updatedAt: null,
     version: 1,
@@ -88,8 +88,7 @@ export function pairMember(
     bio: `Bio de ${firstName}.`,
     city: 'Madrid',
     firstName,
-    interests: ['hiking'] as PairMember['interests'],
-    lifestyle: [],
+    interests: ['nature'] as PairMember['interests'],
     occupation: 'Diseñadora',
     photos: Array.from({ length: photoCount }, (_, position) => ({
       crop: null,
@@ -101,9 +100,7 @@ export function pairMember(
       },
       width: 960,
     })),
-    prompts: [],
     slot,
-    traits: [],
     ...over,
   };
 }
@@ -121,7 +118,7 @@ export function assignment(
     id,
     mediaExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
     second: pairMember('second', names[1], {}, 1, id),
-    sparks: [{ id: 'hiking', kind: 'interest', label: 'Senderismo' }],
+    quip: { text: `Ocurrencia de ejemplo ${id}`, source: 'generated', retryAfterSeconds: null },
     status: 'assigned',
     viewedAt: null,
     ...over,
@@ -137,6 +134,8 @@ export interface FakeCupid {
   gone: Record<string, 'assignment_expired' | 'assignment_unavailable'>;
   /** Evaluaciones registradas (el servidor es la fuente de los contadores). */
   evaluations: { operationId: string; assignmentId: string; decision: 'fit' | 'no_fit' }[];
+  /** Respuesta de `…/quip` por asignación (sin ella, una frase generada). */
+  quips: Record<string, PairQuip>;
 }
 
 /** Valor que devuelve `extra` cuando la ruta no es suya. */
@@ -183,7 +182,7 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       { id: '28079', name: 'Madrid', province: 'Madrid' },
       { id: '08019', name: 'Barcelona', province: 'Barcelona' },
     ],
-    cupid: { pool: [], open: [], maxOpen: 3, gone: {}, evaluations: [] },
+    cupid: { pool: [], open: [], maxOpen: 3, gone: {}, evaluations: [], quips: {} },
     uploadProgress: [0.5, 1],
     uploadHangs: false,
     failNext: (match, error) => void failures.push({ match, error }),
@@ -265,7 +264,7 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       while (c.open.length < want && c.pool.length > 0) c.open.push(c.pool.shift()!);
       return batch(c.open.length < want);
     }
-    const m = /^\/cupid\/assignments\/([^/]+)(\/view|\/evaluation)?$/.exec(path);
+    const m = /^\/cupid\/assignments\/([^/]+)(\/view|\/evaluation|\/quip)?$/.exec(path);
     const assignmentId = decodeURIComponent(m?.[1] ?? '');
     if (method === 'POST' && m?.[2] === '/evaluation') {
       const req = body as { decision: 'fit' | 'no_fit'; operationId: string };
@@ -286,6 +285,15 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
       throw apiError(410, gone);
     }
     if (method === 'GET' && !m[2]) return found;
+    if (method === 'GET' && m[2] === '/quip') {
+      return (
+        c.quips[found.id] ?? {
+          text: `Frase pedida ${found.id}`,
+          source: 'generated',
+          retryAfterSeconds: null,
+        }
+      );
+    }
     if (method === 'POST' && m[2] === '/view') {
       found.viewedAt = found.viewedAt ?? NOW;
       found.status = 'viewed';
@@ -309,7 +317,6 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
         expectedVersion?: number | null;
         basics?: { firstName?: string; cityId?: string | null; gender?: string | null };
         about?: MyProfile['about'];
-        prompts?: MyProfile['prompts'];
       };
       if (b.expectedVersion != null && b.expectedVersion !== api.profile.version) {
         throw apiError(409, 'version_conflict', { currentVersion: api.profile.version });
@@ -325,7 +332,6 @@ export function createFakeApi(initial: Partial<FakeApi> = {}): FakeApi {
           gender: (b.basics?.gender as MyProfile['basics']['gender']) ?? null,
         },
         about: b.about ?? api.profile.about,
-        prompts: b.prompts ?? api.profile.prompts,
       };
       touch();
       return api.profile;

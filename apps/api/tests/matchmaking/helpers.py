@@ -73,9 +73,7 @@ class Bed:
         photos: int = 1,
         consent: bool = True,
         first_name: str | None = None,
-        interests: tuple[str, ...] = ("running", "books"),
-        lifestyle: tuple[str, ...] = (),
-        traits: tuple[str, ...] = (),
+        interests: tuple[str, ...] = ("sport", "reading"),
         index: bool = True,
         status: str = "active",
         bio: str = "Me gusta caminar.",
@@ -120,19 +118,14 @@ class Bed:
                     "seeking": seeking,
                 },
             )
-            for table, column, values in (
-                ("profile_interests", "interest_id", interests),
-                ("profile_lifestyle", "lifestyle_id", lifestyle),
-                ("profile_traits", "trait_id", traits),
-            ):
-                for position, value in enumerate(values):
-                    await s.execute(
-                        sa.text(
-                            f"INSERT INTO {table} (account_id, {column}, position)"
-                            " VALUES (:a, :v, :p)"
-                        ),
-                        {"a": account_id, "v": value, "p": position},
-                    )
+            for position, value in enumerate(interests):
+                await s.execute(
+                    sa.text(
+                        "INSERT INTO profile_interests (account_id, interest_id, position)"
+                        " VALUES (:a, :v, :p)"
+                    ),
+                    {"a": account_id, "v": value, "p": position},
+                )
             if genders or any_gender:
                 await s.execute(
                     sa.text(

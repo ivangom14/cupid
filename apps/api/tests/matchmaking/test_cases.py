@@ -111,28 +111,23 @@ async def test_case_e_a_change_after_pairing_never_reaches_the_cupid(bed: Bed) -
 
 async def test_case_d_bis_no_shared_interests_still_becomes_a_pair(bed: Bed) -> None:
     """Encargo §7 caso D: sin aficiones en común pero con todas las restricciones recíprocas
-    cumplidas, la pareja se genera (los Cupidos aportan el criterio) y no se inventan chispas."""
+    cumplidas, la pareja se genera (los Cupidos aportan el criterio) y no se inventa nada en común."""
     a = await bed.person(
         "Ana",
         gender="woman",
         born=born(30),
-        interests=("running", "books"),
-        lifestyle=(),
-        traits=(),
+        interests=("sport", "reading"),
     )
     b = await bed.person(
         "Beto",
         gender="man",
         born=born(31),
         genders=("woman",),
-        interests=("market_cooking", "travel"),
-        lifestyle=(),
-        traits=(),
+        interests=("food", "travel"),
         city=SESENA,
     )
     await bed.generate()
     assert (await bed.pair_status(a, b)).status == "active"
     items = await _served(bed)
     assert len(items) == 1
-    # Neither shared interests nor «Viven cerca» (44.9 km > 10 km): no invented sparks.
-    assert items[0]["sparks"] == []
+    assert "sparks" not in items[0]  # S1: Cupid no longer gets coincidences

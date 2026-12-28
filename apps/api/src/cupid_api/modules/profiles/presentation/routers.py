@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cupid_api.core.db import get_session
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
 from cupid_api.modules.profiles.application.service import ProfileService, ProfileUpdateInput
-from cupid_api.modules.profiles.domain.rules import RawPrompt
 from cupid_api.modules.profiles.presentation import schemas as s
 from cupid_api.modules.profiles.presentation.mapping import (
     build_catalog,
@@ -91,11 +90,6 @@ async def update_my_profile(
         expected_version=body.expected_version,
         basics=to_raw_basics(body.basics) if body.basics is not None else None,
         about=to_raw_about(body.about) if body.about is not None else None,
-        prompts=(
-            [RawPrompt(p.question_id, p.answer) for p in body.prompts]
-            if body.prompts is not None
-            else None
-        ),
     )
     return to_my_profile(await service.update_profile(auth.account.id, data))
 

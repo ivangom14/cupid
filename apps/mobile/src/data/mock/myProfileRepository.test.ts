@@ -34,11 +34,8 @@ const input: MyProfileInput = {
   about: {
     bio: 'Hola',
     occupation: null,
-    interests: ['running', 'books', 'wine'],
-    lifestyle: ['early_bird'],
-    traits: ['calm'],
+    interests: ['sport', 'reading', 'food'],
   },
-  prompts: [{ questionId: 'sunday', answer: 'Paseo' }],
   photos: [
     {
       id: 'device-1',
@@ -241,7 +238,7 @@ describe('MyProfileRepository (mock)', () => {
     const repo = make();
     await repo.saveProfile(input);
     const a = await repo.getMyProfile();
-    a?.about.interests.push('yoga');
+    a?.about.interests.push('plans');
     expect((await repo.getMyProfile())?.about.interests).toHaveLength(3);
   });
 });
@@ -399,7 +396,13 @@ describe('migration v1 -> v2', () => {
       gender: 'woman',
     });
     expect(migrated?.about.occupation).toBe('Diseñadora');
-    expect(migrated?.prompts).toEqual([{ questionId: 'sunday', answer: 'Paseo' }]);
+    // Los intereses antiguos se traducen; estilo de vida, rasgos y preguntas se descartan.
+    expect(migrated?.about).toEqual({
+      bio: 'Hola',
+      occupation: 'Diseñadora',
+      interests: ['sport', 'reading', 'food'],
+    });
+    expect(migrated).not.toHaveProperty('prompts');
     expect(migrated?.updatedAt).toBe('2026-12-01T10:00:00.000Z');
     expect(migrated?.photos).toHaveLength(1);
     expect(migrated?.photos[0]).toMatchObject({
@@ -434,7 +437,9 @@ describe('migration v1 -> v2', () => {
     expect(migrated?.values).not.toHaveProperty('intent');
     expect(migrated?.values.firstName).toBe('Ana');
     expect(migrated?.values.birthDate).toEqual({ day: '15', month: '6', year: '1995' });
-    expect(migrated?.values.interests).toEqual(['books']);
+    expect(migrated?.values.interests).toEqual(['reading']);
+    expect(migrated?.values).not.toHaveProperty('lifestyle');
+    expect(migrated?.values).not.toHaveProperty('prompts');
     expect(migrated?.values.preferences).toEqual({
       genders: [], // sigue sin elegir: nunca «cualquiera»
       anyGender: false,
@@ -448,9 +453,35 @@ describe('migration v1 -> v2', () => {
     expect(raw).not.toMatch(/intent|strict|long_term/);
   });
 
-  it('keeps other v1 draft steps as they are', async () => {
+  it('moves a draft left on the removed «prompts» step to the preview', async () => {
     await putV1(LEGACY_PROFILE_DRAFT_STORAGE_KEY, v1Draft('prompts'));
-    expect((await make().getDraft())?.step).toBe('prompts');
+    expect((await make().getDraft())?.step).toBe('preview');
+  });
+
+  it('keeps other v1 draft steps as they are', async () => {
+    await putV1(LEGACY_PROFILE_DRAFT_STORAGE_KEY, v1Draft('about'));
+    expect((await make().getDraft())?.step).toBe('about');
+  });
+
+  it('loads a v2 profile saved with removed fields and more than five old interests', async () => {
+    const old = v1Profile();
+    old.v = 2;
+    old.profile.about.interests = [
+      'running',
+      'cycling',
+      'books',
+      'dogs',
+      'nope',
+      'wine',
+      'live_music',
+      'travel',
+      'hiking',
+      'museums',
+    ];
+    await putV1(MY_PROFILE_STORAGE_KEY, old);
+    const loaded = await make().getMyProfile();
+    expect(loaded?.about.interests).toEqual(['sport', 'reading', 'food', 'music', 'travel']);
+    expect(loaded).not.toHaveProperty('prompts');
   });
 
   it('does not migrate (and does not destroy) an unreadable v1', async () => {

@@ -9,6 +9,7 @@ import type {
   EvaluationHistoryPage as ApiHistoryPage,
   EvaluationReceipt as ApiReceipt,
   EvaluationRequest,
+  PairQuip,
 } from '@/contracts/api.generated';
 import { ScopeDisposedError } from '@/domain/profile';
 import type {
@@ -100,6 +101,11 @@ export function createApiCupidRepository(transport: ApiTransport): ApiCupidRepos
           url,
         ),
       ),
+    getQuip: (id) =>
+      guard(async (): Promise<PairQuip> => {
+        const q = await transport.request<PairQuip>({ method: 'GET', path: `${one(id)}/quip` });
+        return { text: q.text, source: q.source, retryAfterSeconds: q.retryAfterSeconds };
+      }),
     confirmView: (id) =>
       guard(async (): Promise<AssignedPair> =>
         toAssignedPair(

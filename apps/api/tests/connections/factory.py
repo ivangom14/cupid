@@ -246,7 +246,7 @@ async def make_api_person(
         seeking=seeking,
         a=user.id,
     )
-    for position, interest in enumerate(("running", "books")):
+    for position, interest in enumerate(("sport", "reading")):
         await bed.sql(
             "INSERT INTO profile_interests (account_id, interest_id, position) VALUES (:a, :i, :p)",
             a=user.id,

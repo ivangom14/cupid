@@ -1,8 +1,8 @@
-import { reasonsForRecommendation } from '@/domain';
+import { PROFILE_CATALOG, reasonsForRecommendation } from '@/domain';
 
 import { identities, me, pairs, recommendations } from './fixtures';
 import { meEligibility, pairIdentities, pairScenarios, type Scenario } from './catalog/scenarios';
-import { ALLOWED_PROMPT_QUESTIONS, type Eligibility } from './catalog/types';
+import type { Eligibility } from './catalog/types';
 
 const eligible = (viewer: Eligibility, otherGender: string, otherAge: number, km: number) =>
   viewer.interestedIn.includes(otherGender as never) &&
@@ -31,21 +31,16 @@ describe('demo catalog integrity', () => {
       expect(p.bio.length).toBeGreaterThan(80);
       expect(p.city).toMatch(/\S/);
       expect(p.occupation).toBeTruthy();
-      expect(p.interests.length).toBeGreaterThanOrEqual(4);
-      expect(p.interests.length).toBeLessThanOrEqual(6);
+      expect(p.interests.length).toBeGreaterThanOrEqual(3);
+      expect(p.interests.length).toBeLessThanOrEqual(PROFILE_CATALOG.limits.interestsMax);
       expect(new Set(p.interests).size).toBe(p.interests.length);
-      expect(p.lifestyle.length).toBeGreaterThanOrEqual(2);
-      expect(p.lifestyle.length).toBeLessThanOrEqual(3);
-      expect(p.goals.length).toBeGreaterThanOrEqual(1);
-      expect(p.goals.length).toBeLessThanOrEqual(2);
+      for (const label of p.interests) {
+        expect(PROFILE_CATALOG.interests.map((i) => i.label)).toContain(label);
+      }
       expect(p).not.toHaveProperty('relationshipIntent');
       expect(p).not.toHaveProperty('lookingFor');
-      expect(p.idealPlan).toBeTruthy();
-      expect(p.prompts).toHaveLength(3);
-      expect(new Set(p.prompts.map((q) => q.question)).size).toBe(3);
-      for (const q of p.prompts) {
-        expect(ALLOWED_PROMPT_QUESTIONS).toContain(q.question);
-        expect(q.answer.length).toBeGreaterThan(10);
+      for (const key of ['lifestyle', 'traits', 'goals', 'idealPlan', 'prompts']) {
+        expect(p).not.toHaveProperty(key);
       }
       expect(p.portraits.length).toBeGreaterThanOrEqual(2);
       expect(p.portraits.length).toBeLessThanOrEqual(3);
@@ -66,7 +61,7 @@ describe('demo catalog integrity', () => {
     const ages = identities.map((i) => i.age);
     expect(Math.min(...ages)).toBeLessThanOrEqual(24);
     expect(Math.max(...ages)).toBeGreaterThanOrEqual(55);
-    expect(new Set(identities.map((i) => i.city.split(' (')[0])).size).toBeGreaterThanOrEqual(8);
+    expect(new Set(identities.map((i) => i.city.split(' (')[0])).size).toBeGreaterThanOrEqual(9);
     const genders = new Set(identities.map((i) => i.eligibility.gender));
     expect(genders).toEqual(new Set(['woman', 'man', 'nonbinary']));
     const sameGender = identities.filter((i) =>
@@ -79,7 +74,7 @@ describe('demo catalog integrity', () => {
     const counts = new Map<string, number>();
     for (const i of identities)
       for (const t of i.interests) counts.set(t, (counts.get(t) ?? 0) + 1);
-    expect([...counts.values()].filter((n) => n >= 3).length).toBeGreaterThanOrEqual(10);
+    expect([...counts.values()].filter((n) => n >= 3).length).toBeGreaterThanOrEqual(8);
   });
 
   it('keeps internal data out of public profiles', () => {
@@ -147,15 +142,22 @@ describe('pair scenarios', () => {
     );
   });
 
-  it('computes sharedInterests as the true intersection and truthful hints', () => {
+  it('computes sharedInterests as the true intersection', () => {
     for (const pair of pairs) {
       const expected = pair.first.interests.filter((i) => pair.second.interests.includes(i));
       expect(pair.sharedInterests).toEqual(expected);
-      expect(pair.affinityHints.length).toBeLessThanOrEqual(3);
-      if (expected.length === 0) {
-        for (const h of pair.affinityHints) expect(h).not.toMatch(/Les gusta/);
-      }
     }
+  });
+
+  it('has its own handwritten demo quip in every pair, with no scores or verdicts', () => {
+    const texts = pairs.map((p) => p.quip?.text ?? '');
+    for (const text of texts) {
+      expect(text.length).toBeGreaterThan(20);
+      expect(text.length).toBeLessThanOrEqual(160);
+      expect(text).not.toMatch(/%|compatib|puntos|recomend/i);
+    }
+    expect(new Set(texts).size).toBe(pairs.length);
+    for (const p of pairs) expect(p.quip?.retryAfterSeconds).toBeNull();
   });
 
   it('covers every required scenario and the labels match the data', () => {
@@ -171,12 +173,6 @@ describe('pair scenarios', () => {
     expect(complementary.length).toBeGreaterThanOrEqual(2);
     for (const p of complementary) {
       expect(shared(p)).toBeLessThanOrEqual(2);
-    }
-
-    const different = labelled('different_goals');
-    expect(different.length).toBeGreaterThanOrEqual(2);
-    for (const p of different) {
-      expect(p.first.goals.filter((g) => p.second.goals.includes(g))).toEqual([]);
     }
 
     const few = labelled('few_affinities');
@@ -197,10 +193,7 @@ describe('pair scenarios', () => {
     }
   });
 
-  it('has no relationship-type goals or intent texts anywhere in the catalog', () => {
-    for (const p of identities) {
-      for (const goal of p.goals) expect(goal).not.toMatch(/famili|pareja|hij|boda|casar/i);
-    }
+  it('has no intent texts anywhere in the catalog', () => {
     const text = JSON.stringify([identities, me, pairs, recommendations]);
     expect(text).not.toMatch(/relationshipIntent|lookingFor|Buscáis lo mismo|Buscan lo mismo/);
   });

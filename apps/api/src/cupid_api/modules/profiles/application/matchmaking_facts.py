@@ -17,19 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cupid_api.modules.identity.application.facts import AccountFacts, account_facts_many
 from cupid_api.modules.matchmaking.domain.model import CandidateFacts
 from cupid_api.modules.profiles.application.service import account_state
-from cupid_api.modules.profiles.domain.catalog import (
-    Gender,
-    InterestId,
-    LifestyleId,
-    PromptId,
-    TraitId,
-)
+from cupid_api.modules.profiles.domain.catalog import Gender, InterestId
 from cupid_api.modules.profiles.domain.models import (
     About,
     Basics,
     Locality,
     Profile,
-    PromptAnswer,
     PublicProfile,
     Roles,
     SearchPreferences,
@@ -42,10 +35,7 @@ from cupid_api.modules.profiles.domain.rules import (
 from cupid_api.modules.profiles.infrastructure.models import (
     LocalityModel,
     ProfileInterestModel,
-    ProfileLifestyleModel,
     ProfileModel,
-    ProfilePromptModel,
-    ProfileTraitModel,
     SearchPreferencesModel,
 )
 from cupid_api.modules.safety.application.policy import safety_of_many
@@ -102,30 +92,6 @@ async def load_profiles(
         ProfileInterestModel.interest_id,
         ProfileInterestModel.position,
     )
-    lifestyle = await _ordered_ids(
-        session,
-        present,
-        ProfileLifestyleModel.account_id,
-        ProfileLifestyleModel.lifestyle_id,
-        ProfileLifestyleModel.position,
-    )
-    traits = await _ordered_ids(
-        session,
-        present,
-        ProfileTraitModel.account_id,
-        ProfileTraitModel.trait_id,
-        ProfileTraitModel.position,
-    )
-    prompt_rows = await session.execute(
-        sa.select(
-            ProfilePromptModel.account_id, ProfilePromptModel.question_id, ProfilePromptModel.answer
-        )
-        .where(ProfilePromptModel.account_id.in_(present))
-        .order_by(ProfilePromptModel.account_id, ProfilePromptModel.position)
-    )
-    prompts: dict[uuid.UUID, list[PromptAnswer]] = {}
-    for account_id, question, answer in prompt_rows.all():
-        prompts.setdefault(account_id, []).append(PromptAnswer(PromptId(question), answer))
     pref_rows = await session.execute(
         sa.select(SearchPreferencesModel).where(SearchPreferencesModel.account_id.in_(present))
     )
@@ -161,10 +127,7 @@ async def load_profiles(
                 bio=row.bio,
                 occupation=row.occupation,
                 interests=[InterestId(i) for i in interests.get(account_id, [])],
-                lifestyle=[LifestyleId(i) for i in lifestyle.get(account_id, [])],
-                traits=[TraitId(i) for i in traits.get(account_id, [])],
             ),
-            prompts=prompts.get(account_id, []),
             photo_count=photo_counts.get(account_id, 0),
             preferences=prefs.get(account_id),
             updated_at=row.updated_at,
@@ -199,8 +162,6 @@ def _facts_of(profile: Profile, account: AccountFacts, today: date) -> Candidate
         max_distance_km=prefs.max_distance_km,
         locality_id=basics.city.id,
         interests=frozenset(profile.about.interests),
-        lifestyle=frozenset(profile.about.lifestyle),
-        traits=frozenset(profile.about.traits),
         profile_version=profile.version,
         preferences_version=prefs.version,
     )

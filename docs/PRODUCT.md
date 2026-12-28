@@ -22,6 +22,7 @@ Dos roles independientes, combinables en una cuenta y activables/desactivables p
 - **Exposición mínima garantizada** para candidatos que no participan como Cupidos.
 - Desactivar un rol retira inmediatamente sus permisos y su visibilidad (p. ej. desactivar Candidato ⇒ deja de aparecer en parejas nuevas y pendientes).
 - **Perfil (Fase 2):** para ser Cupido basta con nombre de pila y fecha de nacimiento (edad declarada ≥ 18; la verificación es de la Fase 3). Para buscar pareja hacen falta además ciudad, género, ≥ 1 foto y preferencias de búsqueda (géneros —o «cualquier género»—, rango de edad 18–99 y distancia máxima, siempre límites estrictos; sin «intenciones» sentimentales desde la 2E); hasta completarlo no se aparece como candidato. La fecha exacta, el género y las preferencias son privados; la ubicación nunca es exacta. Detalle: ADR 0009, ADR 0011 y ARCHITECTURE §7.
+- **Perfil simplificado (S1, [ADR 0029](decisions/0029-perfil-simplificado-sin-preguntas.md)):** el asistente tiene 5 pasos (información básica → fotos → sobre ti → preferencias → vista previa). «Sobre ti» son solo tres cosas: una bio breve (≤ 300, opcional), a qué te dedicas (texto libre, ≤ 50, opcional) y hasta **5 de 10 intereses** sin categorías (Deporte, Música, Viajar, Gastronomía, Cine y series, Naturaleza, Tecnología, Arte y cultura, Lectura, Planes y ocio). No hay preguntas, estilo de vida ni rasgos.
 
 ## 3. Mecánicas de emparejamiento
 
@@ -44,7 +45,7 @@ La evaluación se centra en la **afinidad entre personas**, nunca en el atractiv
 - **Información visible en la tarjeta:**
   - nombre de pila y edad (sin apellidos);
   - 1–2 intereses propios por persona;
-  - las «Chispas en común», sin repetir nada.
+  - una **frase graciosa** sobre la posible dinámica de la pareja (S1, [ADR 0030](decisions/0030-frases-de-cupido-generadas-por-llm.md)), generada una vez por pareja por un LLM desde el servidor o, si no está disponible, de una biblioteca local. Es entretenimiento, no una puntuación ni una recomendación: decide el Cupido.
   - Las distancias respecto a quien evalúa no se muestran en el modo Cupido, porque serían ambiguas.
 - **Para ti:**
   - **Gestos:** swipe a la derecha = «Me interesa»; a la izquierda = «Descartar». Hay botones equivalentes.
@@ -58,9 +59,9 @@ La evaluación se centra en la **afinidad entre personas**, nunca en el atractiv
 
 ## 4. Recomendaciones y matches
 
-Señales de recomendación: preferencias recíprocas, edad, ubicación/distancia, orientación y tipo de relación, intereses, estilo de vida, objetivos, número de evaluaciones, apoyo comunitario, reputación de los Cupidos y equilibrio de exposición.
+Señales de recomendación: preferencias recíprocas, edad, ubicación/distancia, orientación, intereses, número de evaluaciones, apoyo comunitario, reputación de los Cupidos y equilibrio de exposición.
 
-Señales del motor de la Fase 5 (solo para **priorizar** qué parejas se generan y asignan; las preferencias recíprocas de género, edad y distancia son **filtros estrictos**, nunca señales): intereses, estilo de vida y rasgos declarados por ambas personas, cercanía aproximada entre municipios, exploración determinista y equilibrio de exposición. Nunca fotos, nombres, apariencia ni características protegidas; nunca porcentajes en la interfaz ([ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)). Con poca masa crítica el motor no inventa parejas ni amplía preferencias: muestra un estado vacío natural y genera más cuando llegan personas nuevas.
+Señales del motor de la Fase 5 (solo para **priorizar** qué parejas se generan y asignan; las preferencias recíprocas de género, edad y distancia son **filtros estrictos**, nunca señales): intereses declarados por ambas personas (desde S1, afinidad `aff-2`), cercanía aproximada entre municipios, exploración determinista y equilibrio de exposición. Nunca fotos, nombres, apariencia ni características protegidas; nunca porcentajes en la interfaz ([ADR 0016](decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)). Con poca masa crítica el motor no inventa parejas ni amplía preferencias: muestra un estado vacío natural y genera más cuando llegan personas nuevas.
 
 Reglas invariantes (se validan siempre en el servidor):
 
@@ -136,7 +137,7 @@ Visión a largo plazo: experiencia, niveles, rankings, insignias, retos, reputac
 
 ### 6.2 Perfil y fotos en tu cuenta (Fase 4)
 
-- Con una cuenta, el perfil, los modos (Cupido / Busco pareja), las preferencias, los intereses, las preguntas, el borrador del asistente y las fotos se guardan **en el servidor**: se recuperan en cualquier dispositivo y sobreviven a reinicios. La demo sigue siendo local y separada.
+- Con una cuenta, el perfil, los modos (Cupido / Busco pareja), las preferencias, los intereses, el borrador del asistente y las fotos se guardan **en el servidor**: se recuperan en cualquier dispositivo y sobreviven a reinicios. La demo sigue siendo local y separada.
 - La fecha de nacimiento es la declarada en la cuenta (solo lectura en el perfil). La ciudad se elige de un catálogo de municipios de España; nunca se usa el GPS ni se muestra la ubicación exacta.
 - «Busco pareja» pide antes el permiso de **datos sensibles** (género y a quién quieres conocer). Sin él puedes ser Cupido. Retirarlo desactiva «Busco pareja» y borra género y preferencias. Texto provisional, pendiente de revisión jurídica.
 - Hasta 6 fotos; se guardan sin datos de ubicación ni de la cámara, con el encuadre como ajuste (la foto original no se recorta); solo se ven a través de enlaces temporales comprobados por el servidor.

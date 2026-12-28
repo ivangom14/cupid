@@ -30,6 +30,8 @@
 
 ## 2. Estado actual
 
+S1 — perfil simplificado y frases de Cupido (2026-12-28, árbol de trabajo sin commit): API Ruff + formato (678) + mypy (660) ✅, `pytest` completo **2534/2534** (base limpia en `HEAD`: 2450/2450), `make contracts-check` ✅; app `tsc`, ESLint, Prettier ✅, Jest **1283/1283** (111 suites; base 1293/110: se retiraron pruebas de funciones eliminadas y se añadieron las nuevas), `expo export --platform web` ✅; vista de la demo emulada en Chromium a 320×568 y 390×844. **Sin llamadas reales a ningún LLM** (proveedor simulado). E2E de `infra/` y dispositivo físico **no ejecutados** ([phases/S1](phases/S1-simplified-profile-and-quips.md)).
+
 Rediseño R2 (2026-12-27, solo app móvil): `make check-mobile` ✅ ESLint, Prettier, `tsc`, Jest **1293/1293** (110 suites, bloques 1–3); revisión visual en Chromium emulado ([phases/R2](phases/R2-verbena-implementation.md)). La API no cambió.
 
 Última ejecución: **2026-12-25, Fase 13: hardening y preparación para beta** (entorno cloud, árbol de trabajo sin commit). Tabla completa en [phases/13 §Resultados reales](phases/13-hardening-beta-readiness.md#resultados-reales).

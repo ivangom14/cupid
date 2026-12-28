@@ -22,6 +22,7 @@ from cupid_api.modules.matchmaking.application.generation import (
     run_generation,
 )
 from cupid_api.modules.matchmaking.application.queries import collect_stats
+from cupid_api.modules.matchmaking.application.quips import quip_stats
 from cupid_api.modules.matchmaking.bootstrap import build_context
 
 
@@ -60,6 +61,11 @@ async def _run(args: argparse.Namespace) -> int:
                 count = await expire_assignments(session, ctx, now)
                 await session.commit()
             _print("expire", {"expired": count})
+        elif args.command == "quips-stats":
+            async with sessionmaker() as session:
+                quips = await quip_stats(session)
+                await session.rollback()
+            sys.stdout.write(json.dumps(quips, sort_keys=True, indent=2) + "\n")
         else:
             async with sessionmaker() as session:
                 stats = await collect_stats(session)
@@ -81,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--max-seeds", type=int, default=None)
     sub.add_parser("reconcile")
     sub.add_parser("expire")
+    sub.add_parser("quips-stats")  # S1: aggregate quip counters (never a text or a pair)
     stats = sub.add_parser("stats")
     stats.add_argument("--json", action="store_true")
     return asyncio.run(_run(parser.parse_args(argv)))

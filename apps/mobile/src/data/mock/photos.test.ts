@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ALLOWED_PROMPT_QUESTIONS } from './catalog/types';
 import { identities, pairs } from './fixtures';
 import { DEMO_PHOTOS } from './photos.generated';
 
@@ -56,7 +55,6 @@ const withPhotos = Object.keys(EXPECTED_COUNTS);
 
 describe('demo photos manifest', () => {
   it('registers every identity with Spanish alt text and the rules', () => {
-    expect(ALLOWED_PROMPT_QUESTIONS.length).toBe(6);
     expect(Object.keys(manifest.identities).sort()).toEqual(identities.map((i) => i.id).sort());
     expect(manifest.rules.length).toBeGreaterThan(3);
     const ids = new Set<string>();

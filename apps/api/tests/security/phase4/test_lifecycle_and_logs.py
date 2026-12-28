@@ -14,9 +14,6 @@ from .test_profiles_security import PREFS, seed
 PROFILE_TABLES = (
     "profiles",
     "profile_interests",
-    "profile_lifestyle",
-    "profile_traits",
-    "profile_prompts",
     "search_preferences",
     "onboarding_drafts",
     "profile_photos",
@@ -27,7 +24,7 @@ async def _populate(ana: Session) -> list[dict[str, Any]]:
     await seed(ana)
     r = await ana.h.client.patch(
         f"{ME}/profile",
-        json={"prompts": [{"questionId": "sunday", "answer": "PROMPT-MARKER"}]},
+        json={"about": {"bio": "BIO-MARKER-77", "occupation": "JOB-MARKER"}},
         headers=bearer(ana.token),
     )
     assert r.status_code == 200, r.text
@@ -71,7 +68,7 @@ async def test_account_deletion_removes_every_trace(
     assert (await ben.h.get(keep["urls"]["full"])).status_code == 200
     assert ana_id is None
     # Nothing typed by the user is left anywhere in the database (text search over all columns).
-    for marker in ("PROMPT-MARKER", "DRAFT-MARKER", "BIO-MARKER-77"):
+    for marker in ("JOB-MARKER", "DRAFT-MARKER", "BIO-MARKER-77"):
         rows = await sql(
             "SELECT t.table_name FROM information_schema.tables t WHERE t.table_schema='public'"
         )
@@ -134,7 +131,7 @@ async def test_normal_flows_log_no_personal_data(
     secrets = [
         "Zoe",
         "BIO-MARKER-77",
-        "PROMPT-MARKER",
+        "JOB-MARKER",
         "DRAFT-MARKER",
         "1990-05-17",
         "ana@example.com",

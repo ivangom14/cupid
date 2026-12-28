@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from cupid_api.core.config import Settings
+from cupid_api.core.llm import DisabledGenerator, TextGenerator
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.identity.infrastructure.clock import SystemClock
 from cupid_api.modules.matchmaking.application.media import AssignmentMediaSigner
@@ -29,6 +30,8 @@ class MatchmakingContext:
     # no container and uses the system clock.
     identity: IdentityContainer | None = None
     reconcile: ReconcileState = field(default_factory=ReconcileState)
+    # Cupid quips (S1): disabled unless configured; tests swap in a `FakeGenerator`.
+    generator: TextGenerator = field(default_factory=DisabledGenerator)
 
     def now(self) -> datetime:
         return self.identity.clock.now() if self.identity is not None else SystemClock().now()

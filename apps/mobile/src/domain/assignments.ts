@@ -1,4 +1,4 @@
-import type { CandidatePair } from './types';
+import type { CandidatePair, PairQuip } from './types';
 
 /** Códigos de error de `/cupid/*` que la interfaz distingue (contrato de la Fase 5). */
 export type AssignmentFailureCode =
@@ -32,6 +32,8 @@ export interface AssignedPair extends CandidatePair {
   assignmentId: string;
   expiresAt: string;
   mediaExpiresAt: string;
+  /** Frase divertida incluida con la asignación; `null` si hay que pedirla aparte. */
+  quip: PairQuip | null;
   /** El servidor ya registró que la pareja se mostró. */
   viewed: boolean;
 }

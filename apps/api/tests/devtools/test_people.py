@@ -51,7 +51,7 @@ async def owner_account(
     person = Person(
         uuid.uuid4(), email, "Prueba", date(1992, 5, 1), "28079", cupid=True, seeking=True,
         gender="man", genders=("woman",), age_min=25, age_max=45, km=50,
-        interests=("running", "books", "hiking"), bio="Cuenta de prueba.", photos=3,
+        interests=("sport", "reading", "nature"), bio="Cuenta de prueba.", photos=3,
         sensitive_consent=True, preferences=True, identity="hugo",
     )  # fmt: skip
     async with sm() as session:

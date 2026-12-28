@@ -6,25 +6,33 @@ from cupid_api.modules.matchmaking.domain.config import DEFAULT_CONFIG, EngineCo
 from cupid_api.modules.matchmaking.domain.exposure import exposure_ok, period_start
 from cupid_api.modules.matchmaking.domain.model import PairBucket, PairCandidate, PartnerOption
 from cupid_api.modules.matchmaking.domain.selection import choose_partners, rank_for_cupid
-from cupid_api.modules.profiles.domain.catalog import Gender, InterestId, LifestyleId, TraitId
+from cupid_api.modules.profiles.domain.catalog import Gender, InterestId
 from tests.matchmaking.domain.factories import make
 
-Int, L, T = InterestId, LifestyleId, TraitId
+Int = InterestId
 CFG = DEFAULT_CONFIG
 
 
 def test_case_d_no_common_interests_low_but_positive() -> None:
-    a = make(interests=frozenset({Int.RUNNING, Int.CYCLING}))
-    b = make(gender=Gender.MAN, accepts=(Gender.WOMAN,), interests=frozenset({Int.YOGA}))
+    a = make(interests=frozenset({Int.SPORT, Int.TRAVEL}))
+    b = make(gender=Gender.MAN, accepts=(Gender.WOMAN,), interests=frozenset({Int.PLANS}))
     s = affinity.score(affinity.signals(a, b, 2.0), CFG)
     assert 0 < s.total < 500
-    assert s.components["interests"] == 0 and s.formula_version == "aff-1"
+    assert s.components["interests"] == 0 and s.formula_version == "aff-2"
+
+
+def test_aff2_uses_only_interests_and_proximity() -> None:
+    a = make(interests=frozenset({Int.SPORT, Int.MUSIC}), km=50)
+    b = make(interests=frozenset({Int.SPORT, Int.MUSIC}), km=50)
+    s = affinity.score(affinity.signals(a, b, 25.0), CFG)
+    assert s.components == {"interests": 667, "proximity": 500}  # 2/(2+1); 1-25/50
+    assert s.total == 600  # 0.6 * 2/3 + 0.4 * 0.5
 
 
 def test_affinity_deterministic_bounded_and_monotonic() -> None:
-    a = make(interests=frozenset({Int.RUNNING, Int.YOGA}), lifestyle=frozenset({L.EARLY_BIRD}))
-    same = make(interests=frozenset({Int.RUNNING, Int.YOGA}), lifestyle=frozenset({L.EARLY_BIRD}))
-    other = make(interests=frozenset({Int.SURFING}), lifestyle=frozenset({L.NIGHT_OWL}))
+    a = make(interests=frozenset({Int.SPORT, Int.MUSIC}))
+    same = make(interests=frozenset({Int.SPORT, Int.MUSIC}))
+    other = make(interests=frozenset({Int.PLANS}))
     hi = affinity.score(affinity.signals(a, same, 0.0), CFG)
     lo = affinity.score(affinity.signals(a, other, 49.0), CFG)
     assert hi == affinity.score(affinity.signals(a, same, 0.0), CFG)
@@ -32,18 +40,7 @@ def test_affinity_deterministic_bounded_and_monotonic() -> None:
 
 
 def test_missing_optional_fields_are_not_penalised() -> None:
-    a = make(interests=frozenset({Int.RUNNING}), traits=frozenset({T.CALM}))
-    rich = make(
-        interests=frozenset({Int.RUNNING}),
-        traits=frozenset({T.CALM}),
-        lifestyle=frozenset({L.EARLY_BIRD}),
-    )
-    poor = make(interests=frozenset({Int.RUNNING}), traits=frozenset({T.CALM}))
-    assert "lifestyle" not in affinity.score(affinity.signals(a, poor, 0), CFG).components
-    assert (
-        affinity.score(affinity.signals(a, poor, 0), CFG).total
-        >= affinity.score(affinity.signals(a, rich, 0), CFG).total
-    )
+    a = make(interests=frozenset({Int.SPORT}))
     bare = make()
     s = affinity.score(affinity.signals(a, bare, 0.0), CFG)
     assert set(s.components) == {"proximity"} and s.total == 1000
@@ -65,7 +62,7 @@ def _options(n: int, seed_id: UUID | None = None) -> list[PartnerOption]:
 
 
 def test_choose_partners_deterministic_distinct_and_capped() -> None:
-    seed = make(interests=frozenset({Int.RUNNING, Int.YOGA}), account_id=UUID(int=999))
+    seed = make(interests=frozenset({Int.SPORT, Int.PLANS}), account_id=UUID(int=999))
     opts = _options(50)
     r1 = choose_partners(seed, opts, CFG, "s")
     r2 = choose_partners(seed, list(reversed(opts)), CFG, "s")

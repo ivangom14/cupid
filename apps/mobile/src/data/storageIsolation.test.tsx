@@ -26,11 +26,8 @@ const input: MyProfileInput = {
   about: {
     bio: 'Hola',
     occupation: null,
-    interests: ['running', 'books', 'wine'],
-    lifestyle: ['early_bird'],
-    traits: ['calm'],
+    interests: ['sport', 'reading', 'food'],
   },
-  prompts: [{ questionId: 'sunday', answer: 'Paseo' }],
   photos: [],
 };
 

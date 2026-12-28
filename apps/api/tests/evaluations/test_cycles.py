@@ -53,7 +53,7 @@ async def test_a_minor_change_opens_no_cycle(bed: Bed) -> None:
         "UPDATE profiles SET bio = 'Me gusta caminar mucho.' WHERE account_id = :a", a=woman
     )
     await bed.sql(
-        "INSERT INTO profile_interests (account_id, interest_id, position) VALUES (:a, 'yoga', 9)",
+        "INSERT INTO profile_interests (account_id, interest_id, position) VALUES (:a, 'plans', 4)",
         a=woman,
     )
     await _publish(bed, woman)

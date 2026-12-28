@@ -26,8 +26,6 @@ from cupid_api.devtools.matchmaking.simulate import (
 from cupid_api.modules.matchmaking.domain.config import DEFAULT_CONFIG, validate_config
 from cupid_api.modules.profiles.domain.catalog import (
     INTEREST_LABELS,
-    LIFESTYLE_LABELS,
-    TRAIT_LABELS,
     Gender,
 )
 
@@ -51,8 +49,7 @@ def test_population_uses_catalog_ids_and_valid_preferences() -> None:
     for f in pop.candidates:
         genders.add(f.gender)
         assert all(i in INTEREST_LABELS for i in f.interests)
-        assert all(i in LIFESTYLE_LABELS for i in f.lifestyle)
-        assert all(i in TRAIT_LABELS for i in f.traits)
+        assert len(f.interests) <= 5
         assert 18 <= f.age_min <= f.age_max <= 99
         assert 1 <= f.max_distance_km <= 300
         assert f.any_gender or f.accepted_genders  # never an accidental «accepts nobody»

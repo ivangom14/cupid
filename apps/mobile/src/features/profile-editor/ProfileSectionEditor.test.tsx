@@ -49,6 +49,28 @@ describe('ProfileSectionEditor', () => {
     expect((await repositories.me.getMyProfile())?.about.bio).toBe('Nueva descripción');
   });
 
+  it('keeps the chosen interests when editing, and saves a deselection', async () => {
+    const repositories = createMockRepositories({ latencyMs: 0, persist: false });
+    await repositories.me.saveProfile(
+      toProfileInput(validValues({ interests: ['travel', 'reading', 'plans'] })),
+    );
+    await render(repositories, 'about');
+    expect(await screen.findByText('3/5')).toBeTruthy();
+    for (const id of ['travel', 'reading', 'plans']) {
+      expect(screen.getByTestId(`interest-${id}`)).toBeChecked();
+    }
+    expect(screen.getByTestId('interest-sport')).not.toBeChecked();
+    await press('interest-reading');
+    await press('edit-save');
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect((await repositories.me.getMyProfile())?.about.interests).toEqual(['travel', 'plans']);
+  });
+
+  it('has no «Preguntas» section any more', async () => {
+    await render(await seeded(), 'prompts');
+    expect(await screen.findByText('Esta sección no existe.')).toBeTruthy();
+  });
+
   it('cancels without asking when nothing changed', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     await render(await seeded(), 'about');

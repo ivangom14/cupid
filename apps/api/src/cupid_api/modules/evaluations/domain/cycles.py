@@ -35,12 +35,11 @@ def _word_hashes(texts: Iterable[str]) -> frozenset[str]:
 
 
 def fingerprint(raw: PresentationFacts) -> Fingerprint:
-    """Normalise and hash (sha256, 8 hex chars) bio and prompt words; keep ids. No text kept."""
+    """Normalise and hash (sha256, 8 hex chars) bio words; keep ids. No text kept."""
     return Fingerprint(
         photo_ids=tuple(raw.photo_ids),
         bio=_word_hashes([raw.bio]),
         tags=frozenset(raw.tags),
-        prompts=_word_hashes(raw.prompts),
         locality_id=raw.locality_id,
     )
 
@@ -54,7 +53,7 @@ def _jaccard(a: frozenset[str], b: frozenset[str]) -> float:
 def material_change(
     baseline: Fingerprint, current: Fingerprint, policy: CyclePolicy
 ) -> tuple[str, ...]:
-    """Reasons of a MATERIAL change ('photos', 'bio', 'tags', 'prompts', 'locality'); () = minor."""
+    """Reasons of a MATERIAL change ('photos', 'bio', 'tags', 'locality'); () = minor."""
     reasons: list[str] = []
     old_main = baseline.photo_ids[0] if baseline.photo_ids else None
     new_main = current.photo_ids[0] if current.photo_ids else None
@@ -67,8 +66,6 @@ def material_change(
         reasons.append("bio")
     if _jaccard(baseline.tags, current.tags) < policy.tags_jaccard_min:
         reasons.append("tags")
-    if _jaccard(baseline.prompts, current.prompts) < policy.prompts_jaccard_min:
-        reasons.append("prompts")
     if baseline.locality_id != current.locality_id:
         reasons.append("locality")
     return tuple(reasons)

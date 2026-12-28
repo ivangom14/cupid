@@ -1,6 +1,6 @@
 """Authorised assignments -> wire schemas (contract §6: public projection only).
 
-A pair member carries first name, age, city, occupation, bio, lists, prompts and photos reachable
+A pair member carries first name, age, city, occupation, bio, interests and photos reachable
 only through assignment-bound signed URLs. Never: account/photo ids, e-mail, birth date, gender,
 preferences, coordinates, distance, scores, buckets, exposure or other Cupids.
 """
@@ -12,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.matchmaking.application.assignment import OpenAssignment
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
-from cupid_api.modules.matchmaking.domain.sparks import sparks_for
+from cupid_api.modules.matchmaking.application.quips import (
+    QuipResult,
+    QuipSource,
+    stored_quips_many,
+)
+from cupid_api.modules.matchmaking.domain.quips import build_context, fingerprint
 from cupid_api.modules.matchmaking.presentation import schemas as s
 from cupid_api.modules.photos.application.queries import PhotoRefLite, ready_photo_refs_many
 from cupid_api.modules.profiles.application.matchmaking_facts import public_views_many
@@ -39,11 +44,6 @@ def _member(
         occupation=profile.occupation,
         bio=profile.bio,
         interests=list(profile.interests),
-        lifestyle=list(profile.lifestyle),
-        traits=list(profile.traits),
-        prompts=[
-            s.MemberPrompt(question_id=p.question_id, answer=p.answer) for p in profile.prompts
-        ],
         photos=[
             s.AssignmentPhoto(
                 position=ph.position,
@@ -74,6 +74,15 @@ async def to_assignments(
     members = {m for i in items for m in (i.first_id, i.second_id)}
     profiles = await public_views_many(session, members, now.date())
     photos = await ready_photo_refs_many(session, members)
+    # Stored quips of the CURRENT profiles only, in one query (nothing is generated here).
+    digests = {
+        item.pair.id: fingerprint(
+            build_context(profiles[item.pair.account_low], profiles[item.pair.account_high])
+        )
+        for item in items
+        if item.pair.account_low in profiles and item.pair.account_high in profiles
+    }
+    quips = await stored_quips_many(session, list(digests), digests)
     out: list[s.CupidAssignment] = []
     for item in items:
         first, second = profiles.get(item.first_id), profiles.get(item.second_id)
@@ -105,13 +114,16 @@ async def to_assignments(
                     item.second_id,
                     exp,
                 ),
-                sparks=[
-                    s.Spark(kind=s.SparkKind(sp.kind.value), id=sp.id, label=sp.label)
-                    for sp in sparks_for(
-                        item.first, item.second, item.distance_km, nearby_km=ctx.config.nearby_km
-                    )
-                ],
+                quip=s.PairQuip(text=text, source=QuipSource.GENERATED, retry_after_seconds=None)
+                if (text := quips.get(item.pair.id)) is not None
+                else None,
                 media_expires_at=exp,
             )
         )
     return out
+
+
+def to_quip(result: QuipResult) -> s.PairQuip:
+    return s.PairQuip(
+        text=result.text, source=result.source, retry_after_seconds=result.retry_after_seconds
+    )

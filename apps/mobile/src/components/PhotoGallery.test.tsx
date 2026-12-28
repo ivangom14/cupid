@@ -24,9 +24,6 @@ function makeProfile(photoCount: number, portraitCount = 2): PublicProfile {
     tagline: 'Cafés largos',
     bio: 'Me gusta caminar.',
     interests: [],
-    lifestyle: [],
-    goals: [],
-    prompts: [],
     photos: Array.from({ length: photoCount }, (_, i) => ({
       id: `ph${i}`,
       source: { uri: `https://example.test/${i}.jpg` },

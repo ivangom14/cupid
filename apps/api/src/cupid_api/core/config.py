@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -171,11 +171,33 @@ class Settings(BaseSettings):
     expo_access_token: SecretStr | None = None
     expo_push_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 
+    # ---- LLM (S1: Cupid quips). DISABLED by default: nothing is sent anywhere unless it is
+    # explicitly enabled and configured. `fake` is a scripted generator for tests only.
+    llm_enabled: bool = False
+    llm_provider: Literal["disabled", "anthropic", "fake"] = "disabled"
+    llm_model: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_timeout_seconds: float = Field(default=8.0, ge=1, le=20)
+    llm_max_output_tokens: int = Field(default=1024, ge=64, le=4096)
+    # Optional: current Claude models reject it.
+    llm_temperature: float | None = Field(default=None, ge=0, le=1)
+    llm_effort: Literal["low", "medium", "high"] = "low"
+    # Provider calls per UTC day, across all pairs (cost ceiling). 0 = no calls.
+    llm_daily_generation_cap: int = Field(default=2000, ge=0)
+    quip_endpoint_rate_per_minute: int = Field(default=30, ge=1)
+
     rate_limit_enabled: bool = True
     # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     # Phase 9: global ceiling of simultaneous chat WebSockets of this (single) API instance.
     chat_ws_max_connections: int = Field(default=2000, ge=1)
+
+    @field_validator("llm_model", "llm_api_key", "llm_temperature", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, value: object) -> object:
+        """`.env.example` ships these keys empty: an empty value means «not configured»."""
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        return None if isinstance(raw, str) and not raw.strip() else value
 
     @property
     def docs_enabled(self) -> bool:
@@ -292,6 +314,21 @@ class Settings(BaseSettings):
             and self.expo_access_token is None
         ):
             msg = "push_provider=expo requires EXPO_ACCESS_TOKEN in staging/production"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _llm_guard(self) -> Self:
+        if self.llm_provider == "fake" and self.app_env != "test":
+            msg = "llm_provider=fake is only allowed in tests"
+            raise ValueError(msg)
+        if not self.llm_enabled:
+            return self
+        if self.llm_provider == "disabled":
+            msg = "LLM_ENABLED=true requires LLM_PROVIDER"
+            raise ValueError(msg)
+        if self.llm_provider == "anthropic" and (self.llm_api_key is None or not self.llm_model):
+            msg = "LLM_PROVIDER=anthropic requires LLM_API_KEY and LLM_MODEL"
             raise ValueError(msg)
         return self
 

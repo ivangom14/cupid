@@ -97,7 +97,7 @@ describe('Detalle de la conexión', () => {
     const detail = await screen.findByTestId('connection-detail');
     expect(within(detail).getByText('Lucía, 31')).toBeTruthy();
     expect(within(detail).getByText('Chispas en común')).toBeTruthy();
-    expect(within(detail).getAllByText('Senderismo').length).toBeGreaterThan(0);
+    expect(within(detail).getAllByText('Naturaleza').length).toBeGreaterThan(0);
     expect(screen.queryByText(/llegará pronto/)).toBeNull();
     expect(screen.queryByRole('button', { name: /mensaje|chat|escribir/i })).toBeNull();
     expect(screen.queryByText(/km|%/)).toBeNull();

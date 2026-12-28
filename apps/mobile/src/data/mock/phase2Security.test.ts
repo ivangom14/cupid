@@ -37,8 +37,7 @@ function ownProfile(): MyProfile {
       cityId: null,
       gender: 'nonbinary',
     },
-    about: { bio: 'Bio propia', occupation: null, interests: ['books'], lifestyle: [], traits: [] },
-    prompts: [],
+    about: { bio: 'Bio propia', occupation: null, interests: ['reading'] },
     photos: [
       {
         id: 'device-1',
@@ -124,9 +123,6 @@ describe('own profile never mixes with the synthetic catalog', () => {
         bio: 'borrador',
         occupation: '',
         interests: [],
-        lifestyle: [],
-        traits: [],
-        prompts: [],
         preferences: null,
       },
       updatedAt: '2026-12-08T10:00:00.000Z',

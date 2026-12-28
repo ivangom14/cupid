@@ -20,8 +20,7 @@ const input: MyProfileInput = {
     cityId: '28079',
     gender: 'woman',
   },
-  about: { bio: 'Hola', occupation: null, interests: ['running'], lifestyle: [], traits: [] },
-  prompts: [],
+  about: { bio: 'Hola', occupation: null, interests: ['sport'] },
   photos: [],
 };
 
@@ -102,7 +101,7 @@ describe('phase 4 security: what leaves the device', () => {
     const { api, repo } = make();
     await repo.saveProfile(input, { expectedVersion: 1 });
     const body = api.calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>;
-    expect(Object.keys(body).sort()).toEqual(['about', 'basics', 'expectedVersion', 'prompts']);
+    expect(Object.keys(body).sort()).toEqual(['about', 'basics', 'expectedVersion']);
     expect(Object.keys(body.basics as object).sort()).toEqual(['cityId', 'firstName', 'gender']);
     expect(JSON.stringify(body)).not.toContain('1995-06-15');
   });
@@ -119,11 +118,8 @@ describe('phase 4 security: what leaves the device', () => {
       'firstName',
       'gender',
       'interests',
-      'lifestyle',
       'occupation',
       'preferences',
-      'prompts',
-      'traits',
     ]);
     expect(JSON.stringify(values)).not.toContain('secret.jpg');
   });

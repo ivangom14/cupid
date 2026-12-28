@@ -80,11 +80,6 @@ def _profile(
         occupation=profile.occupation,
         bio=profile.bio,
         interests=list(profile.interests),
-        lifestyle=list(profile.lifestyle),
-        traits=list(profile.traits),
-        prompts=[
-            s.PersonPrompt(question_id=p.question_id, answer=p.answer) for p in profile.prompts
-        ],
         photos=[_photo(ctx, kind, handle, side, ref, exp) for ref in photos],
     )
 

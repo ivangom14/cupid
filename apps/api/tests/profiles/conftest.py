@@ -107,9 +107,7 @@ BASICS = {"firstName": "Ana", "cityId": MADRID, "gender": "woman"}
 ABOUT = {
     "bio": "Me gusta caminar.",
     "occupation": "Diseñadora",
-    "interests": ["running", "books", "wine"],
-    "lifestyle": ["early_bird"],
-    "traits": ["curiosity"],
+    "interests": ["sport", "reading", "food"],
 }
 PREFS = {
     "genders": ["man"],

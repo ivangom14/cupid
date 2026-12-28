@@ -1,6 +1,6 @@
 import type { PortraitSpec, ProfilePhoto, PublicProfile } from '../types';
 import { declaredAge, type DateInput } from './age';
-import { interestLabel, lifestyleLabel, promptLabel } from './catalog';
+import { interestLabel } from './catalog';
 import type { MyProfile } from './types';
 
 const TAGLINE_MAX = 70;
@@ -49,13 +49,6 @@ export function toPublicProfile(profile: MyProfile, today: DateInput): PublicPro
     tagline: tagline(profile.about.bio),
     bio: profile.about.bio,
     interests: profile.about.interests.map(interestLabel),
-    lifestyle: profile.about.lifestyle.map(lifestyleLabel),
-    goals: [],
-    prompts: profile.prompts.map((p, i) => ({
-      id: `me-q${i + 1}`,
-      question: promptLabel(p.questionId),
-      answer: p.answer,
-    })),
     photos,
     portraits: Array.from({ length: Math.max(1, photos.length) }, (_, i) => neutralPortrait(i)),
     avatarSeed: 100,

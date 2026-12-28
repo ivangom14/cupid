@@ -1,10 +1,11 @@
-"""Affinity `aff-1`: deterministic, explainable, integer 0-1000. It only PRIORITISES; never filters.
+"""Affinity `aff-2`: deterministic, explainable, integer 0-1000. It only PRIORITISES; never filters.
 
 score = round(1000 * sum(w_c * v_c) / sum(w_c)) over the components known for BOTH people:
-  interests / lifestyle / traits: v = min(1, shared / (min(len a, len b) + overlap_smoothing)),
-      known only when both lists are non-empty (fewer optional fields are never penalised);
+  interests: v = min(1, shared / (min(len a, len b) + overlap_smoothing)), known only when both
+      lists are non-empty (not filling the optional list is never penalised);
   proximity: v = max(0, 1 - distance / min(max_distance a, max_distance b)), always known.
-No gender, age, names, photos, chat or attractiveness signals take part.
+Weights and smoothing live in `config.py`. No gender, age, names, photos, text, chat or
+attractiveness signals take part.
 """
 
 from cupid_api.modules.matchmaking.domain.config import EngineConfig
@@ -18,13 +19,9 @@ from cupid_api.modules.matchmaking.domain.model import (
 def signals(a: CandidateFacts, b: CandidateFacts, distance_km: float) -> AffinitySignals:
     return AffinitySignals(
         shared_interests=a.interests & b.interests,
-        shared_lifestyle=a.lifestyle & b.lifestyle,
-        shared_traits=a.traits & b.traits,
         distance_km=distance_km,
         distance_limit_km=float(min(a.max_distance_km, b.max_distance_km)),
         interests_sizes=(len(a.interests), len(b.interests)),
-        lifestyle_sizes=(len(a.lifestyle), len(b.lifestyle)),
-        traits_sizes=(len(a.traits), len(b.traits)),
     )
 
 
@@ -48,12 +45,6 @@ def score(sig: AffinitySignals, config: EngineConfig) -> AffinityScore:
             config.weight_interests,
             _overlap(len(sig.shared_interests), sig.interests_sizes, s),
         ),
-        (
-            "lifestyle",
-            config.weight_lifestyle,
-            _overlap(len(sig.shared_lifestyle), sig.lifestyle_sizes, s),
-        ),
-        ("traits", config.weight_traits, _overlap(len(sig.shared_traits), sig.traits_sizes, s)),
         ("proximity", config.weight_proximity, _proximity(sig.distance_km, sig.distance_limit_km)),
     ]
     known = [(name, w, v) for name, w, v in parts if v is not None and w > 0]

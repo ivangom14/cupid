@@ -3,43 +3,28 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import {
-  AppText,
-  ConnectorMark,
-  FlechazoMark,
-  Icon,
-  mediaCount,
-  ProfilePhoto,
-  type IconName,
-} from '@/components';
-import { colors, radii, shadows, spacing, strokes, verdictColors } from '@/design';
-import {
-  sparksForPair,
-  VERDICT_LABELS,
-  type AffinitySpark,
-  type CandidatePair,
-  type PublicProfile,
-  type SparkKind,
-} from '@/domain';
+import { AppText, ConnectorMark, FlechazoMark, Icon, mediaCount, ProfilePhoto } from '@/components';
+import { colors, radii, shadows, spacing, strokes, typography, verdictColors } from '@/design';
+import { VERDICT_LABELS, type CandidatePair, type PublicProfile } from '@/domain';
 
-/** Cada tipo de chispa: icono + color (nunca solo color) y nombre para lectores de pantalla. */
-const SPARK_STYLES: Record<SparkKind, { icon: IconName; bg: string; fg: string; kind: string }> = {
-  interest: { icon: 'sparkles-outline', bg: colors.lilac, fg: colors.onLilac, kind: 'Afición' },
-  trait: { icon: 'person-outline', bg: colors.surface, fg: colors.onLilac, kind: 'Rasgo' },
-  lifestyle: { icon: 'leaf-outline', bg: colors.surface, fg: colors.onLilac, kind: 'Hábito' },
-  goal: { icon: 'flag-outline', bg: colors.surface, fg: colors.onLilac, kind: 'Objetivo' },
-  plan: { icon: 'arrow-forward', bg: colors.surface, fg: colors.onLilac, kind: 'Plan' },
-  nearby: {
-    icon: 'location-outline',
-    bg: colors.backgroundAlt,
-    fg: colors.inkMuted,
-    kind: 'Cercanía',
-  },
-};
+import type { QuipView } from './hooks';
+
+/** Pie que deja claro que la frase es un juego: ni puntúa ni recomienda; decide quien hace de Cupido. */
+export const QUIP_CAPTION = 'Una ocurrencia para animar la cita · decides tú';
+const QUIP_MARK = 26;
+/** Alto reservado (líneas de texto) para que la frase no mueva las fotos al llegar. */
+const QUIP_LINES = 3;
+/**
+ * Por debajo de este alto disponible (p. ej. 320×568) la tarjeta se compacta: fotos algo más bajas
+ * y burbuja sin comillas ni alto reservado de más, para que la frase asome sin desplazar.
+ */
+const COMPACT_HEIGHT = 360;
+const COMPACT_PHOTO_MIN_RATIO = 0.85;
+const COMPACT_QUIP_LINES = 2;
 
 const STAMP_MARK = 20;
 const CONNECTOR_WIDTH = 30;
-const SPARK_ICON = 12;
+const MORE_ICON = 12;
 const PHOTO_COUNT_ICON = 12;
 /** Las fotos no se estiran más allá de esta proporción alto/ancho (tira vertical, no una rendija). */
 const PHOTO_MAX_RATIO = 3;
@@ -61,7 +46,7 @@ interface Props {
   width: number;
   /**
    * Altura disponible (px) para la tarjeta entera, medida en el contenedor (no en la ventana).
-   * Las fotos ocupan lo que sobra tras las chispas; con menos espacio del mínimo la tarjeta crece
+   * Las fotos ocupan lo que sobra tras la frase; con menos espacio del mínimo la tarjeta crece
    * y el contenedor se desplaza.
    */
   availableHeight?: number;
@@ -74,6 +59,11 @@ interface Props {
   overlay?: ReactNode;
   /** false en cuentas (Fase 5): el gesto aún no valora, así que la ayuda no lo promete. */
   voting?: boolean;
+  /**
+   * Frase de la pareja (cuentas: la resuelve `useQuip`). Sin ella se usa la incluida en la pareja
+   * (demo) y, si no hay ninguna, no se muestra la sección.
+   */
+  quip?: QuipView;
 }
 
 function PersonPhoto({
@@ -126,7 +116,7 @@ function PersonPhoto({
         </AppText>
         {onOpen ? (
           <View style={styles.more} aria-hidden>
-            <Icon name="eye-outline" size={SPARK_ICON} color={colors.onLilac} />
+            <Icon name="eye-outline" size={MORE_ICON} color={colors.onLilac} />
             <AppText variant="caption" tone="onLilac" style={styles.moreText}>
               Ver perfil
             </AppText>
@@ -158,27 +148,46 @@ function PersonPhoto({
   );
 }
 
-function SparkChip({ spark }: { spark: AffinitySpark }) {
-  const s = SPARK_STYLES[spark.kind];
+/** La frase, en una burbuja propia. Decorativa: sin cifras, iconos de juicio ni botones. */
+function QuipBubble({ quip, compact }: { quip: QuipView; compact: boolean }) {
   return (
-    <View
-      style={[styles.spark, { backgroundColor: s.bg }]}
-      accessible
-      accessibilityLabel={`${s.kind}: ${spark.label}`}
-      testID={`spark-${spark.kind}`}
-    >
-      <Icon name={s.icon} size={SPARK_ICON} color={s.fg} />
-      <AppText variant="caption" numberOfLines={1} style={{ color: s.fg }}>
-        {spark.label}
-      </AppText>
+    <View style={[styles.quip, compact ? styles.quipCompact : null]} testID="pair-quip">
+      {compact ? null : (
+        <AppText variant="display" tone="primary" style={styles.quipMark} aria-hidden>
+          “
+        </AppText>
+      )}
+      <View style={styles.quipBody}>
+        <View style={[styles.quipText, compact ? styles.quipTextCompact : null]}>
+          {quip.status === 'loading' ? (
+            <View
+              accessible
+              accessibilityLabel="Preparando una ocurrencia"
+              aria-busy
+              style={styles.skeleton}
+              testID="quip-loading"
+            >
+              <View style={styles.skeletonLine} />
+              <View style={[styles.skeletonLine, styles.skeletonShort]} />
+            </View>
+          ) : (
+            <AppText variant="bodyStrong" tone="onLilac" testID="quip-text">
+              {quip.text}
+            </AppText>
+          )}
+        </View>
+        <AppText variant="caption" tone="onLilac" testID="quip-caption">
+          {QUIP_CAPTION}
+        </AppText>
+      </View>
     </View>
   );
 }
 
 /**
  * Tarjeta de pareja: dos fotos grandes lado a lado con nombre y ciudad encima, unidas por el
- * conector; debajo, las «Chispas en común» (intención, aficiones, hábitos, cercanía).
- * Se decide como una sola unidad. Abrir una foto muestra el perfil; nunca registra voto.
+ * conector; debajo, una frase divertida sobre la pareja. Se decide como una sola unidad. Abrir
+ * una foto muestra el perfil; nunca registra voto.
  */
 export function PairCard({
   pair,
@@ -189,24 +198,27 @@ export function PairCard({
   noFitStampStyle,
   overlay,
   voting = true,
+  quip,
 }: Props) {
-  const [sparksH, setSparksH] = useState(0);
-  const sparks = sparksForPair(pair);
+  const [quipH, setQuipH] = useState(0);
+  const view: QuipView | undefined =
+    quip ?? (pair.quip ? { status: 'ready', text: pair.quip.text } : undefined);
   const { first, second } = pair;
   const colW = Math.max(0, (width - PAD * 2 - GAP) / 2 - FRAME_PAD * 2 - strokes.ink * 2);
   const maxPhoto = colW * PHOTO_MAX_RATIO;
-  const minPhoto = colW * PHOTO_MIN_RATIO;
+  const compact = availableHeight !== undefined && availableHeight < COMPACT_HEIGHT;
+  const minPhoto = colW * (compact ? COMPACT_PHOTO_MIN_RATIO : PHOTO_MIN_RATIO);
   const photoH = Math.round(
     availableHeight === undefined
       ? colW * 1.5
       : Math.min(
           maxPhoto,
-          Math.max(minPhoto, availableHeight - sparksH - PAD * 2 - GAP - FRAME_EXTRA),
+          Math.max(minPhoto, availableHeight - quipH - PAD * 2 - GAP - FRAME_EXTRA),
         ),
   );
-  const onSparksLayout = (e: LayoutChangeEvent) => {
+  const onQuipLayout = (e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
-    if (h !== sparksH) setSparksH(h);
+    if (h !== quipH) setQuipH(h);
   };
 
   return (
@@ -261,22 +273,9 @@ export function PairCard({
         </Animated.View>
         {overlay}
       </View>
-      <View style={styles.below}>
-        <View style={styles.sparksBox} onLayout={onSparksLayout}>
-          <AppText variant="overline" tone="subtle">
-            Chispas en común
-          </AppText>
-          <View style={styles.chips}>
-            {sparks.length === 0 ? (
-              <AppText variant="caption" tone="muted">
-                {pair.assignmentId
-                  ? 'Dos formas diferentes de ver la vida. ¿Crees que podrían encajar?'
-                  : 'Sin puntos en común evidentes: decide con tu intuición.'}
-              </AppText>
-            ) : (
-              sparks.map((s) => <SparkChip key={`${s.kind}-${s.label}`} spark={s} />)
-            )}
-          </View>
+      <View style={[styles.below, compact ? styles.belowCompact : null]}>
+        <View onLayout={onQuipLayout}>
+          {view ? <QuipBubble quip={view} compact={compact} /> : null}
         </View>
       </View>
     </View>
@@ -347,18 +346,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     paddingTop: spacing.sm,
   },
-  sparksBox: { gap: spacing.xs, paddingVertical: spacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  spark: {
+  quip: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radii.pill,
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radii.lg,
+    borderWidth: strokes.ink,
+    borderColor: colors.stroke,
+    backgroundColor: colors.lilac,
   },
+  belowCompact: { paddingTop: 0 },
+  quipCompact: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
+  quipTextCompact: { minHeight: typography.bodyStrong.lineHeight * COMPACT_QUIP_LINES },
+  quipMark: { fontSize: QUIP_MARK, lineHeight: QUIP_MARK },
+  quipBody: { flex: 1, gap: spacing.xs },
+  quipText: { minHeight: typography.bodyStrong.lineHeight * QUIP_LINES, justifyContent: 'center' },
+  skeleton: { gap: spacing.sm },
+  skeletonLine: { height: spacing.md, borderRadius: radii.pill, backgroundColor: colors.surface },
+  skeletonShort: { width: '60%' },
   stamp: {
     position: 'absolute',
     zIndex: 4,

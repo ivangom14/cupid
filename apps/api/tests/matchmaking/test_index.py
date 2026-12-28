@@ -18,14 +18,13 @@ async def indexed(bed: Bed) -> set[str]:
 
 
 async def test_complete_seeking_person_is_indexed_with_internal_facts(bed: Bed) -> None:
-    ana = await bed.person("Ana", interests=("running", "books"), traits=("curiosity",))
+    ana = await bed.person("Ana", interests=("sport", "reading"))
     assert str(ana) in await indexed(bed)
     row = (await bed.sql("SELECT * FROM matchmaking_candidates"))[0]
     assert row.gender == "woman"
     assert row.accepted_genders == ["man"]
     assert (row.age_min, row.age_max, row.max_distance_km) == (25, 45, 50)
-    assert row.interests == ["books", "running"]
-    assert row.traits == ["curiosity"]
+    assert row.interests == ["reading", "sport"]
     assert row.active_pair_count == 0
     assert row.profile_version == 1 and row.preferences_version == 1
 

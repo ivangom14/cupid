@@ -28,8 +28,7 @@ const input: MyProfileInput = {
     cityId: null,
     gender: 'woman',
   },
-  about: { bio: '', occupation: null, interests: [], lifestyle: [], traits: [] },
-  prompts: [],
+  about: { bio: '', occupation: null, interests: [] },
   photos: [],
 };
 const prefs: SearchPreferences = {
@@ -114,9 +113,10 @@ describe('ProfileScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/profile/preview');
     await fireEvent.press(within(header).getByRole('button', { name: 'Editar' }));
     expect(mockPush).toHaveBeenCalledWith('/profile/edit/basics');
-    for (const section of ['basics', 'photos', 'about', 'preferences', 'prompts']) {
+    for (const section of ['basics', 'photos', 'about', 'preferences']) {
       expect(screen.getByTestId(`profile-row-${section}`)).toBeTruthy();
     }
+    expect(screen.queryByTestId('profile-row-prompts')).toBeNull();
     expect(within(screen.getByTestId('profile-row-photos')).getByText('1 de 6')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Editar Preferencias' }));
     expect(mockPush).toHaveBeenCalledWith('/profile/edit/preferences');

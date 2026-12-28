@@ -11,28 +11,8 @@ from cupid_api.modules.profiles.presentation import schemas as s
 
 def build_catalog() -> s.ProfileCatalog:
     return s.ProfileCatalog(
-        interest_categories=[
-            s.InterestCategory(
-                id=c.id,
-                label=c.label,
-                interests=[
-                    s.InterestOption(id=i, label=cat.INTEREST_LABELS[i]) for i in c.interests
-                ],
-            )
-            for c in cat.INTEREST_CATEGORIES
-        ],
-        lifestyle_categories=[
-            s.LifestyleCategory(
-                id=c.id,
-                label=c.label,
-                exclusive=c.exclusive,
-                options=[s.LifestyleOption(id=o, label=cat.LIFESTYLE_LABELS[o]) for o in c.options],
-            )
-            for c in cat.LIFESTYLE_CATEGORIES
-        ],
-        traits=[s.TraitOption(id=t, label=label) for t, label in cat.TRAIT_LABELS.items()],
+        interests=[s.InterestOption(id=i, label=cat.INTEREST_LABELS[i]) for i in cat.INTERESTS],
         genders=[s.GenderOption(id=g, label=label) for g, label in cat.GENDER_LABELS.items()],
-        prompts=[s.PromptOption(id=p, label=label) for p, label in cat.PROMPT_LABELS.items()],
         limits=s.ProfileLimits.model_validate(asdict(cat.PROFILE_LIMITS)),
     )
 
@@ -63,12 +43,7 @@ def to_my_profile(view: m.OwnerView) -> s.MyProfile:
             bio=profile.about.bio,
             occupation=profile.about.occupation,
             interests=list(profile.about.interests),
-            lifestyle=list(profile.about.lifestyle),
-            traits=list(profile.about.traits),
         ),
-        prompts=[
-            s.PromptAnswer(question_id=p.question_id, answer=p.answer) for p in profile.prompts
-        ],
         preferences=(
             s.StoredSearchPreferences(
                 genders=list(prefs.genders),
@@ -114,11 +89,6 @@ def to_public_profile_view(profile: m.PublicProfile) -> s.PublicProfileView:
         occupation=profile.occupation,
         bio=profile.bio,
         interests=list(profile.interests),
-        lifestyle=list(profile.lifestyle),
-        traits=list(profile.traits),
-        prompts=[
-            s.PromptAnswer(question_id=p.question_id, answer=p.answer) for p in profile.prompts
-        ],
         photos=[
             s.PublicPhoto(
                 id=ph.id,
@@ -142,8 +112,6 @@ def to_raw_about(body: s.AboutInput) -> RawAbout:
         bio=body.bio,
         occupation=body.occupation,
         interests=list(body.interests),
-        lifestyle=list(body.lifestyle),
-        traits=list(body.traits),
     )
 
 

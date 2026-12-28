@@ -13,19 +13,15 @@ from enum import StrEnum
 
 from cupid_api.modules.profiles.domain.catalog import (
     CUPID_REQUIREMENTS,
-    LIFESTYLE_CATEGORY_OF,
     PROFILE_LIMITS,
     RECOMMENDED_REQUIREMENTS,
     REQUIRED_REQUIREMENTS,
     EligibilityBlocker,
     Gender,
     InterestId,
-    LifestyleId,
     PhotoMimeType,
     ProfileStatus,
-    PromptId,
     RequirementId,
-    TraitId,
     ValidationCode,
 )
 from cupid_api.modules.profiles.domain.errors import FieldError
@@ -38,7 +34,6 @@ from cupid_api.modules.profiles.domain.models import (
     OwnerView,
     PhotoCrop,
     Profile,
-    PromptAnswer,
     PublicPhotoView,
     PublicProfile,
     RecipientProfile,
@@ -67,14 +62,6 @@ class RawAbout:
     bio: str = ""
     occupation: str | None = None
     interests: list[str] = field(default_factory=list)
-    lifestyle: list[str] = field(default_factory=list)
-    traits: list[str] = field(default_factory=list)
-
-
-@dataclass
-class RawPrompt:
-    question_id: str
-    answer: str
 
 
 @dataclass
@@ -207,41 +194,6 @@ def validate_about(raw: RawAbout) -> list[FieldError]:
         errors.append(FieldError("about.occupation", C.TOO_LONG))
 
     _check_ids(raw.interests, InterestId, "about.interests", _LIMITS.interests_max, errors)
-    lifestyle = _check_ids(
-        raw.lifestyle, LifestyleId, "about.lifestyle", _LIMITS.lifestyle_max, errors
-    )
-    exclusive_taken: set[object] = set()
-    for index, option in enumerate(lifestyle):
-        if option is None:
-            continue
-        category = LIFESTYLE_CATEGORY_OF[option]
-        if category.exclusive:
-            if category.id in exclusive_taken:
-                errors.append(FieldError(f"about.lifestyle[{index}]", C.EXCLUSIVE_CONFLICT))
-            exclusive_taken.add(category.id)
-    _check_ids(raw.traits, TraitId, "about.traits", _LIMITS.traits_max, errors)
-    return errors
-
-
-def validate_prompts(raw: list[RawPrompt]) -> list[FieldError]:
-    errors: list[FieldError] = []
-    if len(raw) > _LIMITS.prompts_max:
-        errors.append(FieldError("prompts", C.TOO_MANY))
-    seen: set[str] = set()
-    for index, item in enumerate(raw):
-        if _parse_enum(PromptId, item.question_id) is None:
-            errors.append(FieldError(f"prompts[{index}].questionId", C.UNKNOWN_OPTION))
-        elif item.question_id in seen:
-            errors.append(FieldError(f"prompts[{index}].questionId", C.DUPLICATE))
-        else:
-            seen.add(item.question_id)
-        answer = item.answer.strip()
-        if not answer:
-            errors.append(FieldError(f"prompts[{index}].answer", C.REQUIRED))
-        elif has_forbidden_controls(answer):
-            errors.append(FieldError(f"prompts[{index}].answer", C.INVALID_FORMAT))
-        elif len(answer) > _LIMITS.prompt_answer_max:
-            errors.append(FieldError(f"prompts[{index}].answer", C.TOO_LONG))
     return errors
 
 
@@ -323,13 +275,7 @@ def build_about(raw: RawAbout) -> About:
         bio=raw.bio.strip(),
         occupation=_clean(raw.occupation),
         interests=_members(InterestId, raw.interests),
-        lifestyle=_members(LifestyleId, raw.lifestyle),
-        traits=_members(TraitId, raw.traits),
     )
-
-
-def build_prompts(raw: list[RawPrompt]) -> list[PromptAnswer]:
-    return [PromptAnswer(PromptId(p.question_id), p.answer.strip()) for p in raw]
 
 
 def build_crop(raw: RawCrop) -> PhotoCrop:
@@ -368,14 +314,12 @@ def _fulfilled(profile: Profile, today: date) -> set[RequirementId]:
         done.add(RequirementId.PREFERENCE_GENDERS)
     if profile.about.bio:
         done.add(RequirementId.BIO)
+    if profile.about.occupation:
+        done.add(RequirementId.OCCUPATION)
     if len(profile.about.interests) >= _LIMITS.interests_recommended:
         done.add(RequirementId.INTERESTS)
-    if profile.prompts:
-        done.add(RequirementId.PROMPTS)
     if photos >= 2:
         done.add(RequirementId.MORE_PHOTOS)
-    if profile.about.lifestyle:
-        done.add(RequirementId.LIFESTYLE)
     return done
 
 
@@ -479,9 +423,6 @@ def to_preview(
         occupation=profile.about.occupation,
         bio=profile.about.bio,
         interests=list(profile.about.interests),
-        lifestyle=list(profile.about.lifestyle),
-        traits=list(profile.about.traits),
-        prompts=[PromptAnswer(p.question_id, p.answer) for p in profile.prompts],
         photos=sorted(photos or [], key=lambda ph: ph.position),
     )
 

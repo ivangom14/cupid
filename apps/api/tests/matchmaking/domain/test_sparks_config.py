@@ -6,38 +6,29 @@ import pytest
 from cupid_api.modules.matchmaking.domain.config import DEFAULT_CONFIG, load_engine_config
 from cupid_api.modules.matchmaking.domain.model import SparkKind
 from cupid_api.modules.matchmaking.domain.sparks import sparks_for
-from cupid_api.modules.profiles.domain.catalog import (
-    INTEREST_LABELS,
-    InterestId,
-    LifestyleId,
-    TraitId,
-)
+from cupid_api.modules.profiles.domain.catalog import INTEREST_LABELS, InterestId
 from tests.matchmaking.domain.factories import make
 
 Int = InterestId
 
 
-def test_sparks_priority_limits_and_labels() -> None:
-    a = make(
-        interests=frozenset({Int.RUNNING, Int.YOGA, Int.CYCLING}),
-        lifestyle=frozenset({LifestyleId.EARLY_BIRD, LifestyleId.NIGHT_OWL}),
-        traits=frozenset({TraitId.CALM, TraitId.HUMOR}),
-    )
-    b = make(interests=a.interests, lifestyle=a.lifestyle, traits=a.traits)
+def test_sparks_are_shared_interests_then_nearby() -> None:
+    a = make(interests=frozenset({Int.PLANS, Int.SPORT, Int.TRAVEL, Int.FOOD}))
+    b = make(interests=a.interests)
     sp = sparks_for(a, b, 3.0)
-    assert [s.kind for s in sp] == [
-        SparkKind.INTEREST,
-        SparkKind.INTEREST,
-        SparkKind.LIFESTYLE,
-        SparkKind.TRAIT,
-    ]  # nearby cut by the max of 4
-    assert sp[0].label == INTEREST_LABELS[InterestId(sp[0].id or "")]
+    assert [(s.kind, s.id) for s in sp] == [
+        (SparkKind.INTEREST, "sport"),
+        (SparkKind.INTEREST, "travel"),
+        (SparkKind.INTEREST, "food"),  # at most 3 interests, catalog order
+        (SparkKind.NEARBY, None),
+    ]
+    assert sp[0].label == INTEREST_LABELS[InterestId.SPORT]
     assert sp == sparks_for(b, a, 3.0)
 
 
 def test_sparks_nearby_and_empty() -> None:
-    a = make(interests=frozenset({Int.RUNNING}))
-    b = make(interests=frozenset({Int.YOGA}))
+    a = make(interests=frozenset({Int.SPORT}))
+    b = make(interests=frozenset({Int.PLANS}))
     assert sparks_for(a, b, 50.0) == []
     near = sparks_for(a, b, 10.0)
     assert [s.kind for s in near] == [SparkKind.NEARBY] and near[0].label == "Viven cerca"
@@ -71,6 +62,8 @@ def test_load_overrides(tmp_path: Path) -> None:
         {"bucket_mix": {"affinity": 0.5, "moderate": 0.5, "explore": 0.5, "exposure": 0}},
         {"bucket_mix": {"affinity": 1.0}},
         {"weight_proximity": 0},
+        {"weight_lifestyle": 0.2},
+        {"weight_traits": 0.15},
         [1, 2],
     ],
 )

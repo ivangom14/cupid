@@ -8,14 +8,11 @@ from cupid_api.modules.profiles.domain.catalog import (
     EligibilityBlocker,
     Gender,
     InterestId,
-    LifestyleId,
     PhotoMimeType,
     PhotoModerationStatus,
     PhotoProcessingStatus,
     ProfileStatus,
-    PromptId,
     RequirementId,
-    TraitId,
 )
 
 
@@ -48,14 +45,6 @@ class About:
     bio: str = ""
     occupation: str | None = None
     interests: list[InterestId] = field(default_factory=list)
-    lifestyle: list[LifestyleId] = field(default_factory=list)
-    traits: list[TraitId] = field(default_factory=list)
-
-
-@dataclass
-class PromptAnswer:
-    question_id: PromptId
-    answer: str
 
 
 @dataclass
@@ -98,7 +87,6 @@ class Profile:
     roles: Roles = field(default_factory=Roles)
     basics: Basics = field(default_factory=Basics)
     about: About = field(default_factory=About)
-    prompts: list[PromptAnswer] = field(default_factory=list)
     photos: list[Photo] = field(default_factory=list)  # legacy (not used by the Phase 4 service)
     photo_count: int = 0  # `ready` photos, supplied by the photos module
     preferences: SearchPreferences | None = None
@@ -134,9 +122,6 @@ class PublicProfile:
     occupation: str | None
     bio: str
     interests: list[InterestId]
-    lifestyle: list[LifestyleId]
-    traits: list[TraitId]
-    prompts: list[PromptAnswer]
     photos: list[PublicPhotoView]
 
 

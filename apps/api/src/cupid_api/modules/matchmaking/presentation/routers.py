@@ -5,21 +5,25 @@ there is none to list candidates, read profiles, preferences, scores, exposure o
 assignments. Per-account rate limits use the identity limiter.
 """
 
+from collections.abc import Callable
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from cupid_api.core.config import Settings
 from cupid_api.core.db import get_session
 from cupid_api.modules.identity.application.service import AuthenticatedAccount
 from cupid_api.modules.matchmaking.application import assignment as svc
 from cupid_api.modules.matchmaking.application.context import MatchmakingContext
 from cupid_api.modules.matchmaking.application.errors import AssignmentError, not_found
+from cupid_api.modules.matchmaking.application.quips import get_or_generate
 from cupid_api.modules.matchmaking.application.serving import serve_assignment_photo
 from cupid_api.modules.matchmaking.presentation import schemas as s
-from cupid_api.modules.matchmaking.presentation.mapping import to_assignments
+from cupid_api.modules.matchmaking.presentation.mapping import to_assignments, to_quip
 from cupid_api.modules.photos.application.container import PhotosContainer
+from cupid_api.modules.profiles.application.matchmaking_facts import public_views_many
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
 from cupid_api.modules.safety.domain.vocabulary import Capability
 from cupid_api.modules.safety.presentation.dependencies import member
@@ -52,7 +56,7 @@ def get_ctx(request: Request) -> MatchmakingContext:
 Ctx = Annotated[MatchmakingContext, Depends(get_ctx)]
 
 
-def _limited(scope: str, limit: int) -> Any:
+def _limited(scope: str, limit: int | Callable[[Settings], int]) -> Any:
     """Per-account limit (`limit` per minute) on top of authentication (401 comes first)."""
 
     async def dependency(
@@ -60,8 +64,9 @@ def _limited(scope: str, limit: int) -> Any:
         request: Request,
         ctx: Ctx,
     ) -> AuthenticatedAccount:
+        allowed = limit if isinstance(limit, int) else limit(ctx.settings)
         retry = request.app.state.identity.limiter.hit(
-            f"matchmaking:{scope}:{auth.account.id}", limit, 60, ctx.now()
+            f"matchmaking:{scope}:{auth.account.id}", allowed, 60, ctx.now()
         )
         if retry is not None:
             raise AssignmentError(
@@ -123,6 +128,30 @@ async def get_assignment(
     now = ctx.now()
     item = await svc.get_assignment(session, ctx, auth.account.id, assignment_id, now)
     return (await to_assignments(session, ctx, [item], now))[0]
+
+
+@cupid_router.get(
+    "/assignments/{assignment_id}/quip",
+    summary="The line about the pair of one of my assignments (generated once, else a fallback)",
+)
+async def get_assignment_quip(
+    assignment_id: UUID,
+    auth: Annotated[
+        AuthenticatedAccount, _limited("quip", lambda st: st.quip_endpoint_rate_per_minute)
+    ],
+    session: Session,
+    ctx: Ctx,
+    request: Request,
+) -> s.PairQuip:
+    now = ctx.now()
+    # Same live authorisation as reading the assignment (404 / 410 / 403).
+    item = await svc.get_assignment(session, ctx, auth.account.id, assignment_id, now)
+    members = {item.pair.account_low, item.pair.account_high}
+    profiles = await public_views_many(session, members, now.date())
+    # End the read transaction: no connection is held while the provider is called.
+    await session.commit()
+    result = await get_or_generate(request.app.state.sessionmaker, ctx, item.pair, profiles, now)
+    return to_quip(result)
 
 
 @cupid_router.post(

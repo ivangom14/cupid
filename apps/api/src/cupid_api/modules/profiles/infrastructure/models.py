@@ -1,7 +1,7 @@
-"""SQLAlchemy models of the profiles module (mirror migration 0003_profiles).
+"""SQLAlchemy models of the profiles module (mirror migrations 0003 and 0014).
 
 `profiles` holds only what the user typed or chose: the birth date lives in `accounts` (single
-source of truth) and the age is always computed. Catalog ids (interests, traits...) are validated
+source of truth) and the age is always computed. Catalog ids (interests) are validated
 in the application; the CHECKs below cover only small, stable enumerations and limits.
 """
 
@@ -20,7 +20,7 @@ _TZ = sa.DateTime(timezone=True)
 _NOW = sa.text("now()")
 
 GENDERS_SQL = "'woman', 'man', 'nonbinary', 'another'"
-STEPS_SQL = "'basics', 'photos', 'about', 'preferences', 'prompts', 'preview'"
+STEPS_SQL = "'basics', 'photos', 'about', 'preferences', 'preview'"
 DRAFT_MAX_BYTES = 32768
 
 
@@ -108,51 +108,8 @@ class ProfileInterestModel(Base):
 
     __table_args__ = (
         sa.UniqueConstraint("account_id", "position"),
-        sa.CheckConstraint("position BETWEEN 0 AND 9", name="position"),
+        sa.CheckConstraint("position BETWEEN 0 AND 4", name="position"),
         sa.Index("ix_profile_interests_interest_id", "interest_id"),
-    )
-
-
-class ProfileLifestyleModel(Base):
-    __tablename__ = "profile_lifestyle"
-
-    account_id: Mapped[uuid.UUID] = _profile_fk()
-    lifestyle_id: Mapped[str] = mapped_column(sa.Text, primary_key=True)
-    position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
-
-    __table_args__ = (
-        sa.UniqueConstraint("account_id", "position"),
-        sa.CheckConstraint("position BETWEEN 0 AND 5", name="position"),
-        sa.Index("ix_profile_lifestyle_lifestyle_id", "lifestyle_id"),
-    )
-
-
-class ProfileTraitModel(Base):
-    __tablename__ = "profile_traits"
-
-    account_id: Mapped[uuid.UUID] = _profile_fk()
-    trait_id: Mapped[str] = mapped_column(sa.Text, primary_key=True)
-    position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
-
-    __table_args__ = (
-        sa.UniqueConstraint("account_id", "position"),
-        sa.CheckConstraint("position BETWEEN 0 AND 2", name="position"),
-        sa.Index("ix_profile_traits_trait_id", "trait_id"),
-    )
-
-
-class ProfilePromptModel(Base):
-    __tablename__ = "profile_prompts"
-
-    account_id: Mapped[uuid.UUID] = _profile_fk()
-    question_id: Mapped[str] = mapped_column(sa.Text, primary_key=True)
-    answer: Mapped[str] = mapped_column(sa.Text, nullable=False)
-    position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
-
-    __table_args__ = (
-        sa.UniqueConstraint("account_id", "position"),
-        sa.CheckConstraint("position BETWEEN 0 AND 2", name="position"),
-        sa.CheckConstraint("char_length(answer) BETWEEN 1 AND 140", name="answer"),
     )
 
 

@@ -72,7 +72,7 @@ class Spec:
     age_min: int = 25
     age_max: int = 45
     km: int = 60
-    interests: tuple[str, ...] = ("running", "books", "hiking")
+    interests: tuple[str, ...] = ("sport", "reading", "nature")
     note: str = ""
 
 
@@ -85,14 +85,14 @@ ROSTER: tuple[Spec, ...] = (
     Spec("Inés", 30, "woman", MADRID, None, "incomplete", _M, note="Cupido; busca pareja pero sin foto"),
     Spec("Sofía", 31, None, MADRID, "sara", "noconsent", note="busca pareja sin consentimiento sensible"),
     # --- Compatible core in the Madrid area (both roles for Nuria and Diego)
-    Spec("Nuria", 29, "woman", MADRID, "nuria", "both", _M, age_min=27, age_max=45, interests=("running", "books", "indie_film")),
-    Spec("Lucía", 29, "woman", GETAFE, "lucia", "seeker", _M, age_min=27, age_max=45, interests=("books", "tapas")),
+    Spec("Nuria", 29, "woman", MADRID, "nuria", "both", _M, age_min=27, age_max=45, interests=("sport", "reading", "film_series")),
+    Spec("Lucía", 29, "woman", GETAFE, "lucia", "seeker", _M, age_min=27, age_max=45, interests=("reading", "food")),
     Spec("Rocío", 26, "woman", ALCOBENDAS, "rocio", "seeker", _M, age_min=24, age_max=30, note="solo hombres de 24-30"),
     Spec("Irene", 28, "woman", MADRID, "irene", "seeker", any_gender=True, age_min=24, age_max=40, note="«cualquiera» explícito"),
     Spec("Sara", 35, "woman", MADRID, "sara", "seeker", _M, age_min=30, age_max=40, km=30),
-    Spec("Diego", 34, "man", MADRID, "diego", "both", _W, age_min=24, age_max=40, interests=("running", "baking")),
+    Spec("Diego", 34, "man", MADRID, "diego", "both", _W, age_min=24, age_max=40, interests=("sport", "food")),
     Spec("Javier", 42, "man", GETAFE, "javier", "seeker", _W, age_min=25, age_max=45),
-    Spec("Hugo", 31, "man", MADRID, "hugo", "seeker", _W, age_min=24, age_max=40, interests=("series", "books")),
+    Spec("Hugo", 31, "man", MADRID, "hugo", "seeker", _W, age_min=24, age_max=40, interests=("film_series", "reading")),
     Spec("Álvaro", 28, "man", ALCOBENDAS, "alvaro", "seeker", _W, age_min=24, age_max=36),
     Spec("Marcos", 33, "man", MADRID, "marcos", "seeker", _W, age_min=26, age_max=40),
     # --- Compatible among themselves only
@@ -126,10 +126,8 @@ def person_of(spec: Spec, n: int, today: date) -> Person:
         age_max=spec.age_max,
         km=spec.km,
         interests=spec.interests if spec.role != "cupid" else (),
-        lifestyle=("regular_exercise",) if spec.role not in ("cupid",) else (),
         bio=f"Persona ficticia del escenario ({spec.note or 'compatible'}).",
         occupation="Docente",
-        prompts=(("sunday", "Un paseo largo y una cena improvisada."),),
         photos=photos,
         sensitive_consent=complete_data,
         preferences=complete_data and bool(spec.genders or spec.any_gender),

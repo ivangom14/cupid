@@ -8,7 +8,6 @@ import {
   validateBasics,
   validateBirthDateParts,
   validatePreferences,
-  validatePrompts,
   type FieldError,
   type MyProfile,
   type MyProfileInput,
@@ -26,7 +25,6 @@ export const ALL_STEPS: readonly WizardStepId[] = [
   'photos',
   'about',
   'preferences',
-  'prompts',
   'preview',
 ];
 
@@ -38,7 +36,6 @@ export const STEP_TITLES: Record<WizardStepId, string> = {
   photos: 'Tus fotos',
   about: 'Sobre ti',
   preferences: 'Tus preferencias',
-  prompts: 'Tus preguntas',
   preview: 'Vista previa',
 };
 
@@ -111,8 +108,6 @@ export function validateStep(
         bio: values.bio,
         occupation: values.occupation,
         interests: values.interests,
-        lifestyle: values.lifestyle,
-        traits: values.traits,
       });
     case 'preferences': {
       const prefs = ensurePreferences(values, ctx.today).preferences as SearchPreferences;
@@ -123,8 +118,6 @@ export function validateStep(
       }
       return errors;
     }
-    case 'prompts':
-      return validatePrompts(values.prompts);
     case 'preview':
       return [];
   }
@@ -136,7 +129,6 @@ export function stepOfField(field: string): WizardStepId {
   if (field.startsWith('photo')) return 'photos';
   if (field.startsWith('about.')) return 'about';
   if (field.startsWith('preferences.')) return 'preferences';
-  if (field.startsWith('prompts')) return 'prompts';
   return 'basics';
 }
 
@@ -159,10 +151,7 @@ export function toProfileInput(values: ProfileFormValues): MyProfileInput {
       bio: values.bio.trim(),
       occupation: values.occupation.trim() || null,
       interests: values.interests,
-      lifestyle: values.lifestyle,
-      traits: values.traits,
     },
-    prompts: values.prompts.map((p) => ({ questionId: p.questionId, answer: p.answer.trim() })),
     photos: values.photos,
   };
 }
@@ -206,17 +195,9 @@ export function formKeyOfField(field: string): keyof ProfileFormValues {
   if (field.startsWith('photo')) return 'photos';
   if (field.startsWith('about.')) {
     const name = field.slice('about.'.length).replace(/\[.*$/, '');
-    if (
-      name === 'occupation' ||
-      name === 'interests' ||
-      name === 'lifestyle' ||
-      name === 'traits'
-    ) {
-      return name;
-    }
+    if (name === 'occupation' || name === 'interests') return name;
     return 'bio';
   }
-  if (field.startsWith('prompts')) return 'prompts';
   return 'preferences';
 }
 

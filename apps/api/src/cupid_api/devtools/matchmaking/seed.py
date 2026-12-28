@@ -6,7 +6,7 @@
 
 Creates verified accounts with a declared age, current consents (including
 `sensitive_profile_data` for those who look for a partner), profiles, search preferences,
-interests/lifestyle/traits and photos, marked in `dev_synthetic_accounts (dataset, seed)`, then
+interests and photos, marked in `dev_synthetic_accounts (dataset, seed)`, then
 refreshes the candidate index through the matchmaking application API. Idempotent by
 `(dataset, seed)`: repeating does not duplicate. Writes only with `--yes`; `--dry-run` shows the
 plan. Refuses APP_ENV staging/production and databases that do not look like dev/test.
@@ -30,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cupid_api.core.config import Settings
 from cupid_api.devtools.matchmaking import population as pop
 from cupid_api.devtools.matchmaking.common import (
-    ANSWERS,
     BIOS,
     CHUNK,
     FIRST_NAMES,
@@ -125,11 +124,8 @@ def build_people(plan: SeedPlan, cities: list[tuple[str, int]], today: date) -> 
                 age_max=facts.age_max if facts else 99,
                 km=facts.max_distance_km if facts else 50,
                 interests=interests,
-                lifestyle=tuple(sorted(i.value for i in facts.lifestyle)) if facts else (),
-                traits=tuple(sorted(i.value for i in facts.traits))[:3] if facts else (),
                 bio=rng.choice(BIOS),
                 occupation=rng.choice(OCCUPATIONS),
-                prompts=((("sunday", rng.choice(ANSWERS)),) if rng.random() < 0.5 else ()),
                 photos=rng.choices((1, 2, 3, 4), weights=(4, 3, 2, 1))[0] if person.seeks else 0,
                 sensitive_consent=person.seeks,
                 preferences=person.seeks,

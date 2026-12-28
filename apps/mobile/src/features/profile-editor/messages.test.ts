@@ -15,7 +15,6 @@ const CODES: Record<ValidationCode, true> = {
   unknown_option: true,
   duplicate: true,
   too_many: true,
-  exclusive_conflict: true,
   invalid_range: true,
   out_of_range: true,
   unsupported_type: true,
@@ -44,6 +43,6 @@ describe('errorMessage', () => {
     expect(errorMessage('invalid_range', 'preferences.ageMin')).toBe(
       'La edad mínima no puede ser mayor que la máxima',
     );
-    expect(errorMessage('too_many', 'about.interests')).toBe('Puedes elegir hasta 10 intereses');
+    expect(errorMessage('too_many', 'about.interests')).toBe('Puedes elegir hasta 5 intereses');
   });
 });

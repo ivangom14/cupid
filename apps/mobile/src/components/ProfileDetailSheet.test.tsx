@@ -40,9 +40,6 @@ const profile: PublicProfile = {
   tagline: 'Cafés largos',
   bio: 'Me gusta caminar.',
   interests: ['Cine'],
-  lifestyle: ['Madrugadora'],
-  goals: [],
-  prompts: [{ id: 'q1', question: 'Mi domingo perfecto', answer: 'Mar y libro' }],
   photos: [],
   portraits: [spec, { ...spec, seed: 2 }],
   avatarSeed: 1,
@@ -58,12 +55,9 @@ describe('ProfileDetailSheet', () => {
     expect(screen.getByText('Me gusta caminar.')).toBeTruthy();
     expect(screen.queryByText(/Qué busca/i)).toBeNull();
     expect(screen.queryByText(/Estable, sin prisa|Relación estable/i)).toBeNull();
-    expect(screen.getByText('Mi domingo perfecto')).toBeTruthy();
-    expect(screen.getByText('Mar y libro')).toBeTruthy();
     expect(screen.getByText('Intereses')).toBeTruthy();
     expect(screen.getByText('Cine')).toBeTruthy();
-    expect(screen.getByText('Estilo de vida')).toBeTruthy();
-    expect(screen.getByText('Madrugadora')).toBeTruthy();
+    expect(screen.queryByText(/Estilo de vida|Personalidad/)).toBeNull();
     expect(screen.getByText('Perfil ficticio para la demo')).toBeTruthy();
     expect(screen.getByLabelText('Foto 1 de 2')).toBeTruthy();
   });
@@ -135,13 +129,12 @@ describe('ProfileDetailSheet', () => {
     expect(screen.getByLabelText('Foto 2 de Marta: Escena 2')).toBeTruthy();
   });
 
-  it('in Cupido mode compares the pair: tabs, shared sparks and a link to the other person', async () => {
+  it('in Cupido mode compares the pair: tabs, every interest and a link to the other person (no sparks)', async () => {
     const other: PublicProfile = {
       ...profile,
       id: 'p2',
       displayName: 'Hugo',
       interests: ['Cine', 'Pádel'],
-      prompts: [],
     };
     const both = { ...profile, interests: ['Cine', 'Yoga'] };
     const onSelect = jest.fn();
@@ -155,8 +148,7 @@ describe('ProfileDetailSheet', () => {
       />,
     );
     expect(screen.getByRole('tab', { name: 'Ver a Marta' })).toBeSelected();
-    expect(screen.getByText('1 chispa con Hugo')).toBeTruthy();
-    // La afición compartida aparece en las chispas, no repetida en «Intereses».
+    expect(screen.queryByText(/chispa|en común/i)).toBeNull();
     expect(screen.getAllByText('Cine')).toHaveLength(1);
     expect(screen.getByText('Yoga')).toBeTruthy();
     expect(screen.queryByText(/km|%/)).toBeNull();
@@ -166,10 +158,9 @@ describe('ProfileDetailSheet', () => {
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
-  it('without a pair it shows no tabs or shared section', async () => {
+  it('without a pair it shows no tabs', async () => {
     await wrap(<ProfileDetailSheet profile={profile} visible onClose={jest.fn()} />);
     expect(screen.queryByRole('tab')).toBeNull();
-    expect(screen.queryByTestId('profile-detail-shared')).toBeNull();
     expect(screen.getByText('Cafés largos')).toBeTruthy();
   });
 });

@@ -48,10 +48,6 @@ const profile: PublicProfile = {
   tagline: 'Cafés largos',
   bio: 'Me gusta caminar.',
   interests: ['Cine'],
-  lifestyle: ['Madrugadora'],
-  goals: [],
-  idealPlan: 'Mercado y paseo',
-  prompts: [{ id: 'q1', question: 'Mi domingo perfecto', answer: 'Mar y libro' }],
   photos: [],
   portraits: [spec, { ...spec, seed: 2 }],
   avatarSeed: 1,
@@ -85,13 +81,13 @@ describe('shared components', () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
-  it('ProfileDetailSheet shows prompts, no intent and closes', async () => {
+  it('ProfileDetailSheet shows the bio and interests, no intent, and closes', async () => {
     const onClose = jest.fn();
     await wrap(
       <ProfileDetailSheet profile={profile} visible onClose={onClose} context="Propuesta" />,
     );
-    expect(screen.getByText('Mi domingo perfecto')).toBeTruthy();
-    expect(screen.getByText('Mar y libro')).toBeTruthy();
+    expect(screen.getByText('Me gusta caminar.')).toBeTruthy();
+    expect(screen.getByText('Cine')).toBeTruthy();
     expect(screen.queryByText(/Qué busca|Estable, sin prisa/i)).toBeNull();
     expect(screen.getByText('Perfil ficticio para la demo')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cerrar perfil' }));

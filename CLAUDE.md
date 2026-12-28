@@ -123,6 +123,13 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Códigos de un solo uso: presupuesto de fallos por (cuenta, finalidad, origen) más respaldo por cuenta; no volver a un tope solo por cuenta (permitía bloquear al titular).
   - PostgreSQL con `statement_timeout`/`lock_timeout`/`idle_in_transaction_session_timeout` por conexión; quien necesite más usa `SET LOCAL`. Bucles de fondo: solo el tipo de excepción en logs y latido en `core/jobs.py` (visible en `/health/ready`).
   - Las pruebas solo se ejecutan contra BD cuyo nombre contenga `test` (guarda en `tests/conftest.py`).
+- **Perfil simplificado y frases de Cupido (S1, [ADR 0029](docs/decisions/0029-perfil-simplificado-sin-preguntas.md), [ADR 0030](docs/decisions/0030-frases-de-cupido-generadas-por-llm.md)):**
+  - «Sobre ti» = `bio`, `occupation` e `interests` (catálogo plano `interests-2` de 10 ids estables en `profiles/domain/catalog.py`, **máx. 5**, sin categorías). Preguntas, estilo de vida y rasgos están **eliminados**: no se reintroducen (ni ocultos) sin aprobación. Los textos visibles nunca son ids.
+  - Afinidad `aff-2` (intereses + proximidad) solo prioriza; los intereses nunca filtran ni pesan más que preferencias y elegibilidad. Ciclos `cyc-2`.
+  - Frases: el cliente **nunca** llama al proveedor; solo el backend por el puerto `core/llm`. Generación **desactivada por defecto** (`LLM_ENABLED=false`, `LLM_PROVIDER=disabled`); `fake` solo en `test`; nada de llamadas reales de pago en desarrollo ni pruebas sin autorización expresa. La clave solo en el entorno.
+  - Una frase por pareja canónica (`matchmaking_pair_quips`), reclamo atómico con `claim_token`, llamada fuera de transacciones; regeneración solo si cambian bio, ocupación o intereses. Cambiar el prompt o las reglas de la frase exige nueva versión de `quip-1`.
+  - Contexto enviado: solo bio (redactada), ocupación e intereses. **Nunca** nombres, edad, ciudad, ubicación, género, preferencias, fotos, ids, votos, mensajes, denuncias ni moderación; nunca el contexto ni el texto en logs. Un fallo del proveedor nunca bloquea la evaluación: respaldo local determinista.
+  - La frase es entretenimiento: nunca una puntuación, porcentaje ni recomendación; el Cupido decide.
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
 - Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
 - Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).
