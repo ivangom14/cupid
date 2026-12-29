@@ -118,6 +118,7 @@ make quips-stats     # frases de Cupido (S1): recuentos agregados, nunca textos 
 make matchmaking-scenario   # SOLO desarrollo: escenario ficticio del iPhone (ver «Novedades de la Fase 5»)
 make evaluations-scenario   # SOLO desarrollo: escenario de votos de la Fase 6 (incluye el anterior)
 make personas PARA="tu@correo" COUNT=20   # SOLO desarrollo: personas de prueba para TUS cuentas (ver «Personas de prueba»)
+make demo-completa                        # SOLO desarrollo: 10 usuarios con actividad real (docs/DEMO_USERS.md)
 make backup         # copia de BD + fotos en backups/<fecha>/ (ver «Copias de seguridad»)
 make restore DIR=backups/<fecha>   # restaura una copia (pide escribir el nombre de la BD)
 ```
@@ -141,6 +142,16 @@ make personas-clean CONFIRM=yes           # borra todas las personas de prueba y
 - **Requisitos de tus cuentas.** Deben existir (créalas en la app) y ser candidatas completas: Busco pareja, perfil, foto y preferencias. Si alguna no lo es, `make personas` no crea nada y dice qué le falta. Sus preferencias **no se relajan**: quien no encaje con ellas no aparece. Una cuenta solo Cupido se queda fuera de `PARA` y las ve igualmente en Cupido. Las edades se eligen con las preferencias de tus cuentas en el momento de crearlas: si las cambias, `make personas-clean CONFIRM=yes` y vuelve a crearlas.
 - **Contraseña y correos.** La contraseña sale de `SYNTHETIC_PASSWORD` (nunca va en Git; sin ella se genera una y se imprime una vez). `COUNT` va de 1 a 200; repetir con un `COUNT` mayor solo añade las que faltan. Los correos usan `example.com`, un dominio reservado que no recibe correo (`ejemplo.com` es un dominio real: no se usa por defecto). Otro dominio: `DOMINIO=…`. Si ya existe una cuenta tuya con uno de esos correos, se niega.
 - **Límites.** Se respaldan como mucho 20 parejas por cuenta: cada una gasta 5 asignaciones del tope semanal de exposición (150 por persona). `personas-clean` devuelve esa exposición. Todo pasa por los servicios reales (motor, votos, oportunidades, decisiones); nunca se insertan parejas, votos ni matches a mano. Se niega con `APP_ENV` staging/production o con una BD que no sea local `cupid*`.
+
+### Demo completa: 10 usuarios con actividad (solo desarrollo)
+
+Diez personas ficticias (30-43 años) con perfil completo, fotos de la demo y actividad generada por los servicios reales: votos, recomendaciones, matches, chats y un ranking de Cupidos calculado. Cuentas, contraseña común de desarrollo y qué hay entre ellas: [docs/DEMO_USERS.md](docs/DEMO_USERS.md).
+
+```bash
+make demo-completa                        # idempotente: repetirlo no duplica nada
+make demo-completa-show                   # niveles, ranking, matches y recomendaciones
+make demo-completa-clean CONFIRM=yes      # borra la demo y todo lo que generó
+```
 
 ### Windows con WSL 2 y Docker Desktop
 

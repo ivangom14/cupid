@@ -2,6 +2,11 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-28 · Demo completa: 10 usuarios con actividad (solo desarrollo)
+
+- `devtools/showcase.py` + `make demo-completa[-show|-clean]`: 10 cuentas ficticias (30-43 años, `…full@example.com`, contraseña común de desarrollo `123456ivan` con Argon2id) con perfil completo y fotos de la demo; votos, recomendaciones, decisiones, 4 matches, 22 mensajes, valoraciones, caducidad, reputación, insignias, recompensas, ranking (5 Cupidos, posiciones compartidas) y «Descubrir Cupidos», todo por los servicios del producto. Idempotente. Guía: [DEMO_USERS](DEMO_USERS.md).
+- Sin cambios de producto. Pruebas: `tests/devtools/test_showcase.py` (4).
+
 ## 2026-12-28 · S1 — Perfil simplificado y frases de Cupido (commit `1112b5d`)
 
 - Perfil: «Sobre ti» = bio, a qué te dedicas y ≤ 5 de 10 intereses planos (`interests-2`); **eliminados** preguntas, estilo de vida y rasgos en API, BD, motor, evaluaciones, conexiones, moderación, devtools, app, demo y pruebas. Asistente de 5 pasos. Migración `0014_simplified_profile` (mapeo de intereses, pérdida irreversible documentada). Afinidad `aff-2`, ciclos `cyc-2` ([ADR 0029](decisions/0029-perfil-simplificado-sin-preguntas.md)).

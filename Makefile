@@ -30,7 +30,7 @@ export TS_HOST
         connections-scenario connections-scenario-show connections-scenario-reset connections-seed connections-clean connections-e2e connections-bench connections-bench-db \
         admin-grant admin-revoke admin-list admin-panel moderation-stats moderation-reconcile moderation-purge moderation-audit-verify \
         moderation-seed moderation-scenario moderation-clean moderation-bench-db moderation-bench safety-stats \
-        personas personas-show personas-clean escenario-purge \
+        personas personas-show personas-clean escenario-purge demo-completa demo-completa-show demo-completa-clean \
         reputation-process reputation-reprocess reputation-ranking reputation-stats reputation-anomalies \
         reputation-dismiss-anomaly reputation-revoke-badge reputation-purge \
         rewards-stats rewards-revoke spotlight-rebuild \
@@ -329,6 +329,20 @@ personas-show: ## Lista las personas de prueba y qué ve cada cuenta de PARA
 
 personas-clean: ## Borra TODAS las personas de prueba y lo que generaron (sin CONFIRM=yes es un simulacro)
 	$(PEOPLE_DEV) clean $(if $(filter yes,$(CONFIRM)),--yes,)
+
+# Demo completa: 10 usuarios ficticios con actividad real (solo desarrollo; dataset `completa`,
+# cupid_api/devtools/showcase.py; docs/DEMO_USERS.md). Contraseña común de desarrollo: 123456ivan.
+SHOWCASE_DEV := cd $(API) && uv run python -m cupid_api.devtools.showcase
+
+demo-completa: ## 10 usuarios completos con votos, recomendaciones, matches, chats y ranking (idempotente; docs/DEMO_USERS.md)
+	cd $(API) && uv run alembic upgrade head
+	$(SHOWCASE_DEV) setup --yes
+
+demo-completa-show: ## Cuentas de la demo completa con su nivel, ranking, matches y recomendaciones
+	$(SHOWCASE_DEV) show
+
+demo-completa-clean: ## Borra la demo completa y todo lo que generó (sin CONFIRM=yes es un simulacro)
+	$(SHOWCASE_DEV) clean $(if $(filter yes,$(CONFIRM)),--yes,)
 
 escenario-purge: ## Borra el escenario antiguo (cuentas mm-escenario-N, sus votos y conexiones); sin CONFIRM=yes es un simulacro
 	$(PEOPLE_DEV) purge-dataset escenario $(if $(filter yes,$(CONFIRM)),--yes,)
