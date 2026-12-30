@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Card, Chip, EmptyState, ErrorState, Icon, LoadingState } from '@/components';
 import { colors, spacing } from '@/design';
-import { formatDate, LEVELS, ReputationError, TIER_LABEL } from '@/domain/reputation';
-import { SECTION_TITLE } from '@/domain/rewards';
+import { formatDate, LEVELS, qualityLabel, ReputationError } from '@/domain/reputation';
+import { MARK_LABEL, SECTION_TITLE } from '@/domain/rewards';
 import { MarkChips, MarkedMonogram } from '@/features/rewards/parts';
 
 import { useBadges, usePublicCupid, useReputationRepository } from './hooks';
@@ -42,13 +42,18 @@ export function PublicCupidScreen({ handle }: { handle: string }) {
     body = (
       <>
         <View style={styles.head} testID="public-cupid">
-          <MarkedMonogram name={data.firstName} marks={data.recognitions ?? []} size="lg" />
+          <MarkedMonogram
+            name={data.firstName}
+            marks={data.recognitions ?? []}
+            size="lg"
+            level={data.level}
+          />
           <AppText variant="h1" accessibilityRole="header">
             {data.firstName}
           </AppText>
           <AppText variant="bodyStrong">{LEVELS[data.level].name}</AppText>
           <View style={styles.chips}>
-            <Chip label={`Sello: ${TIER_LABEL[data.tier]}`} size="sm" />
+            <Chip label={qualityLabel(data.tier)} size="sm" />
             {data.position ? (
               <Chip label={`Posición ${data.position}`} size="sm" tone="outline" />
             ) : null}
@@ -57,12 +62,12 @@ export function PublicCupidScreen({ handle }: { handle: string }) {
           <MarkChips marks={data.recognitions ?? []} />
           {data.recognitions?.includes('public_frame') ? (
             <AppText variant="caption" tone="muted">
-              Marco de Cupido destacado
+              {MARK_LABEL.public_frame}
             </AppText>
           ) : null}
           {data.spotlight ? (
             <AppText variant="caption" tone="muted" testID="public-spotlight">
-              Destacado en «{SECTION_TITLE[data.spotlight]}»
+              En Descubrir: «{SECTION_TITLE[data.spotlight]}»
             </AppText>
           ) : null}
         </View>

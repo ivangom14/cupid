@@ -27,7 +27,7 @@ function TabsNavigator() {
   const hasChat = useChatRepository() !== undefined;
   const chatOn = ready && hasChat && allowed.includes('messages');
   useChatRealtime(chatOn);
-  // «Ranking» (Fase 10): solo cuentas reales con Cupido; la demo no inventa reputación.
+  // «Logros» (Fase 10, R3): solo cuentas reales con Cupido; la demo no inventa reputación.
   const hasReputation = useReputationRepository() !== undefined;
   const unread = useUnreadBadge(chatOn);
   // Igual que el arranque (`app/index.tsx`): sin el mínimo del perfil (nombre y fecha) no se usan

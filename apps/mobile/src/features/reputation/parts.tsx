@@ -1,16 +1,20 @@
 // Piezas visuales compartidas de la reputación: sobrias, sin fotos de otros Cupidos ni cifras de
 // puntuación. Todo color, tamaño y espaciado sale de los tokens.
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, type IconName } from '@/components';
-import { colors, radii, spacing } from '@/design';
+import { AppText, Card, Icon, type IconName } from '@/components';
+import { pressFeedback } from '@/components/interaction';
+import { colors, levelColors, MIN_TOUCH, radii, spacing, strokes } from '@/design';
 import {
   initialOf,
+  type LevelId,
   type BadgeView,
   type LevelRequirement,
   REQUIREMENT_LABEL,
   requirementDetail,
 } from '@/domain/reputation';
+import { useFocusVisible } from '@/platform';
 
 const BADGE_ICONS: readonly IconName[] = [
   'link',
@@ -32,13 +36,78 @@ export function badgeIcon(icon: string): IconName {
 }
 
 /** Inicial del nombre de pila: nunca fotos de otros Cupidos. Decorativo (el nombre va al lado). */
-export function Monogram({ name, size = 'md' }: { name: string; size?: 'md' | 'lg' }) {
+export function Monogram({
+  name,
+  size = 'md',
+  level,
+}: {
+  name: string;
+  size?: 'md' | 'lg';
+  /** Con nivel, el anillo del monograma lleva el color del nivel (R3). */
+  level?: LevelId;
+}) {
+  const ring = level ? { borderWidth: strokes.bold, borderColor: levelColors[level].ring } : null;
   return (
-    <View style={[styles.mono, size === 'lg' && styles.monoLg]} aria-hidden>
+    <View style={[styles.mono, size === 'lg' && styles.monoLg, ring]} aria-hidden>
       <AppText variant={size === 'lg' ? 'h1' : 'title'} tone="primary">
         {initialOf(name)}
       </AppText>
     </View>
+  );
+}
+
+/**
+ * Tarjeta-enlace de «Logros»: título, acción «Ver» y contenido. Toda la tarjeta es el botón (un
+ * solo destino), con el anillo de foco solo para teclado.
+ */
+export function LinkCard({
+  title,
+  aside,
+  action = 'Ver',
+  label,
+  onPress,
+  children,
+  testID,
+}: {
+  title: string;
+  aside?: string;
+  action?: string;
+  /** Etiqueta accesible completa (resume el contenido). */
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+  testID?: string;
+}) {
+  const { focusVisible, focusProps } = useFocusVisible();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID={testID}
+      {...focusProps}
+      style={(state) => [styles.pressable, pressFeedback(state, undefined, focusVisible)]}
+    >
+      <Card style={styles.linkCard}>
+        <View style={styles.linkHead}>
+          <AppText variant="h2" style={styles.flex}>
+            {title}
+          </AppText>
+          {aside ? (
+            <AppText variant="caption" tone="muted">
+              {aside}
+            </AppText>
+          ) : null}
+          <View style={styles.linkAction}>
+            <AppText variant="label" tone="primary">
+              {action}
+            </AppText>
+            <Icon name="chevron-forward" size={18} color={colors.primaryInk} />
+          </View>
+        </View>
+        {children}
+      </Card>
+    </Pressable>
   );
 }
 
@@ -116,6 +185,10 @@ export function BadgeTags({ ids, catalog }: { ids: string[]; catalog: BadgeView[
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  pressable: { minHeight: MIN_TOUCH },
+  linkCard: { gap: spacing.md },
+  linkHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  linkAction: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   mono: {
     width: spacing.huge,
     height: spacing.huge,

@@ -21,6 +21,8 @@ export const palette = {
   mandarin900: '#8E2A0B',
   plum900: '#25113A',
   plum800: '#3A2353',
+  /** Pista del anillo de nivel sobre el bloque noche (R3). */
+  plum700: '#4B2F68',
   lavender50: '#F9F7FD',
   lavender100: '#F3F0FA',
   lavender200: '#E7E1F6',
@@ -81,6 +83,8 @@ export const colors = {
   /** Texto e iconos claros sobre fondos fuertes u oscuros (peligro, fotos, ciruela). */
   onStrong: palette.white,
   onNight: palette.horchata,
+  /** Texto secundario sobre ciruela (lila, 11:1). */
+  onNightMuted: palette.lilac300,
   // Marca
   primary: palette.mandarin500,
   primaryPressed: palette.mandarin600,
@@ -159,6 +163,28 @@ export const portrait = {
     ['#CFE3FF', palette.violet400],
     [palette.amber100, palette.coral400],
   ],
+} as const;
+
+/**
+ * Color propio de cada nivel de Cupido (R3, «Logros»): medallón, anillo y monograma. `bg` relleno,
+ * `fg` cifra o inicial (≥ 3:1, texto grande), `ring` segmentos cumplidos del anillo sobre el bloque
+ * noche. Limón queda para las insignias conseguidas; el nivel 2 lo comparte solo como relleno.
+ */
+export const levelColors = {
+  1: { bg: palette.lilac300, fg: palette.plum900, ring: palette.lilac300 },
+  2: { bg: palette.lemon200, fg: palette.plum900, ring: palette.lemon300 },
+  3: { bg: palette.mandarin500, fg: palette.plum900, ring: palette.mandarin500 },
+  4: { bg: palette.violet400, fg: palette.plum900, ring: palette.violet400 },
+  5: { bg: palette.horchata, fg: palette.plum900, ring: palette.horchata },
+  6: { bg: palette.plum900, fg: palette.lemon300, ring: palette.lemon300 },
+} as const;
+
+/** Anillo de nivel: grosor del trazo y separación entre segmentos (en unidades del viewBox 100). */
+export const ring = {
+  stroke: 7,
+  gap: 13,
+  track: palette.plum700,
+  trackLight: palette.lavender300,
 } as const;
 
 export const spacing = {

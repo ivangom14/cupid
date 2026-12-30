@@ -50,12 +50,12 @@ export function grant(id: string, over: Partial<RewardGrantView> = {}): RewardGr
 
 export function overview(over: Partial<RewardsOverview> = {}): RewardsOverview {
   return {
-    catalogVersion: 'rewards-1',
+    catalogVersion: 'rewards-2',
     policyVersion: 'rwd-1',
     paused: false,
     onHold: false,
     level: 2,
-    items: [reward('featured_frame', { name: 'Marco de Cupido destacado' })],
+    items: [reward('featured_frame', { name: 'Marco de nivel' })],
     activeCount: 0,
     unlockedCount: 0,
     nextReward: 'featured_frame',

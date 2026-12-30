@@ -11,10 +11,10 @@ Distribution (all values below; changing ANY of them requires a new `version`):
   featured least recently first (never featured = first), ties broken by a hash of the handle and
   the run (no permanent advantage for anybody).
 * Caps: at most `max_runs_per_week` appearances per Cupid in any 7 days, never in two consecutive
-  runs when others are waiting (this beats diversity), and in «Cupidos destacados» at most
+  runs when others are waiting (this beats diversity), and in «En temporada» at most
   `max_share_per_level` of the slots for the same level among the rested candidates (diversity:
   not only the top level; slots are never left empty for it).
-* A Cupid appears in at most one section per run («Cupidos destacados» first).
+* A Cupid appears in at most one section per run («En temporada» first).
 """
 
 import hashlib
@@ -30,8 +30,8 @@ POLICY_VERSION = "rwd-1"
 
 
 class SpotlightSection(StrEnum):
-    FEATURED = "featured"  # «Cupidos destacados»
-    RISING = "rising"  # «Nuevos Cupidos con potencial»
+    FEATURED = "featured"  # «En temporada» (Descubrir)
+    RISING = "rising"  # «Promesas» (Descubrir)
 
 
 @dataclass(frozen=True, slots=True)

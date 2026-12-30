@@ -1,6 +1,7 @@
 # ADR 0026 — Recompensas y ventajas de visibilidad de Cupidos: catálogo pequeño sobre la reputación, ventanas acotadas y espacios «Descubrir Cupidos» con rotación
 
 - Estado: aceptada (Fase 11, 2026-12-24) · pendiente de validación del propietario
+- **Actualización R3 (2026-12-29, [ADR 0031](0031-pestana-logros-y-catalogo-rewards-2.md)):** catálogo `rewards-2` con las **mismas reglas** y nombres nuevos: «Marco de nivel» (`featured_frame`), «Temporada en Descubrir» (`level_spotlight`), «Promesa de Cupido» (`rising_spotlight`); secciones «En temporada» (`featured`) y «Promesas» (`rising`), ahora en la pestaña «Descubrir» de la clasificación de «Logros». Lo de abajo conserva los nombres originales de `rewards-1`.
 - Relacionadas: [0025](0025-reputacion-niveles-insignias-y-ranking.md) (reputación, niveles, insignias, ranking), [0021](0021-seguridad-transversal-y-bloqueos.md), [0022](0022-moderacion-denuncias-medidas-y-administracion.md) · contrato [11](../phases/contracts/11-contract.md) · fase [11](../phases/11-rewards-and-visibility.md)
 
 ## Contexto

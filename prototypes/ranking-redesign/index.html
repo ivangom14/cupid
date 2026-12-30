@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rediseño de Logros de cupii</title>
+<meta name="claude:search" content="Propuesta de rediseño UX/UI de la pestaña de ranking, insignias y recompensas de una app de citas en la que la comunidad recomienda parejas. Incluye diagnóstico con capturas reales, benchmarking, tres alternativas comparadas, la elegida, mapa de navegación y mockups móviles navegables en tonos ciruela, mandarina y lavanda. También: estudio de gamificación, propuesta de producto, wireframes.">
+<style>
+@font-face{font-family:Brico;src:url(assets/bricolage-400_800-normal.woff2) format("woff2");font-weight:400 800}
+@font-face{font-family:Jakarta;src:url(assets/jakarta-400_800-normal.woff2) format("woff2");font-weight:400 800}
+:root{color-scheme:light dark;
+--bg:light-dark(#F3F0FA,#1A0C2B);--card:light-dark(#fff,#25113A);--ink:light-dark(#25113A,#FFF5EA);--mut:light-dark(#5B4C6C,#CFC4DE);
+--line:light-dark(#E3DCF1,#3A2353);--man:#FF5A2C;--manInk:light-dark(#A8320C,#FF9A78);--manSoft:light-dark(#FFE1D4,#4A2030);--plum:#25113A;--lil:#D9CCFF;--lem:#E4F45B;--ok:#1A9A68}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jakarta,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Brico,Jakarta,sans-serif;line-height:1.08;margin:0 0 .4em}
+h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.02em}
+h3{font-size:21px;letter-spacing:-.01em}
+p{margin:.3em 0 .8em;max-width:70ch}
+a{color:var(--manInk)}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.night{background:#25113A;color:#FFF5EA}
+.night a{color:#FFB79C}
+.alt{background:light-dark(#E7E1F6,#21102F)}
+.scroll{overflow-x:auto}
+.nav{position:sticky;top:0;z-index:5;background:light-dark(#F9F7FDee,#1A0C2Bee);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:6px;padding:10px max(5vw,16px);white-space:nowrap}
+.nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--manSoft)}
+@media(min-width:900px){.nav{position:sticky}}
+.lede{font-size:clamp(17px,1.6vw,20px)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,40px);align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:start}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:20px}
+.night .box{background:#3A2353;border-color:#4b2f68}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--manSoft);color:var(--manInk)}
+.tag.v{background:light-dark(#DDF5EC,#123b2d);color:light-dark(#0f6b47,#8fe3bf)}
+.tag.s{background:light-dark(#ECE6FF,#2d2060);color:light-dark(#3E218C,#cbbcff)}
+.tag.l{background:light-dark(#FCE4E5,#4a1d22);color:light-dark(#9e2a2a,#ffb4b4)}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{padding:8px 0;border-bottom:1px solid var(--line)}
+ul.clean li:last-child{border:0}
+.num{font-family:Brico,sans-serif;font-weight:800;font-size:44px;line-height:1;color:var(--manInk)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut)}
+.shot{max-width:100%;height:auto;border-radius:18px;display:block;border:1.5px solid var(--line)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.night figcaption{color:#CFC4DE}
+.bar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--man);border-radius:999px}
+.score{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.win{outline:3px solid var(--man);outline-offset:-3px}
+.phones{display:flex;gap:28px;padding-bottom:12px;align-items:flex-start}
+.phones>div{flex:none;width:390px}
+.cap{max-width:390px;font-size:14px;color:var(--mut);margin-top:10px}
+.night .cap{color:#CFC4DE}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700}
+.ref{display:grid;gap:6px}
+.ref b{font-family:Brico,sans-serif;font-size:20px}
+.k{font-size:13px;font-weight:700;color:var(--mut)}
+.do li::marker{content:"✓  ";color:var(--ok)}
+.dont li::marker{content:"✕  ";color:#C23A3A}
+.do,.dont{padding-left:1.4em}
+.do li,.dont li{margin:6px 0}
+
+/* ---------- Teléfono: réplica de la app con los tokens Verbena ---------- */
+.ph{--pbg:#F3F0FA;width:390px;flex:none;background:var(--pbg);color:#25113A;border:10px solid #120820;border-radius:48px;position:relative;overflow:hidden;font-family:Jakarta,sans-serif;box-shadow:0 18px 40px rgba(37,17,58,.25);color-scheme:light}
+.ph .scr{height:824px;overflow-y:auto;padding:0 16px 120px;scrollbar-width:none}
+.ph.tall .scr{height:auto;overflow:visible;padding-bottom:16px}
+.ph.crop .scr{height:auto;padding-bottom:20px}
+.ph .top{display:flex;align-items:center;gap:8px;padding:20px 0 12px}
+.ph .top h1{font:800 30px/34px Brico,sans-serif;letter-spacing:-.6px;margin:0;flex:1;color:#25113A}
+.ib{width:44px;height:44px;border-radius:999px;display:grid;place-items:center;position:relative;color:#25113A}
+.ib .cnt{position:absolute;top:4px;right:2px;background:#FF5A2C;color:#25113A;font:800 11px/18px Jakarta;min-width:18px;height:18px;border-radius:9px;text-align:center;padding:0 4px;border:2px solid var(--pbg)}
+.back{display:flex;align-items:center;gap:6px;font:700 15px Jakarta;padding:14px 0 0;color:#25113A}
+.ph svg{display:block}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs{position:absolute;left:12px;right:12px;bottom:12px;height:66px;background:#25113A;border-radius:999px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px;box-shadow:0 16px 34px rgba(37,17,58,.28)}
+.tabs span{display:grid;justify-items:center;gap:2px;font:600 12px Jakarta;color:#CFC4DE}
+.tabs span.on{color:#FFF5EA;font-weight:800}
+.tabs span.on .i{background:#FF5A2C;color:#25113A;border-radius:999px;width:54px;height:28px;padding:3px 16px;box-sizing:border-box}
+.tall .tabs,.crop .tabs{position:relative;left:0;right:0;bottom:0;margin:12px 0 0}
+.hero{background:#25113A;color:#FFF5EA;border-radius:28px;padding:20px;display:grid;gap:14px}
+.hrow{display:flex;gap:16px;align-items:center}
+.med{position:relative;width:84px;height:84px;flex:none}
+.med .core{position:absolute;inset:11px;border-radius:999px;display:grid;place-items:center;font:800 32px/1 Brico,sans-serif;border:2.5px solid #25113A}
+.med svg{position:absolute;inset:0}
+.ov{font:800 12px/16px Jakarta;letter-spacing:.8px;text-transform:uppercase;opacity:.75}
+.lv{font:700 22px/27px Brico,sans-serif;letter-spacing:-.3px}
+.hero p,.ph p{margin:0;max-width:none}
+.b15{font:400 15px/22px Jakarta}
+.b15s{font:600 15px/22px Jakarta}
+.c13{font:500 13px/18px Jakarta}
+.mut{color:#5B4C6C}
+.hero .mut{color:#CFC4DE}
+.req{display:flex;align-items:center;gap:10px;font:500 15px/20px Jakarta}
+.req .d{margin-left:auto;font:600 13px Jakarta;color:#CFC4DE;white-space:nowrap}
+.req .i{width:20px;height:20px}
+.sep{height:1px;background:#3A2353}
+.perk{display:flex;gap:10px;align-items:center;background:#3A2353;border-radius:16px;padding:10px 12px;font:600 14px/19px Jakarta}
+.stk{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;background:#E4F45B;color:#25113A;border:2px solid #25113A;box-shadow:0 2px 0 #25113A;flex:none}
+.stk .i{width:18px;height:18px}
+.card{background:#fff;border:1.5px solid #E3DCF1;border-radius:24px;padding:16px;display:grid;gap:12px;margin-top:12px}
+.ch{display:flex;align-items:baseline;gap:8px}
+.ch h4{font:700 20px/24px Brico,sans-serif;margin:0;flex:1}
+.ch a,.lnk{font:700 14px Jakarta;color:#A8320C;text-decoration:none;display:inline-flex;align-items:center;gap:2px}
+.tip{display:flex;gap:10px;align-items:flex-start;padding:12px 4px 0;font:500 14px/20px Jakarta;color:#5B4C6C}
+.track{display:grid;grid-template-columns:repeat(6,1fr);align-items:start;position:relative}
+.track::before{content:"";position:absolute;left:8%;right:8%;top:17px;height:3px;background:#E3DCF1;border-radius:3px}
+.track::after{content:"";position:absolute;left:8%;width:34%;top:17px;height:3px;background:#FF5A2C;border-radius:3px}
+.node{display:grid;justify-items:center;gap:4px;position:relative;z-index:1;font:600 12px/15px Jakarta;text-align:center;color:#5B4C6C}
+.dot{width:36px;height:36px;border-radius:999px;display:grid;place-items:center;font:800 15px Brico,sans-serif;border:2px solid #25113A;background:#fff}
+.dot.done{background:#FFE1D4}
+.dot.cur{background:#FF5A2C;box-shadow:0 0 0 4px #FFE1D4;color:#25113A}
+.dot.lock{border-style:dashed;border-color:#857A95;color:#857A95;background:#F9F7FD}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bd{display:grid;justify-items:center;gap:6px;text-align:center;font:600 12px/15px Jakarta}
+.bm{width:60px;height:60px;border-radius:999px;display:grid;place-items:center;background:#E4F45B;border:2px solid #25113A;box-shadow:2px 3px 0 #25113A;color:#25113A}
+.bm .i{width:26px;height:26px}
+.bm.lk{background:#F3F0FA;border:2px dashed #857A95;box-shadow:none;color:#857A95}
+.bm.nx{background:#fff;border:2px dashed #A8320C;box-shadow:none;color:#A8320C}
+.rk{display:flex;gap:14px;align-items:center}
+.rk .pos{font:800 44px/1 Brico,sans-serif;color:#A8320C;letter-spacing:-1px}
+.mono{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;font:800 17px Brico,sans-serif;background:#FFE1D4;color:#A8320C;border:2.5px solid #FF5A2C;flex:none}
+.stackm{display:flex}.stackm .mono{margin-left:-10px;width:34px;height:34px;font-size:14px;border-color:#fff}
+.stackm .mono:first-child{margin-left:0}
+.chip{display:inline-flex;align-items:center;gap:4px;font:700 13px Jakarta;padding:4px 10px;border-radius:999px;background:#DDF5EC;color:#0f6b47}
+.chip.ly{background:#F0F8A8;color:#25113A}
+.chip.lil{background:#ECE6FF;color:#3E218C}
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;height:52px;border-radius:999px;font:800 16px Jakarta;border:2px solid #25113A;box-shadow:0 4px 0 #25113A;background:#FF5A2C;color:#25113A}
+.btn.sec{background:#fff}
+.btn.gh{border:0;box-shadow:none;background:none;height:44px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #E3DCF1}
+.row:last-child{border:0}
+.row .p{width:28px;text-align:center;font:800 18px Brico,sans-serif;color:#A8320C}
+.row .n{flex:1;display:grid}
+.row.me{background:#FFE1D4;border-radius:16px;border:0;padding-inline:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#E7E1F6;border-radius:999px;padding:4px;font:700 14px Jakarta;text-align:center}
+.seg span{padding:9px;border-radius:999px}
+.seg .on{background:#25113A;color:#FFF5EA}
+.foot{position:absolute;left:0;right:0;bottom:90px;padding:12px 16px;background:#F3F0FA;border-top:1px solid #E3DCF1;display:grid;gap:8px}
+.tl{display:grid;gap:0;margin-top:8px}
+.st{display:grid;grid-template-columns:44px 1fr;gap:12px;position:relative;padding-bottom:18px}
+.st::before{content:"";position:absolute;left:21px;top:44px;bottom:0;width:2px;background:#E3DCF1}
+.st:last-child::before{display:none}
+.st.done::before{background:#FF5A2C}
+.st .dot{width:44px;height:44px;font-size:18px}
+.st h5{font:700 18px/22px Brico,sans-serif;margin:8px 0 2px}
+.st .perks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sheet{position:absolute;inset:0;background:rgba(37,17,58,.55);display:flex;align-items:flex-end}
+.sheet .pn{background:#fff;width:100%;border-radius:28px 28px 0 0;padding:12px 20px 28px;display:grid;gap:12px}
+.grab{width:40px;height:5px;border-radius:3px;background:#E3DCF1;justify-self:center}
+.tg{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #E3DCF1}
+.sw{width:50px;height:30px;border-radius:999px;background:#FF5A2C;position:relative;flex:none;border:2px solid #25113A}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:999px;background:#fff}
+.sw.off{background:#E3DCF1}.sw.off::after{right:auto;left:2px}
+.fold{position:absolute;left:-10px;right:-10px;border-top:2px dashed #FF5A2C;font:700 12px Jakarta;color:#A8320C;z-index:3}
+.fold span{position:absolute;right:14px;top:-22px;background:#FFE1D4;padding:2px 8px;border-radius:999px}
+.badgeg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;padding:6px 0}
+.badgeg .bm{width:76px;height:76px}
+.badgeg .bm .i{width:32px;height:32px}
+.wf{background:#fff;border-radius:28px;border:8px solid #120820;width:260px;padding:14px;display:grid;gap:8px;flex:none;color:#25113A;color-scheme:light}
+.wf b{font:800 18px Brico,sans-serif}
+.wf .blk{border-radius:14px;padding:10px;font:600 12px/16px Jakarta}
+.wf .k1{background:#25113A;color:#FFF5EA}
+.wf .k2{background:#F3F0FA;border:1.5px solid #E3DCF1}
+.wf .k3{background:#FFE1D4}
+.wf .k4{background:#F0F8A8}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.anim circle.seg-on{animation:fill .9s ease-out both}@keyframes fill{from{stroke-dashoffset:var(--len)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band night">
+ <div class="in grid2">
+  <div>
+   <p class="k" style="color:#FFB79C">cupii · estudio de diseño R3 · 29 de diciembre de 2026 · propuesta, sin cambios en la app</p>
+   <h1 style="font-size:clamp(36px,5vw,54px)">Ranking y Recompensas: una sola pregunta por pantalla</h1>
+   <p class="lede">Recomiendo la <b>alternativa A, «Tu camino»</b>: la pestaña pasa a llamarse <b>Logros</b> y responde en cinco segundos a «¿cómo voy y qué me falta?». Nivel y siguiente paso arriba; las recompensas dejan de ser un centro aparte y pasan a ser lo que <b>desbloquea cada nivel</b>; la clasificación queda como un desbloqueo voluntario más, no como la portada.</p>
+   <p>La primera iteración es <b>solo visual</b>: no toca el algoritmo de reputación (<code>rep-1</code>), ni niveles, insignias (<code>badges-1</code>), recompensas (<code>rewards-1</code>/<code>rwd-1</code>), base de datos o API. Usa datos que la API ya envía, algunos hoy sin mostrar.</p>
+   <ul class="do" style="max-width:60ch">
+    <li>De 12 bloques en la pestaña a 4: nivel y meta, camino de desbloqueos, insignias y clasificación.</li>
+    <li>El siguiente paso, hoy a dos desplazamientos, pasa a la primera pantalla, incluso a 320×568.</li>
+    <li>Fuera los duplicados: posición repetida tres veces, «Sello» con dos significados, cuatro elementos llamados «Cupido destacado».</li>
+   </ul>
+   <p><b>Decisiones que te pido:</b> aprobar la dirección A, el cambio de nombre de la pestaña («Ranking» → «Logros») y, opcionalmente, renombrar tres recompensas del catálogo (texto de servidor; exige versión <code>rewards-2</code>). Detalle en <a href="#decision">Decisión</a> y <a href="#iteracion">Primera iteración</a>.</p>
+  </div>
+  <div class="scroll"><div class="phones" style="justify-content:center">
+   <!-- mockup héroe (copia reducida del principal) -->
+   <div class="ph" aria-label="Mockup de la nueva pestaña Logros" id="ph-hero">
+    <div class="scr">
+     <div class="top"><h1>Logros</h1><span class="ib" aria-label="Ajustes"><i data-i="dots"></i></span><span class="ib"><i data-i="bell"></i><b class="cnt">10</b></span></div>
+     <div class="hero">
+      <div class="hrow">
+       <div class="med anim"><svg viewBox="0 0 96 96" data-ring="4" data-met="2" data-c="#FF5A2C" data-off="#4b2f68"></svg><div class="core" style="background:#FF5A2C;color:#25113A">3</div></div>
+       <div><p class="ov">Nivel 3 de 6</p><p class="lv">Cupido destacado</p><p class="b15 mut">4 conexiones han nacido de tus recomendaciones</p></div>
+      </div>
+      <div class="sep"></div>
+      <p class="b15s">Para ser Cupido experto te falta</p>
+      <div class="req"><i data-i="hour"></i>Conexiones en un segundo mes<span class="d">1 de 2</span></div>
+      <div class="req"><i data-i="hour"></i>Más acierto en tus recomendaciones<span class="d">Pendiente</span></div>
+      <div class="req" style="color:#CFC4DE"><i data-i="check"></i>2 requisitos ya cumplidos</div>
+      <div class="perk"><span class="stk"><i data-i="star"></i></span>Al subir: nueva temporada en Descubrir Cupidos (30 días)</div>
+     </div>
+     <div class="tip"><i data-i="info"></i>Da «¡Flechazo!» solo cuando lo veas claro: «No encajan» nunca te resta.</div>
+     <div class="card">
+      <div class="ch"><h4>Tu camino</h4><a class="lnk">Ver <i data-i="chev"></i></a></div>
+      <div class="track"><div class="node"><span class="dot done">1</span></div><div class="node"><span class="dot done">2</span></div><div class="node"><span class="dot cur">3</span>Tú</div><div class="node"><span class="dot lock">4</span></div><div class="node"><span class="dot lock">5</span></div><div class="node"><span class="dot lock">6</span></div></div>
+      <p class="c13 mut">2 ventajas activas: marco de nivel y temporada en Descubrir (hasta el 27 de enero).</p>
+     </div>
+     <div class="card">
+      <div class="ch"><h4>Insignias</h4><span class="c13 mut">3 de 11</span><a class="lnk">Ver todas <i data-i="chev"></i></a></div>
+      <div class="shelf">
+       <div class="bd"><span class="bm"><i data-i="link"></i></span>Primera conexión</div>
+       <div class="bd"><span class="bm"><i data-i="eye"></i></span>Buen ojo</div>
+       <div class="bd"><span class="bm"><i data-i="chat"></i></span>Conector</div>
+       <div class="bd"><span class="bm nx"><i data-i="thumb"></i></span>Siguiente: Bien valorado</div>
+      </div>
+     </div>
+     <div class="card">
+      <div class="ch"><h4>Clasificación</h4><a class="lnk">Ver <i data-i="chev"></i></a></div>
+      <div class="rk"><span class="pos">1.º</span><div><p class="b15s">Compartido con Álvaro y Pablo</p><span class="chip"><i data-i="up" style="width:16px;height:16px"></i>Subes 2 puestos esta semana</span></div></div>
+      <p class="c13 mut">5 Cupidos · ordenada por calidad, no por cantidad.</p>
+     </div>
+     <p style="text-align:center;padding:16px 0"><a class="lnk">¿Cómo se gana reputación?</a></p>
+     <div class="tabs"><span><i data-i="spark"></i>Cupido</span><span><i data-i="ppl"></i>Para ti</span><span><i data-i="msg"></i>Mensajes</span><span class="on"><i data-i="trophy"></i>Logros</span><span><i data-i="user"></i>Perfil</span></div>
+    </div>
+   </div>
+  </div>
+  <p class="cap" style="text-align:center;margin-inline:auto">Mockup navegable (desplázate dentro del teléfono). Datos de la cuenta ficticia «Nuria» de la demo completa: nivel 3, 4 conexiones, 1.º compartido con otros dos Cupidos.</p>
+  </div>
+ </div>
+</header>
+
+<nav class="nav" aria-label="Secciones"><div class="scroll">
+ <a href="#diagnostico">Diagnóstico</a><a href="#ventajas">Qué da cada cosa</a><a href="#referencias">Referencias</a><a href="#alternativas">Alternativas</a><a href="#comparativa">Comparativa</a><a href="#decision">Decisión</a><a href="#navegacion">Navegación</a><a href="#mockups">Mockups</a><a href="#estados">Estados</a><a href="#gamificacion">Gamificación</a><a href="#tecnico">Impacto técnico</a><a href="#eliminar">Qué se elimina</a><a href="#iteracion">Primera iteración</a>
+</div></nav>
+
+<!-- ================= DIAGNÓSTICO ================= -->
+<section class="band" id="diagnostico"><div class="in">
+ <h2>La pantalla actual tiene doce bloques y el siguiente paso aparece al final</h2>
+ <p class="lede">Capturas reales de la app de hoy (export web, 390×844, cuentas ficticias de <code>make demo-completa</code>). La captura que mencionas no llegó adjunta a la conversación, así que reproduje la pantalla con la app y los datos de demo: coinciden los elementos que describes.</p>
+ <figure class="scroll"><img class="shot" src="assets/actual-ranking.webp" width="1218" height="844" alt="Pestaña Ranking actual en tres desplazamientos: tarjeta Tu posición 1.º, tarjeta de nivel con sello y estadísticas, franja Recompensas, Cupidos destacados, Clasificación con interruptor, requisitos del siguiente nivel, Evolución y Cómo funciona" style="width:100%;min-width:720px;max-width:1218px"></figure>
+ <p class="cap" style="max-width:none">Nuria (nivel 3, 1.ª compartida). Izquierda: lo que se ve al entrar, una vez cerrado el aviso de recompensa. Centro y derecha: tras uno y dos desplazamientos.</p>
+
+ <div class="grid2" style="margin-top:28px">
+  <div class="box"><h3>Problemas, por elemento</h3>
+  <table class="stack"><thead><tr><th>Elemento</th><th>Qué falla</th><th>Decisión</th></tr></thead><tbody>
+   <tr><td><b>«Tu posición»</b></td><td>Unos 100 px para una sola cifra sin contexto: no dice «de 5» ni que el 1.º es compartido con otros dos. La misma posición aparece tres veces (tarjeta, «Tu posición: 1.» y pie de Clasificación). Para quien no participa (la mayoría), la tarjeta desaparece y el hueco cambia la pantalla.</td><td><span class="tag">Agrupar</span> en la tarjeta de clasificación, con contexto</td></tr>
+   <tr><td><b>Tarjeta de nivel</b></td><td>Siete piezas: «Nivel 3 de 6», nombre, descripción, chip de sello, chip de tendencia, mensaje y línea de estadísticas. El mensaje («Estás cerca de una nueva insignia») no dice cuál. Y la meta, que es lo único accionable, está en otro bloque dos pantallas más abajo.</td><td><span class="tag v">Conservar</span> nivel y meta juntos; el resto, fuera</td></tr>
+   <tr><td><b>Nivel, sello, insignias y recompensas</b></td><td>Dos escalas de calidad a la vez (6 niveles y 5 sellos: «Sello: Buena»). «Sello» significa también la recompensa «Sello de confianza». «Cupido destacado» es a la vez el nivel 3, la sección «Cupidos destacados», la recompensa «Cupido destacado del mes» y el «Marco de Cupido destacado». «Nuevo Cupido» es el nivel 1 y parte de la recompensa «Nuevo Cupido con potencial».</td><td><span class="tag l">Eliminar</span> el sello de la vista propia y <span class="tag s">Renombrar</span></td></tr>
+   <tr><td><b>Estadísticas</b></td><td>Una línea de texto («Recomendaciones: 12 · Conexiones: 4 · Meses…») que repite «Mi impacto» del Perfil. Además, el requisito dice «10 de 10» y la estadística «12»: el requisito se recorta a la meta, pero parece una contradicción.</td><td><span class="tag">Agrupar</span>: una sola cifra, la de conexiones</td></tr>
+   <tr><td><b>Franja de recompensas</b></td><td>Es un botón mandarina (color de acción principal) para algo secundario y compite con «Clasificación». Con 0 activas presenta una carencia: «Recompensas · 0 beneficios activos».</td><td><span class="tag s">Integrar</span> en «Tu camino»</td></tr>
+   <tr><td><b>Cupidos destacados</b></td><td>Tarjetas de otras personas antes que tu progreso. Para Juan (nivel 1) su único requisito queda bajo dos tarjetas ajenas. En la demo, las insignias de los destacados son idénticas (Buen ojo, Conector, Primera conexión) y no los diferencian.</td><td><span class="tag">Mover</span> a Clasificación, pestaña «Descubrir»</td></tr>
+   <tr><td><b>Insignias y Clasificación</b></td><td>Solo se llega por dos botones fijos en el pie. Insignias no se ve en la pestaña aunque la API ya envía <code>recentBadges</code> y <code>badgesEarned/badgesTotal</code>. La clasificación tiene interruptor y texto legal en la portada, y la lista en otra pantalla.</td><td><span class="tag v">Conservar</span> como vitrina corta y fila de clasificación</td></tr>
+   <tr><td><b>Navegación y jerarquía</b></td><td>Pie con dos botones encima de la barra de pestañas: unos 170 px fijos de 844. Ninguno es una acción: son navegación. «Evolución» es un gráfico de una sola barra y «Cómo funciona» son tres párrafos siempre visibles.</td><td><span class="tag l">Eliminar</span> pie, gráfico y párrafos de la portada</td></tr>
+   <tr><td><b>Botón flotante de configuración</b></td><td>No aparece en el código de la pestaña ni en el export web a 390×844. Probablemente es el botón de herramientas de desarrollo de Expo, que solo existe en desarrollo. Si está en tu build, pásame la captura. En cualquier caso, la propuesta no usa botones flotantes: los ajustes van en «⋯» en la cabecera.</td><td><span class="tag">Sustituir</span> por «⋯ Ajustes»</td></tr>
+   <tr><td><b>Celebraciones</b></td><td>Al entrar, un aviso modal tapa la pantalla. Con varias recompensas pendientes hay que cerrar uno por uno (tuve que pulsar «Entendido» varias veces).</td><td><span class="tag s">Unificar</span> en un aviso por hito</td></tr>
+  </tbody></table></div>
+  <div>
+   <figure class="scroll"><img class="shot" src="assets/actual-estados.webp" width="1218" height="844" alt="A la izquierda, el aviso de recompensa que tapa la pestaña al entrar; en el centro y la derecha, la pestaña de un Cupido de nivel 1 con su requisito tapado por tarjetas de otros Cupidos" style="width:100%;min-width:720px;max-width:1218px"></figure>
+   <p class="cap">Izquierda: el aviso que aparece al entrar. Centro y derecha: Juan, nivel 1. Lo único que puede hacer («Recomendaciones 2 de 3») queda tras Elena y Carlos.</p>
+   <figure class="scroll" style="margin-top:20px"><img class="shot" src="assets/actual-secundarias.webp" width="1218" height="844" alt="Pantallas secundarias actuales: Recompensas con secciones Activas, Obtenidas y Por conseguir; Insignias como lista larga de tarjetas; Clasificación con tres Cupidos empatados en el 1 y tarjetas idénticas" style="width:100%;min-width:720px;max-width:1218px"></figure>
+   <p class="cap">Recompensas: la «próxima» está a dos niveles. Insignias: 11 tarjetas en lista, conseguidas y pendientes mezcladas. Clasificación: tres empatados en el 1 con tarjetas idénticas.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- ================= VENTAJAS REALES ================= -->
+<section class="band alt" id="ventajas"><div class="in">
+ <h2>Las recompensas solo dan reconocimiento y visibilidad entre Cupidos</h2>
+ <p class="lede">Lo he comprobado en el código (<code>reputation/domain/rewards.py</code>, <code>spotlight.py</code>, ADR 0025/0026), no en la documentación. Ninguna recompensa cambia lo que el usuario puede hacer en Cupido, «Para ti» o el chat, y así debe seguir: la visibilidad nunca toca el motor ni el ranking. Todos los votos pesan lo mismo.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Elemento</th><th>Cómo se consigue (código real)</th><th>Qué da de verdad</th><th>Quién lo ve</th></tr></thead>
+  <tbody>
+   <tr><td><b>Nivel</b> (6)</td><td>Requisitos acumulativos: recomendaciones (tus «¡Flechazo!» que llegaron a «Para ti»), conexiones (aceptación mutua), meses con conexiones, calidad interna (Beta conservadora) y conversaciones recíprocas. Sube al momento y solo baja tras 14 días sin sostenerse, nunca por inactividad.</td><td>Desbloquea recompensas y, desde el nivel 3, permite entrar en la clasificación</td><td>Tú; otros Cupidos si participas</td></tr>
+   <tr><td><b>Sello</b> (5 tramos)</td><td>Tramo de la puntuación interna</td><td>Nada: solo un indicador</td><td>Tú y la tarjeta pública</td></tr>
+   <tr><td><b>Insignias</b> (11)</td><td>Condiciones sobre aciertos, calidad y constancia. Una vez, históricas</td><td>Reconocimiento; dos recompensas dependen de ellas</td><td>Tú; hasta 3 destacadas en tu tarjeta pública</td></tr>
+   <tr><td><b>Posición</b></td><td>Banda de calidad de 0,02 → antigüedad en la banda → hash. Empates con la misma posición; mínimo 5 elegibles; solo opt-in, nivel ≥ 3 y ≥ 10 resultados</td><td>Reconocimiento</td><td>Otros participantes</td></tr>
+   <tr><td><b>Marco</b> (nivel 3, permanente)</td><td>Nivel ≥ Cupido destacado</td><td>Marco alrededor de tu inicial en la tarjeta pública</td><td>Otros Cupidos, si participas</td></tr>
+   <tr><td><b>Sello de confianza</b> (nivel 5, condicionada)</td><td>Mientras mantengas el nivel 5</td><td>Distintivo «De confianza» en la tarjeta pública</td><td>Otros Cupidos, si participas</td></tr>
+   <tr><td><b>Cupido destacado del mes</b> (temporal, 30 días)</td><td>Cada nivel nuevo desde el 3</td><td>Poder salir, por turnos y con topes, en «Cupidos destacados» si activas Descubrir</td><td>Otros Cupidos</td></tr>
+   <tr><td><b>Nuevo Cupido con potencial</b> (temporal, 14 días)</td><td>Insignia «Buen ojo» sin pasar del nivel 3</td><td>Lo mismo, en «Nuevos Cupidos con potencial»</td><td>Otros Cupidos</td></tr>
+   <tr><td><b>Calidad sostenida</b> (permanente)</td><td>Insignias «Trayectoria» y «Cupido certero»</td><td>Cinta en la tarjeta pública</td><td>Otros Cupidos, si participas</td></tr>
+  </tbody></table></div>
+ <p style="margin-top:16px"><b>Consecuencia para el diseño.</b> Las recompensas son estatus, no ventajas funcionales. Presentarlas como un centro de «beneficios activos» promete más de lo que hay y enseña huecos («0 beneficios»). Funcionan mejor como <b>lo que te llevas al subir de nivel</b>: pocas, ligadas al camino y explicadas con una frase. Si en el futuro quieres recompensas con más peso, la única que encaja con las reglas actuales es la <b>firma voluntaria del Cupido en la revelación</b> (pendiente de ADR desde R1). Nunca votos con más peso ni prioridad en el motor.</p>
+</div></section>
+
+<!-- ================= REFERENCIAS ================= -->
+<section class="band" id="referencias"><div class="in">
+ <h2>Lo que funciona en otras apps: una meta visible, logros separados del ranking y comparación cercana</h2>
+ <p class="lede">Investigación documental de un subagente (páginas oficiales de ayuda, blogs de diseño y prensa). No se han usado las apps ni se incluyen capturas de terceros por derechos: cada ficha enlaza a páginas con imágenes. ⚠️ marca lo que, copiado tal cual, premiaría el volumen.</p>
+ <div class="grid3">
+  <div class="box ref"><b>Duolingo</b><span class="k">Ligas, logros, rediseño de pestañas</span><p>Grupos de unas 30 personas con zonas de ascenso. Los récords personales están separados de los premios. El rediseño de 2023 quitó cajas y bordes y separó con espacio en blanco.</p><p><b>Tomamos:</b> separar logros de clasificación, menos cajas, un momento de revelado al subir de nivel.<br><b>No:</b> ⚠️ XP por acción, rachas, misiones diarias, descenso semanal, avisos de «te han adelantado». Hay estudios cualitativos sobre compulsión y presión (arXiv 2203.16175).</p><a href="https://blog.duolingo.com/achievement-badges">Logros (antes y después)</a> · <a href="https://blog.duolingo.com/core-tabs-redesign">Rediseño de pestañas</a></div>
+  <div class="box ref"><b>Strava</b><span class="k">Vitrina, Local Legends, retos</span><p>La vitrina del perfil enseña las 4 últimas insignias y un «ver todas». Las clasificaciones son por contexto y se puede salir desde el sitio. Local Legends premia la repetición.</p><p><b>Tomamos:</b> vitrina corta, salida voluntaria en contexto y más de una forma de destacar.<br><b>No:</b> ⚠️ premiar la repetición (en cupii, «quien más vota»), exposición por defecto, kudos sobre parejas.</p><a href="https://support.strava.com/hc/en-us/articles/216918557-The-Strava-Trophy-Case">Vitrina</a> · <a href="https://support.strava.com/en-us/articles/15401751-what-is-the-local-legend-achievement-on-strava">Local Legends</a></div>
+  <div class="box ref"><b>Nike Run Club</b><span class="k">Niveles por color</span><p>Siete niveles con un color propio; el nivel se lee de un vistazo y forma parte de la identidad. El tono es adulto y deportivo.</p><p><b>Tomamos:</b> un color por cada uno de los 6 niveles, aplicado al medallón y al marco público.<br><b>No:</b> ⚠️ niveles que solo suman distancia, es decir, acumulación.</p><a href="https://www.nike.com/help/a/nrc-run-level">Niveles de NRC</a></div>
+  <div class="box ref"><b>Stack Overflow</b><span class="k">Siguiente privilegio</span><p>«Siguiente privilegio: X. Te falta Y» como una sola barra. La reputación la conceden otras personas y desbloquea cosas concretas. Es el patrón más útil para cupii.</p><p><b>Tomamos:</b> una sola meta y lo que desbloquea.<br><b>No:</b> la puntuación numérica visible (cupii la oculta por diseño).</p><a href="https://stackoverflow.blog/2015/04/15/two-new-user-pages-one-new-stat-this-on/">Páginas de usuario (2015)</a></div>
+  <div class="box ref"><b>Bumble y Tinder</b><span class="k">Jerarquía y estatus</span><p>Un anillo alrededor de la foto resume el estado del perfil, la verificación es un sello único y hay una acción por pantalla con el detalle bajo demanda.</p><p><b>Tomamos:</b> el anillo alrededor del medallón (por requisitos, no por porcentaje), un sello pequeño y una acción por pantalla.<br><b>No:</b> visibilidad de pago o estatus presentado como atractivo.</p><a href="https://support.bumble.com/hc/articles/28938370080925-Standing-out-on-Bumble">Bumble: destacar</a> · <a href="https://blog.gotinder.com/tap-into-a-new-look-on-tinder/">Tinder: tocar para ver más</a></div>
+  <div class="box ref"><b>Apple Fitness y Gentler Streak</b><span class="k">Premios en curso, compararte contigo</span><p>Apple muestra en gris el premio que aún no tienes, con su condición. Gentler Streak compara con tu propio historial y trata el descanso como algo válido.</p><p><b>Tomamos:</b> la siguiente insignia en gris con su condición y un resumen contra ti mismo.<br><b>No:</b> ⚠️ cierre diario y rachas.</p><a href="https://support.apple.com/en-au/105003">Premios de Apple Watch</a> · <a href="https://developer.apple.com/news/?id=3m0ht22s">Gentler Streak</a></div>
+ </div>
+ <details><summary>Antiejemplos: Google Local Guides, Waze, Untappd y Headspace</summary>
+  <p><b>Local Guides</b> da puntos por cada aportación; se critica por fomentar puntos vacíos y reseñas falsas (<a href="https://support.google.com/maps/answer/6225851?hl=en">reglas</a>). <b>Waze</b> asigna rangos por percentil regional y los umbrales cambian cada mes, así que la meta es impredecible. <b>Untappd</b> tiene insignias con hasta 100 niveles: la inflación las diluye. <b>Headspace</b> deja desactivar la racha porque deformaba la práctica. Sobre clasificaciones, la evidencia es mixta: los puestos bajos desmotivan, y se recomienda no exhibir la cola. No encontré estudios que aíslen el formato «cerca de ti».</p>
+ </details>
+ <div class="box" style="margin-top:20px"><h3>Principios para cupii</h3>
+  <ul class="do" style="columns:2 320px;column-gap:40px">
+   <li>Arriba, una respuesta: tu nivel y el siguiente paso.</li><li>Una sola meta a la vez, con lo que desbloquea.</li><li>Progreso por requisitos cumplidos o pendientes; nunca puntuación ni porcentaje.</li><li>Premiar el acierto, nunca el volumen.</li><li>Clasificación, insignias y recompensas en su sitio, sin nombres repetidos.</li><li>Clasificación cercana: tu posición con contexto, empates claros, sin exhibir la cola.</li><li>Voluntaria y reversible donde se usa.</li><li>Vitrina corta: 3 insignias y la siguiente en gris.</li><li>Un color por nivel; adulto, sin mascotas ni confeti.</li><li>Volver por noticias reales (resultados, hitos), nunca por miedo a perder.</li>
+  </ul></div>
+</div></section>
+
+<!-- ================= ALTERNATIVAS ================= -->
+<section class="band alt" id="alternativas"><div class="in">
+ <h2>Tres alternativas, con la misma materia prima</h2>
+ <p class="lede">Las tres usan solo los datos y reglas actuales. Cambian qué es la portada y qué queda en segundo plano.</p>
+ <div class="grid3">
+  <!-- A -->
+  <div class="box win">
+   <p class="tag v">Recomendada</p>
+   <h3>A · «Tu camino» (progreso personal)</h3>
+   <div class="scroll"><div class="wf" aria-label="Esquema de la alternativa A"><b>Logros</b><div class="blk k1">Medallón del nivel con anillo de requisitos · «Te falta: …» · lo que desbloqueas al subir</div><div class="blk k2">Tu camino: 6 niveles, tú en el 3</div><div class="blk k4">Insignias: 3 + la siguiente</div><div class="blk k2">Clasificación: 1.º compartido →</div></div></div>
+   <p><b>Estructura:</b> Logros (portada) → Tu camino (niveles y recompensas) · Insignias · Clasificación (General | Descubrir). Ajustes y «Cómo funciona» en hojas.</p>
+   <p><b>Jerarquía:</b> 1) nivel y meta; 2) qué desbloqueas; 3) insignias; 4) clasificación.</p>
+   <p><b>Conserva:</b> niveles, requisitos, insignias, clasificación, recompensas y Descubrir. <b>Elimina:</b> tarjeta de posición, sello, tendencia, línea de estadísticas, franja, Evolución, «Cómo funciona» desplegado y pie.</p>
+   <p><b>Progreso:</b> anillo segmentado (un segmento por requisito) y solo lo pendiente en texto. <b>Recompensas:</b> son los hitos del camino. <b>Clasificación:</b> una fila con posición, empate y movimiento; se desbloquea en el nivel 3.</p>
+   <p><b>Ventajas:</b> se entiende en 5 s, sirve para el nivel 1 igual que para el 6 y el acierto es lo único que avanza. <b>Inconvenientes:</b> menos tirón competitivo; los niveles altos tardan meses, y por eso la vitrina de insignias y los avisos de resultados (fase 2) dan las victorias intermedias.</p>
+   <p><b>Identidad:</b> bloque noche como el del Perfil, mandarina para el nivel en curso, limón solo para insignias (regla de los tokens).</p>
+  </div>
+  <!-- B -->
+  <div class="box">
+   <h3>B · «Liga de Cupidos» (competición social)</h3>
+   <div class="scroll"><div class="wf" aria-label="Esquema de la alternativa B"><b>Ranking</b><div class="blk k3">Podio: 1.º · 1.º · 1.º</div><div class="blk k1">Tu posición y quién va justo delante y detrás</div><div class="blk k2">Movimiento de la semana · «Para subir…»</div><div class="blk k2">Mi nivel e insignias →</div></div></div>
+   <p><b>Estructura:</b> Ranking (portada) → Mi perfil de Cupido (nivel, insignias, recompensas) · Descubrir.</p>
+   <p><b>Jerarquía:</b> 1) posición; 2) podio y vecinos; 3) movimiento; 4) nivel.</p>
+   <p><b>Conserva:</b> clasificación, Descubrir y celebraciones. <b>Elimina:</b> la portada de nivel; las recompensas pasan al perfil.</p>
+   <p><b>Progreso:</b> puestos ganados. <b>Recompensas:</b> premios por posición. <b>Clasificación:</b> podio, vecinos y reto semanal para subir.</p>
+   <p><b>Ventajas:</b> tirón inmediato para el top. <b>Inconvenientes:</b> solo pueden entrar quienes participan, tienen nivel ≥ 3 y al menos 10 resultados, así que la mayoría vería una portada bloqueada. El orden depende de la calidad interna, que no se puede enseñar, y «qué hago para subir» no tiene respuesta honesta. Los empates (tres en el 1.º en la demo) quitan sentido al podio. Además, empuja a la comparación y a votar más.</p>
+   <p><b>Identidad:</b> encaja visualmente, pero el tono se acerca a un videojuego.</p>
+  </div>
+  <!-- C -->
+  <div class="box">
+   <h3>C · «Panel en tres pestañas» (equilibrada)</h3>
+   <div class="scroll"><div class="wf" aria-label="Esquema de la alternativa C"><b>Ranking</b><div class="blk k2" style="text-align:center">Progreso · Insignias · Clasificación</div><div class="blk k1">Nivel</div><div class="blk k4">Insignia siguiente</div><div class="blk k3">Posición</div><div class="blk k2">Recompensas</div></div></div>
+   <p><b>Estructura:</b> segmentos Progreso / Insignias / Clasificación con el mismo peso, más un resumen de 4 tarjetas iguales.</p>
+   <p><b>Jerarquía:</b> plana: cada concepto pesa lo mismo.</p>
+   <p><b>Conserva:</b> todo, reordenado. <b>Elimina:</b> poco: la evolución y el pie.</p>
+   <p><b>Progreso, recompensas y clasificación:</b> cada uno en su segmento.</p>
+   <p><b>Ventajas:</b> no pierde nada y la migración es sencilla. <b>Inconvenientes:</b> los conceptos siguen compitiendo (el problema de partida); los segmentos esconden contenido sin jerarquía; recompensas e insignias siguen pareciendo dos sistemas, y la clasificación sigue vacía para la mayoría, ahora con pestaña propia.</p>
+   <p><b>Identidad:</b> correcta, pero con aire de panel de control y sin una pieza protagonista.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- ================= COMPARATIVA ================= -->
+<section class="band" id="comparativa"><div class="in grid2">
+ <div>
+  <h2>A gana en los criterios que más pesan: calidad, claridad y servir a la mayoría</h2>
+  <p>Puntuación de 1 a 5 por criterio, ponderada (pesos a la derecha de cada criterio). Es un juicio de diseño, no una medición: se razona en <a href="#decision">Decisión</a>. Validarla con 5–6 Cupidos reales sería barato.</p>
+  <table><thead><tr><th>Criterio (peso)</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>
+   <tr><td>Premia la calidad, no la cantidad (25)</td><td>5</td><td>2</td><td>4</td></tr>
+   <tr><td>Se entiende en 5 segundos (20)</td><td>5</td><td>3</td><td>3</td></tr>
+   <tr><td>Recurrencia sin dinámicas tóxicas (20)</td><td>4</td><td>2</td><td>3</td></tr>
+   <tr><td>Sirve a los niveles 1–2, la mayoría (15)</td><td>5</td><td>1</td><td>3</td></tr>
+   <tr><td>Reconocimiento y competición sana (10)</td><td>3</td><td>5</td><td>4</td></tr>
+   <tr><td>Coste técnico sin tocar reglas (10)</td><td>5</td><td>3</td><td>4</td></tr>
+  </tbody></table>
+ </div>
+ <div class="box">
+  <h3>Resultado ponderado (sobre 100)</h3>
+  <div class="score"><b>A · Tu camino</b><div class="bar"><i style="width:92%"></i></div><b>92</b></div>
+  <div class="score"><span>C · Tres pestañas</span><div class="bar"><i style="width:69%;background:#8B6BFF"></i></div><span>69</span></div>
+  <div class="score"><span>B · Liga</span><div class="bar"><i style="width:49%;background:#857A95"></i></div><span>49</span></div>
+  <p class="c13 mut" style="margin-top:12px">Cálculo: suma de (puntuación ÷ 5 × peso). A = 25 + 20 + 16 + 15 + 6 + 10 = 92 · C = 20 + 12 + 12 + 9 + 8 + 8 = 69 · B = 10 + 12 + 8 + 3 + 10 + 6 = 49.</p>
+ </div>
+</div></section>
+
+<!-- ================= DECISIÓN ================= -->
+<section class="band night" id="decision"><div class="in grid2">
+ <div>
+  <h2>Decisión: A, «Tu camino», sin mezclar con las otras</h2>
+  <p class="lede">La competición no desaparece: queda donde aporta sin dañar. Es un desbloqueo del nivel 3, voluntario, con empates honestos y en una pantalla propia. La portada pertenece al progreso personal.</p>
+  <ul class="do">
+   <li><b>Modelo de negocio.</b> cupii vive de que haya Cupidos que evalúen con criterio. Si la portada empuja a «subir puestos», empuja a votar más; si empuja a «acertar para subir de nivel», refuerza exactamente la regla de <code>rep-1</code>: un acierto vale; un voto, nada.</li>
+   <li><b>Perfil de usuario.</b> Adultos de 28 a 45 años en una app de citas: el reconocimiento discreto les funciona mejor que una liga. El tono de NRC o Stack Overflow, no el de Duolingo.</li>
+   <li><b>Seguir actuando como Cupido.</b> La mayoría está en los niveles 1 y 2 y no puede entrar en la clasificación (nivel ≥ 3 y ≥ 10 resultados). Con A su pantalla tiene una meta cercana («2 de 3») y lo que conseguirán; con B tendría un candado.</li>
+   <li><b>Calidad sobre cantidad.</b> El anillo solo avanza con resultados (conexiones, meses, calidad). La única pista de acción es un consejo de calidad: «¡Flechazo!» solo si lo ves claro; «No encajan» no resta.</li>
+   <li><b>Sencillez.</b> Un modelo mental: «Subo de nivel acertando; cada nivel me da algo; mis insignias cuentan mi historia; si quiero, me comparo».</li>
+   <li><b>Recurrencia sin toxicidad.</b> Se vuelve por noticias reales: subidas, insignias, resultados de tus recomendaciones (fase 2) y la temporada en Descubrir. Nunca por rachas, cuentas atrás ni avisos de pérdida.</li>
+  </ul>
+ </div>
+ <div class="box">
+  <h3>Qué decides tú</h3>
+  <ul class="clean">
+   <li><b>1. Dirección A.</b> Si la apruebas, abro la fase de implementación con su documento, sin commit hasta tu validación.</li>
+   <li><b>2. Nombre de la pestaña: «Logros».</b> «Ranking» promete algo que la mayoría no puede usar. Alternativas: «Progreso» o mantener «Ranking».</li>
+   <li><b>3. Nombres (opcional, texto de servidor).</b> «Cupido destacado del mes» → «Temporada en Descubrir»; «Marco de Cupido destacado» → «Marco de nivel»; «Nuevo Cupido con potencial» → «Promesa de Cupido»; sección «Cupidos destacados» → «Descubrir». Son textos del catálogo <code>rewards-1</code>: cambiarlos exige versión <code>rewards-2</code> sin tocar reglas.</li>
+   <li><b>4. Fase 2 (datos nuevos, con ADR breve):</b> «recomendaciones en juego» y resumen mensual contra ti mismo. No forman parte de la primera iteración.</li>
+  </ul>
+ </div>
+</div></section>
+
+<!-- ================= NAVEGACIÓN ================= -->
+<section class="band" id="navegacion"><div class="in">
+ <h2>De cinco destinos sueltos a una portada y tres pantallas</h2>
+ <figure class="scroll">
+  <svg viewBox="0 0 1180 450" role="img" aria-label="Antes: la pestaña Ranking enlaza a Recompensas, Insignias y Clasificación y además incrusta Descubrir; Recompensas tiene Detalle e Historial. Después: la pestaña Logros enlaza a Tu camino, Insignias y Clasificación; Recompensas pasa a Tu camino, Descubrir a Clasificación, y Ajustes y Cómo funciona son hojas." style="width:1180px;max-width:none;height:auto;color:var(--ink);font-family:Jakarta,sans-serif">
+   <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+   <text x="20" y="30" font-size="20" font-weight="800" fill="currentColor">Antes</text>
+   <g font-size="14" fill="currentColor">
+    <rect x="20" y="60" width="200" height="200" rx="18" fill="none" stroke="currentColor" stroke-width="2"/>
+    <text x="36" y="88" font-weight="800">Pestaña «Ranking»</text>
+    <text x="36" y="116">Posición · Nivel · Sello</text><text x="36" y="138">Franja Recompensas</text><text x="36" y="160">Cupidos destacados</text><text x="36" y="182">Interruptor clasificación</text><text x="36" y="204">Requisitos · Evolución</text><text x="36" y="226">Cómo funciona</text><text x="36" y="248">Pie: Insignias | Clasif.</text>
+    <rect x="300" y="50" width="160" height="44" rx="12" fill="none" stroke="currentColor"/><text x="316" y="77">Recompensas</text>
+    <rect x="300" y="150" width="160" height="44" rx="12" fill="none" stroke="currentColor"/><text x="316" y="177">Insignias</text>
+    <rect x="300" y="250" width="160" height="44" rx="12" fill="none" stroke="currentColor"/><text x="316" y="277">Clasificación</text>
+    <rect x="500" y="30" width="110" height="36" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 4"/><text x="512" y="53">Detalle</text>
+    <rect x="500" y="80" width="110" height="36" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 4"/><text x="512" y="103">Historial</text>
+    <rect x="500" y="255" width="110" height="36" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 4"/><text x="512" y="278">Perfil público</text>
+    <line x1="220" y1="100" x2="298" y2="72" stroke="currentColor" marker-end="url(#ar)"/><text x="228" y="76" font-size="12">franja</text>
+    <line x1="220" y1="172" x2="298" y2="172" stroke="currentColor" marker-end="url(#ar)"/><text x="232" y="166" font-size="12">pie</text>
+    <line x1="220" y1="240" x2="298" y2="268" stroke="currentColor" marker-end="url(#ar)"/><text x="232" y="270" font-size="12">pie</text>
+    <line x1="460" y1="66" x2="498" y2="50" stroke="currentColor" marker-end="url(#ar)"/><line x1="460" y1="78" x2="498" y2="96" stroke="currentColor" marker-end="url(#ar)"/><line x1="460" y1="272" x2="498" y2="272" stroke="currentColor" marker-end="url(#ar)"/>
+    <text x="20" y="330" font-size="13">12 bloques en la portada · posición ×3 · 2 escalas de calidad</text>
+   </g>
+   <line x1="650" y1="20" x2="650" y2="400" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/>
+   <text x="680" y="30" font-size="20" font-weight="800" fill="currentColor">Después (A)</text>
+   <g font-size="14" fill="currentColor">
+    <rect x="680" y="60" width="190" height="200" rx="18" fill="#25113A" stroke="#FF5A2C" stroke-width="2"/>
+    <text x="696" y="88" font-weight="800" fill="#FFF5EA">Pestaña «Logros»</text>
+    <text x="696" y="116" fill="#FFF5EA">1 Nivel + te falta</text><text x="696" y="140" fill="#FFF5EA">2 Tu camino (mini)</text><text x="696" y="164" fill="#FFF5EA">3 Insignias (vitrina)</text><text x="696" y="188" fill="#FFF5EA">4 Clasificación (fila)</text>
+    <text x="696" y="220" fill="#FFB79C" font-size="13">⋯ Ajustes · Cómo funciona</text><text x="696" y="242" fill="#FFB79C" font-size="13">(hojas)</text>
+    <rect x="940" y="50" width="200" height="44" rx="12" fill="none" stroke="#FF5A2C" stroke-width="2"/><text x="956" y="77">Tu camino</text>
+    <rect x="940" y="150" width="200" height="44" rx="12" fill="none" stroke="#FF5A2C" stroke-width="2"/><text x="956" y="177">Insignias (cuadrícula)</text>
+    <rect x="940" y="250" width="200" height="44" rx="12" fill="none" stroke="#FF5A2C" stroke-width="2"/><text x="956" y="277">Clasificación</text>
+    <text x="956" y="114" font-size="12">+ recompensas · historial</text>
+    <text x="956" y="214" font-size="12">+ hoja de detalle</text>
+    <text x="956" y="314" font-size="12">General | Descubrir · perfil público</text>
+    <line x1="870" y1="110" x2="938" y2="74" stroke="currentColor" marker-end="url(#ar)"/><line x1="870" y1="164" x2="938" y2="172" stroke="currentColor" marker-end="url(#ar)"/><line x1="870" y1="188" x2="938" y2="268" stroke="currentColor" marker-end="url(#ar)"/>
+    <text x="680" y="350" font-size="13">4 bloques · 3 destinos · misma profundidad (2 niveles)</text>
+   </g>
+   <g font-size="13" fill="currentColor"><text x="20" y="395" font-weight="800">Qué se mueve</text>
+    <text x="20" y="420">Recompensas → Tu camino · Cupidos destacados → Clasificación › Descubrir · interruptores → ⋯ Ajustes · Evolución → historial de niveles en Tu camino · Cómo funciona → hoja</text>
+   </g>
+  </svg>
+ </figure>
+ <p class="cap" style="max-width:none">Barra inferior sin cambios (Cupido, Para ti, Mensajes, Logros, Perfil). Los avisos de nivel, insignia, ranking y recompensa de la Fase 12 abren las mismas pantallas; solo cambian los destinos internos.</p>
+</div></section>
+
+<!-- ================= MOCKUPS ================= -->
+<section class="band alt" id="mockups"><div class="in">
+ <h2>Mockups a tamaño real (390 px) con los tokens de la app</h2>
+ <p class="lede">Colores, tipografías (Bricolage Grotesque y Plus Jakarta Sans), radios, bordes de tinta, sombras de pegatina y barra inferior salen de <code>apps/mobile/src/design/tokens.ts</code>. Todo se construye con <code>Screen</code>, <code>Card</code>, <code>Button</code>, <code>AppText</code> y <code>Icon</code> existentes, más cuatro piezas nuevas: medallón de nivel, camino, vitrina de insignias y fila de clasificación.</p>
+ <div class="scroll"><div class="phones">
+  <!-- 1. Portada completa con pliegues -->
+  <div>
+  <div class="ph tall" aria-label="Portada Logros completa con marcas de pliegue">
+   <div class="fold" style="top:568px"><span>≈ pliegue a 320×568</span></div>
+   <div class="fold" style="top:734px"><span>pliegue a 390×844 (sobre la barra)</span></div>
+   <div class="scr">
+    <div class="top"><h1>Logros</h1><span class="ib"><i data-i="dots"></i></span><span class="ib"><i data-i="bell"></i><b class="cnt">10</b></span></div>
+    <div class="hero">
+     <div class="hrow">
+      <div class="med anim"><svg viewBox="0 0 96 96" data-ring="4" data-met="2" data-c="#FF5A2C" data-off="#4b2f68"></svg><div class="core" style="background:#FF5A2C;color:#25113A">3</div></div>
+      <div><p class="ov">Nivel 3 de 6</p><p class="lv">Cupido destacado</p><p class="b15 mut">4 conexiones han nacido de tus recomendaciones</p></div>
+     </div>
+     <div class="sep"></div>
+     <p class="b15s">Para ser Cupido experto te falta</p>
+     <div class="req"><i data-i="hour"></i>Conexiones en un segundo mes<span class="d">1 de 2</span></div>
+     <div class="req"><i data-i="hour"></i>Más acierto en tus recomendaciones<span class="d">Pendiente</span></div>
+     <div class="req" style="color:#CFC4DE"><i data-i="check"></i>2 requisitos ya cumplidos</div>
+     <div class="perk"><span class="stk"><i data-i="star"></i></span>Al subir: nueva temporada en Descubrir Cupidos (30 días)</div>
+    </div>
+    <div class="tip"><i data-i="info"></i>Da «¡Flechazo!» solo cuando lo veas claro: «No encajan» nunca te resta.</div>
+    <div class="card">
+     <div class="ch"><h4>Tu camino</h4><a class="lnk">Ver <i data-i="chev"></i></a></div>
+     <div class="track"><div class="node"><span class="dot done">1</span></div><div class="node"><span class="dot done">2</span></div><div class="node"><span class="dot cur">3</span>Tú</div><div class="node"><span class="dot lock">4</span></div><div class="node"><span class="dot lock">5</span></div><div class="node"><span class="dot lock">6</span></div></div>
+     <p class="c13 mut">2 ventajas activas: marco de nivel y temporada en Descubrir (hasta el 27 de enero).</p>
+    </div>
+    <div class="card">
+     <div class="ch"><h4>Insignias</h4><span class="c13 mut">3 de 11</span><a class="lnk">Ver todas <i data-i="chev"></i></a></div>
+     <div class="shelf">
+      <div class="bd"><span class="bm"><i data-i="link"></i></span>Primera conexión</div>
+      <div class="bd"><span class="bm"><i data-i="eye"></i></span>Buen ojo</div>
+      <div class="bd"><span class="bm"><i data-i="chat"></i></span>Conector</div>
+      <div class="bd"><span class="bm nx"><i data-i="thumb"></i></span>Siguiente: Bien valorado</div>
+     </div>
+    </div>
+    <div class="card">
+     <div class="ch"><h4>Clasificación</h4><a class="lnk">Ver <i data-i="chev"></i></a></div>
+     <div class="rk"><span class="pos">1.º</span><div><p class="b15s">Compartido con Álvaro y Pablo</p><span class="chip"><i data-i="up" style="width:16px;height:16px"></i>Subes 2 puestos esta semana</span></div></div>
+     <p class="c13 mut">5 Cupidos · ordenada por calidad, no por cantidad.</p>
+    </div>
+    <p style="text-align:center;padding:16px 0 0"><a class="lnk">¿Cómo se gana reputación?</a></p>
+    <div class="tabs"><span><i data-i="spark"></i>Cupido</span><span><i data-i="ppl"></i>Para ti</span><span><i data-i="msg"></i>Mensajes</span><span class="on"><i data-i="trophy"></i>Logros</span><span><i data-i="user"></i>Perfil</span></div>
+   </div>
+  </div>
+  <p class="cap"><b>1 · Portada «Logros», completa.</b> A 320×568 se ven el nivel y la meta; a 390×844, también el camino y las insignias. Sin pie fijo: la pantalla no tiene acción principal y se gana espacio. El anillo tiene <code>role="progressbar"</code> con «2 de 4 requisitos cumplidos». «Subes 2 puestos» es un dato de ejemplo (la demo aún no tiene historial semanal) y solo aparece si sube: una bajada no se anuncia en la portada.</p>
+  </div>
+
+  <!-- 2. Tu camino -->
+  <div>
+  <div class="ph" aria-label="Pantalla Tu camino">
+   <div class="scr">
+    <div class="back"><i data-i="chevl"></i>Atrás</div>
+    <div class="top" style="padding-top:6px"><h1>Tu camino</h1></div>
+    <p class="b15 mut">Subes de nivel cuando tus recomendaciones acaban en conexiones. Votar más no cuenta, y nunca bajas por estar sin usar la app.</p>
+    <div class="tl" style="margin-top:16px">
+     <div class="st done"><span class="dot done">1</span><div><h5>Nuevo Cupido</h5><p class="c13 mut">Tu punto de partida</p></div></div>
+     <div class="st done"><span class="dot done">2</span><div><h5>Cupido en prácticas</h5><p class="c13 mut">Conseguido</p></div></div>
+     <div class="st"><span class="dot cur">3</span><div><h5>Cupido destacado · ahora</h5><p class="c13 mut">Desde el 28 de diciembre</p><div class="perks"><span class="chip ly"><i data-i="frame" style="width:15px;height:15px"></i>Marco de nivel</span><span class="chip ly"><i data-i="star" style="width:15px;height:15px"></i>Temporada en Descubrir · hasta 27 ene</span><span class="chip lil"><i data-i="ppl" style="width:15px;height:15px"></i>Acceso a la clasificación</span></div></div></div>
+     <div class="st"><span class="dot lock">4</span><div><h5>Cupido experto</h5>
+      <div class="card" style="margin-top:6px;gap:8px;padding:12px">
+       <div class="req" style="color:#25113A"><i data-i="check" style="color:#1A9A68"></i>Recomendaciones<span class="d" style="color:#5B4C6C">10 de 10</span></div>
+       <div class="req" style="color:#25113A"><i data-i="check" style="color:#1A9A68"></i>Conexiones<span class="d" style="color:#5B4C6C">4 de 4</span></div>
+       <div class="req" style="color:#25113A"><i data-i="hour" style="color:#857A95"></i>Conexiones en meses distintos<span class="d" style="color:#5B4C6C">1 de 2</span></div>
+       <div class="req" style="color:#25113A"><i data-i="hour" style="color:#857A95"></i>Calidad de tus recomendaciones<span class="d" style="color:#5B4C6C">Pendiente</span></div>
+      </div>
+      <div class="perks"><span class="chip ly"><i data-i="star" style="width:15px;height:15px"></i>Nueva temporada en Descubrir · 30 días</span></div></div></div>
+     <div class="st"><span class="dot lock">5</span><div><h5>Cupido de confianza</h5><div class="perks"><span class="chip ly"><i data-i="shield" style="width:15px;height:15px"></i>Sello «De confianza»</span><span class="chip ly"><i data-i="star" style="width:15px;height:15px"></i>Temporada</span></div></div></div>
+     <div class="st"><span class="dot lock">6</span><div><h5>Cupido referente</h5><div class="perks"><span class="chip ly"><i data-i="star" style="width:15px;height:15px"></i>Temporada</span></div></div></div>
+    </div>
+    <div class="card"><div class="ch"><h4>También con insignias</h4></div>
+     <div class="req" style="color:#25113A"><span class="stk"><i data-i="ribbon"></i></span>Cinta «Calidad sostenida»: con Trayectoria y Cupido certero</div>
+     <div class="req" style="color:#25113A"><span class="stk"><i data-i="up"></i></span>Promesa de Cupido (14 días): con Buen ojo, hasta el nivel 3 · <b>activa</b></div>
+    </div>
+    <p style="text-align:center;padding:16px 0"><a class="lnk">Historial de recompensas</a></p>
+    <div class="tabs"><span><i data-i="spark"></i>Cupido</span><span><i data-i="ppl"></i>Para ti</span><span><i data-i="msg"></i>Mensajes</span><span class="on"><i data-i="trophy"></i>Logros</span><span><i data-i="user"></i>Perfil</span></div>
+   </div>
+  </div>
+  <p class="cap"><b>2 · «Tu camino» (sustituye al centro de Recompensas).</b> Cada nivel muestra lo que da; el siguiente, sus requisitos con cifras solo donde las hay (calidad y conversaciones siguen como «Pendiente/Cumplido»). Las fechas salen de <code>levelChanges</code>, que hoy alimenta el gráfico de una barra. Tocar una recompensa abre su detalle actual como hoja.</p>
+  </div>
+
+  <!-- 3. Insignias + hoja -->
+  <div>
+  <div class="ph" aria-label="Pantalla Insignias con hoja de detalle abierta">
+   <div class="scr">
+    <div class="back"><i data-i="chevl"></i>Atrás</div>
+    <div class="top" style="padding-top:6px"><h1>Insignias</h1><span class="c13 mut">3 de 11</span></div>
+    <p class="b15s" style="margin-top:4px">Calidad</p>
+    <div class="badgeg">
+     <div class="bd"><span class="bm"><i data-i="eye"></i></span>Buen ojo</div>
+     <div class="bd"><span class="bm"><i data-i="chat"></i></span>Conector</div>
+     <div class="bd"><span class="bm nx"><i data-i="thumb"></i></span>Bien valorado</div>
+     <div class="bd"><span class="bm lk"><i data-i="locate"></i></span>Cupido certero</div>
+     <div class="bd"><span class="bm lk"><i data-i="diamond"></i></span>Excelente criterio</div>
+    </div>
+    <p class="b15s" style="margin-top:8px">Constancia</p>
+    <div class="badgeg">
+     <div class="bd"><span class="bm lk"><i data-i="cal"></i></span>Constancia</div>
+     <div class="bd"><span class="bm lk"><i data-i="shield"></i></span>Fiable</div>
+     <div class="bd"><span class="bm lk"><i data-i="up"></i></span>Trayectoria</div>
+    </div>
+    <div class="sheet"><div class="pn">
+     <span class="grab"></span>
+     <div style="display:grid;justify-items:center;gap:8px;text-align:center">
+      <span class="bm nx" style="width:88px;height:88px"><i data-i="thumb" style="width:36px;height:36px"></i></span>
+      <p class="lv">Bien valorado</p>
+      <span class="chip lil">Tu siguiente insignia</span>
+      <p class="b15 mut">Se consigue cuando 3 parejas que conectaron gracias a ti dicen que la recomendación tenía sentido.</p>
+      <p class="c13 mut">No mostramos cuántas llevas ni quién respondió: esas respuestas son privadas.</p>
+     </div>
+     <span class="btn sec">Entendido</span>
+    </div></div>
+    <div class="tabs" style="z-index:0"><span><i data-i="spark"></i>Cupido</span><span><i data-i="ppl"></i>Para ti</span><span><i data-i="msg"></i>Mensajes</span><span class="on"><i data-i="trophy"></i>Logros</span><span><i data-i="user"></i>Perfil</span></div>
+   </div>
+  </div>
+  <p class="cap"><b>3 · Insignias en cuadrícula con hoja de detalle.</b> Las conseguidas son pegatinas en limón (el color que los tokens reservan a los logros). La siguiente, con borde mandarina discontinuo; el resto, en gris con su condición. Sin contadores cuando la regla lo prohíbe (feedback y conversaciones, umbral ≥ 3).</p>
+  </div>
+
+  <!-- 4. Clasificación -->
+  <div>
+  <div class="ph" aria-label="Pantalla Clasificación">
+   <div class="scr">
+    <div class="back"><i data-i="chevl"></i>Atrás</div>
+    <div class="top" style="padding-top:6px"><h1>Clasificación</h1><span class="ib"><i data-i="dots"></i></span></div>
+    <div class="seg"><span class="on">General</span><span>Descubrir</span></div>
+    <p class="c13 mut" style="margin:12px 0 4px">Por calidad de las recomendaciones, no por cantidad. Empatar significa compartir puesto. Se actualiza cada hora.</p>
+    <div class="card" style="gap:0;padding:8px">
+     <div class="row me"><span class="p">1</span><span class="mono">N</span><span class="n"><b class="b15s">Nuria (tú)</b><span class="c13 mut">Cupido destacado</span></span><span style="display:flex;gap:4px;color:#25113A"><i data-i="eye"></i><i data-i="chat"></i></span></div>
+     <div class="row"><span class="p">1</span><span class="mono">Á</span><span class="n"><b class="b15s">Álvaro</b><span class="c13 mut">Cupido destacado</span></span><span style="display:flex;gap:4px"><i data-i="eye"></i><i data-i="chat"></i></span></div>
+     <div class="row"><span class="p">1</span><span class="mono">P</span><span class="n"><b class="b15s">Pablo</b><span class="c13 mut">Cupido destacado</span></span><span style="display:flex;gap:4px"><i data-i="eye"></i><i data-i="chat"></i></span></div>
+     <div class="row"><span class="p">4</span><span class="mono">E</span><span class="n"><b class="b15s">Elena</b><span class="c13 mut">Cupido destacado</span></span><span style="display:flex;gap:4px"><i data-i="eye"></i></span></div>
+     <div class="row"><span class="p">4</span><span class="mono">C</span><span class="n"><b class="b15s">Carlos</b><span class="c13 mut">Cupido destacado</span></span><span style="display:flex;gap:4px"><i data-i="eye"></i></span></div>
+    </div>
+    <p class="c13 mut" style="margin-top:12px">Nombre de pila, nivel e insignias destacadas. Nunca fotos ni cifras.</p>
+    <div class="foot"><div style="display:flex;align-items:center;gap:8px"><b class="b15s" style="flex:1">Tu posición: 1.º de 5, compartida</b></div><span class="btn sec">Ver cómo me ven</span></div>
+    <div class="tabs"><span><i data-i="spark"></i>Cupido</span><span><i data-i="ppl"></i>Para ti</span><span><i data-i="msg"></i>Mensajes</span><span class="on"><i data-i="trophy"></i>Logros</span><span><i data-i="user"></i>Perfil</span></div>
+   </div>
+  </div>
+  <p class="cap"><b>4 · Clasificación con «Descubrir» como segunda pestaña.</b> Filas compactas: insignias como iconos (2 como máximo) en lugar de chips, monograma con el color del nivel y tu fila resaltada. Sin podio, porque con empates no tiene sentido. «Descubrir» reutiliza la lista actual de «Cupidos destacados» y «Nuevos Cupidos con potencial».</p>
+  </div>
+
+  <!-- 5. Ajustes -->
+  <div>
+  <div class="ph" aria-label="Hoja de ajustes de Logros">
+   <div class="scr" style="background:#F3F0FA">
+    <div class="top"><h1>Logros</h1><span class="ib"><i data-i="dots"></i></span><span class="ib"><i data-i="bell"></i></span></div>
+    <div class="hero" style="opacity:.9"><div class="hrow"><div class="med"><svg viewBox="0 0 96 96" data-ring="4" data-met="2" data-c="#FF5A2C" data-off="#4b2f68"></svg><div class="core" style="background:#FF5A2C;color:#25113A">3</div></div><div><p class="ov">Nivel 3 de 6</p><p class="lv">Cupido destacado</p></div></div></div>
+    <div class="sheet"><div class="pn">
+     <span class="grab"></span>
+     <p class="lv">Ajustes</p>
+     <div class="tg"><div style="flex:1"><p class="b15s">Aparecer en la clasificación</p><p class="c13 mut">Otros Cupidos ven tu nombre de pila, tu nivel y tus insignias. Puedes salir cuando quieras.</p></div><span class="sw"></span></div>
+     <div class="tg"><div style="flex:1"><p class="b15s">Aparecer en Descubrir Cupidos</p><p class="c13 mut">Por turnos, mientras tengas una temporada activa (hasta el 27 de enero).</p></div><span class="sw"></span></div>
+     <div class="tg"><i data-i="info"></i><p class="b15s" style="flex:1">Cómo se gana reputación</p><i data-i="chev"></i></div>
+     <div class="tg" style="border:0"><i data-i="cal"></i><p class="b15s" style="flex:1">Historial de recompensas</p><i data-i="chev"></i></div>
+    </div></div>
+    <div class="tabs" style="z-index:0"><span><i data-i="spark"></i>Cupido</span><span><i data-i="ppl"></i>Para ti</span><span><i data-i="msg"></i>Mensajes</span><span class="on"><i data-i="trophy"></i>Logros</span><span><i data-i="user"></i>Perfil</span></div>
+   </div>
+  </div>
+  <p class="cap"><b>5 · «⋯» Ajustes (hoja).</b> Reúne los dos interruptores voluntarios (hoy uno en la portada y otro en Recompensas), el «Cómo funciona» y el historial. Reutiliza <code>ToggleRow</code> y las mutaciones existentes.</p>
+  </div>
+ </div></div>
+</div></section>
+
+<!-- ================= ESTADOS ================= -->
+<section class="band" id="estados"><div class="in">
+ <h2>El mismo bloque explica cada momento del Cupido</h2>
+ <p class="lede">Solo cambia el bloque superior; el resto de la portada no varía. Los textos salen de datos que ya existen, salvo el estado marcado como fase 2.</p>
+ <div class="scroll"><div class="phones">
+  <!-- Nuevo -->
+  <div><div class="ph crop"><div class="scr">
+   <div class="top"><h1>Logros</h1></div>
+   <div class="hero"><div class="hrow"><div class="med anim"><svg viewBox="0 0 96 96" data-ring="1" data-met="0" data-part="0.66" data-c="#D9CCFF" data-off="#4b2f68"></svg><div class="core" style="background:#D9CCFF;color:#25113A">1</div></div><div><p class="ov">Nivel 1 de 6</p><p class="lv">Nuevo Cupido</p><p class="b15 mut">Tus primeros «¡Flechazo!» ya cuentan</p></div></div>
+    <div class="sep"></div><p class="b15s">Para ser Cupido en prácticas te falta</p>
+    <div class="req"><i data-i="hour"></i>Flechazos tuyos que llegan a «Para ti»<span class="d">2 de 3</span></div>
+    <div class="perk"><span class="stk"><i data-i="frame"></i></span>En el nivel 3: marco, clasificación y temporada en Descubrir</div></div>
+  </div></div><p class="cap"><b>Empezando (Juan).</b> Una meta cercana y lo que viene. La clasificación aparece en la portada como «Se desbloquea en el nivel 3», en lugar de tarjetas de otras personas.</p></div>
+  <!-- En juego (fase 2) -->
+  <div><div class="ph crop"><div class="scr">
+   <div class="top"><h1>Logros</h1></div>
+   <div class="hero"><div class="hrow"><div class="med anim"><svg viewBox="0 0 96 96" data-ring="3" data-met="0" data-part="0.6" data-c="#E4F45B" data-off="#4b2f68"></svg><div class="core" style="background:#E4F45B;color:#25113A">2</div></div><div><p class="ov">Nivel 2 de 6</p><p class="lv">Cupido en prácticas</p><p class="b15 mut">3 recomendaciones tuyas están en juego</p></div></div>
+    <div class="sep"></div><p class="b15s">Para ser Cupido destacado te falta</p>
+    <div class="req"><i data-i="hour"></i>Conexiones (aceptación mutua)<span class="d">0 de 2</span></div>
+    <div class="req"><i data-i="hour"></i>Flechazos que llegan a «Para ti»<span class="d">3 de 5</span></div>
+    <span class="chip lil" style="justify-self:start">Fase 2 · requiere el dato «en juego»</span></div>
+  </div></div><p class="cap"><b>Esperando resultados (Laura).</b> Hoy no hay manera de saber que algo está pasando. Un recuento propio de oportunidades abiertas (sin parejas ni nombres) da un motivo honesto para volver.</p></div>
+  <!-- Invitación -->
+  <div><div class="ph crop"><div class="scr">
+   <div class="top"><h1>Logros</h1></div>
+   <div class="card" style="margin-top:0;border-color:#FFC7B0">
+    <div class="ch"><h4>Ya puedes entrar en la clasificación</h4></div>
+    <p class="b15 mut">Es voluntario: otros Cupidos verán tu nombre de pila, tu nivel y tus insignias, nunca fotos ni cifras. Puedes salir cuando quieras.</p>
+    <span class="btn">Unirme</span><span class="btn gh">Ahora no</span>
+   </div>
+  </div></div><p class="cap"><b>Nivel 3 sin participar.</b> La fila de clasificación se convierte en una invitación clara. «Ahora no» la reduce a una fila hasta el siguiente hito.</p></div>
+  <!-- Subida -->
+  <div><div class="ph crop"><div class="scr" style="background:#25113A;color:#FFF5EA;padding-top:40px">
+   <div style="display:grid;justify-items:center;gap:14px;text-align:center;padding:10px 10px 0">
+    <div class="med anim" style="width:150px;height:150px"><svg viewBox="0 0 96 96" data-ring="5" data-met="5" data-c="#8B6BFF" data-off="#4b2f68"></svg><div class="core" style="background:#8B6BFF;color:#25113A;font-size:54px;inset:16px;border-color:#FFF5EA">4</div></div>
+    <p class="ov">Has subido de nivel</p>
+    <p style="font:800 30px/34px Brico,sans-serif">Ya eres Cupido experto</p>
+    <p class="b15" style="color:#CFC4DE">Tus recomendaciones han dado conexiones en meses distintos y con buen criterio.</p>
+    <div class="perk" style="width:100%;text-align:left"><span class="stk"><i data-i="star"></i></span>Desbloqueas una nueva temporada en Descubrir Cupidos (30 días)</div>
+    <span class="btn" style="width:100%">Ver tu camino</span><span class="btn gh" style="color:#FFF5EA">Entendido</span>
+   </div>
+  </div></div><p class="cap"><b>Subida de nivel: un solo aviso por hito.</b> Agrupa nivel y recompensas desbloqueadas (hoy, un modal por recompensa). El anillo se completa y el medallón cambia de color, sin confeti; con «reducir movimiento», nada se anima.</p></div>
+  <!-- Máximo -->
+  <div><div class="ph crop"><div class="scr">
+   <div class="top"><h1>Logros</h1></div>
+   <div class="hero" style="background:#3A2353"><div class="hrow"><div class="med"><svg viewBox="0 0 96 96" data-ring="1" data-met="1" data-c="#E4F45B" data-off="#4b2f68"></svg><div class="core" style="background:#25113A;color:#E4F45B;border-color:#E4F45B">6</div></div><div><p class="ov">Nivel 6 de 6</p><p class="lv">Cupido referente</p><p class="b15 mut">Has llegado al nivel más alto</p></div></div>
+    <div class="sep" style="background:#4b2f68"></div><p class="b15s">Te quedan 2 insignias</p>
+    <div class="req"><i data-i="diamond"></i>Excelente criterio</div><div class="req"><i data-i="shield"></i>Fiable</div></div>
+  </div></div><p class="cap"><b>Nivel máximo.</b> La meta pasa a las insignias que faltan. Nunca se muestra una cuenta atrás de descenso: la histéresis de 14 días sigue siendo invisible y no presiona.</p></div>
+  <!-- Pausa -->
+  <div><div class="ph crop"><div class="scr">
+   <div class="top"><h1>Logros</h1></div>
+   <div class="hero" style="background:#E7E1F6;color:#25113A"><div class="hrow"><div class="med"><svg viewBox="0 0 96 96" data-ring="4" data-met="0" data-c="#857A95" data-off="#D9CCFF"></svg><div class="core" style="background:#F3F0FA;color:#857A95;border-color:#857A95">3</div></div><div><p class="ov">Nivel 3 de 6</p><p class="lv">En pausa</p></div></div>
+    <p class="b15" style="color:#5B4C6C">Tu reputación y tus recompensas están en pausa mientras tu cuenta tenga una medida activa. Lo que ya tienes se mantiene.</p><a class="lnk">Ir al Centro de seguridad</a></div>
+  </div></div><p class="cap"><b>Cuenta con medida (congelada).</b> Neutro y sin motivos, como hoy (<code>paused</code>). Sin clasificación ni metas, y con acceso a la apelación.</p></div>
+ </div></div>
+</div></section>
+
+<!-- ================= GAMIFICACIÓN ================= -->
+<section class="band alt" id="gamificacion"><div class="in grid2">
+ <div><h2>Se gamifica el resultado, nunca la actividad</h2>
+  <p>En cupii una recomendación tarda días en dar fruto y depende de dos personas. Por eso la motivación no puede venir de «haz más hoy», sino de <b>ver que lo que hiciste funcionó</b> y de que eso te acerca a algo concreto.</p>
+  <h3>Incorporamos</h3>
+  <ul class="do">
+   <li><b>Una meta a la vez</b> con lo que desbloquea (primera iteración).</li>
+   <li><b>Anillo por requisitos</b>, sin porcentaje ni puntuación (primera iteración).</li>
+   <li><b>Recompensas como hitos del camino</b> (primera iteración).</li>
+   <li><b>Vitrina con la siguiente insignia</b> en gris y su condición (primera iteración).</li>
+   <li><b>Un aviso por hito</b>: subida de nivel e insignia, una sola vez (primera iteración).</li>
+   <li><b>Clasificación cercana y honesta</b>: posición con contexto, empates y solo subidas en la portada (primera iteración).</li>
+   <li><b>«En juego»</b>: cuántas recomendaciones tuyas esperan respuesta (fase 2).</li>
+   <li><b>Tu mes como Cupido</b>: resumen mensual contra ti mismo, solo con agregados (fase 2).</li>
+  </ul></div>
+ <div><h3 style="margin-top:8px">Descartamos, con motivo</h3>
+  <table><thead><tr><th>Mecánica</th><th>Por qué no</th></tr></thead><tbody>
+   <tr><td>XP o puntos por voto</td><td>Premia el volumen; contradice <code>rep-1</code> («sin puntos por acción»).</td></tr>
+   <tr><td>Rachas y misiones diarias («evalúa 10 hoy»)</td><td>Votos precipitados y aversión a la pérdida. Los resultados no dependen del día.</td></tr>
+   <tr><td>Ligas semanales con descenso</td><td>Un ciclo semanal no encaja con resultados que tardan; la zona de descenso genera presión.</td></tr>
+   <tr><td>Avisos de «te han adelantado» o cuenta atrás de descenso</td><td>Toxicidad; además podrían revelar actividad ajena.</td></tr>
+   <tr><td>Porcentaje de acierto visible</td><td>Expone la puntuación interna y desincentiva recomendar.</td></tr>
+   <tr><td>Retos periódicos con meta de actividad</td><td>Spam. Un reto de resultados (p. ej. «2 conexiones este mes») depende de terceros y frustra. Se sustituye por el resumen mensual.</td></tr>
+   <tr><td>Kudos o reacciones entre Cupidos</td><td>Presión social y riesgo de coordinación (la regla <code>reciprocal_credit</code> existe por eso).</td></tr>
+   <tr><td>Podio, rankings por ciudad, edad o género</td><td>Los empates vacían el podio; los ámbitos aumentan la reidentificación (ADR 0025).</td></tr>
+   <tr><td>Monedas, canjes o votos con más peso</td><td>Prohibido por ADR 0026 y por la igualdad de votos de la Fase 6.</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<!-- ================= TÉCNICO ================= -->
+<section class="band" id="tecnico"><div class="in">
+ <h2>La primera iteración no toca reglas, base de datos ni API</h2>
+ <p class="lede"><span class="tag v">Visual</span> solo app · <span class="tag s">Texto de servidor</span> nueva versión de catálogo, sin lógica · <span class="tag">Lógica o API</span> contrato nuevo y ADR breve.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Área</th><th>Cambio</th><th>Tipo</th><th>Datos que usa</th></tr></thead>
+  <tbody>
+   <tr><td>Modelo de niveles</td><td>Ninguno: mismos 6 niveles, umbrales e histéresis. Se añade un color por nivel (tokens) y nombres de requisito más claros en la app.</td><td><span class="tag v">Visual</span></td><td><code>level</code>, <code>progress.requirements</code></td></tr>
+   <tr><td>Cálculo de reputación</td><td>Ninguno (<code>rep-1</code> intacto). El sello deja de mostrarse en la vista propia; la API lo sigue enviando.</td><td><span class="tag v">Visual</span></td><td><code>tier</code> (no se muestra)</td></tr>
+   <tr><td>Clasificación</td><td>Ninguno en el orden ni la elegibilidad. Fila resumen en la portada y filas compactas. «Compartido con…» sale de la primera página cuando estás en ella; si no, «puesto compartido».</td><td><span class="tag v">Visual</span></td><td><code>ranking.position/positionDelta</code>, primera página de <code>/ranking</code></td></tr>
+   <tr><td>Insignias</td><td>Ninguno en <code>badges-1</code>. Vitrina y cuadrícula; la «siguiente» es la no conseguida con mayor <code>progress</code>, o la primera del catálogo si no hay ninguna.</td><td><span class="tag v">Visual</span></td><td><code>recentBadges</code>, <code>badgesEarned/Total</code>, <code>/badges</code></td></tr>
+   <tr><td>Recompensas</td><td>Ninguno en reglas (<code>rewards-1</code>, <code>rwd-1</code>). La app agrupa cada recompensa por su requisito <code>min_level</code> o insignia para dibujar el camino.</td><td><span class="tag v">Visual</span></td><td><code>/rewards</code> (items, requirements, state, current)</td></tr>
+   <tr><td>Nombres de recompensas</td><td>Opcional: «Temporada en Descubrir», «Marco de nivel», «Promesa de Cupido». Solo textos del catálogo.</td><td><span class="tag s">Texto de servidor</span> <code>rewards-2</code></td><td>Catálogo</td></tr>
+   <tr><td>Ventajas activas</td><td>Igual que hoy (marcas públicas y Descubrir). Solo cambia dónde se explican.</td><td><span class="tag v">Visual</span></td><td><code>activeCount</code>, <code>spotlight</code></td></tr>
+   <tr><td>Celebraciones</td><td>Un aviso agrupa todas las concesiones pendientes y marca todas como vistas con una llamada (<code>seen</code> ya acepta lotes de 20).</td><td><span class="tag v">Visual</span></td><td><code>celebrate</code>, <code>RewardsSeenIn</code></td></tr>
+   <tr><td>Pantallas y navegación</td><td>Pestaña «Logros», portada nueva, «Tu camino» sustituye a <code>/rewards</code> (se conservan detalle e historial), Clasificación con segmento «Descubrir», hojas de ajustes y «Cómo funciona». Destinos de notificaciones redirigidos.</td><td><span class="tag v">Visual</span></td><td>Rutas existentes</td></tr>
+   <tr><td>Persistencia</td><td>Ninguna migración.</td><td>—</td><td>—</td></tr>
+   <tr><td>«En juego» (fase 2)</td><td>Recuento propio de oportunidades abiertas respaldadas por tus votos. Mismo riesgo que «Mi impacto»; a revisar con umbral para no revelar parejas.</td><td><span class="tag">Lógica o API</span> campo en <code>OwnReputationStats</code></td><td><code>connection_evidence</code></td></tr>
+   <tr><td>Resumen mensual (fase 2)</td><td>Conexiones y nivel por mes, propios y agregados.</td><td><span class="tag">Lógica o API</span> ampliar <code>/reputation/history</code></td><td>Ledger y oportunidades</td></tr>
+  </tbody></table></div>
+ <p style="margin-top:14px"><b>Componentes nuevos (app):</b> <code>LevelMedallion</code> (anillo SVG, ya se usa <code>react-native-svg</code> para los iconos), <code>PathTrack</code>, <code>BadgeShelf</code> y <code>RankingSummary</code>. <b>Se retiran:</b> <code>HistoryChart</code> y la sección de <code>DiscoverCupids</code> en la portada (pasa a Clasificación). Pruebas: actualizar <code>reputation.test.tsx</code> y <code>rewards.test.tsx</code> y los E2E que buscan <code>open-rewards</code>, <code>open-badges</code> y <code>open-ranking</code>. Sin dependencias nuevas.</p>
+</div></section>
+
+<!-- ================= ELIMINAR + ITERACIÓN ================= -->
+<section class="band alt" id="eliminar"><div class="in grid2">
+ <div><h2>Qué sale de la portada</h2>
+  <ul class="dont">
+   <li>Tarjeta grande «Tu posición» (pasa a la fila de clasificación, con contexto).</li>
+   <li>Chips «Sello: …» y «Tendencia: …» en la vista propia.</li>
+   <li>Línea «Recomendaciones · Conexiones · Meses» (queda la cifra de conexiones; el resto, en «Mi impacto»).</li>
+   <li>Franja «Recompensas · N beneficios activos».</li>
+   <li>Sección «Cupidos destacados» (pasa a Clasificación › Descubrir).</li>
+   <li>Interruptor de clasificación y su texto (pasa a ⋯ Ajustes).</li>
+   <li>Segunda mención «Tu posición: 1.».</li>
+   <li>Gráfico «Evolución» (las fechas de nivel pasan a Tu camino).</li>
+   <li>«Cómo funciona» desplegado (pasa a una hoja).</li>
+   <li>Pie fijo «Insignias | Clasificación».</li>
+   <li>Un modal por cada recompensa al entrar.</li>
+   <li>Centro de Recompensas por estados (Activas, Obtenidas, Retiradas, Por conseguir); el historial se conserva.</li>
+  </ul></div>
+ <div id="iteracion"><h2>Primera iteración: solo app, revisable en una semana de trabajo</h2>
+  <ol>
+   <li><b>Tokens y piezas:</b> color por nivel, <code>LevelMedallion</code>, <code>PathTrack</code>, <code>BadgeShelf</code> y <code>RankingSummary</code>, con pruebas y accesibilidad (<code>aria-valuetext</code>, foco solo con teclado, «reducir movimiento»). Actualizar DESIGN_SYSTEM.</li>
+   <li><b>Portada «Logros»</b> con sus estados (nuevo, en marcha, invitación, máximo y pausa) y sin pie. Comprobar a 320×568 y 390×844.</li>
+   <li><b>Tu camino</b>, que sustituye al centro de Recompensas (detalle e historial se mantienen).</li>
+   <li><b>Insignias</b> en cuadrícula con hoja de detalle.</li>
+   <li><b>Clasificación</b> con filas compactas y segmento «Descubrir».</li>
+   <li><b>⋯ Ajustes</b> y «Cómo se gana reputación» como hojas.</li>
+   <li><b>Aviso único por hito</b> y destinos de notificaciones.</li>
+   <li><b>Textos:</b> requisitos más claros y nombre de la pestaña; nombres de recompensas solo si apruebas <code>rewards-2</code>.</li>
+  </ol>
+  <p><b>Después (fase 2, con ADR):</b> «En juego» y resumen mensual. <b>Más adelante, solo si lo decides:</b> firma voluntaria del Cupido en la revelación (pendiente desde R1).</p>
+  <p><b>Validación sugerida:</b> prueba de cinco segundos con 5 o 6 personas: «¿qué nivel tienes y qué te falta?». Hoy la respuesta está dos pantallas más abajo.</p>
+ </div>
+</div></section>
+
+<footer class="band night"><div class="in">
+ <p><b>Método.</b> Capturas reales del 29 de diciembre de 2026 con la API y la app web locales (desarrollo) y las cuentas ficticias de <code>make demo-completa</code>; los nombres son de la demo. El código revisado está en <code>features/reputation</code>, <code>features/rewards</code>, <code>reputation/domain</code> (rewards, spotlight y policy) y los ADR 0025 y 0026. El benchmarking es documental, sin uso de las apps, y las fuentes están enlazadas en cada ficha. Los mockups son HTML con los tokens de la app, no capturas de una implementación: no se ha modificado código, base de datos ni lógica.</p>
+</div></footer>
+
+<script>
+{
+ const P = {
+  dots:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  hour:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>',
+  check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  chev:'<path d="m9 6 6 6-6 6"/>', chevl:'<path d="m15 6-6 6 6 6"/>',
+  link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  chat:'<path d="M4 5h12v9H9l-4 3v-3H4z"/><path d="M16 9h4v8h-1v3l-4-3h-4"/>',
+  thumb:'<path d="M7 10v10H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H7"/>',
+  up:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 7l1.5 3.5L17 12l-3.5 1.5L12 17l-1.5-3.5L7 12l3.5-1.5z"/>',
+  ppl:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 2.9 3 6"/>',
+  msg:'<path d="M12 4c5 0 9 3.4 9 7.5S17 19 12 19c-1 0-2-.1-3-.4L4 20l1.4-3.6C4.5 15 3 13.4 3 11.5 3 7.4 7 4 12 4z"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  frame:'<rect x="4" y="4" width="16" height="16" rx="8"/><circle cx="12" cy="12" r="4.5"/>',
+  shield:'<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  ribbon:'<circle cx="12" cy="9" r="5"/><path d="M9 13.5 7 21l5-3 5 3-2-7.5"/>',
+  locate:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  diamond:'<path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16"/>',
+  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'
+ };
+ for (const el of document.querySelectorAll('i[data-i]')) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true');
+  s.setAttribute('class','i'); if (el.getAttribute('style')) s.setAttribute('style', el.getAttribute('style'));
+  s.innerHTML = P[el.dataset.i] || '';
+  el.replaceWith(s);
+ }
+ // Anillo segmentado: un segmento por requisito del siguiente nivel (cumplido = color del nivel).
+ for (const svg of document.querySelectorAll('svg[data-ring]')) {
+  const n = +svg.dataset.ring, met = +svg.dataset.met, part = +(svg.dataset.part || 0);
+  const r = 44, C = 2 * Math.PI * r, gap = n > 1 ? 7 : 0, seg = C / n - gap;
+  let html = '';
+  for (let k = 0; k < n; k++) {
+   const off = -(k * C / n) + C / 4;
+   html += `<circle cx="48" cy="48" r="${r}" fill="none" stroke="${svg.dataset.off}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${seg} ${C}" stroke-dashoffset="${off}"/>`;
+   const fill = k < met ? seg : (k === met && part ? seg * part : 0);
+   if (fill) html += `<circle class="seg-on" style="--len:${fill}" cx="48" cy="48" r="${r}" fill="none" stroke="${svg.dataset.c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${fill} ${C}" stroke-dashoffset="${off}"/>`;
+  }
+  svg.innerHTML = html;
+  svg.setAttribute('aria-hidden','true');
+ }
+}
+</script>
+</body>
+</html>

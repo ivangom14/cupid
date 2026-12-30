@@ -11,6 +11,6 @@ export const TAB_META: Record<TabName, { title: string; icon: IconName; iconActi
     icon: 'chatbubble-ellipses-outline',
     iconActive: 'chatbubble-ellipses',
   },
-  reputation: { title: 'Ranking', icon: 'trophy-outline', iconActive: 'trophy' },
+  reputation: { title: 'Logros', icon: 'trophy-outline', iconActive: 'trophy' },
   profile: { title: 'Perfil', icon: 'person-outline', iconActive: 'person' },
 };

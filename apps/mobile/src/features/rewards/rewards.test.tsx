@@ -5,6 +5,7 @@ import { createMockRepositories } from '@/data/mock';
 import { AuthError } from '@/domain/auth/types';
 import { ScopeDisposedError } from '@/domain/profile';
 import { PublicCupidScreen } from '@/features/reputation/PublicCupidScreen';
+import { RankingScreen } from '@/features/reputation/RankingScreen';
 import { ReputationCard } from '@/features/reputation/ReputationCard';
 import { ReputationScreen } from '@/features/reputation/ReputationScreen';
 import { installFakeReputation } from '@/features/reputation/testKit';
@@ -42,18 +43,19 @@ const demo = (ui: React.ReactElement) =>
 const noScores = () => expect(screen.queryByText(/%|puntos|puntuación/i)).toBeNull();
 
 const frame = reward('featured_frame', {
-  name: 'Marco de Cupido destacado',
+  name: 'Marco de nivel',
   state: 'unlocked',
   requirements: [{ kind: 'min_level', level: 3, met: true }],
   current: grant('g1'),
 });
 const spotlight = reward('level_spotlight', {
-  name: 'Cupido destacado del mes',
+  name: 'Temporada en Descubrir',
   category: 'visibility',
   kind: 'temporary',
   durationDays: 30,
   repeatable: true,
   state: 'active',
+  requirements: [{ kind: 'min_level', level: 3, met: true }],
   current: grant('g2', {
     rewardId: 'level_spotlight',
     occurrence: 'level-3',
@@ -68,26 +70,27 @@ beforeEach(() => {
   mockReplace.mockClear();
 });
 
-describe('Centro de recompensas', () => {
+describe('Tu camino (centro de recompensas)', () => {
   it('explains how rewards are earned when there are none, without pushing to vote more', async () => {
     await show(<RewardsScreen />, setup());
     expect(await screen.findByText('0 beneficios activos')).toBeTruthy();
     expect(screen.getByTestId('rewards-empty')).toHaveTextContent(/No hace falta recomendar más/);
     expect(screen.getByTestId('rewards-next')).toHaveTextContent(
-      'Próxima: Marco de Cupido destacado. Te falta: Nivel «Cupido destacado» o superior.',
+      'Próxima: Marco de nivel. Te falta: Nivel «Cupido destacado» o superior.',
     );
     expect(screen.getByTestId('reward-featured_frame').props.accessibilityLabel).toBe(
-      'Marco de Cupido destacado, Reconocimiento · Por conseguir, Condiciones de featured_frame',
+      'Marco de nivel, Reconocimiento · Por conseguir, Condiciones de featured_frame',
     );
     expect(screen.queryByTestId('reward-celebration')).toBeNull();
     noScores();
   });
 
-  it('groups active, earned, revoked and pending rewards with their context', async () => {
+  it('places each reward on the level that gives it, with badge rewards apart', async () => {
     await show(
       <RewardsScreen />,
       setup({
         data: overview({
+          level: 3,
           activeCount: 1,
           unlockedCount: 3,
           nextReward: null,
@@ -101,35 +104,46 @@ describe('Centro de recompensas', () => {
             reward('rising_spotlight', {
               state: 'expired',
               current: grant('g3', { endsAt: '2026-12-01T00:00:00Z' }),
+              requirements: [
+                { kind: 'badge', badge: 'good_eye', met: true },
+                { kind: 'max_level', level: 3, met: true },
+              ],
             }),
             reward('sustained_quality', {
               state: 'revoked',
               current: grant('g4', { revokeReason: 'integrity_review' }),
+              requirements: [{ kind: 'badge', badge: 'steady', met: false }],
             }),
-            reward('next_one', { state: 'available' }),
           ],
         }),
       }),
     );
-    const active = await screen.findByTestId('rewards-active');
-    expect(within(active).getByText('Hasta el 9 de enero de 2027')).toBeTruthy();
-    const earned = screen.getByTestId('rewards-earned');
+    // El nivel actual sale de la reputación (nivel 2 en el kit): el 3 es el siguiente.
+    const third = await screen.findByTestId('path-level-3');
+    expect(within(third).getByText('Siguiente')).toBeTruthy();
+    expect(within(third).getByTestId('reward-featured_frame')).toBeTruthy();
+    expect(within(third).getByText('Hasta el 9 de enero de 2027')).toBeTruthy();
+    expect(within(third).getByTestId('path-next-requirements')).toHaveTextContent(
+      /Conexiones \(aceptación mutua\)1 de 3/,
+    );
+    // La repetible sale solo en el primer nivel que la da.
     expect(
-      within(earned).getByText('Vuelve si recuperas el nivel Cupido de confianza'),
-    ).toBeTruthy();
-    expect(within(earned).getByText('Terminó el 1 de diciembre de 2026')).toBeTruthy();
-    expect(within(earned).getByTestId('reward-featured_frame')).toBeTruthy();
+      within(screen.getByTestId('path-level-4')).queryByTestId('reward-level_spotlight'),
+    ).toBeNull();
+    const fifth = screen.getByTestId('path-level-5');
     expect(
-      within(screen.getByTestId('rewards-revoked')).getByText(
-        'Retirada tras una revisión de integridad',
-      ),
+      within(fifth).getByText('Vuelve si recuperas el nivel Cupido de confianza'),
     ).toBeTruthy();
-    expect(
-      within(screen.getByTestId('rewards-pending')).getByText(/Se activará en unos minutos/),
-    ).toBeTruthy();
+    expect(within(screen.getByTestId('path-level-2')).getByText('Tu nivel')).toBeTruthy();
+    expect(within(screen.getByTestId('path-level-2')).getByText(/^Desde el /)).toBeTruthy();
+    const withBadges = screen.getByTestId('rewards-badges');
+    expect(within(withBadges).getByText('Terminó el 1 de diciembre de 2026')).toBeTruthy();
+    expect(within(withBadges).getByText('Retirada tras una revisión de integridad')).toBeTruthy();
+    expect(await within(withBadges).findByText(/Insignia «Buen ojo»/)).toBeTruthy();
     expect(screen.getByText('1 beneficio activo')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('reward-featured_frame'));
     expect(mockPush).toHaveBeenCalledWith('/rewards/featured_frame');
+    noScores();
   });
 
   it('says it is paused while the account has a measure', async () => {
@@ -162,7 +176,7 @@ describe('Centro de recompensas', () => {
     const s = setup();
     const held = s.api.hold('GET /cupid/rewards');
     await show(<RewardsScreen />, s);
-    expect(await screen.findByLabelText('Cargando tus recompensas…')).toBeTruthy();
+    expect(await screen.findByLabelText('Cargando tu camino…')).toBeTruthy();
     await act(async () => held.release());
   });
 
@@ -185,9 +199,10 @@ describe('Centro de recompensas', () => {
     expect(await screen.findByText('Las recompensas son de las cuentas')).toBeTruthy();
   });
 
-  it('turns «Aparecer en Descubrir Cupidos» on and off and reports a failure', async () => {
+  it('turns «Aparecer en Descubrir Cupidos» on and off from the Logros settings', async () => {
     const s = setup();
-    await show(<RewardsScreen />, s);
+    await show(<ReputationScreen inTab />, s);
+    await fireEvent.press(await screen.findByTestId('open-logros-settings'));
     const toggle = await screen.findByTestId('toggle-spotlight');
     expect(toggle.props.accessibilityRole).toBe('switch');
     expect(toggle).not.toBeChecked();
@@ -208,7 +223,7 @@ describe('Centro de recompensas', () => {
 
   it('says when you are being shown', async () => {
     await show(
-      <RewardsScreen />,
+      <ReputationScreen inTab />,
       setup({
         data: overview({
           spotlight: {
@@ -220,8 +235,9 @@ describe('Centro de recompensas', () => {
         }),
       }),
     );
+    await fireEvent.press(await screen.findByTestId('open-logros-settings'));
     expect(await screen.findByTestId('spotlight-note')).toHaveTextContent(
-      'Ahora apareces en Cupidos destacados.',
+      'Ahora apareces en «En temporada», en Descubrir.',
     );
   });
 });
@@ -235,17 +251,28 @@ describe('Celebración de desbloqueo', () => {
       celebrate: [grant('g1'), grant('g2', { rewardId: 'level_spotlight' })],
     });
 
-  it('shows one at a time and marks each as seen', async () => {
+  it('groups every pending reward in one card and marks them all as seen at once', async () => {
     const s = setup({ data: two() });
     await show(<RewardsScreen />, s);
-    expect(await screen.findByText('Has desbloqueado «Marco de Cupido destacado»')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Entendido' })).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('celebration-dismiss'));
-    expect(await screen.findByText('Has desbloqueado «Cupido destacado del mes»')).toBeTruthy();
+    const card = await screen.findByTestId('reward-celebration');
+    expect(within(card).getByText('Tienes novedades')).toBeTruthy();
+    expect(within(card).getByText('2 novedades desde tu última visita')).toBeTruthy();
+    expect(within(card).getByText('«Marco de nivel»')).toBeTruthy();
+    expect(within(card).getByText('«Temporada en Descubrir»')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('celebration-view'));
-    expect(mockPush).toHaveBeenCalledWith('/rewards/level_spotlight');
+    expect(mockPush).toHaveBeenCalledWith('/rewards');
     await waitFor(() => expect(s.server.seen).toEqual(['g1', 'g2']));
+    expect(s.api.calls.filter((c) => c.path === '/cupid/rewards/seen')).toHaveLength(1);
     expect(screen.queryByTestId('reward-celebration')).toBeNull();
+  });
+
+  it('names a single reward and opens it', async () => {
+    const s = setup({ data: overview({ items: [frame], celebrate: [grant('g1')] }) });
+    await show(<RewardsScreen />, s);
+    expect(await screen.findByText('Has desbloqueado «Marco de nivel»')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Seguir' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('celebration-view'));
+    expect(mockPush).toHaveBeenCalledWith('/rewards/featured_frame');
   });
 
   it('does not come back this session when saving «seen» fails', async () => {
@@ -267,7 +294,7 @@ describe('Celebración de desbloqueo', () => {
     expect(screen.queryByTestId('reward-celebration')).toBeNull();
   });
 
-  it('also appears in the «Ranking» tab', async () => {
+  it('also appears in the «Logros» tab', async () => {
     await show(<ReputationScreen inTab />, setup({ data: two() }));
     expect(await screen.findByTestId('reward-celebration')).toBeTruthy();
   });
@@ -294,7 +321,7 @@ describe('Detalle de recompensa', () => {
     expect(screen.getByText('Temporal: 30 días desde que la consigues')).toBeTruthy();
     expect(screen.getByText('Se puede repetir: una vez por cada nivel nuevo')).toBeTruthy();
     expect(screen.getByText('No se acumula')).toBeTruthy();
-    expect(screen.getByLabelText('Nivel «Cupido destacado» o superior. Pendiente')).toBeTruthy();
+    expect(screen.getByLabelText('Nivel «Cupido destacado» o superior. Cumplido')).toBeTruthy();
     expect(
       within(screen.getByTestId('reward-current')).getByText(/Termina el 9 de enero/),
     ).toBeTruthy();
@@ -343,7 +370,7 @@ describe('Historial', () => {
     expect(await screen.findByTestId('history-a')).toBeTruthy();
     expect(screen.queryByTestId('history-d')).toBeNull();
     expect(screen.getByTestId('history-a').props.accessibilityLabel).toMatch(
-      /^Marco de Cupido destacado, Obtenida, Obtenida el 10 de diciembre de 2026/,
+      /^Marco de nivel, Obtenida, Obtenida el 10 de diciembre de 2026/,
     );
     s.api.failNext('GET /cupid/rewards/history?cursor', apiError(422, 'invalid_cursor'));
     await fireEvent.press(screen.getByTestId('history-more'));
@@ -371,7 +398,7 @@ describe('Historial', () => {
   });
 });
 
-describe('Ranking: recompensas y Descubrir Cupidos', () => {
+describe('Logros: tu camino y Descubrir Cupidos', () => {
   const discover = {
     available: true,
     generatedAt: '2026-12-24T00:00:00Z',
@@ -390,47 +417,67 @@ describe('Ranking: recompensas y Descubrir Cupidos', () => {
     ],
   };
 
-  it('links to the rewards with the active count and lists discovered Cupids', async () => {
-    await show(<ReputationScreen inTab />, setup({ discover, data: overview({ activeCount: 2 }) }));
-    const link = await screen.findByRole('button', {
-      name: 'Recompensas · 2 beneficios activos',
-    });
-    await fireEvent.press(link);
+  it('links to «Tu camino» with what the Cupid already has and the next level perks', async () => {
+    await show(
+      <ReputationScreen inTab />,
+      setup({ data: overview({ activeCount: 1, items: [frame, spotlight] }) }),
+    );
+    expect(await screen.findByTestId('path-owned')).toHaveTextContent(
+      'Tienes «Marco de nivel» y «Temporada en Descubrir».',
+    );
+    expect(screen.getByTestId('level-perks')).toHaveTextContent(
+      'Al subir consigues «Marco de nivel» y «Temporada en Descubrir»',
+    );
+    await fireEvent.press(screen.getByTestId('open-rewards'));
+    expect(mockPush).toHaveBeenCalledWith('/rewards');
+    expect(screen.queryByTestId('discover-cupids')).toBeNull();
+    noScores();
+  });
+
+  it('lists «En temporada» and «Promesas» in the «Descubrir» tab of the ranking', async () => {
+    await show(<RankingScreen initialTab="discover" />, setup({ discover }));
     const featured = await screen.findByTestId('discover-section-featured');
-    expect(within(featured).getByText('Cupidos destacados')).toBeTruthy();
-    expect(within(featured).getByText('Destacado por su trayectoria')).toBeTruthy();
+    expect(within(featured).getByText('En temporada')).toBeTruthy();
     expect(within(featured).getByTestId('frame')).toBeTruthy();
     expect(within(featured).getByText('De confianza')).toBeTruthy();
     expect(within(featured).getByText('Calidad sostenida')).toBeTruthy();
     expect(await within(featured).findByText('Primera conexión')).toBeTruthy();
     expect(screen.getByTestId('discover-h-Ana').props.accessibilityLabel).toBe(
-      'Ana, Cupido destacado, Sello: Alta, Marco destacado, De confianza, Calidad sostenida, Insignias: Primera conexión',
+      'Ana, Cupido destacado, Marco de nivel, De confianza, Calidad sostenida, Insignias: Primera conexión',
     );
-    expect(screen.getByText('Nuevos Cupidos con potencial')).toBeTruthy();
+    expect(screen.getByText('Promesas')).toBeTruthy();
+    expect(screen.queryByText(/Sello:/)).toBeNull();
     await fireEvent.press(screen.getByTestId('discover-h-Beto'));
-    expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/rewards', '/reputation/cupid/h-Beto']);
+    expect(mockPush).toHaveBeenCalledWith('/reputation/cupid/h-Beto');
     noScores();
   });
 
-  it('hides the section when unavailable or failing', async () => {
-    const s = setup();
-    await show(<ReputationScreen />, s);
-    await screen.findByTestId('open-rewards');
-    expect(screen.queryByTestId('discover-cupids')).toBeNull();
+  it('explains an empty «Descubrir» and offers a retry when it fails', async () => {
+    await show(<RankingScreen initialTab="discover" />, setup());
+    expect(await screen.findByText('Ahora no hay Cupidos en Descubrir')).toBeTruthy();
     await screen.unmount();
     const failing = setup({ discover });
     failing.api.failNext('GET /cupid/discover', new AuthError({ kind: 'network' }));
-    await show(<ReputationScreen />, failing);
-    await screen.findByTestId('reputation-summary');
-    expect(screen.queryByTestId('discover-cupids')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
+    await show(<RankingScreen initialTab="discover" />, failing);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByTestId('discover-section-featured')).toBeTruthy();
   });
 
-  it('keeps a plain link when rewards fail to load', async () => {
+  it('switches between «General» and «Descubrir»', async () => {
+    await show(<RankingScreen />, setup({ discover }));
+    expect(await screen.findByRole('tab', { name: 'General', selected: true })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('ranking-tab-discover'));
+    expect(await screen.findByTestId('discover-section-rising')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Descubrir', selected: true })).toBeTruthy();
+  });
+
+  it('keeps the «Tu camino» link when rewards fail to load', async () => {
     const s = setup();
     s.api.failNext('GET /cupid/rewards', apiError(500, 'x'));
     await show(<ReputationScreen />, s);
-    expect(await screen.findByRole('button', { name: 'Recompensas' })).toBeTruthy();
+    expect(await screen.findByTestId('open-rewards')).toHaveTextContent(
+      /Cada nivel trae algo nuevo/,
+    );
   });
 
   it('adds the link to the profile card', async () => {
@@ -471,11 +518,13 @@ describe('Perfil público', () => {
     });
     await show(<PublicCupidScreen handle="h-Ana" />, s);
     expect(await screen.findByTestId('public-spotlight')).toHaveTextContent(
-      'Destacado en «Nuevos Cupidos con potencial»',
+      'En Descubrir: «Promesas»',
     );
     expect(screen.queryByText(/Posición/)).toBeNull();
     expect(screen.getByText('De confianza')).toBeTruthy();
-    expect(screen.getByText('Marco de Cupido destacado')).toBeTruthy();
+    expect(screen.getByText('Marco de nivel')).toBeTruthy();
+    expect(screen.getByText('Calidad: Alta')).toBeTruthy();
+    expect(screen.queryByText(/Sello:/)).toBeNull();
     expect(s.api.calls.map((c) => c.path)).toContain('/cupid/public/h-Ana');
   });
 

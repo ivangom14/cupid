@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Chip, Icon, type IconName } from '@/components';
 import { colors, radii, spacing } from '@/design';
 import { Monogram } from '@/features/reputation/parts';
+import type { LevelId } from '@/domain/reputation';
 import { MARK_LABEL, type Benefit } from '@/domain/rewards';
 
 const ICONS: readonly IconName[] = [
@@ -32,20 +33,22 @@ export function RewardIcon({ icon, muted }: { icon: string; muted?: boolean }) {
   );
 }
 
-/** Monograma con el marco de Cupido destacado si lo tiene. */
+/** Monograma con el «Marco de nivel» si lo tiene (y el color de su nivel, si se conoce). */
 export function MarkedMonogram({
   name,
   marks,
   size,
+  level,
 }: {
   name: string;
   marks: readonly Benefit[];
   size?: 'md' | 'lg';
+  level?: LevelId;
 }) {
   const framed = marks.includes('public_frame');
   return (
     <View style={[styles.frame, framed && styles.framed]} testID={framed ? 'frame' : undefined}>
-      <Monogram name={name} size={size} />
+      <Monogram name={name} size={size} level={level} />
     </View>
   );
 }

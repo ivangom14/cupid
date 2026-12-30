@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 
 import { ReputationScreen } from '@/features/reputation';
 
-/** Pestaña «Ranking» (Fase 10): nivel, posición, insignias y evolución del Cupido. */
+/** Pestaña «Logros» (Fase 10, rediseño R3): nivel, camino, insignias y clasificación del Cupido. */
 export default function ReputationTab() {
   return <ReputationScreen inTab active={useIsFocused()} />;
 }

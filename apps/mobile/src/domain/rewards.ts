@@ -63,14 +63,14 @@ export const REVOKE_LABEL: Record<PublicRevokeReason, string> = {
 };
 
 export const MARK_LABEL: Record<Extract<Benefit, `public_${string}`>, string> = {
-  public_frame: 'Marco destacado',
+  public_frame: 'Marco de nivel',
   public_seal: 'De confianza',
   public_ribbon: 'Calidad sostenida',
 };
 
 export const SECTION_TITLE: Record<SpotlightSection, string> = {
-  featured: 'Cupidos destacados',
-  rising: 'Nuevos Cupidos con potencial',
+  featured: 'En temporada',
+  rising: 'Promesas',
 };
 
 export const SPOTLIGHT_MISSING_LABEL: Record<SpotlightStatus['missing'][number], string> = {
@@ -154,4 +154,32 @@ export function rewardHint(reward: RewardView): string | null {
 
 export function activeCountLabel(n: number): string {
   return n === 1 ? '1 beneficio activo' : `${n} beneficios activos`;
+}
+
+// ---------- R3 «Tu camino»: las recompensas como hitos de los niveles (sin cambiar reglas) ----------
+
+const minLevelOf = (r: RewardView): number | undefined =>
+  r.requirements.find((q) => q.kind === 'min_level')?.level ?? undefined;
+
+/**
+ * Lo que se consigue AL LLEGAR a `level`: las recompensas cuyo nivel mínimo es ese y las
+ * repetibles «una vez por nivel nuevo» desde su mínimo. Las que dependen de insignias van aparte.
+ */
+export function perksForLevel(level: number, items: readonly RewardView[]): RewardView[] {
+  return items.filter((r) => {
+    if (r.requirements.some((q) => q.kind === 'badge')) return false;
+    const min = minLevelOf(r);
+    if (min === undefined) return false;
+    return r.repeatable ? level >= min : level === min;
+  });
+}
+
+/** Recompensas que se consiguen con insignias (no con un nivel concreto). */
+export function badgeRewards(items: readonly RewardView[]): RewardView[] {
+  return items.filter((r) => r.requirements.some((q) => q.kind === 'badge'));
+}
+
+/** Lo que el Cupido tiene ahora mismo (activas y permanentes obtenidas). */
+export function ownedRewards(items: readonly RewardView[]): RewardView[] {
+  return items.filter((r) => r.state === 'active' || r.state === 'unlocked');
 }

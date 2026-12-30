@@ -145,9 +145,9 @@ cupid/
 │       │   ├── auth/           [3] acceso, register, verify, login, forgot, requirements, expired, disabled, legal
 │       │   ├── account/        [3] cuenta y seguridad, password, sessions, privacy, delete
 │       │   ├── welcome.tsx · onboarding.tsx   (welcome = elegir modo, tras la identidad)
-│       │   ├── (tabs)/         cupid · recommendations («Para ti») · messages [9] · reputation («Ranking») [10] · profile
+│       │   ├── (tabs)/         cupid · recommendations («Para ti») · messages [9] · reputation («Logros», R3) [10] · profile
 │       │   ├── chat/           [9] [id] (conversación)
-│       │   ├── reputation/     [10] badges · ranking (la raíz `/reputation` es la pestaña «Ranking») · cupid/[handle] (perfil público de reputación)
+│       │   ├── reputation/     [10] badges · ranking (`?tab=discover` abre «Descubrir»; la raíz `/reputation` es la pestaña «Logros», R3) · cupid/[handle] (perfil público de reputación)
 │       │   ├── rewards/        [11] index (centro de recompensas) · [rewardId] (detalle) · history
 │       │   ├── notifications/  [12] index (centro de notificaciones) · settings (preferencias)
 │       │   ├── profile/        [2] setup · preview · edit/[section]
@@ -165,11 +165,11 @@ cupid/
 │       │   │                   [4] sync, autosave, consent (tarjeta de consentimiento), localImport, saveErrors
 │       │   ├── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo; [4] subida al servidor (hooks); [8] aviso de fotos propias no visibles
 │       │   ├── chat/           [9] ConversationsScreen (lista), ConversationScreen (historial, compositor, scroll, lectura), MessageBubble, Composer, outbox (cola en memoria, mismo clientMessageId), cache, useKeyboardInset, hooks
-│       │   ├── reputation/     [10] ReputationCard (Perfil), ReputationScreen, BadgesScreen, RankingScreen (paginada, posición propia fija), PublicCupidScreen, RecommendationFeedback (detalle de conexión), HistoryChart, parts (Monogram, ProgressBar, RequirementRow, BadgeTag), hooks; sin mock: oculto en la demo
-│       │   ├── rewards/        [11] RewardsScreen, RewardDetailScreen, RewardHistoryScreen, RewardCelebration, SpotlightToggle, DiscoverCupids (pestaña «Ranking»), RewardCard, parts (marcas públicas), hooks; sin mock: oculto en la demo
+│       │   ├── reputation/     [10] ReputationCard (Perfil), ReputationScreen (pestaña «Logros», R3: nivel y meta, camino, insignias, clasificación), LevelMedallion, BadgeMedal, PathTrack, LogrosSheets (ajustes y «Cómo se gana»), recognitions (novedades locales por cuenta), BadgesScreen (cuadrícula + detalle), RankingScreen («General | Descubrir», posición propia fija), PublicCupidScreen, RecommendationFeedback (detalle de conexión), parts (Monogram, ProgressBar, RequirementRow, BadgeTag, LinkCard), hooks; sin mock: oculto en la demo
+│       │   ├── rewards/        [11] RewardsScreen («Tu camino», R3), RewardDetailScreen, RewardHistoryScreen, RewardCelebration (celebración única, R3), SpotlightToggle, DiscoverCupids (pestaña «Descubrir» de la clasificación), RewardCard, parts (marcas públicas), hooks; sin mock: oculto en la demo
 │       │   ├── notifications/  [12] NotificationBell (cabecera de las pestañas), NotificationsScreen + NotificationRow, SettingsScreen, DevicePushSection, PushPrompt (permiso contextual), hooks; sin mock: oculto en la demo
 │       │   └── safety/         [8] SafetyMenu («⋯» en Cupido, Para ti y conexión) + SafetySheet (bloquear / denunciar en pasos), Centro de seguridad, bloqueados, guía, mis denuncias, medidas y apelación, SuspendedScreen + SuspensionGuard (dentro de AppGate), hooks, mensajes
-│       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet, Icon + iconPaths [R2: iconos propios]…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath; 4: CityField]
+│       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet, Sheet [R3: hoja inferior común], Icon + iconPaths [R2: iconos propios]…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath; 4: CityField]
 │       ├── platform/           [2E] viewportGuard (teclado/scroll) y focusVisible (foco solo con teclado), con variantes `.web`
 │       ├── push/               [12] native (único contacto con `expo-notifications`, carga diferida; canales de Android), registration (registro/baja del dispositivo; token solo en memoria), useDevicePush, PushBridge (navegación desde push, contador)
 │       ├── domain/             auth/ [3] (tipos, resolveAuthRoute, validación, mensajes); reglas puras: roles, afinidad, etiquetas [1–1C]; profile/ [2] (tipos, catálogo, edad, fechas y `crop` [2E], validación, completitud, vista pública)

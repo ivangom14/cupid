@@ -140,14 +140,18 @@ async function inViewport(p, selector) {
   await card.screenshot({ path: path.join(SHOTS, 'app-card.png') });
   await C.p.locator(T('open-reputation')).click();
   await C.p.waitForTimeout(1500);
-  ok('Mi reputación: pantalla con requisitos del siguiente nivel', await C.p.locator(T('reputation-screen')).isVisible() && (await C.p.locator('[data-testid^="requirement-"]').count()) >= 2);
+  ok('Logros: medallón de nivel y lo que falta para el siguiente', await C.p.locator(T('reputation-screen')).isVisible() && (await C.p.locator(T('level-medallion')).isVisible()) && (await C.p.locator('[data-testid^="requirement-"]').count()) >= 1);
   const screenText = await C.p.locator(T('reputation-screen')).innerText();
-  ok('Requisito de calidad sin cifras (cumplido/pendiente)', /Calidad/.test(screenText) && !/0[.,]\d{2}/.test(screenText));
+  ok('Requisito de acierto sin cifras (pendiente) y sin «Sello»', /Acierto/.test(screenText) && !/0[.,]\d{2}/.test(screenText) && !/Sello/.test(screenText));
   await C.p.screenshot({ path: path.join(SHOTS, 'app-reputation.png'), fullPage: true });
+  // R3: la participación voluntaria está en «⋯» (Ajustes de Logros).
+  await C.p.locator(T('open-logros-settings')).click();
+  await C.p.waitForTimeout(800);
   const toggle = C.p.locator(T('toggle-ranking'));
   await toggle.scrollIntoViewIfNeeded();
   if ((await toggle.getAttribute('aria-checked')) !== 'true') await toggle.click();
   await C.p.waitForTimeout(1500);
+  await C.p.locator(T('logros-settings-close')).click();
   const status = await api('GET', '/cupid/reputation', c1Tok);
   ok('Alta voluntaria en la clasificación desde la app', status.json.ranking.participating === true);
   ok('No elegible todavía: falta nivel y resultados', status.json.ranking.missing.includes('level'), JSON.stringify(status.json.ranking.missing));
@@ -219,18 +223,18 @@ async function inViewport(p, selector) {
   await sCard.scrollIntoViewIfNeeded().catch(() => {});
   ok('320×568: tarjeta del perfil con nivel', /Cupido/.test(await sCard.innerText()));
   await sCard.screenshot({ path: path.join(SHOTS, 'app-card-320.png') });
-  // Pestaña «Ranking» en la barra inferior: raíz sin «Atrás» y la posición propia arriba.
+  // Pestaña «Logros» (R3) en la barra inferior: raíz sin «Atrás»; medallón y meta a la vista.
   await S.p.locator(T('tab-reputation')).click();
   await S.p.waitForTimeout(2000);
-  ok('320×568: pestaña «Ranking» con la posición arriba y sin «Atrás»',
-    (await inViewport(S.p, T('ranking-position'))) && (await S.p.locator(T('reputation-back')).count()) === 0);
-  await S.p.screenshot({ path: path.join(SHOTS, 'app-tab-ranking-320.png') });
+  ok('320×568: pestaña «Logros» con el medallón y la meta arriba, sin «Atrás»',
+    (await inViewport(S.p, T('level-medallion'))) && (await inViewport(S.p, T('reputation-goal'))) && (await S.p.locator(T('reputation-back')).count()) === 0);
+  await S.p.screenshot({ path: path.join(SHOTS, 'app-tab-logros-320.png') });
 
   // Pantalla grande (iPad Pro 11).
   const L = await login(b, CUPIDO1, devices['iPad Pro 11']);
   await L.p.goto('http://localhost:8081/reputation/ranking', { waitUntil: 'networkidle' });
   await L.p.waitForTimeout(2000);
-  ok('Pantalla grande: lista completa de la clasificación', (await L.p.locator('[data-testid^="ranking-entry-"], [data-testid^="ranking-top-"]').count()) >= 6);
+  ok('Pantalla grande: lista completa de la clasificación', (await L.p.locator('[data-testid^="ranking-entry-"]').count()) >= 6);
   await L.p.screenshot({ path: path.join(SHOTS, 'app-ranking-ipad.png') });
 
   // Baja voluntaria: desaparece al momento.

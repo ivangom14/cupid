@@ -1,4 +1,8 @@
-"""Reward catalog `rewards-1` and its pure rules (Phase 11, ADR 0026).
+"""Reward catalog `rewards-2` and its pure rules (Phase 11, ADR 0026).
+
+`rewards-2` (R3) only renames three rewards and the copy that mentioned the old names, so that
+levels, seals and rewards never share a name; ids, kinds, durations and conditions are those of
+`rewards-1`.
 
 The ONE file to edit to add a reward: give it a NEW stable id, a category, a kind, a benefit, an
 icon from the app's set (unknown icons fall back to a generic one), Spanish copy and its
@@ -25,7 +29,7 @@ from enum import StrEnum
 
 from cupid_api.modules.reputation.domain.vocabulary import LevelId
 
-CATALOG_VERSION = "rewards-1"
+CATALOG_VERSION = "rewards-2"
 ONCE = "once"
 
 
@@ -47,8 +51,8 @@ class Benefit(StrEnum):
     PUBLIC_FRAME = "public_frame"  # a frame around the monogram of the public card
     PUBLIC_SEAL = "public_seal"  # the «De confianza» seal on the public card
     PUBLIC_RIBBON = "public_ribbon"  # the «Calidad sostenida» ribbon on the public card
-    SPOTLIGHT_FEATURED = "spotlight_featured"  # eligible for «Cupidos destacados»
-    SPOTLIGHT_RISING = "spotlight_rising"  # eligible for «Nuevos Cupidos con potencial»
+    SPOTLIGHT_FEATURED = "spotlight_featured"  # eligible for «En temporada» (Descubrir)
+    SPOTLIGHT_RISING = "spotlight_rising"  # eligible for «Promesas» (Descubrir)
 
 
 PUBLIC_MARKS: frozenset[Benefit] = frozenset(
@@ -136,7 +140,7 @@ CATALOG: tuple[RewardDefinition, ...] = (
         RewardKind.PERMANENT,
         Benefit.PUBLIC_FRAME,
         "sparkles",
-        "Marco de Cupido destacado",
+        "Marco de nivel",
         "Llegaste al nivel Cupido destacado gracias a recomendaciones que acaban en conexiones.",
         "Un marco especial alrededor de tu inicial en tu tarjeta pública de Cupido.",
         "Alcanza el nivel Cupido destacado.",
@@ -160,9 +164,9 @@ CATALOG: tuple[RewardDefinition, ...] = (
         RewardKind.TEMPORARY,
         Benefit.SPOTLIGHT_FEATURED,
         "star",
-        "Cupido destacado del mes",
-        "Cada nuevo nivel a partir de Cupido destacado te da una temporada de visibilidad.",
-        "Durante 30 días puedes aparecer, por turnos con otros Cupidos, en «Cupidos destacados»"
+        "Temporada en Descubrir",
+        "Cada nivel nuevo a partir de Cupido destacado te da una temporada de visibilidad.",
+        "Durante 30 días puedes aparecer, por turnos con otros Cupidos, en «Descubrir»"
         " si activas «Aparecer en Descubrir Cupidos».",
         "Sube a un nivel nuevo desde Cupido destacado en adelante (una vez por nivel).",
         (_lvl(LevelId.NOTABLE),),
@@ -175,9 +179,9 @@ CATALOG: tuple[RewardDefinition, ...] = (
         RewardKind.TEMPORARY,
         Benefit.SPOTLIGHT_RISING,
         "trending-up",
-        "Nuevo Cupido con potencial",
+        "Promesa de Cupido",
         "Acertaste desde tus primeras recomendaciones.",
-        "Durante 14 días puedes aparecer, por turnos, en «Nuevos Cupidos con potencial»"
+        "Durante 14 días puedes aparecer, por turnos, entre las promesas de «Descubrir»"
         " si activas «Aparecer en Descubrir Cupidos».",
         "Consigue la insignia «Buen ojo» antes de pasar del nivel Cupido destacado.",
         (_badge("good_eye"), RewardRequirement(RequirementKind.MAX_LEVEL, level=LevelId.NOTABLE)),

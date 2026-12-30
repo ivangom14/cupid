@@ -7,7 +7,7 @@ import { SECTION_TITLE, SPOTLIGHT_MISSING_LABEL, type SpotlightStatus } from '@/
 import { useSpotlightParticipation } from './hooks';
 
 function note(s: SpotlightStatus): string | null {
-  if (s.featuredNow) return `Ahora apareces en ${SECTION_TITLE[s.featuredNow]}.`;
+  if (s.featuredNow) return `Ahora apareces en «${SECTION_TITLE[s.featuredNow]}», en Descubrir.`;
   if (!s.participating) return null;
   if (s.missing.length > 0) {
     return `Aún no puedes aparecer. Falta: ${s.missing.map((m) => SPOTLIGHT_MISSING_LABEL[m]).join('; ')}.`;
@@ -21,7 +21,7 @@ export function SpotlightToggle({ status }: { status: SpotlightStatus }) {
   const text = note(status);
   return (
     <View style={styles.box} testID="spotlight-settings">
-      <AppText variant="h2" accessibilityRole="header">
+      <AppText variant="title" accessibilityRole="header">
         Descubrir Cupidos
       </AppText>
       <ToggleRow

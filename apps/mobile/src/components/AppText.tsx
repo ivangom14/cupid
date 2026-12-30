@@ -11,6 +11,7 @@ export type TextTone =
   | 'onPrimary'
   | 'onStrong'
   | 'onNight'
+  | 'onNightMuted'
   | 'onAccentSoft'
   | 'onLilac';
 
@@ -25,6 +26,7 @@ export const toneColors: Record<TextTone, string> = {
   onPrimary: colors.onPrimary,
   onStrong: colors.onStrong,
   onNight: colors.onNight,
+  onNightMuted: colors.onNightMuted,
   onAccentSoft: colors.onAccentSoft,
   onLilac: colors.onLilac,
 };

@@ -56,7 +56,7 @@ async def test_overview_detail_history_and_seen(bed: Bed) -> None:
     reward_policy(bed)
     me, other = await _star(bed, "Ada"), await _star(bed, "Bea")
     body = (await me.get("/cupid/rewards")).json()
-    assert body["catalogVersion"] == "rewards-1" and body["policyVersion"] == "rwd-1"
+    assert body["catalogVersion"] == "rewards-2" and body["policyVersion"] == "rwd-1"
     assert next(i["id"] for i in body["items"]) == "featured_frame"
     assert len(body["items"]) == 5 and body["unlockedCount"] == 3
     detail = (await me.get("/cupid/rewards/level_spotlight")).json()

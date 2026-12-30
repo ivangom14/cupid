@@ -269,6 +269,21 @@ Detalle, matriz de preparación y plan de beta: [phases/13](phases/13-hardening-
 - **Criterio de salida:** validación del propietario (checklist de la fase 13) y revisión jurídica; los bloqueantes de la matriz (MFA admin, moderación operativa, textos legales, infraestructura, SMTP y copias automáticas) pasan a la Fase 14 o a contratación.
 - **No hecho / fuera de alcance:** CAPTCHA, S3, MFA real, push real, `LISTEN/NOTIFY` (una sola instancia), varios workers, navegador E2E 8–12 sin ejecutar, C-08, C-11…C-14.
 
+## R3 — Pestaña «Logros» ✅ 🧪 (pendiente de tu validación)
+
+Encargo transversal de diseño ([phases/R3](phases/R3-ranking-rewards-redesign-proposal.md), [ADR 0031](decisions/0031-pestana-logros-y-catalogo-rewards-2.md)). Criterios cumplidos:
+- cuatro bloques (nivel y meta, Tu camino, Insignias, Clasificación);
+- el medallón es el protagonista;
+- se ve qué falta y qué se gana;
+- las insignias no saturan la pantalla;
+- la clasificación es secundaria y voluntaria con las reglas actuales;
+- «Descubrir» es una pestaña propia;
+- hay una única celebración;
+- las microanimaciones respetan «reducir movimiento»;
+- `rewards-2` solo renombra.
+
+Pendiente: tu validación (L1–L14). La **fase 2** («recomendaciones en juego» y resumen mensual) queda **aplazada** hasta tu autorización.
+
 ## S1 — Perfil simplificado y frases de Cupido ✅ 🧪 (pendiente de tu validación)
 
 Encargo transversal fuera de la numeración de fases ([phases/S1](phases/S1-simplified-profile-and-quips.md)). Criterios: perfil con básicos, fotos, «Sobre ti» (bio, ocupación, ≤ 5 de 10 intereses) y preferencias; preguntas, estilo de vida y rasgos eliminados en todas las capas con migración segura; motor `aff-2`; frase de Cupido por pareja persistida, con respaldo local y proveedor LLM desactivado por defecto. Pendiente: tu validación, revisión jurídica antes de activar el proveedor y decidir el modelo.

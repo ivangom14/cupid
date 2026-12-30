@@ -9,11 +9,13 @@ import { apiError, createFakeApi } from '@/test/fakeApi';
 import { installFakeConnections } from '@/test/fakeConnections';
 import { installFakeRewards } from '@/features/rewards/testKit';
 import { renderWithProviders } from '@/test/utils';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { BadgesScreen } from './BadgesScreen';
 import { PublicCupidScreen } from './PublicCupidScreen';
 import { RankingScreen } from './RankingScreen';
 import { ReputationCard } from './ReputationCard';
+import { SEEN_KEY } from './recognitions';
 import { ReputationScreen } from './ReputationScreen';
 import { entry, installFakeReputation, myReputation, type FakeReputation } from './testKit';
 
@@ -134,82 +136,165 @@ describe('ReputationCard', () => {
   });
 });
 
-describe('Mi reputación', () => {
-  it('is the root of the «Ranking» tab: no back button and the own position stands out', async () => {
-    const s = setup({
-      mine: myReputation({
-        ranking: {
-          participating: true,
-          eligible: true,
-          missing: [],
-          available: true,
-          position: 3,
-          positionDelta: 2,
-        },
-      }),
+describe('Logros', () => {
+  const ranked = (over: Partial<ReturnType<typeof myReputation>['ranking']> = {}) =>
+    myReputation({
+      level: 3,
+      progress: {
+        fraction: 0.5,
+        nextLevel: 4,
+        requirements: [
+          { id: 'recommendations', current: 20, target: 15, met: true },
+          { id: 'connections', current: 6, target: 6, met: true },
+          { id: 'months', current: 1, target: 2, met: false },
+          { id: 'quality', met: false },
+        ],
+      },
+      ranking: {
+        participating: true,
+        eligible: true,
+        missing: [],
+        available: true,
+        position: 1,
+        positionDelta: 2,
+        ...over,
+      },
     });
-    await show(<ReputationScreen inTab />, s);
-    expect(await screen.findByTestId('ranking-position')).toHaveTextContent(
-      /Tu posición3\.ºSube 2 puestos esta semana/,
-    );
-    expect(screen.getByRole('header', { name: 'Ranking' })).toBeTruthy();
+
+  it('is the root of the «Logros» tab: medallion, goal and the four blocks, without scores', async () => {
+    await show(<ReputationScreen inTab />, setup());
+    const hero = await screen.findByTestId('reputation-summary');
+    expect(screen.getByRole('header', { name: 'Logros' })).toBeTruthy();
     expect(screen.queryByTestId('reputation-back')).toBeNull();
+    expect(within(hero).getByText('Cupido en prácticas')).toBeTruthy();
+    expect(within(hero).getByText('Nivel 2 de 6')).toBeTruthy();
+    expect(screen.getByTestId('reputation-message')).toHaveTextContent(
+      '1 conexión ha nacido de tus recomendaciones.',
+    );
+    const ring = screen.getByRole('progressbar', { name: 'Avance hacia el siguiente nivel' });
+    expect(ring.props['aria-valuenow']).toBe(55);
+    expect(ring.props['aria-valuetext']).toBe('1 de 3 requisitos cumplidos para Cupido destacado');
+    // Solo lo que falta (los requisitos sin cifras, como pendientes) y cuántos ya se cumplen.
+    expect(screen.getByTestId('reputation-goal')).toHaveTextContent(
+      /^Para ser Cupido destacado te falta:/,
+    );
+    expect(screen.getByTestId('requirement-connections').props.accessibilityLabel).toBe(
+      'Conexiones (aceptación mutua): 1 de 3',
+    );
+    expect(screen.getByTestId('requirement-quality').props.accessibilityLabel).toBe(
+      'Acierto de tus recomendaciones: Pendiente',
+    );
+    expect(screen.queryByTestId('requirement-recommendations')).toBeNull();
+    expect(screen.getByTestId('requirements-met')).toHaveTextContent('1 requisito ya cumplido');
+    expect(screen.getByTestId('reputation-tip')).toHaveTextContent(/«No encajan» nunca te resta/);
+    for (const id of ['open-rewards', 'open-badges', 'ranking-summary', 'open-how-it-works']) {
+      expect(screen.getByTestId(id)).toBeTruthy();
+    }
+    // Sin «Sello», tendencia, gráfica ni «Descubrir» en la pantalla principal.
+    expect(screen.queryByText(/Sello|Tendencia/)).toBeNull();
+    expect(screen.queryByTestId('history-chart')).toBeNull();
+    expect(screen.queryByTestId('discover-cupids')).toBeNull();
     noScores();
   });
 
-  it('keeps «Atrás» outside the tab and hides the position until there is one', async () => {
+  it('shows the path and the badge shelf: last earned and the next one', async () => {
+    await show(<ReputationScreen />, setup());
+    const path = await screen.findByTestId('open-rewards');
+    expect(path.props.accessibilityLabel).toBe(
+      'Tu camino: nivel 2 de 6. Ver niveles y recompensas',
+    );
+    const shelf = await screen.findByTestId('badge-shelf');
+    expect(within(shelf).getByText('Primera conexión')).toBeTruthy();
+    expect(within(shelf).getByText('Siguiente: Constancia')).toBeTruthy();
+    expect(
+      within(shelf).getAllByTestId('medal-earned', { includeHiddenElements: true }),
+    ).toHaveLength(1);
+    expect(
+      within(shelf).getAllByTestId('medal-next', { includeHiddenElements: true }),
+    ).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('open-badges'));
+    await fireEvent.press(path);
+    expect(mockPush.mock.calls.map((c) => c[0])).toEqual(['/reputation/badges', '/rewards']);
+  });
+
+  it('keeps «Atrás» outside the tab', async () => {
     await show(<ReputationScreen />, setup());
     await screen.findByTestId('reputation-summary');
     expect(screen.getByTestId('reputation-back')).toBeTruthy();
-    expect(screen.queryByTestId('ranking-position')).toBeNull();
   });
 
-  it('lists requirements (hidden ones only as met or pending) and the evolution', async () => {
-    await show(<ReputationScreen />, setup());
-    expect(await screen.findByText('Para llegar a Cupido destacado')).toBeTruthy();
-    expect(screen.getByTestId('requirement-connections').props.accessibilityLabel).toBe(
-      'Conexiones (aceptación mutua): 1 de 3. Pendiente',
+  it('shows the own position, who shares it and only rises', async () => {
+    const s = setup({
+      mine: ranked(),
+      ranking: [
+        entry(1, 'Nuria', { isMe: true }),
+        entry(1, 'Álvaro'),
+        entry(1, 'Pablo'),
+        entry(4, 'Elena'),
+      ],
+    });
+    await show(<ReputationScreen inTab />, s);
+    const card = await screen.findByTestId('ranking-position');
+    expect(card).toHaveTextContent(/1\.º/);
+    expect(await screen.findByTestId('ranking-shared')).toHaveTextContent(
+      'Compartido con Álvaro y Pablo',
     );
-    expect(screen.getByTestId('requirement-quality').props.accessibilityLabel).toBe(
-      'Calidad de tus recomendaciones: Pendiente. Pendiente',
-    );
-    expect(screen.getByText('Sello: Buena')).toBeTruthy();
-    const chart = await screen.findByTestId('history-chart');
-    expect(chart.props.accessibilityLabel).toBe(
-      'Evolución de tu nivel. noviembre de 2026: Nuevo Cupido; diciembre de 2026: Cupido en prácticas',
-    );
-    expect(screen.getByTestId('how-it-works')).toBeTruthy();
-    noScores();
+    expect(screen.getByTestId('ranking-rise')).toHaveTextContent('Subes 2 puestos esta semana');
+    await fireEvent.press(card);
+    expect(mockPush).toHaveBeenCalledWith('/reputation/ranking');
+    await screen.unmount();
+    await show(<ReputationScreen inTab />, setup({ mine: ranked({ positionDelta: -3 }) }));
+    await screen.findByTestId('ranking-position');
+    expect(screen.queryByTestId('ranking-rise')).toBeNull();
+    expect(screen.queryByText(/Baja/)).toBeNull();
   });
 
-  it('explains an empty history', async () => {
-    await show(<ReputationScreen />, setup({ history: { points: [], levelChanges: [] } }));
-    expect(await screen.findByTestId('history-empty')).toBeTruthy();
+  it('explains when the ranking unlocks, without a toggle on the screen', async () => {
+    await show(
+      <ReputationScreen />,
+      setup({ mine: myReputation({ ranking: { ...myReputation().ranking, missing: ['level'] } }) }),
+    );
+    expect(await screen.findByTestId('ranking-note')).toHaveTextContent(
+      'Se abre en el nivel 3 (Cupido destacado) con al menos 10 recomendaciones con resultado. Es voluntaria.',
+    );
+    expect(screen.queryByTestId('join-ranking')).toBeNull();
+    expect(screen.queryByTestId('toggle-ranking')).toBeNull();
   });
 
-  it('joins and leaves the ranking only when the person toggles it', async () => {
+  it('invites an eligible Cupid to join, and joins only on request', async () => {
+    const s = setup({ mine: ranked({ participating: false, position: null }) });
+    await show(<ReputationScreen />, s);
+    await fireEvent.press(await screen.findByTestId('join-ranking'));
+    await waitFor(() => expect(s.server.mine.ranking.participating).toBe(true));
+    expect(s.api.calls.find((c) => c.method === 'PUT')).toMatchObject({
+      path: '/cupid/reputation/ranking-participation',
+      body: { participate: true },
+    });
+  });
+
+  it('joins and leaves the ranking from the settings sheet', async () => {
     const s = setup();
     await show(<ReputationScreen />, s);
+    await fireEvent.press(await screen.findByTestId('open-logros-settings'));
     const toggle = await screen.findByTestId('toggle-ranking');
     expect(toggle.props.accessibilityRole).toBe('switch');
     expect(toggle).not.toBeChecked();
     await fireEvent.press(toggle);
     await waitFor(() => expect(screen.getByTestId('toggle-ranking')).toBeChecked());
-    expect(s.api.calls.find((c) => c.method === 'PUT')).toMatchObject({
-      path: '/cupid/reputation/ranking-participation',
-      body: { participate: true },
-    });
     await fireEvent.press(screen.getByTestId('toggle-ranking'));
     await waitFor(() => expect(s.server.mine.ranking.participating).toBe(false));
+    await fireEvent.press(screen.getByTestId('open-reward-history'));
+    expect(mockPush).toHaveBeenCalledWith('/rewards/history');
   });
 
   it('says what is missing to appear and reports a failed change', async () => {
     const s = setup({
       mine: myReputation({
+        level: 3,
         ranking: {
           participating: true,
           eligible: false,
-          missing: ['level', 'review'],
+          missing: ['results', 'review'],
           available: true,
           position: null,
           positionDelta: null,
@@ -218,21 +303,50 @@ describe('Mi reputación', () => {
     });
     await show(<ReputationScreen />, s);
     expect(await screen.findByTestId('ranking-note')).toHaveTextContent(
-      'Aún no apareces. Falta: alcanzar el nivel mínimo; que termine una revisión de actividad.',
+      'Aún no apareces. Falta: que más de tus recomendaciones tengan resultado; que termine una revisión de actividad.',
     );
+    await fireEvent.press(screen.getByTestId('open-logros-settings'));
     s.api.failNext('PUT /cupid/reputation', new AuthError({ kind: 'network' }));
-    await fireEvent.press(screen.getByTestId('toggle-ranking'));
+    await fireEvent.press(await screen.findByTestId('toggle-ranking'));
     expect(await screen.findByTestId('participation-error')).toBeTruthy();
   });
 
-  it('keeps the main actions in the fixed footer, outside the scroll', async () => {
+  it('explains how reputation is earned in a sheet', async () => {
     await show(<ReputationScreen />, setup());
-    await screen.findByTestId('reputation-summary');
-    const scroll = screen.container.queryAll((n) => n.type === 'RCTScrollView')[0]!;
-    expect(within(scroll).queryByTestId('open-ranking')).toBeNull();
-    expect(screen.getByTestId('open-ranking')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('open-ranking'));
-    expect(mockPush).toHaveBeenCalledWith('/reputation/ranking');
+    await fireEvent.press(await screen.findByTestId('open-how-it-works'));
+    const sheet = await screen.findByTestId('how-it-works');
+    expect(within(sheet).getByText('Importa más acertar que recomendar mucho.')).toBeTruthy();
+    expect(within(sheet).getByText('6. Cupido referente')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('how-it-works-done'));
+    await waitFor(() => expect(screen.queryByTestId('how-it-works')).toBeNull());
+  });
+
+  it('says it is paused, dims the medallion and hides the goal', async () => {
+    await show(<ReputationScreen />, setup({ mine: myReputation({ paused: true }) }));
+    expect(await screen.findByTestId('reputation-message')).toHaveTextContent(
+      /en pausa mientras tu cuenta tenga una medida activa/,
+    );
+    expect(screen.queryByTestId('reputation-goal')).toBeNull();
+  });
+
+  it('celebrates the top level and has no next goal', async () => {
+    await show(
+      <ReputationScreen />,
+      setup({
+        mine: myReputation({
+          level: 6,
+          progress: { fraction: 1, nextLevel: null, requirements: [] },
+        }),
+      }),
+    );
+    expect(await screen.findByTestId('reputation-goal')).toHaveTextContent(
+      'Has llegado al nivel más alto. Ahora cuenta mantener tus aciertos.',
+    );
+    expect(
+      screen.getByRole('progressbar', { name: 'Avance hacia el siguiente nivel' }).props[
+        'aria-valuetext'
+      ],
+    ).toBe('Has llegado al nivel más alto');
   });
 
   it('retries after a failed load', async () => {
@@ -256,14 +370,91 @@ describe('Mi reputación', () => {
   });
 });
 
+describe('Novedades de Logros', () => {
+  const seen = (snapshot: object) => ({ [SEEN_KEY]: JSON.stringify(snapshot) });
+  const showWith = (s: ReturnType<typeof setup>, storage?: Record<string, string>) =>
+    renderWithProviders(<ReputationScreen inTab />, {
+      auth: signedIn,
+      repositories: s.repositories,
+      roles: ['cupid'],
+      storage,
+    });
+
+  it('celebrates nothing on the first visit and remembers what was seen', async () => {
+    await showWith(setup());
+    await screen.findByTestId('badge-shelf');
+    expect(screen.queryByTestId('reward-celebration')).toBeNull();
+    await waitFor(async () =>
+      expect(
+        JSON.parse((await AsyncStorage.getItem(`cupii.scope.acc-a.${SEEN_KEY}`)) ?? 'null'),
+      ).toEqual({ level: 2, nextLevel: 3, badges: ['first_connection'], met: ['recommendations'] }),
+    );
+  });
+
+  it('groups a level-up and a new badge in one celebration and saves them when closed', async () => {
+    const s = setup();
+    await showWith(s, seen({ level: 1, nextLevel: 2, badges: [], met: [] }));
+    const card = await screen.findByTestId('reward-celebration');
+    expect(within(card).getByText('¡Ya eres Cupido en prácticas!')).toBeTruthy();
+    expect(within(card).getByText('2 novedades desde tu última visita')).toBeTruthy();
+    expect(await within(card).findByText('Insignia «Primera conexión»')).toBeTruthy();
+    await fireEvent.press(within(card).getByTestId('celebration-dismiss'));
+    expect(screen.queryByTestId('reward-celebration')).toBeNull();
+    await waitFor(async () =>
+      expect(
+        JSON.parse((await AsyncStorage.getItem(`cupii.scope.acc-a.${SEEN_KEY}`)) ?? 'null'),
+      ).toMatchObject({ level: 2, badges: ['first_connection'] }),
+    );
+  });
+
+  it('never announces a level going down', async () => {
+    await showWith(
+      setup(),
+      seen({ level: 3, nextLevel: 4, badges: ['first_connection'], met: [] }),
+    );
+    await screen.findByTestId('badge-shelf');
+    expect(screen.queryByTestId('reward-celebration')).toBeNull();
+  });
+
+  it('waits while the tab is not focused', async () => {
+    const s = setup();
+    await renderWithProviders(<ReputationScreen inTab active={false} />, {
+      auth: signedIn,
+      repositories: s.repositories,
+      roles: ['cupid'],
+      storage: seen({ level: 1, nextLevel: 2, badges: [], met: [] }),
+    });
+    await screen.findByTestId('reputation-summary');
+    expect(screen.queryByTestId('reward-celebration')).toBeNull();
+  });
+});
+
 describe('Insignias', () => {
-  it('groups by category, dates the earned ones and bars only visible progress', async () => {
+  it('shows a grid by category: earned, the next one and locked, with details in a sheet', async () => {
     await show(<BadgesScreen />, setup());
     const earned = await screen.findByTestId('badge-first_connection');
-    expect(within(earned).getByText('Conseguida el 10 de diciembre de 2026')).toBeTruthy();
-    expect(within(screen.getByTestId('category-quality')).getByText('Cómo good_eye')).toBeTruthy();
-    expect(within(screen.getByTestId('badge-good_eye')).queryByRole('progressbar')).toBeNull();
-    const steady = within(screen.getByTestId('badge-steady')).getByRole('progressbar', {
+    expect(earned.props.accessibilityLabel).toBe(
+      'Primera conexión. Conseguida el 10 de diciembre de 2026',
+    );
+    expect(
+      within(earned).getByTestId('medal-earned', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('badge-steady').props.accessibilityLabel).toBe(
+      'Constancia. Pendiente. La siguiente',
+    );
+    expect(
+      within(screen.getByTestId('category-quality')).getByTestId('medal-locked', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('badges-count')).toHaveTextContent('Tienes 1 de 3.');
+    await fireEvent.press(screen.getByTestId('badge-good_eye'));
+    const sheet = await screen.findByTestId('badge-detail');
+    expect(within(sheet).getByText('Cómo good_eye')).toBeTruthy();
+    expect(within(sheet).queryByRole('progressbar')).toBeNull();
+    await fireEvent.press(within(sheet).getByTestId('badge-detail-close'));
+    await fireEvent.press(screen.getByTestId('badge-steady'));
+    const steady = within(await screen.findByTestId('badge-detail')).getByRole('progressbar', {
       name: 'Avance de Constancia',
     });
     expect(steady.props['aria-valuenow']).toBe(34);
@@ -297,25 +488,25 @@ describe('Clasificación', () => {
     expect(screen.queryByTestId('ranking-more')).toBeNull();
   });
 
-  it('shows shared positions, highlights the first three and paginates', async () => {
+  it('shows compact rows with shared positions, only rises, and paginates', async () => {
     const s = setup({ ranking: list });
     await show(<RankingScreen />, s);
-    expect(await screen.findByTestId('ranking-top-h-Ana')).toBeTruthy();
-    expect(screen.getByTestId('ranking-top-h-Beto')).toBeTruthy();
-    expect(screen.queryByTestId('ranking-top-h-Dani')).toBeNull();
-    expect(screen.getByText('Sube 2 puestos')).toBeTruthy();
-    expect(screen.getByText('Baja 1 puesto')).toBeTruthy();
-    expect(screen.getByText('Nuevo en la clasificación')).toBeTruthy();
-    expect(await screen.findByText('Primera conexión')).toBeTruthy();
-    // El lector de pantalla oye también la variación, «Nuevo» y las insignias.
-    expect(screen.getByTestId('ranking-entry-h-Ana').props.accessibilityLabel).toMatch(
-      /Sube 2 puestos, Insignias: Primera conexión$/,
+    const ana = await screen.findByTestId('ranking-entry-h-Ana');
+    expect(screen.getByText('Cupido experto · Sube 2')).toBeTruthy();
+    expect(screen.queryByText(/Baja/)).toBeNull();
+    expect(screen.getByText('Cupido experto · Nuevo')).toBeTruthy();
+    expect(screen.queryByText(/Sello|Calidad:/)).toBeNull();
+    // El lector de pantalla oye la posición compartida, la subida y las insignias.
+    await waitFor(() =>
+      expect(ana.props.accessibilityLabel).toBe(
+        'Posición 1, compartida: Ana, Cupido experto, Sube 2, Insignias: Primera conexión',
+      ),
     );
     expect(screen.getByTestId('ranking-entry-h-Cris').props.accessibilityLabel).toMatch(
-      /Nuevo en la clasificación/,
+      /^Posición 3: Cris, Cupido experto, Nuevo$/,
     );
     // La posición propia queda fija aunque aún no se haya cargado la página donde está.
-    expect(screen.getByTestId('ranking-me')).toHaveTextContent(/Tu posición: 5 de 5/);
+    expect(screen.getByTestId('ranking-me')).toHaveTextContent(/Tu posición: 5\.º de 5/);
     expect(screen.queryByTestId('ranking-entry-h-Yo')).toBeNull();
     await fireEvent.press(screen.getByTestId('ranking-more'));
     expect(await screen.findByTestId('ranking-entry-h-Yo')).toBeTruthy();

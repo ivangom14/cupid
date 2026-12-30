@@ -66,7 +66,7 @@ El reparto lo decide el cálculo real (`rep-1`); el plan de votos se comprobó c
 
 | Cupido | Nivel | Recomendaciones / resueltas / aciertos | Ranking | Insignias | Recompensas |
 |---|---|---|---|---|---|
-| Nuria | Destacado | 12 / 10 / 4 | 1.º (compartido) | Primera conexión, Buen ojo, Conector | Marco de Cupido destacado, Cupido destacado del mes, Nuevo Cupido con potencial |
+| Nuria | Destacado | 12 / 10 / 4 | 1.º (compartido) | Primera conexión, Buen ojo, Conector | Marco de nivel, Temporada en Descubrir, Promesa de Cupido |
 | Pablo | Destacado | 13 / 10 / 4 | 1.º (compartido) | ídem | ídem |
 | Álvaro | Destacado | 11 / 10 / 4 | 1.º (compartido) | ídem | ídem |
 | Elena | Destacado | 12 / 11 / 4 | 4.º (compartido) | ídem | ídem |

@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Card } from '@/components';
+import { AppText, Card, ErrorState, LoadingState } from '@/components';
 import { pressFeedback } from '@/components/interaction';
 import { MIN_TOUCH, spacing } from '@/design';
-import { LEVELS, TIER_LABEL, type BadgeView } from '@/domain/reputation';
+import { LEVELS, type BadgeView } from '@/domain/reputation';
 import { MARK_LABEL, SECTION_TITLE, type SpotlightCupid } from '@/domain/rewards';
 import { useBadges } from '@/features/reputation/hooks';
 import { BadgeTags } from '@/features/reputation/parts';
@@ -33,7 +33,6 @@ function CupidCard({
   const label = [
     cupid.firstName,
     level,
-    `Sello: ${TIER_LABEL[cupid.tier]}`,
     ...marks,
     badgeNames.length > 0 ? `Insignias: ${badgeNames.join(', ')}` : null,
   ]
@@ -49,11 +48,11 @@ function CupidCard({
       style={(state) => [styles.pressable, pressFeedback(state, undefined, focusVisible)]}
     >
       <Card style={styles.card}>
-        <MarkedMonogram name={cupid.firstName} marks={cupid.recognitions} />
+        <MarkedMonogram name={cupid.firstName} marks={cupid.recognitions} level={cupid.level} />
         <View style={styles.flex}>
           <AppText variant="bodyStrong">{cupid.firstName}</AppText>
           <AppText variant="caption" tone="muted">
-            {level} · Sello: {TIER_LABEL[cupid.tier]}
+            {level}
           </AppText>
           <MarkChips marks={cupid.recognitions} />
           <BadgeTags ids={cupid.featuredBadges} catalog={catalog} />
@@ -63,15 +62,33 @@ function CupidCard({
   );
 }
 
-/** «Descubrir Cupidos» dentro de la pestaña «Ranking». Oculto si no hay nada que mostrar. */
-export function DiscoverCupids() {
+const SECTION_NOTE = {
+  featured: 'Con una temporada de visibilidad por su nuevo nivel',
+  rising: 'Cupidos nuevos que ya aciertan',
+} as const;
+
+/**
+ * Secciones de «Descubrir» («En temporada» y «Promesas»), en la pestaña «Descubrir» de la
+ * clasificación (R3). Sin nada que mostrar, `empty` (o nada).
+ */
+export function DiscoverCupids({ empty = null }: { empty?: React.ReactNode }) {
   const router = useRouter();
   const repo = useRewardsRepository();
   const query = useDiscover();
   const badges = useBadges(repo !== undefined);
   const data = query.data;
   const sections = data?.available ? data.sections.filter((s) => s.items.length > 0) : [];
-  if (!repo || sections.length === 0) return null;
+  if (!repo) return null;
+  if (query.isPending) return <LoadingState label="Cargando Descubrir…" />;
+  if (query.isError && !data) {
+    return (
+      <ErrorState
+        message="No hemos podido cargar Descubrir."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+  if (sections.length === 0) return <>{empty}</>;
   return (
     <View style={styles.box} testID="discover-cupids">
       {sections.map((section) => (
@@ -81,7 +98,7 @@ export function DiscoverCupids() {
               {SECTION_TITLE[section.id]}
             </AppText>
             <AppText variant="caption" tone="muted">
-              Destacado por su trayectoria
+              {SECTION_NOTE[section.id]}
             </AppText>
           </View>
           {section.items.map((cupid) => (

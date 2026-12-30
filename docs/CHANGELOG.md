@@ -2,6 +2,20 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-29 · R3 — Pestaña «Logros» (rediseño de Ranking, insignias y recompensas)
+
+- Estudio y propuesta (`prototypes/ranking-redesign/`); el propietario aprueba la alternativa A · «Tu camino» ([ADR 0031](decisions/0031-pestana-logros-y-catalogo-rewards-2.md)).
+- App: la pestaña «Ranking» pasa a **«Logros»** con cuatro bloques. Son el nivel y la meta (medallón con anillo por requisito, solo lo que falta y lo que se gana al subir), Tu camino, Insignias (vitrina 3 + siguiente) y Clasificación (secundaria, con posición compartida y solo subidas).
+  - «Tu camino» (`/rewards`) muestra los 6 niveles en vertical.
+  - Insignias es una cuadrícula con el detalle en una hoja.
+  - La clasificación tiene las pestañas «General | Descubrir»; «Cupidos destacados» pasan a «Descubrir».
+  - Los ajustes voluntarios van en «⋯».
+  - Las novedades se agrupan en una **celebración única**, con un solo `PUT /seen`. El nivel y las insignias se detectan en local por cuenta.
+  - Hay microanimaciones sobrias, ninguna con «reducir movimiento».
+  - Se retira `HistoryChart`. Nuevo componente común `Sheet`.
+- API: catálogo **`rewards-2`**, que solo cambia los nombres: «Marco de nivel», «Temporada en Descubrir» y «Promesa de Cupido». Las secciones se titulan «En temporada» y «Promesas», y el tramo de calidad se muestra como «Calidad: …». Sin cambios de reglas, BD, contratos ni rutas.
+- Sin dependencias nuevas. App Jest 1300/1300; API 2538/2538; contratos al día. Detalle: [phases/R3](phases/R3-ranking-rewards-redesign-proposal.md).
+
 ## 2026-12-28 · Demo completa: 10 usuarios con actividad (solo desarrollo)
 
 - `devtools/showcase.py` + `make demo-completa[-show|-clean]`: 10 cuentas ficticias (30-43 años, `…full@example.com`, contraseña común de desarrollo `123456ivan` con Argon2id) con perfil completo y fotos de la demo; votos, recomendaciones, decisiones, 4 matches, 22 mensajes, valoraciones, caducidad, reputación, insignias, recompensas, ranking (5 Cupidos, posiciones compartidas) y «Descubrir Cupidos», todo por los servicios del producto. Idempotente. Guía: [DEMO_USERS](DEMO_USERS.md).

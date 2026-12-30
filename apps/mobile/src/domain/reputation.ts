@@ -2,13 +2,14 @@
 // `contracts` (no se duplican); aquí solo el error tipado, los textos en español y utilidades puras.
 // Sin porcentajes ni puntuaciones: el servidor nunca los envía y la app no los inventa.
 import type {
+  BadgeView,
   LevelId,
   LevelRequirement,
   MessageKey,
+  MyReputation,
   RankingStatus,
   ReputationErrorCode,
   Tier,
-  Trend,
 } from '@/contracts/api.generated';
 
 export type {
@@ -85,19 +86,126 @@ export const MESSAGES: Record<MessageKey, string> = {
   paused: 'Tu reputación está en pausa mientras tu cuenta tenga una medida activa.',
 };
 
-export const TREND_LABEL: Record<Trend, string> = {
-  rising: 'Tendencia: al alza',
-  steady: 'Tendencia: estable',
-  falling: 'Tendencia: en ajuste',
-};
-
+/** Textos de requisito (R3: dicen qué cuenta de verdad; una «recomendación» es un «¡Flechazo!» tuyo
+ * que ayudó a que la pareja recibiera la propuesta en «Para ti»). */
 export const REQUIREMENT_LABEL: Record<LevelRequirement['id'], string> = {
-  recommendations: 'Recomendaciones',
+  recommendations: 'Flechazos tuyos que llegan a «Para ti»',
   connections: 'Conexiones (aceptación mutua)',
   months: 'Meses distintos con conexiones',
-  quality: 'Calidad de tus recomendaciones',
+  quality: 'Acierto de tus recomendaciones',
   conversations: 'Conexiones que van a más',
 };
+
+/** Tramo de calidad tal como se muestra en la tarjeta pública (R3: «sello» solo es la recompensa). */
+export function qualityLabel(tier: Tier): string {
+  return `Calidad: ${TIER_LABEL[tier]}`;
+}
+
+/**
+ * Nivel desde el que se puede entrar en la clasificación (`rep-1`, ADR 0025 §6: nivel ≥ Cupido
+ * destacado y ≥ 10 resultados). Solo para explicarlo; la elegibilidad la decide el servidor.
+ */
+export const RANKING_MIN_LEVEL: LevelId = 3;
+export const RANKING_MIN_RESULTS = 10;
+
+/** Lo último que el Cupido ya vio en «Logros» (local, por cuenta): base de las novedades. */
+export interface SeenSnapshot {
+  level: LevelId;
+  nextLevel: LevelId | null;
+  badges: string[];
+  met: string[];
+}
+
+export function snapshotOf(r: MyReputation): SeenSnapshot {
+  return {
+    level: r.level,
+    nextLevel: r.progress.nextLevel,
+    badges: r.recentBadges.map((b) => b.id),
+    met: r.progress.requirements.filter((q) => q.met).map((q) => q.id),
+  };
+}
+
+export interface Novelties {
+  /** Nivel nuevo alcanzado desde la última visita (solo subidas). */
+  levelUp: LevelId | null;
+  /** Insignias conseguidas desde la última visita. */
+  badges: string[];
+  /** Índices de segmentos del anillo recién cumplidos (mismo nivel objetivo). */
+  freshSegments: number[];
+}
+
+export const NO_NOVELTIES: Novelties = { levelUp: null, badges: [], freshSegments: [] };
+
+/**
+ * Novedades frente a lo ya visto. Sin instantánea previa (primera visita o dispositivo nuevo) no hay
+ * nada que celebrar: no se inventan hitos ya vividos. Una bajada nunca se anuncia.
+ */
+export function noveltiesSince(prev: SeenSnapshot | null, r: MyReputation): Novelties {
+  if (!prev) return NO_NOVELTIES;
+  const levelUp = r.level > prev.level ? r.level : null;
+  const badges = r.recentBadges.map((b) => b.id).filter((id) => !prev.badges.includes(id));
+  const sameGoal = levelUp === null && prev.nextLevel === r.progress.nextLevel;
+  const freshSegments = sameGoal
+    ? r.progress.requirements.flatMap((q, i) => (q.met && !prev.met.includes(q.id) ? [i] : []))
+    : [];
+  return { levelUp, badges, freshSegments };
+}
+
+export interface RingSegment {
+  id: LevelRequirement['id'] | 'top';
+  met: boolean;
+  /** 0–1: avance visible del segmento (los requisitos sin cifras son 0 o 1). */
+  fraction: number;
+}
+
+/** Un segmento por requisito del siguiente nivel; en el nivel más alto, un anillo completo. */
+export function ringSegments(progress: MyReputation['progress']): RingSegment[] {
+  if (progress.nextLevel === null) return [{ id: 'top', met: true, fraction: 1 }];
+  return progress.requirements.map((r) => {
+    const numeric = typeof r.current === 'number' && typeof r.target === 'number' && r.target > 0;
+    const fraction = r.met
+      ? 1
+      : numeric
+        ? Math.min(1, (r.current as number) / (r.target as number))
+        : 0;
+    return { id: r.id, met: r.met, fraction };
+  });
+}
+
+/** «2 de 4 requisitos cumplidos» (texto accesible del anillo; sin porcentajes visibles). */
+export function ringText(progress: MyReputation['progress']): string {
+  if (progress.nextLevel === null) return 'Has llegado al nivel más alto';
+  const met = progress.requirements.filter((r) => r.met).length;
+  return `${met} de ${progress.requirements.length} requisitos cumplidos para ${LEVELS[progress.nextLevel].name}`;
+}
+
+/** La siguiente insignia: la pendiente con más avance visible o, si no hay, la primera pendiente. */
+export function nextBadge(badges: readonly BadgeView[]): BadgeView | undefined {
+  const pending = badges.filter((b) => !b.earned);
+  const withProgress = pending
+    .filter((b) => typeof b.progress === 'number')
+    .sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0));
+  return withProgress[0] ?? pending[0];
+}
+
+/** Insignias conseguidas, de la más reciente a la más antigua. */
+export function earnedBadges(badges: readonly BadgeView[]): BadgeView[] {
+  return badges
+    .filter((b) => b.earned)
+    .sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
+}
+
+/** «Ana», «Ana y Luis», «Ana, Luis y Eva». */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+}
+
+/** Solo las subidas se anuncian en «Logros» (una bajada nunca se destaca). */
+export function riseLabel(delta: number | null | undefined): string | null {
+  if (!delta || delta <= 0) return null;
+  return `Subes ${delta} ${delta === 1 ? 'puesto' : 'puestos'} esta semana`;
+}
 
 /** Los requisitos sin cifras (calidad, conversaciones) solo dicen «Cumplido» o «Pendiente». */
 export function requirementDetail(r: LevelRequirement): string {
@@ -145,12 +253,4 @@ export function formatMonth(month: string): { short: string; long: string } {
 
 export function initialOf(name: string): string {
   return name.trim().charAt(0).toLocaleUpperCase('es');
-}
-
-/** Variación de puestos frente a ~7 días antes (positivo = sube); `null` = sin historial. */
-export function deltaLabel(delta: number | null | undefined): string | null {
-  if (delta === null || delta === undefined) return null;
-  if (delta === 0) return 'Sin cambios';
-  const n = Math.abs(delta);
-  return `${delta > 0 ? 'Sube' : 'Baja'} ${n} ${n === 1 ? 'puesto' : 'puestos'}`;
 }

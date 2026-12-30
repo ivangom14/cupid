@@ -107,7 +107,7 @@ async function go(p, url) {
   const accountId = (await api('GET', '/account', c1)).json?.id;
   const ov = await api('GET', '/cupid/rewards', c1);
   const byId = Object.fromEntries((ov.json.items || []).map((i) => [i.id, i]));
-  ok('Catálogo rewards-1 con 5 recompensas', ov.status === 200 && ov.json.items.length === 5, ov.json.catalogVersion);
+  ok('Catálogo de recompensas (rewards-2) con 5 recompensas', ov.status === 200 && ov.json.items.length === 5, ov.json.catalogVersion);
   ok('Marco obtenido (permanente) y ventana de visibilidad activa', byId.featured_frame?.state === 'unlocked' && byId.level_spotlight?.state === 'active', `${byId.featured_frame?.state}/${byId.level_spotlight?.state}`);
   ok('Ventana temporal con fin en UTC a 30 días', !!byId.level_spotlight?.current?.endsAt && Math.round((Date.parse(byId.level_spotlight.current.endsAt) - Date.parse(byId.level_spotlight.current.startsAt)) / 864e5) === 30);
   ok('Celebraciones pendientes (no vistas)', ov.json.celebrate.length >= 2, String(ov.json.celebrate.length));
@@ -140,7 +140,7 @@ async function go(p, url) {
   cli('spotlight');
   const disc = await api('GET', '/cupid/discover', c1);
   const featured = (disc.json.sections || []).find((s) => s.id === 'featured');
-  ok('«Descubrir»: Cupidos destacados con consentimiento (5 voluntarios)', disc.json.available && featured && featured.items.length === 5, JSON.stringify((disc.json.sections || []).map((s) => [s.id, s.items.length])));
+  ok('«Descubrir»: «En temporada» con consentimiento (5 voluntarios)', disc.json.available && featured && featured.items.length === 5, JSON.stringify((disc.json.sections || []).map((s) => [s.id, s.items.length])));
   ok('«Descubrir» sin fotos, ids ni puntuación; con marcas', featured && featured.items.every((i) => i.recognitions.includes('public_frame')) && !/"score"|"accountId"|photo|url/i.test(disc.text));
   const pub = await api('GET', `/cupid/public/${featured.items[0].handle}`, c1);
   ok('Tarjeta pública por «Descubrir» (sin posición de ranking)', pub.status === 200 && pub.json.position === null && pub.json.spotlight === 'featured', JSON.stringify({ p: pub.json.position, s: pub.json.spotlight }));
@@ -160,9 +160,9 @@ async function go(p, url) {
   const b = await chromium.launch();
   const C = await login(b, CUPIDO1, devices['iPhone 13']);
   await go(C.p, '/rewards');
-  ok('Centro de recompensas visible', await C.p.locator(T('rewards-screen')).isVisible());
+  ok('«Tu camino» (centro de recompensas) visible', await C.p.locator(T('rewards-screen')).isVisible());
   const cel = C.p.locator(T('reward-celebration'));
-  ok('Celebración del desbloqueo visible', await cel.isVisible().catch(() => false));
+  ok('Celebración única de los desbloqueos visible', (await cel.isVisible().catch(() => false)) && (await cel.count()) === 1);
   await C.p.screenshot({ path: path.join(SHOTS, 'app-celebration.png') });
   let dismissed = 0;
   while ((await cel.count()) && (await cel.isVisible().catch(() => false)) && dismissed < 5) {
@@ -175,9 +175,15 @@ async function go(p, url) {
   await go(C.p, '/rewards');
   ok('Recargar no vuelve a celebrar', (await C.p.locator(T('reward-celebration')).count()) === 0);
   const rtext = (await C.p.locator(T('rewards-screen')).innerText()).replace(/\s+/g, ' ');
-  ok('Centro: activas, obtenidas y por conseguir', /Activas/.test(rtext) && /Obtenidas/.test(rtext) && /Por conseguir/.test(rtext), rtext.slice(0, 160));
-  ok('Centro sin cifras de puntuación ni porcentajes', !/%|0[.,]\d{2}/.test(rtext));
+  ok('Tu camino: seis niveles y recompensas por nivel e insignias', (await C.p.locator('[data-testid^="path-level-"]').count()) === 6 && /Tu nivel/.test(rtext) && /Marco de nivel/.test(rtext), rtext.slice(0, 160));
+  ok('Tu camino sin cifras de puntuación ni porcentajes', !/%|0[.,]\d{2}/.test(rtext));
   await C.p.screenshot({ path: path.join(SHOTS, 'app-rewards.png'), fullPage: true });
+  // R3: el consentimiento de «Descubrir» está en «⋯» de la pestaña «Logros».
+  await go(C.p, '/');
+  await C.p.locator(T('tab-reputation')).click();
+  await C.p.waitForTimeout(2500);
+  await C.p.locator(T('open-logros-settings')).click();
+  await C.p.waitForTimeout(800);
   const tg = C.p.locator(T('toggle-spotlight'));
   await tg.scrollIntoViewIfNeeded();
   if ((await tg.getAttribute('aria-checked')) !== 'true') await tg.click();
@@ -185,19 +191,18 @@ async function go(p, url) {
   const st = await api('GET', '/cupid/rewards', c1);
   ok('Alta voluntaria en «Descubrir» desde la app', st.json.spotlight.participating === true);
   await C.p.locator(T('spotlight-settings')).screenshot({ path: path.join(SHOTS, 'app-spotlight-toggle.png') });
+  await C.p.locator(T('logros-settings-close')).click();
   await go(C.p, '/rewards/level_spotlight');
   const dtext = (await C.p.locator(T('reward-detail-screen')).innerText()).replace(/\s+/g, ' ');
   ok('Detalle: beneficio, duración y fecha de fin', /30 días/.test(dtext) && /Hasta|hasta|Termina|termina/.test(dtext), dtext.slice(0, 200));
   await C.p.screenshot({ path: path.join(SHOTS, 'app-reward-detail.png'), fullPage: true });
   await go(C.p, '/rewards/history');
   ok('Historial en la app', (await C.p.locator('[data-testid^="history-"]').count()) >= 2);
-  // Pestaña «Ranking»: sección «Descubrir Cupidos».
-  await go(C.p, '/');
-  await C.p.locator(T('tab-reputation')).click();
-  await C.p.waitForTimeout(2500);
+  // R3: «Descubrir» es una pestaña propia de la clasificación (fuera de la pantalla principal).
+  await go(C.p, '/reputation/ranking?tab=discover');
   const dc = C.p.locator(T('discover-cupids'));
   await dc.scrollIntoViewIfNeeded().catch(() => {});
-  ok('Pestaña «Ranking»: «Descubrir Cupidos» con tarjetas', (await dc.isVisible()) && (await C.p.locator(`${T('discover-section-featured')} [data-testid^="discover-"]`).count()) >= 3);
+  ok('Clasificación › «Descubrir»: «En temporada» con tarjetas', (await dc.isVisible()) && (await C.p.locator(`${T('discover-section-featured')} [data-testid^="discover-"]`).count()) >= 3);
   ok('«Descubrir» sin imágenes', (await dc.locator('img').count()) === 0);
   await dc.screenshot({ path: path.join(SHOTS, 'app-discover.png') });
   const firstCard = C.p.locator(`${T('discover-section-featured')} [data-testid^="discover-"]`).first();
@@ -215,12 +220,11 @@ async function go(p, url) {
   await go(S.p, '/rewards/featured_frame');
   ok('320×568: detalle legible', await S.p.locator(T('reward-detail-screen')).isVisible());
   await S.p.screenshot({ path: path.join(SHOTS, 'app-reward-detail-320.png') });
-  await go(S.p, '/');
-  await S.p.locator(T('tab-reputation')).click();
-  await S.p.waitForTimeout(2500);
-  await S.p.locator(T('discover-cupids')).scrollIntoViewIfNeeded().catch(() => {});
+  await go(S.p, '/reputation/ranking');
+  await S.p.locator(T('ranking-tab-discover')).click();
+  await S.p.waitForTimeout(2000);
   await S.p.screenshot({ path: path.join(SHOTS, 'app-discover-320.png') });
-  ok('320×568: «Descubrir» visible en la pestaña', await S.p.locator(T('discover-cupids')).isVisible());
+  ok('320×568: «Descubrir» visible en su pestaña', await S.p.locator(T('discover-cupids')).isVisible());
 
   // ---------- Pantalla grande ----------
   const L = await login(b, CUPIDO1, devices['iPad Pro 11']);

@@ -17,6 +17,7 @@ export { PhotoGallery } from './PhotoGallery';
 export { FLECHAZO_PATHS, FlechazoMark, type FlechazoTone } from './FlechazoMark';
 export { ProfileDetailSheet } from './ProfileDetailSheet';
 export { Screen } from './Screen';
+export { Sheet, type SheetProps } from './Sheet';
 export { ScreenHeader } from './ScreenHeader';
 export { SimulatedTag } from './SimulatedTag';
 export { StatTile } from './StatTile';

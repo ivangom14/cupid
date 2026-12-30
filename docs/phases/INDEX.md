@@ -37,6 +37,7 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | 13 | [Hardening, auditoría integral y preparación para beta cerrada](13-hardening-beta-readiness.md) | 🛠 🧪 (implementada; pendiente de tu validación y de revisión jurídica de B-01; no aceptada) | `722ae95` |
 | R1 | [Propuesta de rediseño UX/UI (prototipo independiente)](R1-redesign-proposal.md) | ✅ 🧪 (Chromium emulado; elegida **Verbena + Lavanda**; no toca la app) | ver git log |
 | R2 | [Implementación de Verbena (bloques 1–3)](R2-verbena-implementation.md) | 🛠 🧪 (Jest + Chromium emulado; pendiente de tu validación) | ver git log |
+| R3 | [Rediseño de «Logros» (antes «Ranking»): insignias, recompensas y clasificación](R3-ranking-rewards-redesign-proposal.md) | ✅ 🧪 (A · «Tu camino» aprobada e implementada; Chromium emulado a 320/375/390/400; pendiente de tu validación; fase 2 aplazada) | — (árbol de trabajo) |
 | S1 | [Perfil simplificado y frases de Cupido (LLM)](S1-simplified-profile-and-quips.md) | ✅ 🧪 (API + Jest; vista emulada; sin commit; pendiente de tu validación; proveedor LLM desactivado) | — (árbol de trabajo) |
 | 14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
 

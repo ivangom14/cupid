@@ -17,10 +17,12 @@ interface Props {
   testID?: string;
   /** Pantalla raíz de una pestaña: sin «Atrás». */
   inTab?: boolean;
+  /** Acciones junto al título (p. ej. «Ajustes de Logros»). */
+  actions?: ReactNode;
 }
 
 /** Marco de las pantallas de reputación: volver, título y pie fijo. */
-export function ReputationPage({ title, children, footer, scroll, testID, inTab }: Props) {
+export function ReputationPage({ title, children, footer, scroll, testID, inTab, actions }: Props) {
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/reputation'));
   return (
@@ -46,6 +48,7 @@ export function ReputationPage({ title, children, footer, scroll, testID, inTab 
             <AppText variant="h1" accessibilityRole="header" style={styles.title}>
               {title}
             </AppText>
+            {actions}
             {inTab ? <NotificationBell /> : null}
           </View>
         </View>

@@ -1,4 +1,4 @@
-"""Pure rules of the reward catalog `rewards-1` and the spotlight policy `rwd-1` (ADR 0026)."""
+"""Pure rules of the reward catalog `rewards-2` and the spotlight policy `rwd-1` (ADR 0026)."""
 
 import uuid
 from dataclasses import replace
@@ -28,7 +28,7 @@ def test_catalog_is_small_valid_and_stable() -> None:
         "rising_spotlight",
         "sustained_quality",
     ]
-    assert r.CATALOG_VERSION == "rewards-1"
+    assert r.CATALOG_VERSION == "rewards-2"
     assert {x.category for x in r.CATALOG} == set(r.RewardCategory)
 
 

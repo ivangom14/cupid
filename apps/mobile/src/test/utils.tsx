@@ -65,6 +65,8 @@ interface Options {
   onboardingSeen?: boolean;
   /** Registro de actividad inicial. `skipped` solo simula datos antiguos de la Fase 1B (se ignoran). */
   activity?: { verdicts?: Record<string, EvaluationVerdict>; skipped?: number };
+  /** Claves locales del ámbito (sin el prefijo `cupii.scope.<…>.`) guardadas antes de renderizar. */
+  storage?: Record<string, string>;
 }
 
 export async function renderWithProviders(ui: ReactElement, options: Options = {}) {
@@ -74,6 +76,7 @@ export async function renderWithProviders(ui: ReactElement, options: Options = {
     auth.scope ? AsyncStorage.setItem(scopedKey(auth.scope, key), value) : Promise.resolve();
   if (options.roles) await seed(ROLES_STORAGE_KEY, JSON.stringify(options.roles));
   if (options.onboardingSeen) await seed(ONBOARDING_STORAGE_KEY, 'true');
+  for (const [key, value] of Object.entries(options.storage ?? {})) await seed(key, value);
   if (options.activity) {
     const { verdicts = {}, skipped = 0 } = options.activity;
     await seed(ACTIVITY_STORAGE_KEY, JSON.stringify({ verdicts, skipped }));

@@ -30,7 +30,7 @@ export function allowedTabs(roles: readonly Role[]): TabName[] {
   if (roles.includes('cupid')) tabs.push('cupid');
   // «Mensajes» (Fase 9) aparece para quien busca pareja, junto a «Para ti»: solo hay chat entre matches.
   if (roles.includes('candidate')) tabs.push('recommendations', 'messages');
-  // «Ranking» (Fase 10): reputación, insignias y clasificación, el aliciente de quien es Cupido.
+  // «Logros» (Fase 10, R3): reputación, insignias y clasificación, el aliciente de quien es Cupido.
   if (roles.includes('cupid')) tabs.push('reputation');
   tabs.push('profile');
   return tabs;
