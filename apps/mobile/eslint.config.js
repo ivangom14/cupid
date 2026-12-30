@@ -7,8 +7,17 @@ module.exports = defineConfig([
   expo,
   prettier,
   {
-    files: ['src/features/**/*', 'src/app/**/*'],
-    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    // Fase 14: `data/mock` es solo material de pruebas automatizadas; ningún código de la app lo
+    // importa (también lo comprueba `src/test/noDemoInRuntime.test.ts`).
+    files: ['src/**/*', 'app.config.ts'],
+    ignores: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      '**/testSupport.ts',
+      '**/testSupport.tsx',
+      'src/test/**',
+      'src/data/mock/**',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -16,7 +25,8 @@ module.exports = defineConfig([
           patterns: [
             {
               group: ['@/data/mock', '@/data/mock/*', '**/data/mock', '**/data/mock/*'],
-              message: 'Screens must not import fixtures or mocks; use repositories via hooks.',
+              message:
+                'The app never imports fixtures or mocks (phase 14): data/mock is test-only.',
             },
           ],
         },

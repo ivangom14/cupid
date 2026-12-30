@@ -293,16 +293,12 @@ async function go(p, url) {
   ok('320×568: «Marcar todas como leídas» visible sin desplazar', await inViewport(S.p, T('notifications-read-all')));
   await S.p.screenshot({ path: path.join(SHOTS, '05-320x568.png') });
 
-  // Demo: sin campana.
+  // Fase 14: sin demo. Sin sesión no hay campana ni ninguna entrada a una demo.
   const dc = await browser.newContext(iphone);
   const dp = await dc.newPage();
   await dp.goto(`${WEB}/`, { waitUntil: 'networkidle' });
-  const demo = dp.getByText('Probar la demo sin cuenta');
-  if (await demo.count()) {
-    await demo.click();
-    await dp.waitForTimeout(3000);
-  }
-  ok('Demo sin campana ni centro', (await dp.locator(T('notification-bell')).count()) === 0);
+  ok('Sin sesión: no existe «Probar la demo sin cuenta»', (await dp.getByText(/demo/i).count()) === 0);
+  ok('Sin sesión: sin campana ni centro', (await dp.locator(T('notification-bell')).count()) === 0);
   await browser.close();
 
   const failed = R.filter(([pass]) => !pass);

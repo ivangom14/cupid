@@ -41,12 +41,11 @@ describe('LandingScreen', () => {
     expect(screen.queryByTestId('social-google')).toBeNull();
   });
 
-  it('demo solo si está disponible, etiquetada como Demo', async () => {
-    const { auth } = await renderAuth(<LandingScreen />, { demoAvailable: true });
-    expect(await screen.findByText('Demo')).toBeTruthy();
-    await press('enter-demo');
-    await waitFor(() => expect(auth.enterDemo).toHaveBeenCalled());
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+  it('no ofrece demo ni perfiles ficticios (Fase 14)', async () => {
+    await renderAuth(<LandingScreen />);
+    await screen.findByTestId('continue-email');
+    expect(screen.queryByTestId('enter-demo')).toBeNull();
+    expect(screen.queryByText(/demo|ficticio|sin cuenta/i)).toBeNull();
   });
 
   it('cuenta nueva con Apple: pide aceptar documentos y reintenta con ellos', async () => {

@@ -269,8 +269,6 @@ export interface MyProfileRepository {
   getDraft(): Promise<ProfileDraft | null>;
   saveDraft(draft: ProfileDraft): Promise<void>;
   discardDraft(): Promise<void>;
-  /** Fotos ficticias de prueba (solo mock); la fuente `api` devuelve `[]`. */
-  listSamplePhotos(): Promise<MyPhoto[]>;
   /** Municipios por prefijo (api: catálogo del servidor; mock: lista local reducida). */
   searchLocalities(query: string): Promise<LocalityOption[]>;
 
@@ -307,8 +305,8 @@ export interface Repositories {
   recommendations: RecommendationRepository;
   profile: ProfileRepository;
   me: MyProfileRepository;
-  /** Seguridad (Fase 8): `api` en cuentas, local en la demo. */
+  /** Seguridad (Fase 8): siempre `api` en la app. */
   safety: SafetyRepository;
-  /** Solo en la fuente mock: restablece el estado de la demo. */
-  demo?: { reset(): Promise<void> };
+  /** Solo en los dobles de prueba (`data/mock`): restablece su estado entre pruebas. */
+  testReset?: { reset(): Promise<void> };
 }

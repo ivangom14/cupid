@@ -5,14 +5,18 @@ from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from cupid_api.modules.evaluations.infrastructure.models import (
     AuditModel,
     EvaluationModel,
-    PairCycleModel,
     PolicyModel,
     SignalModel,
 )
+from cupid_api.modules.evaluations.infrastructure.models import (
+    PairCycleModel as _PairCycleModel,
+)
+from cupid_api.modules.identity.application.facts import test_account_ids
 from cupid_api.modules.matchmaking.application import evaluation_hooks as hooks
 
 
@@ -24,7 +28,18 @@ async def _counts(session: AsyncSession, column: Any, where: Any = None) -> dict
 
 
 async def collect_stats(session: AsyncSession, now: datetime) -> dict[str, Any]:
-    votes = EvaluationModel
+    # Phase 14 (ADR 0032): votes of controlled test Cupids and cycles of test pairs are left out
+    # (cohorts never mix: one member of a pair decides).
+    test = test_account_ids()
+    votes = aliased(
+        EvaluationModel,
+        sa.select(EvaluationModel).where(EvaluationModel.cupid_account_id.notin_(test)).subquery(),
+    )
+    real_pairs = sa.select(hooks.PAIRS_VIEW.c.id).where(hooks.PAIRS_VIEW.c.account_low.notin_(test))
+    PairCycleModel = aliased(
+        _PairCycleModel,
+        sa.select(_PairCycleModel).where(_PairCycleModel.pair_id.in_(real_pairs)).subquery(),
+    )
     cupids = int(
         await session.scalar(sa.select(sa.func.count(sa.distinct(votes.cupid_account_id)))) or 0
     )
@@ -47,7 +62,9 @@ async def collect_stats(session: AsyncSession, now: datetime) -> dict[str, Any]:
     asking = await session.scalar(
         sa.select(sa.func.count())
         .select_from(pairs)
-        .where(pairs.c.status == "active", pairs.c.evaluation_open)
+        .where(
+            pairs.c.status == "active", pairs.c.evaluation_open, pairs.c.account_low.notin_(test)
+        )
     )
     return {
         "votes": {

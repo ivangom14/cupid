@@ -175,8 +175,6 @@ export const VERSION_CONFLICT_MESSAGE =
 export const CONNECTION_ERROR_MESSAGE =
   'No hemos podido conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.';
 
-export const DEMO_PROFILE_NOTE = 'Perfil de prueba · solo en este dispositivo';
-
 export const SAVE_ERROR_MESSAGE = 'No hemos podido guardar tu perfil. Inténtalo de nuevo.';
 
 /** «Guardar y seguir luego» sin «Lo básico» completo: no se sale con un perfil vacío. */

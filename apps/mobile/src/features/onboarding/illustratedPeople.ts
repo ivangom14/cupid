@@ -1,7 +1,7 @@
 import type { PortraitSpec, ProfilePhoto } from '@/domain';
 
-/** Retratos ilustrados de ejemplo para la bienvenida y el tutorial (personas ficticias; no vienen del repositorio de datos). */
-export const DEMO_PEOPLE: readonly {
+/** Personajes ilustrados de la bienvenida y del tutorial: dibujos vectoriales, nunca usuarios ni perfiles (no vienen de ningún repositorio de datos). */
+export const ILLUSTRATED_PEOPLE: readonly {
   name: string;
   spec: PortraitSpec;
   /** Ilustraciones: sin fotos (los ejemplos nunca usan fotos reales ni sintéticas). */

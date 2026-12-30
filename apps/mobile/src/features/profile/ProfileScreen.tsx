@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useContext, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -13,8 +13,6 @@ import {
   ProfilePhoto,
   Screen,
   ScreenHeader,
-  FlechazoMark,
-  StatTile,
   ToggleRow,
 } from '@/components';
 import { colors, MIN_TOUCH, radii, spacing, strokes } from '@/design';
@@ -32,14 +30,13 @@ import { AuthContext } from '@/session/authContext';
 import { errorMessage as authErrorMessage } from '@/domain/auth';
 import { ConsentRequiredError, type EligibilityBlocker } from '@/domain/profile';
 import { ConsentCard, useSensitiveConsent } from '@/features/profile-editor/consent';
-import { MY_PROFILE_KEY, useIsServerSource } from '@/features/profile-editor/hooks';
+import { MY_PROFILE_KEY } from '@/features/profile-editor/hooks';
 import { useSession } from '@/session/SessionProvider';
 
 import { ConnectionsSummary } from '@/features/connections/ConnectionsSummary';
 import { ImpactCard } from '@/features/connections/ImpactCard';
 import { ReputationCard } from '@/features/reputation/ReputationCard';
 import { CupidActivityCard } from '@/features/cupid/CupidActivityCard';
-import { useRecommendations } from '@/features/recommendations/hooks';
 import { photosAsProfile } from '@/features/profile-photos';
 
 import { useMyProfileQuery, useProfileDraftQuery } from './hooks';
@@ -62,19 +59,14 @@ export function ProfileScreen() {
   const router = useRouter();
   const mine = useMyProfileQuery();
   const draft = useProfileDraftQuery();
-  const { roles, setRoles, activity, resetDemo } = useSession();
-  const server = useIsServerSource();
+  const { roles, setRoles } = useSession();
   const hasNotifications = useRepositories().notifications !== undefined;
   const queryClient = useQueryClient();
   const consent = useSensitiveConsent();
   const [consentOpen, setConsentOpen] = useState(false);
   const [rolesFailure, setRolesFailure] = useState<string | null>(null);
-  // Opcional a propósito: sin proveedor de autenticación (pruebas aisladas) se comporta como demo.
+  // Opcional a propósito: sin proveedor de autenticación (pruebas aisladas) no hay botones de sesión.
   const auth = useContext(AuthContext);
-  const isDemo = !auth || auth.status === 'demo';
-  const recs = useRecommendations();
-  const [confirming, setConfirming] = useState(false);
-  const accepted = recs.data?.filter((r) => r.status === 'accepted').length ?? 0;
 
   const isCupid = roles.includes('cupid');
   const isCandidate = roles.includes('candidate');
@@ -85,14 +77,8 @@ export function ProfileScreen() {
   const completeness = profile
     ? (profile.completeness ?? computeCompleteness(profile, roleFlags(roles), today))
     : null;
-  const eligibility = server ? profile?.eligibility : undefined;
-  const seekingIncomplete = isCandidate && !completeness?.seekingReady;
+  const eligibility = profile?.eligibility;
   const edit = (section: EditSection) => router.push(`/profile/edit/${section}`);
-  const firstMissing = completeness?.missingRequired[0];
-  const completeProfile = () =>
-    !profile
-      ? router.push('/profile/setup')
-      : edit(firstMissing ? REQUIREMENT_INFO[firstMissing].section : 'basics');
 
   const toggle = (role: Role) => (enabled: boolean) => {
     const next = toggleRole(roles, role, enabled);
@@ -104,34 +90,11 @@ export function ProfileScreen() {
       return;
     }
     setRoles(next)
-      .then(() => {
-        if (server) void queryClient.invalidateQueries({ queryKey: MY_PROFILE_KEY });
-      })
+      .then(() => queryClient.invalidateQueries({ queryKey: MY_PROFILE_KEY }))
       .catch((error: unknown) => {
         if (error instanceof ConsentRequiredError) setConsentOpen(true);
         else setRolesFailure(authErrorMessage(error));
       });
-  };
-
-  const doReset = async () => {
-    setConfirming(false);
-    await resetDemo();
-    router.replace('/welcome');
-  };
-
-  const askReset = () => {
-    if (Platform.OS === 'web') {
-      setConfirming(true);
-      return;
-    }
-    Alert.alert(
-      isDemo ? '¿Reiniciar la demo?' : '¿Borrar los datos de prueba?',
-      'Se borrarán tu actividad, tus modos, tu perfil de prueba, su borrador y tus fotos de esta demo.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Reiniciar', style: 'destructive', onPress: () => void doReset() },
-      ],
-    );
   };
 
   return (
@@ -148,19 +111,16 @@ export function ProfileScreen() {
         <ProfileHeader
           profile={profile}
           age={declaredAge(profile.basics.birthDate, today)}
-          server={server}
           onPreview={() => router.push('/profile/preview')}
           onEdit={() => edit('basics')}
         />
       ) : (
         <Card style={styles.cta} testID="profile-cta">
           <AppText variant="h2" accessibilityRole="header">
-            {server ? 'Tu perfil' : 'Tu perfil de prueba'}
+            Tu perfil
           </AppText>
           <AppText variant="body" tone="muted">
-            {server
-              ? 'Créalo para elegir cómo te ven otras personas. Se guarda en tu cuenta.'
-              : 'Créalo para elegir cómo te ven otras personas. Se guarda solo en este dispositivo.'}
+            Créalo para elegir cómo te ven otras personas. Se guarda en tu cuenta.
           </AppText>
           <Button
             label={draft.data ? 'Continuar mi perfil' : 'Crea tu perfil'}
@@ -228,29 +188,11 @@ export function ProfileScreen() {
         <AppText variant="h2" accessibilityRole="header">
           Mi actividad como Cupido
         </AppText>
-        {isCupid && server ? (
+        {isCupid ? (
           <>
             <CupidActivityCard />
             <ImpactCard />
             <ReputationCard />
-          </>
-        ) : isCupid ? (
-          <>
-            <View style={styles.row}>
-              <StatTile
-                icon="people-outline"
-                value={activity.evaluated}
-                label="Parejas evaluadas"
-              />
-              <StatTile
-                leading={<FlechazoMark size={spacing.xl} />}
-                value={activity.fit}
-                label="Flechazos enviados"
-              />
-            </View>
-            <AppText variant="caption" tone="muted">
-              En este dispositivo
-            </AppText>
           </>
         ) : (
           <AppText variant="body" tone="muted">
@@ -261,32 +203,10 @@ export function ProfileScreen() {
 
       <View style={styles.section} testID="connections-section">
         <View style={styles.divider} />
-        <View style={styles.titleRow}>
-          <AppText variant="h2" accessibilityRole="header">
-            Mis conexiones
-          </AppText>
-          {server ? null : <Chip label="Demo" tone="outline" size="sm" />}
-        </View>
-        {server ? (
-          <ConnectionsSummary />
-        ) : isCandidate ? (
-          <View style={styles.row}>
-            <StatTile
-              icon="people-outline"
-              value={recs.data ? recs.data.length : '–'}
-              label="Recomendaciones recibidas"
-            />
-            <StatTile
-              icon="heart-outline"
-              value={recs.data ? accepted : '–'}
-              label="Propuestas que me interesan"
-            />
-          </View>
-        ) : (
-          <AppText variant="body" tone="muted">
-            Activa Busco pareja para recibir propuestas de la comunidad
-          </AppText>
-        )}
+        <AppText variant="h2" accessibilityRole="header">
+          Mis conexiones
+        </AppText>
+        <ConnectionsSummary />
       </View>
 
       <View style={styles.section}>
@@ -332,19 +252,6 @@ export function ProfileScreen() {
             {rolesFailure}
           </AppText>
         ) : null}
-        {seekingIncomplete && !server ? (
-          <Card style={styles.warning} testID="seeking-incomplete" accessibilityLiveRegion="polite">
-            <AppText variant="body">
-              No aparecerás ante otras personas hasta completar tu perfil.
-            </AppText>
-            <Button
-              label="Completar perfil"
-              variant="accent"
-              onPress={completeProfile}
-              testID="seeking-incomplete-cta"
-            />
-          </Card>
-        ) : null}
         {onlyOne ? (
           <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
             Necesitas al menos un modo activo.
@@ -361,12 +268,6 @@ export function ProfileScreen() {
         <AppText variant="h2" accessibilityRole="header">
           Configuración
         </AppText>
-        {server ? null : (
-          <AppText variant="caption" tone="muted">
-            Los perfiles, recomendaciones y cifras de conexiones son datos de demostración
-            ficticios. Tu actividad se guarda solo en este dispositivo.
-          </AppText>
-        )}
         <AppText variant="caption" tone="muted" testID="privacy-note">
           Privado: tu fecha de nacimiento exacta, tu género y tus preferencias de búsqueda nunca se
           muestran a otras personas; solo se ven tu edad declarada y tu ciudad.
@@ -404,47 +305,6 @@ export function ProfileScreen() {
             />
           </>
         ) : null}
-        {auth && auth.status === 'demo' ? (
-          <Button
-            label="Salir de la demo"
-            variant="soft"
-            onPress={() => void auth.leaveDemo().then(() => router.replace('/'))}
-            testID="profile-leave-demo"
-          />
-        ) : null}
-        {server ? null : confirming ? (
-          <Card style={styles.confirm} testID="reset-confirm">
-            <AppText variant="title" accessibilityRole="alert">
-              {isDemo ? '¿Reiniciar la demo?' : '¿Borrar los datos de prueba?'}
-            </AppText>
-            <AppText variant="body" tone="muted">
-              Se borrarán tu actividad, tus modos, tu perfil de prueba, su borrador y tus fotos de
-              esta demo.
-            </AppText>
-            <View style={styles.row}>
-              <Button
-                label="Cancelar"
-                variant="secondary"
-                onPress={() => setConfirming(false)}
-                style={styles.flex}
-              />
-              <Button
-                label="Sí, reiniciar"
-                variant="primary"
-                onPress={() => void doReset()}
-                style={styles.flex}
-              />
-            </View>
-          </Card>
-        ) : (
-          <Button
-            label={isDemo ? 'Reiniciar demo' : 'Borrar datos de prueba de este dispositivo'}
-            variant="secondary"
-            icon="refresh"
-            onPress={askReset}
-            testID="reset-data"
-          />
-        )}
       </View>
     </Screen>
   );
@@ -453,12 +313,10 @@ export function ProfileScreen() {
 function ProfileHeader({
   profile,
   age,
-  server,
   onPreview,
   onEdit,
 }: {
   profile: MyProfile;
-  server: boolean;
   age: number;
   onPreview: () => void;
   onEdit: () => void;
@@ -486,11 +344,6 @@ function ProfileHeader({
               {profile.basics.city}
             </AppText>
           ) : null}
-          {server ? null : (
-            <View style={styles.tags}>
-              <Chip label="Perfil de prueba" tone="accent" size="sm" />
-            </View>
-          )}
         </View>
       </View>
       <View style={styles.row}>
@@ -638,13 +491,11 @@ const styles = StyleSheet.create({
     borderWidth: strokes.bold + 1,
     borderColor: colors.primary,
   },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   section: { gap: spacing.md },
   divider: { height: 1, backgroundColor: colors.border },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   row: { flexDirection: 'row', gap: spacing.sm },
-  confirm: { gap: spacing.md },
   cta: { gap: spacing.md },
   warning: { gap: spacing.md, backgroundColor: colors.lilac, borderColor: colors.lilac },
   list: { gap: spacing.xs },

@@ -85,7 +85,7 @@ function Row({
 
 /**
  * Pestaña «Mensajes»: conversaciones con las personas con las que hay match, ordenadas por actividad.
- * En la demo no existe el chat: estado vacío explicativo, sin datos simulados ni llamadas a la API.
+ * Sin repositorio de chat (sin sesión): estado neutro, sin datos simulados ni llamadas a la API.
  */
 export function ConversationsScreen({ active = true }: { active?: boolean }) {
   const router = useRouter();
@@ -112,8 +112,8 @@ export function ConversationsScreen({ active = true }: { active?: boolean }) {
   if (!repo) {
     body = (
       <EmptyState
-        title="Los mensajes son de las cuentas"
-        message="En el modo demo no hay conversaciones: los mensajes solo existen con una cuenta real y cuando hay un match."
+        title="No disponible ahora"
+        message="No podemos mostrar tus mensajes en este momento. Inténtalo de nuevo más tarde."
       />
     );
   } else if (restricted) {

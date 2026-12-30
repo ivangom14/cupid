@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, DemoBadge, EmptyState, Screen } from '@/components';
+import { AppText, Button, EmptyState, Screen } from '@/components';
 import { spacing } from '@/design';
 import { ReputationError } from '@/domain/reputation';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
@@ -41,7 +41,6 @@ export function ReputationPage({ title, children, footer, scroll, testID, inTab,
                 onPress={back}
                 testID="reputation-back"
               />
-              <DemoBadge />
             </View>
           )}
           <View style={styles.titleRow}>
@@ -59,12 +58,12 @@ export function ReputationPage({ title, children, footer, scroll, testID, inTab,
   );
 }
 
-/** La demo no tiene resultados reales: no se inventa reputación ni clasificación. */
+/** Sin repositorio de reputación (no ocurre en la app): nunca se inventan niveles ni posiciones. */
 export function AccountsOnly() {
   return (
     <EmptyState
-      title="La reputación es de las cuentas"
-      message="En el modo demo no hay resultados reales, así que no mostramos niveles ni clasificación."
+      title="No disponible ahora"
+      message="No podemos mostrar tu reputación en este momento. Inténtalo de nuevo más tarde."
     />
   );
 }

@@ -153,6 +153,7 @@ def test_deployed_environments_require_pre_review() -> None:
     base: dict[str, Any] = {
         "database_url": SecretStr("postgresql+psycopg://cupid:Strong-Secret-1@db.internal/cupid"),
         "auth_token_secret": SecretStr("x" * 40),
+        "email_from": "cupii <no-reply@mail.cupii.app>",
         "email_backend": "smtp",
         "smtp_host": "localhost",
         "password_hash_memory_cost_kib": 19456,

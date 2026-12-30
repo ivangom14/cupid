@@ -160,6 +160,7 @@ def _prod(**kw: Any) -> Settings:
         "app_env": "production",
         "database_url": SecretStr("postgresql+psycopg://u:Str0ng-db-pass!@db:5432/cupid"),
         "auth_token_secret": SecretStr("s" * 48),
+        "email_from": "cupii <no-reply@mail.cupii.app>",
         "email_backend": "smtp",
         "smtp_host": "smtp.example.com",
         "smtp_starttls": True,
@@ -327,6 +328,7 @@ def test_staging_rejects_wildcard_and_accepts_starttls_credentials() -> None:
             "postgresql+psycopg://cupid:S0me-Strong-Secret@db.internal/cupid"
         ),
         "auth_token_secret": SecretStr("prod-secret-for-tests-0123456789-abcdefghijklmnop"),
+        "email_from": "cupii <no-reply@mail.cupii.app>",
     }
     with pytest.raises(ValidationError):
         Settings(**kwargs, cors_origins=["*"])

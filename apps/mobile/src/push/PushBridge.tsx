@@ -57,12 +57,7 @@ export function PushBridge(): null {
 
   useEffect(() => {
     if (!pending || consumed.current === pending.id) return;
-    if (
-      status === 'signedOut' ||
-      status === 'demo' ||
-      status === 'expired' ||
-      status === 'disabled'
-    ) {
+    if (status === 'signedOut' || status === 'expired' || status === 'disabled') {
       consumed.current = pending.id;
       return;
     }

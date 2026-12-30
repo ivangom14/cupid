@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createApiRepositories, createApiRewardsRepository } from '@/data/api';
-import { createMockRepositories } from '@/data/mock';
 import { AuthError } from '@/domain/auth/types';
 import { ScopeDisposedError } from '@/domain/profile';
 import { PublicCupidScreen } from '@/features/reputation/PublicCupidScreen';
@@ -38,8 +37,6 @@ function setup(init: Partial<FakeRewards> = {}) {
 }
 const show = (ui: React.ReactElement, s: ReturnType<typeof setup>) =>
   renderWithProviders(ui, { auth: signedIn, repositories: s.repositories, roles: ['cupid'] });
-const demo = (ui: React.ReactElement) =>
-  renderWithProviders(ui, { repositories: createMockRepositories({ latencyMs: 0 }) });
 const noScores = () => expect(screen.queryByText(/%|puntos|puntuación/i)).toBeNull();
 
 const frame = reward('featured_frame', {
@@ -71,6 +68,13 @@ beforeEach(() => {
 });
 
 describe('Tu camino (centro de recompensas)', () => {
+  it('asks to activate Cupido on 403', async () => {
+    const s = setup();
+    s.api.failNext('GET /cupid/rewards', apiError(403, 'cupid_role_required'));
+    await show(<RewardsScreen />, s);
+    expect(await screen.findByText('Activa Cupido para ver esto')).toBeTruthy();
+  });
+
   it('explains how rewards are earned when there are none, without pushing to vote more', async () => {
     await show(<RewardsScreen />, setup());
     expect(await screen.findByText('0 beneficios activos')).toBeTruthy();
@@ -187,16 +191,6 @@ describe('Tu camino (centro de recompensas)', () => {
     expect(await screen.findByText(/no tienes conexión/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByTestId('rewards-summary')).toBeTruthy();
-  });
-
-  it('asks to activate Cupido on 403 and invents nothing in the demo', async () => {
-    const s = setup();
-    s.api.failNext('GET /cupid/rewards', apiError(403, 'cupid_role_required'));
-    await show(<RewardsScreen />, s);
-    expect(await screen.findByText('Activa Cupido para ver esto')).toBeTruthy();
-    await screen.unmount();
-    await demo(<RewardsScreen />);
-    expect(await screen.findByText('Las recompensas son de las cuentas')).toBeTruthy();
   });
 
   it('turns «Aparecer en Descubrir Cupidos» on and off from the Logros settings', async () => {
@@ -485,13 +479,6 @@ describe('Logros: tu camino y Descubrir Cupidos', () => {
     const link = await screen.findByRole('button', { name: 'Recompensas, 1 beneficio activo' });
     await fireEvent.press(link);
     expect(mockPush).toHaveBeenCalledWith('/rewards');
-  });
-
-  it('shows nothing of rewards in the demo', async () => {
-    await demo(<ReputationScreen />);
-    await screen.findByText('La reputación es de las cuentas');
-    expect(screen.queryByTestId('open-rewards')).toBeNull();
-    expect(screen.queryByTestId('discover-cupids')).toBeNull();
   });
 });
 

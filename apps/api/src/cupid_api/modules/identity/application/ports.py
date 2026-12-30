@@ -13,6 +13,11 @@ class OutboundEmail:
     to: str
     subject: str
     body: str
+    """Plain-text part (always present: some clients and filters only read it)."""
+    html: str | None = None
+    """Optional HTML alternative (Phase 14 branded templates)."""
+    kind: str = "generic"
+    """Template name for logs/metrics (`verification_code`, …). Never the address or the body."""
 
     def __repr__(self) -> str:  # never leak the address or the body (codes) into logs
         return f"OutboundEmail(subject={self.subject!r})"

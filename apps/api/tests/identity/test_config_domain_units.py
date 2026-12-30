@@ -24,6 +24,8 @@ from tests.settings_helpers import DEV_TEST_SECRET
 PROD_DB = SecretStr("postgresql+psycopg://cupid:S0me-Strong-Secret@db.internal:5432/cupid")
 GOOD = SecretStr("prod-secret-for-tests-0123456789-abcdefghijklmnop")
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
+# Phase 14: staging/production require a sender on a real, verified domain.
+SENDER = "cupii <no-reply@mail.cupii.app>"
 
 
 def prod(**overrides: Any) -> Settings:
@@ -31,6 +33,7 @@ def prod(**overrides: Any) -> Settings:
         "app_env": "production",
         "database_url": PROD_DB,
         "auth_token_secret": GOOD,
+        "email_from": SENDER,
     }
     values.update(overrides)
     return Settings(**values)
@@ -39,7 +42,7 @@ def prod(**overrides: Any) -> Settings:
 # ================================================================ settings
 @pytest.mark.parametrize("env", ["staging", "production"])
 def test_deployed_envs_require_an_explicit_strong_secret(env: str) -> None:
-    kwargs: dict[str, Any] = {"database_url": PROD_DB}
+    kwargs: dict[str, Any] = {"database_url": PROD_DB, "email_from": SENDER}
     with pytest.raises(ValidationError, match="AUTH_TOKEN_SECRET"):
         Settings(app_env=env, **kwargs)  # default (dev) secret
     with pytest.raises(ValidationError, match="AUTH_TOKEN_SECRET"):
@@ -58,6 +61,7 @@ def test_secret_from_environment_counts_as_explicit(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("APP_ENV", "staging")
     monkeypatch.setenv("AUTH_TOKEN_SECRET", GOOD.get_secret_value())
     monkeypatch.setenv("EMAIL_BACKEND", "smtp")
+    monkeypatch.setenv("EMAIL_FROM", SENDER)
     assert Settings(_env_file=None).app_env == "staging"
 
 
@@ -79,7 +83,7 @@ def test_secret_from_environment_counts_as_explicit(monkeypatch: pytest.MonkeyPa
 )
 def test_email_backend_rules(env: str, backend: str, ok: bool) -> None:
     kwargs: dict[str, Any] = (
-        {"database_url": PROD_DB, "auth_token_secret": GOOD}
+        {"database_url": PROD_DB, "auth_token_secret": GOOD, "email_from": SENDER}
         if env in ("staging", "production")
         else {"auth_token_secret": DEV_TEST_SECRET}
         if env == "development"
@@ -118,6 +122,20 @@ def test_cookie_secure_false_only_with_explicit_local_env(monkeypatch: pytest.Mo
             auth_cookie_secure=False,
         )
     assert Settings(app_env="test", _env_file=None).auth_cookie_secure is True
+
+
+@pytest.mark.parametrize(
+    "sender",
+    [
+        "cupii <no-reply@cupii.local>",
+        "no-reply@localhost",
+        "cupii <no-reply@example.com>",
+    ],
+)
+def test_deployed_envs_require_a_real_sender_domain(sender: str) -> None:
+    with pytest.raises(ValidationError, match="EMAIL_FROM"):
+        prod(email_from=sender)
+    assert prod().email_from == SENDER
 
 
 def test_deployed_envs_require_strong_argon2() -> None:

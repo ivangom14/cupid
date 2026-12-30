@@ -39,7 +39,8 @@ Los estados son acumulativos; cada documento indica cuáles se cumplen y con qu�
 | R2 | [Implementación de Verbena (bloques 1–3)](R2-verbena-implementation.md) | 🛠 🧪 (Jest + Chromium emulado; pendiente de tu validación) | ver git log |
 | R3 | [Rediseño de «Logros» (antes «Ranking»): insignias, recompensas y clasificación](R3-ranking-rewards-redesign-proposal.md) | ✅ 🧪 (A · «Tu camino» aprobada e implementada; Chromium emulado a 320/375/390/400; pendiente de tu validación; fase 2 aplazada) | — (árbol de trabajo) |
 | S1 | [Perfil simplificado y frases de Cupido (LLM)](S1-simplified-profile-and-quips.md) | ✅ 🧪 (API + Jest; vista emulada; sin commit; pendiente de tu validación; proveedor LLM desactivado) | — (árbol de trabajo) |
-| 14 | Ver [ROADMAP](../ROADMAP.md) | ⏳ | — |
+| 14 | [Autenticación real, retirada del modo demo y preparación para usuarios reales](14-real-auth-and-demo-removal.md) | 🛠 🧪 (implementada; pendiente de tu validación: batería T1–T16) | — |
+| 15 | Ver [ROADMAP](../ROADMAP.md) (beta privada y publicación) | ⏳ | — |
 
 ## Contratos de trabajo
 

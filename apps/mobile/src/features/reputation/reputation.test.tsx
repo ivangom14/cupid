@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createApiRepositories } from '@/data/api';
-import { createMockRepositories } from '@/data/mock';
 import { AuthError } from '@/domain/auth/types';
 import { ConnectionDetailScreen } from '@/features/connections/ConnectionDetailScreen';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
@@ -44,8 +43,6 @@ function setup(init: Partial<FakeReputation> = {}) {
 }
 const show = (ui: React.ReactElement, s: ReturnType<typeof setup>) =>
   renderWithProviders(ui, { auth: signedIn, repositories: s.repositories, roles: ['cupid'] });
-const demo = (ui: React.ReactElement) =>
-  renderWithProviders(ui, { repositories: createMockRepositories({ latencyMs: 0 }) });
 /** Sin porcentajes ni puntuaciones en ningún texto. */
 const noScores = () => expect(screen.queryByText(/%|puntos|puntuación/i)).toBeNull();
 
@@ -362,11 +359,6 @@ describe('Logros', () => {
     s.api.failNext('GET /cupid/reputation', apiError(403, 'cupid_role_required'));
     await show(<ReputationScreen />, s);
     expect(await screen.findByText('Activa Cupido para ver esto')).toBeTruthy();
-  });
-
-  it('does not invent reputation in the demo', async () => {
-    await demo(<ReputationScreen />);
-    expect(await screen.findByText('La reputación es de las cuentas')).toBeTruthy();
   });
 });
 

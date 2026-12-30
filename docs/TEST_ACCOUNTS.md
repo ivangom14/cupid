@@ -1,17 +1,49 @@
-# Demo completa: 10 usuarios con actividad (solo desarrollo)
+# Cuentas de prueba controladas `*full@example.com` (Fase 14)
 
-Diez personas **ficticias** para probar toda la app sin crear perfiles ni interacciones a mano. Herramienta: `apps/api/src/cupid_api/devtools/showcase.py` (dataset `completa`, marcado en `dev_synthetic_accounts`). Pruebas: `apps/api/tests/devtools/test_showcase.py`.
+Cuentas del propietario para probar cupii de punta a punta sin datos de personas reales. Decisión y alcance: [ADR 0032](decisions/0032-cuentas-de-prueba-controladas-y-retirada-de-la-demo.md). El modo demo de la app **ya no existe**: estas cuentas son cuentas normales (mismo registro en BD, Argon2id, sesiones, autorización) con una marca interna `accounts.is_test_account`.
 
-> **Solo desarrollo y pruebas locales.** La herramienta se niega con `APP_ENV` staging/production y con cualquier BD que no sea local `cupid*`. La contraseña común es solo para estas cuentas ficticias y nunca debe usarse ni habilitarse en producción. Las fotos son las identidades ficticias autorizadas de la demo ([DEMO_CATALOG.md](DEMO_CATALOG.md)); los correos usan `example.com`, un dominio reservado que no recibe correo.
+## Qué cuenta es «de prueba»
 
-## Cargar, consultar y borrar
+- **Patrón** (tras normalizar el correo: minúsculas y sin espacios): la parte local **termina** en `full` y el dominio es **exactamente** `example.com`. Implementación única: `identity/domain/test_accounts.py` (`is_test_account_email`, `SQL_PATTERN`), usada por la API, la migración y la restricción `ck_accounts_test_account_pattern` de PostgreSQL.
+- Entran automáticamente las nuevas (`anafull@example.com`, `x.full@example.com`, `full@example.com`): **no hay lista en el código**.
+- **No** entran: `fullnuria@example.com`, `nuria.fuller@example.com`, `nuriafull+x@example.com`, `nuriafull@example.org`, `nuriafull@mail.example.com`, `nuriafull@example.com.evil`, variantes con letras Unicode parecidas…
+- El patrón **no da ningún privilegio** por sí solo: la marca solo la pone la CLI de operación o la migración (relleno de las cuentas existentes), y la BD impide marcar una dirección fuera del patrón.
+
+## Qué tienen de especial
+
+| Aspecto | Comportamiento |
+|---|---|
+| Alta pública | **Rechazada** en todos los entornos (`422 email_reserved`, también por Google/Apple). Nadie puede registrar ni apropiarse de una de estas direcciones. |
+| Creación | Solo `make test-account EMAIL=…` (CLI) o `make cuentas-prueba` (las 10 con actividad), y solo si `TEST_ACCOUNTS_ENABLED` lo permite. Si la cuenta ya existe, se **adopta** sin duplicar ni perder datos (se marca, se verifica y se cierra cualquier sesión previa). |
+| Verificación | Se crean verificadas (no hay código que recibir). |
+| Contraseña | `TEST_ACCOUNT_PASSWORD` o, en desarrollo/test, la común `123456ivan`. Siempre guardada como hash Argon2id. Restablecer: `make test-account-password EMAIL=…` (cierra sus sesiones). |
+| Correos | **Ninguno** (verificación, recuperación, avisos, cambios de contraseña…). Supresión central en dos capas: `drain_outbox` y el remitente `SuppressingEmailSender`. «Olvidé mi contraseña» y el reenvío no emiten códigos. |
+| Notificaciones | No hay correos de actividad; el push sigue las reglas generales (desactivado por defecto). |
+| Aislamiento | Forman una **cohorte cerrada**: solo se emparejan, evalúan, recomiendan, bloquean/denuncian, chatean y compiten en el ranking y en «Descubrir Cupidos» **entre ellas**. Nunca aparecen a usuarios reales ni al revés (`safety.application.policy`, `same_cohort`). |
+| Estadísticas | Excluidas de las estadísticas de negocio de emparejamiento, evaluaciones y conexiones (`testAccountsExcluded`). Ranking y recompensas se calculan normalmente dentro de su cohorte. |
+| Producción | **Desactivadas siempre**: `TEST_ACCOUNTS_ENABLED=true` hace que la API no arranque; una cuenta marcada no puede iniciar sesión ni refrescar (403). No existe contraseña compartida. |
+| Staging | Solo con `TEST_ACCOUNTS_ENABLED=true` **y** una `TEST_ACCOUNT_PASSWORD` propia distinta de la común. |
+
+## Operación
 
 ```bash
-make services            # PostgreSQL (si no está en marcha)
-make demo-completa       # migra y carga; idempotente: repetirlo no duplica nada
-make demo-completa-show  # cuentas, niveles, ranking, parejas por evaluar, matches y recomendaciones
-make api                 # y la app: make app / make mobile-web
-make demo-completa-clean CONFIRM=yes   # borra la demo y todo lo que generó
+make test-account EMAIL="anafull@example.com otrafull@example.com"   # crea o adopta (idempotente)
+make test-account-password EMAIL=anafull@example.com               # restablece la contraseña y cierra sesiones
+make test-accounts                                                 # lista las cuentas marcadas
+```
+
+## Las 10 cuentas con actividad (`make cuentas-prueba`)
+
+Diez personas **ficticias** del propietario con perfil completo y actividad real generada por los servicios del producto. Herramienta: `apps/api/src/cupid_api/devtools/showcase.py` (dataset `completa`, marcado en `dev_synthetic_accounts` y en `is_test_account`). Pruebas: `apps/api/tests/devtools/test_showcase.py`.
+
+> **Solo desarrollo y pruebas locales.** La herramienta se niega con `APP_ENV` staging/production y con cualquier BD que no sea local `cupid*`. Las fotos son las identidades ficticias autorizadas ([DEMO_CATALOG.md](DEMO_CATALOG.md)); `example.com` es un dominio reservado que no recibe correo.
+
+```bash
+make services             # PostgreSQL (si no está en marcha)
+make cuentas-prueba       # migra y carga; idempotente: repetirlo no duplica nada
+make cuentas-prueba-show  # cuentas, niveles, ranking, parejas por evaluar, matches y recomendaciones
+make api                  # y la app: make app / make mobile-web
+make cuentas-prueba-clean CONFIRM=yes   # borra las 10 y todo lo que generaron (irreversible)
 ```
 
 Tarda menos de un minuto. Se recomienda cargarla con la API parada: si está en marcha también funciona, pero su generador periódico podría crear alguna recomendación con la fecha real en vez de la fecha simulada.
@@ -56,7 +88,7 @@ La actividad se reproduce con un reloj simulado: votos hace unos 18 días, recom
 
 **Recomendaciones cerradas** (caducaron con al menos un «Descartar», nunca se revela a la otra persona): Nuria–Juan, Nuria–Pablo, Laura–Carlos, Laura–David, Laura–Álvaro, Elena–Juan, Sofía–Pablo y Sofía–Álvaro.
 
-**Cupido:** quedan 11 parejas por evaluar entre estas cuentas (4 ya con votos en curso). Durante la carga cada Cupido ve y deja sin votar las parejas que el motor le ofrece y no le tocan (el flujo real), y esas no se le vuelven a ofrecer en el ciclo actual. Por eso cuántas le quedan a cada cuenta varía entre cargas: casi todas tienen entre 1 y 6, y alguna puede quedarse sin ninguna. La columna «Cupido» de `make demo-completa-show` lo indica. La frase de Cupido usa el respaldo local mientras el proveedor LLM siga desactivado.
+**Cupido:** quedan 11 parejas por evaluar entre estas cuentas (4 ya con votos en curso). Durante la carga cada Cupido ve y deja sin votar las parejas que el motor le ofrece y no le tocan (el flujo real), y esas no se le vuelven a ofrecer en el ciclo actual. Por eso cuántas le quedan a cada cuenta varía entre cargas: casi todas tienen entre 1 y 6, y alguna puede quedarse sin ninguna. La columna «Cupido» de `make cuentas-prueba-show` lo indica. La frase de Cupido usa el respaldo local mientras el proveedor LLM siga desactivado.
 
 **Votos:** 87 (80 «¡Flechazo!» que respaldaron las 16 recomendaciones y 7 votos en curso, 2 de ellos «No encajan»). Ninguna señal antiabuso ni anomalía de reputación.
 
@@ -81,6 +113,6 @@ Las posiciones se comparten por bandas de puntuación (decisión de producto del
 
 ## Limitaciones
 
-- Las recomendaciones abiertas caducan 14 días después de la carga. Para refrescar la demo: `make demo-completa-clean CONFIRM=yes && make demo-completa`.
-- Si usas la app con estas cuentas (votar, decidir, escribir), el ranking y los contadores cambian con normalidad. Volver a ejecutar `make demo-completa` no deshace esos cambios: solo completa lo que falte del plan.
+- Las recomendaciones abiertas caducan 14 días después de la carga. Para refrescar los datos: `make cuentas-prueba-clean CONFIRM=yes && make cuentas-prueba`.
+- Si usas la app con estas cuentas (votar, decidir, escribir), el ranking y los contadores cambian con normalidad. Volver a ejecutar `make cuentas-prueba` no deshace esos cambios: solo completa lo que falte del plan.
 - Los avisos internos de la app (bandeja de notificaciones) se generan con normalidad a partir de esta actividad; los push siguen desactivados (`PUSH_PROVIDER=disabled`) y no se envían correos.

@@ -2,20 +2,22 @@
  * Gestos cancelados o con varios dedos en Cupido y «Para ti»: nunca votos accidentales ni
  * duplicados, ni bloqueos (un voto normal posterior sigue funcionando).
  */
-import { screen } from '@testing-library/react-native';
+import { screen, waitFor } from '@testing-library/react-native';
 import { act } from 'react';
+import { Image } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { createMockRepositories } from '@/data/mock';
-import { pairs, recommendations } from '@/data/mock/fixtures';
+import { createApiRepositories } from '@/data/api';
+import { recommendations } from '@/data/mock/fixtures';
 import { sortBySupport } from '@/features/recommendations/hooks';
 import { CupidScreen } from '@/features/cupid/CupidScreen';
 import { RecommendationsScreen } from '@/features/recommendations/RecommendationsScreen';
+import { assignment, createFakeApi, type FakeApi } from '@/test/fakeApi';
 import { renderWithProviders } from '@/test/utils';
 
-const [p1, p2] = [pairs[0]!, pairs[1]!];
-const heading = (p: typeof p1) => new RegExp(`^${p.first.displayName}, \\d+`);
+const named = (n: string) => new RegExp(`^${n}, \\d+`);
 
 /** Secuencia de un arrastre largo que el sistema cancela (llamada, gesto del sistema, otro dedo). */
 const cancelledDrag = (translationX: number, velocityX: number) => [
@@ -25,67 +27,76 @@ const cancelledDrag = (translationX: number, velocityX: number) => [
   { state: State.CANCELLED, translationX, velocityX },
 ];
 
-describe('gestos cancelados y multitáctiles en Cupido', () => {
-  it('un arrastre cancelado pasado el umbral no vota; el siguiente voto normal funciona', async () => {
-    const repositories = createMockRepositories({ latencyMs: 0 });
-    const submit = jest.spyOn(repositories.cupid, 'submitEvaluation');
-    await renderWithProviders(<CupidScreen />, { repositories });
-    await screen.findByText(heading(p1));
+describe('gestos cancelados y multitáctiles en Cupido (asignaciones del servidor)', () => {
+  const setupCupido = async () => {
+    const api = createFakeApi();
+    api.cupid = {
+      ...api.cupid,
+      pool: ['a1', 'a2', 'a3'].map((id) => assignment(id, [`P${id}`, `Q${id}`])),
+    };
+    await renderWithProviders(<CupidScreen />, {
+      auth: { status: 'signedIn', scope: { kind: 'account', accountId: 'acc-a' } },
+      repositories: createApiRepositories(api.transport),
+    });
+    await screen.findByText(named('Pa1'));
+    return api;
+  };
+  const votes = (api: FakeApi) =>
+    api.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/evaluation'));
+  beforeEach(() => {
+    jest.spyOn(Image, 'prefetch').mockImplementation(() => Promise.resolve(true));
+  });
+  afterEach(() => jest.restoreAllMocks());
 
+  it('un arrastre cancelado pasado el umbral no vota; el siguiente voto normal funciona', async () => {
+    const api = await setupCupido();
     await act(async () => {
       fireGestureHandler(getByGestureTestId('cupid-swipe-pan'), cancelledDrag(320, 900));
     });
-    expect(submit).not.toHaveBeenCalled();
-    expect(screen.getByText(heading(p1))).toBeTruthy();
+    expect(votes(api)).toHaveLength(0);
+    expect(screen.getByText(named('Pa1'))).toBeTruthy();
 
     await act(async () => {
       fireGestureHandler(getByGestureTestId('cupid-swipe-pan'), [
         { translationX: 300, velocityX: 200 },
       ]);
     });
-    expect(await screen.findByText(heading(p2))).toBeTruthy();
-    expect(submit).toHaveBeenCalledTimes(1);
-    expect(submit).toHaveBeenCalledWith({ pairId: p1.id, verdict: 'fit' });
+    expect(await screen.findByText(named('Pa2'))).toBeTruthy();
+    await waitFor(() => expect(votes(api)).toHaveLength(1));
+    expect(votes(api)[0]!.body).toMatchObject({ decision: 'fit' });
   });
 
   it('gestos repetidos y solapados sobre la misma tarjeta registran un único voto', async () => {
-    const repositories = createMockRepositories({ latencyMs: 0 });
-    const submit = jest.spyOn(repositories.cupid, 'submitEvaluation');
-    await renderWithProviders(<CupidScreen />, { repositories });
-    await screen.findByText(heading(p1));
-
+    const api = await setupCupido();
     await act(async () => {
       const pan = getByGestureTestId('cupid-swipe-pan');
       // Dos dedos que sueltan casi a la vez: dos activaciones consecutivas sobre la misma tarjeta.
       fireGestureHandler(pan, [{ translationX: 300, velocityX: 200 }]);
       fireGestureHandler(pan, [{ translationX: -300, velocityX: -200 }]);
     });
-    expect(await screen.findByText(heading(p2))).toBeTruthy();
-    expect(submit).toHaveBeenCalledTimes(1);
-    expect(submit).toHaveBeenCalledWith({ pairId: p1.id, verdict: 'fit' });
+    expect(await screen.findByText(named('Pa2'))).toBeTruthy();
+    await waitFor(() => expect(votes(api)).toHaveLength(1));
+    expect(votes(api)[0]!.body).toMatchObject({ decision: 'fit' });
   });
 
   it('un gesto que falla (segundo dedo antes de activar) no vota y no bloquea', async () => {
-    const repositories = createMockRepositories({ latencyMs: 0 });
-    const submit = jest.spyOn(repositories.cupid, 'submitEvaluation');
-    await renderWithProviders(<CupidScreen />, { repositories });
-    await screen.findByText(heading(p1));
-
+    const api = await setupCupido();
     await act(async () => {
       fireGestureHandler(getByGestureTestId('cupid-swipe-pan'), [
         { state: State.BEGAN, translationX: 0, velocityX: 0 },
         { state: State.FAILED, translationX: 0, velocityX: 0 },
       ]);
     });
-    expect(submit).not.toHaveBeenCalled();
+    expect(votes(api)).toHaveLength(0);
 
     await act(async () => {
       fireGestureHandler(getByGestureTestId('cupid-swipe-pan'), [
         { translationX: -300, velocityX: -200 },
       ]);
     });
-    expect(await screen.findByText(heading(p2))).toBeTruthy();
-    expect(submit).toHaveBeenCalledWith({ pairId: p1.id, verdict: 'no_fit' });
+    expect(await screen.findByText(named('Pa2'))).toBeTruthy();
+    await waitFor(() => expect(votes(api)).toHaveLength(1));
+    expect(votes(api)[0]!.body).toMatchObject({ decision: 'no_fit' });
   });
 });
 

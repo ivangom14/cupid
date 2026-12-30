@@ -37,6 +37,7 @@ def production_settings(**overrides: Any) -> Settings:
         "smtp_username": "mailer",
         "smtp_password": SecretStr("smtp-pass-123"),
         "smtp_starttls": True,
+        "email_from": "cupii <no-reply@mail.cupii.app>",
         "cors_origins": [PROD_ORIGIN],
         "auth_cookie_secure": True,
     }

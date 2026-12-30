@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createApiRepositories } from '@/data/api';
-import { createMockRepositories } from '@/data/mock';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { AuthError } from '@/domain/auth/types';
 import { createFakeApi } from '@/test/fakeApi';
@@ -75,15 +74,6 @@ describe('Mis conexiones', () => {
     expect(await screen.findByText('No hemos podido cargar los datos')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByTestId('connection-m1')).toBeTruthy();
-  });
-
-  it('does not exist in the demo (no API calls)', async () => {
-    const api = createFakeApi();
-    await renderWithProviders(<ConnectionsScreen />, {
-      repositories: createMockRepositories({ latencyMs: 0 }),
-    });
-    expect(await screen.findByText('Las conexiones son de las cuentas')).toBeTruthy();
-    expect(api.calls).toHaveLength(0);
   });
 });
 
@@ -214,18 +204,5 @@ describe('Perfil: Mi impacto y Mis conexiones', () => {
     expect(within(section).queryByText('Demo')).toBeNull();
     await fireEvent.press(within(section).getByTestId('open-connections'));
     expect(mockPush).toHaveBeenCalledWith('/connections');
-  });
-
-  it('the demo profile keeps its local sections and never calls the API', async () => {
-    const api = createFakeApi();
-    await renderWithProviders(<ProfileScreen />, {
-      repositories: createMockRepositories({ latencyMs: 0 }),
-      roles: ['cupid', 'candidate'],
-    });
-    const section = await screen.findByTestId('connections-section');
-    expect(within(section).getByText('Demo')).toBeTruthy();
-    expect(screen.queryByTestId('cupid-impact')).toBeNull();
-    expect(screen.queryByTestId('open-connections')).toBeNull();
-    expect(api.calls).toHaveLength(0);
   });
 });

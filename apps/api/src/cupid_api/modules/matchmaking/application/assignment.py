@@ -14,6 +14,7 @@ import logging
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from typing import cast
 
 import sqlalchemy as sa
 from psycopg import errors as pg_errors
@@ -52,6 +53,7 @@ from cupid_api.modules.safety.application.policy import (
     blocked_with_select,
     has_capability,
     restricted_accounts,
+    same_cohort,
 )
 from cupid_api.modules.safety.domain.errors import capability_restricted
 from cupid_api.modules.safety.domain.vocabulary import Capability, InteractionContext
@@ -577,6 +579,9 @@ def _selection_filter(
         PairModel.account_high.notin_(blocked_with_select(cupid_id)),
         PairModel.account_low.notin_(restricted_accounts(Capability.DISCOVER, now)),
         PairModel.account_high.notin_(restricted_accounts(Capability.DISCOVER, now)),
+        # Phase 14 (ADR 0032): only pairs of the Cupid's own cohort (controlled test / real).
+        same_cohort(cast("sa.ColumnElement[uuid.UUID]", PairModel.account_low), cupid_id),
+        same_cohort(cast("sa.ColumnElement[uuid.UUID]", PairModel.account_high), cupid_id),
         PairModel.assigned_count < config.max_assignments_per_pair,
         ~sa.exists().where(
             AssignmentModel.pair_id == PairModel.id,

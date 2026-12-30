@@ -288,5 +288,10 @@ Pendiente: tu validación (L1–L14). La **fase 2** («recomendaciones en juego�
 
 Encargo transversal fuera de la numeración de fases ([phases/S1](phases/S1-simplified-profile-and-quips.md)). Criterios: perfil con básicos, fotos, «Sobre ti» (bio, ocupación, ≤ 5 de 10 intereses) y preferencias; preguntas, estilo de vida y rasgos eliminados en todas las capas con migración segura; motor `aff-2`; frase de Cupido por pareja persistida, con respaldo local y proveedor LLM desactivado por defecto. Pendiente: tu validación, revisión jurídica antes de activar el proveedor y decidir el modelo.
 
-## Fase 14 — Beta privada y publicación ⏳
+## Fase 14 — Autenticación real, retirada del modo demo y preparación para usuarios reales 🛠 🧪 (pendiente de tu validación)
+Encargo del propietario del 2026-12-30, que adelanta este trabajo a la antigua Fase 14 ([phases/14](phases/14-real-auth-and-demo-removal.md), [ADR 0032](decisions/0032-cuentas-de-prueba-controladas-y-retirada-de-la-demo.md)).
+- **Criterios:** la app arranca siempre en el acceso real y no queda modo demo ni dependencia de fixtures fuera de las pruebas; registro, verificación, acceso, recuperación, cambio de contraseña y sesiones reales; Google en la app y Apple en iOS listos para activarse con credenciales; cuentas `*full@example.com` controladas (solo CLI, sin correos, cohorte aislada, nunca en producción); correo real por SMTP con TLS, plantillas de marca, reintentos sin duplicados; staging/producción no arrancan sin la configuración obligatoria; 17 pruebas obligatorias automatizadas.
+- **Pendiente externo:** proveedor SMTP y dominio con SPF/DKIM/DMARC, credenciales de Google y Apple por entorno, *development build* (EAS) para Google en el móvil ([AUTH_PROVIDERS](AUTH_PROVIDERS.md)).
+
+## Fase 15 — Beta privada y publicación ⏳ (antes «Fase 14»; no empezada)
 Revisión legal, políticas, fichas de tienda, EAS Build, TestFlight / pruebas internas de Google Play, checklist de seguridad y privacidad verificada.

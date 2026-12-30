@@ -45,6 +45,7 @@ async def test_docs_disabled_in_production() -> None:
         app_env="production",
         database_url=SecretStr(PROD_DB),
         auth_token_secret=SecretStr("prod-secret-for-tests-0123456789-abcdefghijklmnop"),
+        email_from="cupii <no-reply@mail.cupii.app>",
     )
     app = create_app(settings)
     async with httpx.AsyncClient(

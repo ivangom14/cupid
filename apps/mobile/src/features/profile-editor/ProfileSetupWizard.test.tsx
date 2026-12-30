@@ -57,7 +57,7 @@ describe('ProfileSetupWizard', () => {
     await renderWizard(repositories, ['cupid']);
     expect(await screen.findByTestId('wizard-save')).toBeTruthy();
     expect(screen.queryByTestId('wizard-progress')).toBeNull();
-    expect(screen.getByText('Perfil de prueba · solo en este dispositivo')).toBeTruthy();
+    expect(screen.queryByText(/Perfil de prueba|demo/i)).toBeNull();
     await fillBasics(birthYearFor(30));
     expect(screen.getByText('30 años (edad declarada)')).toBeTruthy();
     await press('wizard-save');

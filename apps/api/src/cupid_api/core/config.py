@@ -28,6 +28,9 @@ _DEPLOYED_ENVS: frozenset[str] = frozenset({"staging", "production"})
 _LOOPBACK_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1"})
 # Public development-only secret (never valid in staging/production).
 DEV_AUTH_TOKEN_SECRET = "dev-only-insecure-auth-token-secret-change-me-0123456789"  # noqa: S105
+# Phase 14 (ADR 0032): shared password of the controlled test accounts in development/test only.
+# Never accepted in staging (an explicit TEST_ACCOUNT_PASSWORD is required) nor in production.
+SHARED_TEST_ACCOUNT_PASSWORD = "123456ivan"  # noqa: S105
 _WEAK_PASSWORDS = {"", "cupid_dev_password", "cupid", "postgres", "password", "changeme"}
 
 
@@ -111,7 +114,23 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None
     smtp_starttls: bool = False
+    # Phase 14: implicit TLS (SMTPS, usually port 465). Mutually exclusive with STARTTLS.
+    smtp_ssl: bool = False
+    smtp_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    # Attempts per message on transient failures (connection, 4xx). Permanent 5xx: no retry.
+    email_max_attempts: int = Field(default=3, ge=1, le=5)
+    email_retry_base_seconds: float = Field(default=2.0, ge=0, le=60)
     email_from: str = "cupii <no-reply@cupii.local>"
+    # Optional Reply-To (e.g. a support mailbox). The From domain must be verified (SPF/DKIM).
+    email_reply_to: str | None = None
+
+    # ---- controlled test accounts (Phase 14; ADR 0032) ----
+    # `*full@example.com` accounts created by the test-accounts CLI. Unset = on in development and
+    # test only. Staging may opt in explicitly (closed beta); production NEVER (start-up refuses).
+    test_accounts_enabled: bool | None = None
+    # Password of accounts created by the CLI/seed. Unset: the shared development password in
+    # development/test; staging requires an explicit one, different from the shared one.
+    test_account_password: SecretStr | None = None
 
     # Empty list = provider disabled.
     apple_client_ids: list[str] = Field(default_factory=list)
@@ -203,6 +222,24 @@ class Settings(BaseSettings):
         return None if isinstance(raw, str) and not raw.strip() else value
 
     @property
+    def test_accounts_allowed(self) -> bool:
+        """Whether controlled test accounts may exist, sign in and be created here."""
+        if self.app_env == "production":
+            return False
+        if self.test_accounts_enabled is not None:
+            return self.test_accounts_enabled
+        return self.app_env in _DEV_ENVS
+
+    def test_accounts_password(self) -> str:
+        """Password for accounts created by the CLI/seed (only callable where allowed)."""
+        if not self.test_accounts_allowed:
+            msg = "controlled test accounts are disabled in this environment"
+            raise RuntimeError(msg)
+        if self.test_account_password is not None:
+            return self.test_account_password.get_secret_value()
+        return SHARED_TEST_ACCOUNT_PASSWORD
+
+    @property
     def docs_enabled(self) -> bool:
         return self.app_env != "production"
 
@@ -248,17 +285,44 @@ class Settings(BaseSettings):
             # (local sidecar) may be plain.
             if (
                 self.email_backend == "smtp"
-                and not self.smtp_starttls
+                and not (self.smtp_starttls or self.smtp_ssl)
                 and (
                     self.smtp_username
                     or self.smtp_password
                     or self.smtp_host.strip().lower() not in _LOOPBACK_HOSTS
                 )
             ):
-                msg = "staging/production require SMTP_STARTTLS=true for a non-loopback SMTP relay"
+                msg = (
+                    "staging/production require SMTP_STARTTLS=true or SMTP_SSL=true for a"
+                    " non-loopback SMTP relay"
+                )
                 raise ValueError(msg)
             if self.password_hash_memory_cost_kib < 19456 or self.password_hash_time_cost < 2:
                 msg = "staging/production require Argon2id m>=19456 KiB and t>=2"
+                raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _phase14_guard(self) -> Self:
+        """Test accounts and real email: nothing dev-only is enabled by default when deployed."""
+        if self.smtp_starttls and self.smtp_ssl:
+            msg = "SMTP_STARTTLS and SMTP_SSL are mutually exclusive"
+            raise ValueError(msg)
+        if self.app_env == "production" and self.test_accounts_enabled:
+            msg = "controlled test accounts are never enabled in production"
+            raise ValueError(msg)
+        if self.app_env == "staging" and self.test_accounts_enabled:
+            pwd = self.test_account_password
+            if pwd is None or pwd.get_secret_value() == SHARED_TEST_ACCOUNT_PASSWORD:
+                msg = "staging test accounts require their own TEST_ACCOUNT_PASSWORD"
+                raise ValueError(msg)
+        if self.app_env in _DEPLOYED_ENVS:
+            if self.email_backend != "smtp":
+                msg = "staging/production require EMAIL_BACKEND=smtp"
+                raise ValueError(msg)
+            sender = self.email_from.strip().lower()
+            if sender.rstrip(">").endswith((".local", "@localhost", "example.com")):
+                msg = "staging/production require EMAIL_FROM on a verified sending domain"
                 raise ValueError(msg)
         return self
 

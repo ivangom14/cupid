@@ -45,7 +45,6 @@ it('al cerrar sesión da de baja el dispositivo ANTES de revocar la sesión', as
         order.push(`${spec.method} ${spec.path}`);
       },
     } as unknown as ApiTransport,
-    demoAvailable: false,
   };
   const wrapper = ({ children }: { children: ReactNode }) => (
     <AuthProvider services={services}>{children}</AuthProvider>

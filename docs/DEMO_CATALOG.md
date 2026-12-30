@@ -1,6 +1,8 @@
 # Catálogo de demo (cupii)
 
-Catálogo de **27 identidades completamente ficticias** que alimentan los repositorios mock de desarrollo. Código en `apps/mobile/src/data/mock/catalog/` (`identities.ts`, `scenarios.ts`); fotos y su manifiesto en `apps/mobile/assets/demo-photos/manifest.json` (dimensiones, foco, `appearance`, procedencia, prompts de las pendientes y reglas: no se duplican aquí).
+> **Fase 14:** el modo demo de la app se retiró ([ADR 0032](decisions/0032-cuentas-de-prueba-controladas-y-retirada-de-la-demo.md)). Este catálogo y sus fotos son ya **solo fixtures** de las pruebas automatizadas (`data/mock`, que ningún código de la app puede importar) y material de las herramientas de desarrollo de la API (cuentas sintéticas marcadas). Las secciones siguientes que hablan de «la demo» describen esos escenarios de prueba.
+
+Catálogo de **27 identidades completamente ficticias** que alimentan los repositorios mock de las pruebas. Código en `apps/mobile/src/data/mock/catalog/` (`identities.ts`, `scenarios.ts`); fotos y su manifiesto en `apps/mobile/assets/demo-photos/manifest.json` (dimensiones, foco, `appearance`, procedencia, prompts de las pendientes y reglas: no se duplican aquí).
 
 ## Reglas
 

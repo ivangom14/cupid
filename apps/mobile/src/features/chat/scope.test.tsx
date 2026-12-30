@@ -113,11 +113,11 @@ describe('chat y cambio de cuenta', () => {
     expect(getOutbox(seen.repo!).list('c')).toHaveLength(0);
   });
 
-  it('there is no chat repository in the demo', async () => {
+  it('there is no chat repository without a session', async () => {
     const client = new QueryClient();
     await render(
       <QueryClientProvider client={client}>
-        <AuthContext.Provider value={authValue({ status: 'demo', scope: { kind: 'demo' } })}>
+        <AuthContext.Provider value={authValue({ status: 'signedOut', scope: null })}>
           <ScopedProviders>
             <Probe />
           </ScopedProviders>

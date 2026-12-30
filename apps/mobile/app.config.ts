@@ -11,6 +11,12 @@ function assertReleaseConfig(): void {
   if (profile && profile !== 'development' && !appEnv) {
     throw new Error('EXPO_PUBLIC_APP_ENV is required in release builds.');
   }
+  const dataSource = process.env.EXPO_PUBLIC_DATA_SOURCE;
+  if (dataSource && dataSource !== 'api') {
+    throw new Error(
+      'EXPO_PUBLIC_DATA_SOURCE was retired in phase 14: the app always uses the API.',
+    );
+  }
   if (appEnv !== 'production' && appEnv !== 'staging') return;
   const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
   if (!/^https:\/\/[^/]+/i.test(apiUrl)) {
@@ -20,13 +26,15 @@ function assertReleaseConfig(): void {
   if (/^https:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(apiUrl)) {
     throw new Error('EXPO_PUBLIC_API_URL cannot point to localhost in production.');
   }
-  if (process.env.EXPO_PUBLIC_DATA_SOURCE !== 'api') {
-    throw new Error('EXPO_PUBLIC_DATA_SOURCE must be "api" (no mock data) in production.');
-  }
 }
 assertReleaseConfig();
 
 const appleSignIn = process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true';
+
+// Google (Fase 14): la redirección nativa usa el esquema invertido del client ID de cada plataforma.
+const reverse = (id: string | undefined) => (id ? id.split('.').reverse().join('.') : null);
+const googleIosScheme = reverse(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
+const googleAndroidScheme = reverse(process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID);
 
 // Proyecto de EAS (push). Sin él la app no puede obtener un token push.
 const easProjectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
@@ -34,7 +42,7 @@ const easProjectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
 const config: ExpoConfig = {
   name: brand.name,
   slug: brand.slug,
-  scheme: brand.scheme,
+  scheme: [brand.scheme, ...[googleIosScheme, googleAndroidScheme].filter((x) => x !== null)],
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
@@ -44,6 +52,7 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     'expo-notifications',
+    'expo-web-browser',
     [
       'expo-image-picker',
       {

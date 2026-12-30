@@ -35,7 +35,7 @@ import { ActionBar } from '@/features/cupid/ActionBar';
 import { haptic } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/motion';
 
-import { DEMO_PEOPLE } from './demoProfiles';
+import { ILLUSTRATED_PEOPLE } from './illustratedPeople';
 
 export type DemoDecision = 'fit' | 'no_fit';
 
@@ -179,7 +179,7 @@ export function SwipeDemo({ onDecision }: Props) {
     opacity: interpolate(x.get(), [-threshold, 0], [1, 0], Extrapolation.CLAMP),
   }));
 
-  const [first, second] = DEMO_PEOPLE;
+  const [first, second] = ILLUSTRATED_PEOPLE;
   if (!first || !second) return null;
 
   const onAreaLayout = (e: LayoutChangeEvent) => {

@@ -1,5 +1,6 @@
+import { fixtureKey } from '@/data/mock/scope';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { demoKey } from '@/data/storageScope';
+
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { createMockRepositories } from '@/data/mock';
@@ -34,9 +35,9 @@ describe('WelcomeScreen', () => {
     await renderWithProviders(<WelcomeScreen />);
     await fireEvent.press(screen.getByRole('button', { name: label }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/profile/setup'));
-    expect(JSON.parse((await AsyncStorage.getItem(demoKey(ROLES_STORAGE_KEY))) ?? 'null')).toEqual(
-      roles,
-    );
+    expect(
+      JSON.parse((await AsyncStorage.getItem(fixtureKey(ROLES_STORAGE_KEY))) ?? 'null'),
+    ).toEqual(roles);
   });
 
   describe('cuenta sin consentimiento de datos sensibles', () => {

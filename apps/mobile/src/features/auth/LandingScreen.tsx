@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Chip } from '@/components';
+import { AppText, Button } from '@/components';
 import { brand } from '@/config/brand';
 import { spacing } from '@/design';
 import { errorCode, type AuthProvider, type ConsentKind, type LegalDocument } from '@/domain/auth';
@@ -28,14 +28,7 @@ const SIGN_OUT_NOTICE = {
 /** Pantalla de acceso (`/auth`). */
 export function LandingScreen() {
   const router = useRouter();
-  const {
-    providers,
-    demoAvailable,
-    signInWithProvider,
-    enterDemo,
-    getLegalDocuments,
-    signOutNotice,
-  } = useAuth();
+  const { providers, signInWithProvider, getLegalDocuments, signOutNotice } = useAuth();
   const { busy, error, setError, run } = useSubmit();
   const [pending, setPending] = useState<AuthProvider | null>(null);
   const [docs, setDocs] = useState<LegalDocument[]>([]);
@@ -76,7 +69,7 @@ export function LandingScreen() {
               testID: 'social-confirm',
             }
           : {
-              label: 'Continuar con correo',
+              label: 'Crear cuenta con correo',
               onPress: () => router.push('/auth/register'),
               testID: 'continue-email',
             }
@@ -86,7 +79,7 @@ export function LandingScreen() {
           ? [{ label: 'Cancelar', onPress: () => setPending(null), testID: 'social-cancel' }]
           : [
               {
-                label: 'Ya tengo cuenta',
+                label: 'Ya tengo cuenta: iniciar sesión',
                 onPress: () => router.push('/auth/login'),
                 testID: 'have-account',
               },
@@ -137,27 +130,6 @@ export function LandingScreen() {
             onPress={() => router.push('/auth/legal')}
             testID="legal-link"
           />
-          {demoAvailable ? (
-            <View style={styles.demo}>
-              <View style={styles.demoTitle}>
-                <Chip label="Demo" tone="outline" size="sm" />
-                <AppText variant="caption" tone="muted">
-                  Perfiles ficticios, sin cuenta
-                </AppText>
-              </View>
-              <Button
-                label="Probar la demo sin cuenta"
-                variant="soft"
-                loading={busy}
-                onPress={() => {
-                  void run(enterDemo).then((r) => {
-                    if (r.ok) router.replace('/');
-                  });
-                }}
-                testID="enter-demo"
-              />
-            </View>
-          ) : null}
         </>
       )}
     </AuthScreen>
@@ -166,6 +138,4 @@ export function LandingScreen() {
 
 const styles = StyleSheet.create({
   block: { gap: spacing.md },
-  demo: { gap: spacing.sm },
-  demoTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

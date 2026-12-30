@@ -89,7 +89,7 @@ describe('shared components', () => {
     expect(screen.getByText('Me gusta caminar.')).toBeTruthy();
     expect(screen.getByText('Cine')).toBeTruthy();
     expect(screen.queryByText(/Qué busca|Estable, sin prisa/i)).toBeNull();
-    expect(screen.getByText('Perfil ficticio para la demo')).toBeTruthy();
+    expect(screen.queryByText(/ficticio|demo/i)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cerrar perfil' }));
     expect(onClose).toHaveBeenCalled();
   });

@@ -66,7 +66,6 @@ function setup(server: Server, store: TokenStore, platform: 'web' | 'ios') {
     api: new AuthApi(http, (spec) => manager.authorized(spec)),
     manager,
     social: { supports: () => false, getIdToken: () => Promise.reject(new Error('no')) },
-    demoAvailable: true,
   };
   const wrapper = ({ children }: { children: ReactNode }) => (
     <AuthProvider services={services}>{children}</AuthProvider>

@@ -17,7 +17,7 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
 ## Arquitectura (detalle en docs/ARCHITECTURE.md)
 - Monorepo: `apps/mobile` (Expo + RN + TS estricto + Expo Router + TanStack Query), `apps/api` (FastAPI + Pydantic + SQLAlchemy async/psycopg3 + Alembic), `infra/`, `docs/`.
 - Backend: monolito modular. Módulos nuevos en `src/cupid_api/modules/<m>/{domain,application,infrastructure,presentation}`, creados solo cuando tengan funcionalidad. Entre módulos, solo a través de `application`.
-- Móvil: `app/` (rutas finas) → `features/` → `data/` (repositorios) → `domain/`. Las pantallas nunca importan `data/mock`.
+- Móvil: `app/` (rutas finas) → `features/` → `data/` (repositorios) → `domain/`. Ningún código de la app importa `data/mock` (solo pruebas).
 - PostgreSQL es la fuente de verdad. Sin Redis/colas/K8s/microservicios sin necesidad medida (ADR).
 
 ## Convenciones
@@ -47,7 +47,7 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
 - Nunca secretos en Git (`.env` ignorado; solo `.env.example`). Nunca datos personales reales ni en logs.
 - Autorización siempre en el servidor. Validar toda entrada. No criptografía propia.
 - Datos públicos del perfil separados de preferencias privadas e internos; ubicación exacta nunca expuesta. Clasificación de datos y quién ve qué: [ARCHITECTURE §7](docs/ARCHITECTURE.md).
-- **Perfiles y fotos en el servidor (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)):** `/api/v1/me/*` son rutas reales con `require_ready_account`; el sandbox y `X-Dev-User-Id` están retirados y no se reintroducen. En cuentas, la app usa **solo** los repositorios `api` (nunca cae al mock); el mock es solo para la demo.
+- **Perfiles y fotos en el servidor (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)):** `/api/v1/me/*` son rutas reales con `require_ready_account`; el sandbox y `X-Dev-User-Id` están retirados y no se reintroducen. La app usa **solo** los repositorios `api` (nunca cae al mock); `data/mock` es solo material de pruebas automatizadas (Fase 14).
   - Fecha de nacimiento: única fuente, la cuenta (`account_facts`); `profiles` no la guarda ni la acepta.
   - «Busco pareja», género y preferencias exigen el consentimiento vigente `sensitive_profile_data`, comprobado **bajo el bloqueo de fila** (también en el borrador, que descarta `gender`/`preferences` sin él); retirarlo los borra (texto provisional, revisión jurídica pendiente).
   - Escrituras de perfil y preferencias con `expectedVersion` (409 `version_conflict`); completitud y elegibilidad se calculan, no se guardan.
@@ -57,8 +57,8 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Tokens y códigos: nunca en logs, URLs, AsyncStorage ni `localStorage`. Nativo: refresh en `expo-secure-store`; web: cookie `HttpOnly; Secure; SameSite=Strict`; acceso solo en memoria.
   - Sin enumeración de cuentas (registro, reenvío y recuperación responden igual). Nunca vincular cuentas por coincidencia de correo.
   - Edad **declarada** ≠ verificada. No reintroducir `ageStatus = verified` sin un procedimiento real aprobado.
-  - Guardas de configuración (secreto de tokens, cookie `Secure`, backend de correo) no se relajan para demos: en local se usa HTTPS con `tailscale serve` (`make env TS_HOST=…`, `make tailnet`); todos los servicios escuchan solo en `127.0.0.1` y nunca se usa `tailscale funnel`.
-  - Datos locales de la app siempre por ámbito (`cupii.scope.<accountId|demo>.*`, `data/storageScope.ts`); al cambiar de cuenta se vacía la caché de TanStack Query.
+  - Guardas de configuración (secreto de tokens, cookie `Secure`, backend de correo) no se relajan para pruebas manuales: en local se usa HTTPS con `tailscale serve` (`make env TS_HOST=…`, `make tailnet`); todos los servicios escuchan solo en `127.0.0.1` y nunca se usa `tailscale funnel`.
+  - Datos locales de la app siempre por ámbito (`cupii.scope.<accountId>.*`, `data/storageScope.ts`; las claves `demo` antiguas se borran al arrancar); al cambiar de cuenta se vacía la caché de TanStack Query.
   - Textos legales provisionales: marcados como borrador; no redactar textos definitivos sin revisión jurídica.
 - **Motor de emparejamiento (Fase 5, [ADR 0016](docs/decisions/0016-motor-de-emparejamiento-hibrido-acotado.md)):** la elegibilidad sigue centralizada en `compute_eligibility`; `matchmaking` solo lee otros módulos por su `application` (`matchmaking_facts`, `account_facts_many`, consultas de fotos) y nadie importa `matchmaking`.
   - Compatibilidad **recíproca y estricta** con un único predicado SQL (`infrastructure/search.py`) equivalente al dominio (`check_pair`, `birth_date_window`); nunca relajar restricciones, nunca todos contra todos, siempre presupuestos y cursor.
@@ -131,8 +131,14 @@ Nombre comercial **cupii** (minúsculas, centralizado en `apps/mobile/src/config
   - Contexto enviado: solo **nombre de pila** (desde `quip-3`, decisión del propietario), bio (sin contactos), ocupación e intereses; el prompt prohíbe deducir el género del nombre y usar palabras con género. **Nunca** apellidos, edad, ciudad, ubicación, género, preferencias, fotos, ids, votos, mensajes, denuncias ni moderación; nunca el contexto ni el texto en logs. Un fallo del proveedor nunca bloquea la evaluación: respaldo local determinista.
   - La frase es entretenimiento: nunca una puntuación, porcentaje ni recomendación; el Cupido decide.
 - No usar contenido de chats para puntuar. No exponer rechazos individuales ni rankings de atractivo.
-- Datos simulados solo en desarrollo y siempre etiquetados; prohibidos en producción.
-- Perfiles de demo: el catálogo ficticio está en `data/mock/catalog` y las fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).
+- **Sin modo demo y cuentas de prueba controladas (Fase 14, [ADR 0032](docs/decisions/0032-cuentas-de-prueba-controladas-y-retirada-de-la-demo.md)):**
+  - La app arranca siempre en el acceso real. No se reintroducen demo, ámbito `demo`, `enterDemo`, perfiles ficticios, fotos de prueba ni `EXPO_PUBLIC_DATA_SOURCE=mock`. Ningún código de la app importa `data/mock` (ESLint + `src/test/noDemoInRuntime.test.ts`); las fixtures siguen existiendo solo para las pruebas (`FIXTURE_SCOPE`).
+  - Cuentas `*full@example.com`: patrón único `identity/domain/test_accounts.py` (sin listas en el código). El patrón **no concede nada**: la marca `is_test_account` (con `CHECK` en BD) solo la ponen la CLI (`make test-account`, `make cuentas-prueba`) o la migración; el alta pública de esas direcciones se rechaza (`email_reserved`) en todos los entornos, también por OIDC.
+  - Nunca reciben correos (supresión en `drain_outbox` y `SuppressingEmailSender`); forman una cohorte cerrada (`safety.application.policy`, `same_cohort`): nunca se emparejan, evalúan, recomiendan, chatean ni compiten con usuarios reales; excluidas de las estadísticas de negocio.
+  - Producción: nunca habilitadas (`TEST_ACCOUNTS_ENABLED=true` no arranca; una cuenta marcada no inicia sesión) y sin contraseña compartida. Staging: solo con activación explícita y `TEST_ACCOUNT_PASSWORD` propia.
+  - Correo real: staging/producción exigen SMTP con TLS y remitente de dominio verificado (no `.local`/`localhost`/`example.com`); reintentos solo transitorios con el mismo `Message-ID`; nunca destinatario, asunto ni cuerpo en logs. Proveedores y pasos: [docs/AUTH_PROVIDERS.md](docs/AUTH_PROVIDERS.md). No se envían correos reales sin autorización.
+- Datos simulados solo en desarrollo (herramientas `devtools`, marcadas) y en pruebas; prohibidos en staging/producción.
+- Catálogo ficticio de pruebas en `data/mock/catalog` y fotos en `assets/demo-photos` (manifiesto + `npm run demo-photos:sync`; las usan las pruebas y las herramientas de desarrollo). Nunca se usan fotos de personas reales; reglas en [docs/DEMO_CATALOG.md](docs/DEMO_CATALOG.md).
 - No contratar servicios de pago, ni desplegar públicamente, ni acciones destructivas sin autorización.
 
 ## Subagentes (Sonnet)

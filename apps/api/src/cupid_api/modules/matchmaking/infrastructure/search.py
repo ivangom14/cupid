@@ -22,7 +22,11 @@ from cupid_api.modules.matchmaking.domain.model import CandidateFacts
 from cupid_api.modules.matchmaking.infrastructure.models import CandidateModel, PairModel
 from cupid_api.modules.profiles.domain.catalog import Gender, InterestId
 from cupid_api.modules.profiles.infrastructure.models import LocalityModel
-from cupid_api.modules.safety.application.policy import not_blocked, restricted_accounts
+from cupid_api.modules.safety.application.policy import (
+    not_blocked,
+    restricted_accounts,
+    same_cohort,
+)
 from cupid_api.modules.safety.domain.vocabulary import Capability, InteractionContext
 
 
@@ -133,6 +137,7 @@ def search_statement(
                 context=InteractionContext.PAIR_GENERATION,
             ),
             c.account_id.notin_(restricted_accounts(Capability.DISCOVER, now)),
+            same_cohort(cast("sa.ColumnElement[uuid.UUID]", c.account_id), seed.account_id),
         )
     return cast("sa.Select[Any]", stmt)
 

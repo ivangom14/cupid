@@ -5,7 +5,6 @@ import { spacing } from '@/design';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 
 import { AppText } from './AppText';
-import { DemoBadge } from './DemoBadge';
 import { Logo } from './Logo';
 
 interface Props {
@@ -30,7 +29,6 @@ export function ScreenHeader({ title, right, showLogo }: Props) {
         <View style={styles.right}>
           {right}
           <NotificationBell />
-          <DemoBadge />
         </View>
       </View>
       {showLogo && title ? (

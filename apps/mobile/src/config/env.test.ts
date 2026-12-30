@@ -3,18 +3,32 @@ import { parseEnv } from './env';
 describe('parseEnv', () => {
   it('applies defaults', () => {
     expect(parseEnv({})).toEqual({
-      dataSource: 'mock',
       apiUrl: 'http://localhost:8000',
       appEnv: 'development',
       appleSignIn: false,
+      google: { web: undefined, ios: undefined, android: undefined },
     });
   });
 
-  it('throws on production + mock', () => {
-    expect(() => parseEnv({ EXPO_PUBLIC_APP_ENV: 'production' })).toThrow(/production/);
-    expect(() =>
-      parseEnv({ EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_DATA_SOURCE: 'mock' }),
-    ).toThrow();
+  it('Fase 14: the mock/demo data source no longer exists in any environment', () => {
+    for (const env of ['development', 'test', 'staging', 'production']) {
+      expect(() => parseEnv({ EXPO_PUBLIC_APP_ENV: env, EXPO_PUBLIC_DATA_SOURCE: 'mock' })).toThrow(
+        /retired/,
+      );
+    }
+    expect(parseEnv({ EXPO_PUBLIC_DATA_SOURCE: 'api' })).not.toHaveProperty('dataSource');
+  });
+
+  it('reads the Google OAuth client ids per platform (public ids, never secrets)', () => {
+    const env = parseEnv({
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'web.apps.googleusercontent.com',
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: 'ios.apps.googleusercontent.com',
+    });
+    expect(env.google).toEqual({
+      web: 'web.apps.googleusercontent.com',
+      ios: 'ios.apps.googleusercontent.com',
+      android: undefined,
+    });
   });
 
   const prod = {
@@ -53,8 +67,8 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ EXPO_PUBLIC_APP_ENV: 'staging' }, release)).toThrow(/API_URL/);
   });
 
-  it('C-05: production demands an explicit https API (not localhost) and the api data source', () => {
-    expect(() => parseEnv({ ...prod, EXPO_PUBLIC_DATA_SOURCE: undefined })).toThrow(/api/);
+  it('C-05: production demands an explicit https API (not localhost)', () => {
+    expect(parseEnv({ ...prod, EXPO_PUBLIC_DATA_SOURCE: undefined }).appEnv).toBe('production');
     expect(() => parseEnv({ ...prod, EXPO_PUBLIC_API_URL: 'https://localhost:8000' })).toThrow(
       /localhost/,
     );

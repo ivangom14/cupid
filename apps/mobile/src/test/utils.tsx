@@ -7,13 +7,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DataSourceProvider } from '@/data/DataSourceProvider';
 import { createMockRepositories } from '@/data/mock';
+import { FIXTURE_SCOPE } from '@/data/mock/scope';
 import type { Repositories } from '@/data/repositories';
 import { scopedKey } from '@/data/storageScope';
 import type { AuthProviders } from '@/contracts/api.generated';
-import type { EvaluationVerdict, Role } from '@/domain';
+import type { Role } from '@/domain';
+import { account } from '@/features/auth/testSupport';
 import { AuthContext, type AuthContextValue } from '@/session/authContext';
 import {
-  ACTIVITY_STORAGE_KEY,
   ONBOARDING_STORAGE_KEY,
   ROLES_STORAGE_KEY,
   SessionProvider,
@@ -22,14 +23,17 @@ import {
 const noop = () => Promise.resolve();
 const PROVIDERS: AuthProviders = { apple: false, google: false, emailPassword: true };
 
-/** Valor falso de `useAuth()`: modo demo, ámbito demo. Sobrescribible con `options.auth`. */
+/**
+ * Valor falso de `useAuth()`: sesión iniciada en el ámbito de la cuenta ficticia de las pruebas
+ * (`FIXTURE_SCOPE`). Sobrescribible con `options.auth`.
+ */
 export function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   return {
-    status: 'demo',
-    account: null,
-    scope: { kind: 'demo' },
+    status: 'signedIn',
+    // Sin fecha declarada: las pruebas que la necesitan la pasan en `options.auth.account`.
+    account: account({ id: FIXTURE_SCOPE.accountId, birthDate: null }),
+    scope: FIXTURE_SCOPE,
     providers: PROVIDERS,
-    demoAvailable: true,
     register: noop,
     verifyEmail: noop,
     resendVerification: noop,
@@ -50,21 +54,17 @@ export function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
     unlinkProvider: noop,
     deleteAccount: () => Promise.resolve({ storageCleanupPending: false }),
     signOut: noop,
-    enterDemo: noop,
-    leaveDemo: noop,
     ...overrides,
   };
 }
 
 interface Options {
-  /** Valor de `useAuth()` (por defecto demo). El `scope` se propaga a datos y sesión. */
+  /** Valor de `useAuth()` (por defecto, sesión iniciada en `FIXTURE_SCOPE`). El `scope` se propaga a datos y sesión. */
   auth?: Partial<AuthContextValue>;
   roles?: Role[];
   repositories?: Repositories;
   /** Marca la bienvenida como vista antes de renderizar. */
   onboardingSeen?: boolean;
-  /** Registro de actividad inicial. `skipped` solo simula datos antiguos de la Fase 1B (se ignoran). */
-  activity?: { verdicts?: Record<string, EvaluationVerdict>; skipped?: number };
   /** Claves locales del ámbito (sin el prefijo `cupii.scope.<…>.`) guardadas antes de renderizar. */
   storage?: Record<string, string>;
 }
@@ -77,10 +77,6 @@ export async function renderWithProviders(ui: ReactElement, options: Options = {
   if (options.roles) await seed(ROLES_STORAGE_KEY, JSON.stringify(options.roles));
   if (options.onboardingSeen) await seed(ONBOARDING_STORAGE_KEY, 'true');
   for (const [key, value] of Object.entries(options.storage ?? {})) await seed(key, value);
-  if (options.activity) {
-    const { verdicts = {}, skipped = 0 } = options.activity;
-    await seed(ACTIVITY_STORAGE_KEY, JSON.stringify({ verdicts, skipped }));
-  }
   const repositories = options.repositories ?? createMockRepositories({ latencyMs: 0 });
   const queryClient = new QueryClient({
     defaultOptions: {

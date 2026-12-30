@@ -20,8 +20,6 @@ export interface AuthContextValue {
   scope: StorageScope | null;
   /** Métodos disponibles en el servidor y configurados en este cliente (Apple solo iOS). */
   providers: AuthProviders;
-  /** true si el modo demostración está permitido (nunca en producción). */
-  demoAvailable: boolean;
   /**
    * La sesión se cerró aquí pero el servidor no lo ha confirmado: `retrying` (web, se reintenta) o
    * `unconfirmed` (nativo: el token local ya está borrado).
@@ -67,10 +65,6 @@ export interface AuthContextValue {
   deleteAccount(password: string | null): Promise<{ storageCleanupPending: boolean }>;
   /** Borra los tokens locales y revoca la sesión en el servidor (si responde). Nunca lanza. */
   signOut(): Promise<void>;
-
-  // --- modo demostración (sin cuenta, local)
-  enterDemo(): Promise<void>;
-  leaveDemo(): Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

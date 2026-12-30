@@ -31,7 +31,8 @@ import {
 import type { StorageScope } from '@/domain/auth/types';
 
 import type { MyProfileRepository } from '../repositories';
-import { DEMO_SCOPE, scopedKey } from '../storageScope';
+import { scopedKey } from '../storageScope';
+import { FIXTURE_SCOPE } from './scope';
 import { searchMockLocalities } from './localities';
 import { DEMO_PHOTOS } from './photos.generated';
 
@@ -69,6 +70,8 @@ export interface MockMyProfileOptions {
 export interface MockMyProfileRepository extends MyProfileRepository {
   /** Borra perfil y borrador (también del almacenamiento). */
   reset(): Promise<void>;
+  /** Fotos ficticias del catálogo de pruebas (solo los dobles de prueba; la app no las ofrece). */
+  listSamplePhotos(): Promise<MyPhoto[]>;
 }
 
 // ------------------------------------------------------------------------------ guards
@@ -296,7 +299,7 @@ export function createMockMyProfileRepository(
   options: MockMyProfileOptions,
 ): MockMyProfileRepository {
   const { delay, persist } = options;
-  const scope = options.scope ?? DEMO_SCOPE;
+  const scope = options.scope ?? FIXTURE_SCOPE;
   const now = options.now ?? (() => new Date());
 
   // `undefined` = aún sin leer de AsyncStorage.

@@ -213,6 +213,7 @@ export interface AuditPage {
 export type AuthErrorCode =
   | 'invalid_request'
   | 'email_invalid'
+  | 'email_reserved'
   | 'password_too_short'
   | 'password_too_long'
   | 'password_too_common'

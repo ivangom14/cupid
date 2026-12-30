@@ -123,8 +123,8 @@ export function ConnectionsScreen() {
   if (!repo) {
     body = (
       <EmptyState
-        title="Las conexiones son de las cuentas"
-        message="En el modo demo no hay conexiones reales."
+        title="No disponible ahora"
+        message="No podemos mostrar tus conexiones en este momento. Inténtalo de nuevo más tarde."
       />
     );
   } else if (query.isPending) body = <LoadingState label="Cargando tus conexiones…" />;

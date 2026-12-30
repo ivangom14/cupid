@@ -17,8 +17,6 @@ export function resolveAuthRoute(status: AuthStatus, account: Account | null): A
       return 'sessionExpired';
     case 'disabled':
       return 'accountDisabled';
-    case 'demo':
-      return 'app';
     case 'signedIn': {
       // Sesión sin cuenta cargada: aún no se puede decidir.
       if (!account) return 'loading';

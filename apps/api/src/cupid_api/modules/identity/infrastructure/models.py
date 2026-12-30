@@ -13,6 +13,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cupid_api.core.db import Base
+from cupid_api.modules.identity.domain.test_accounts import SQL_PATTERN as TEST_ACCOUNT_SQL_PATTERN
 
 _TZ = sa.DateTime(timezone=True)
 _NOW = sa.text("now()")
@@ -40,9 +41,18 @@ class AccountModel(Base):
     updated_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
     disabled_at: Mapped[datetime | None] = mapped_column(_TZ)
     deleted_at: Mapped[datetime | None] = mapped_column(_TZ)
+    # Phase 14 (ADR 0032): controlled test account (own cohort, no email, excluded from stats).
+    # Set only by the test-accounts CLI / migration backfill; the CHECK ties it to the pattern.
+    is_test_account: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, server_default=sa.false()
+    )
 
     __table_args__ = (
         sa.CheckConstraint("status IN ('active', 'disabled', 'deleted')", name="status"),
+        sa.CheckConstraint(
+            f"NOT is_test_account OR email IS NULL OR email ~ '{TEST_ACCOUNT_SQL_PATTERN}'",
+            name="test_account_pattern",
+        ),
         sa.CheckConstraint(
             "age_status IN ('undeclared', 'declared', 'verified')", name="age_status"
         ),
@@ -53,6 +63,7 @@ class AccountModel(Base):
             " AND deleted_at IS NOT NULL)",
             name="deleted_has_no_personal_data",
         ),
+        sa.Index("ix_accounts_test_accounts", "id", postgresql_where=sa.text("is_test_account")),
         sa.Index(
             "uq_accounts_email_active",
             "email",

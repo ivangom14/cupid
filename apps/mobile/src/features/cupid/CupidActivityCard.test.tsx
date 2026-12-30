@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createApiRepositories } from '@/data/api';
-import { createMockRepositories } from '@/data/mock';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { apiError, createFakeApi, type FakeApi } from '@/test/fakeApi';
 import { renderWithProviders } from '@/test/utils';
@@ -46,12 +45,11 @@ describe('Mi actividad como Cupido', () => {
     expect(api.calls.filter((c) => c.path === '/cupid/activity')).toHaveLength(1);
   });
 
-  it('is not local: no «En este dispositivo» in accounts and nothing from the device ledger', async () => {
+  it('is not local: no «En este dispositivo» and no device ledger', async () => {
     const api = seeded(['fit']);
     await renderWithProviders(<ProfileScreen />, {
       auth: signedIn,
       repositories: createApiRepositories(api.transport),
-      activity: { verdicts: { x: 'fit', y: 'fit', z: 'fit' } },
     });
     const section = await screen.findByTestId('activity-section');
     await within(section).findByTestId('cupid-activity');
@@ -86,19 +84,6 @@ describe('Mi actividad como Cupido', () => {
     expect(await screen.findByText('Cargando tu actividad…')).toBeTruthy();
     gate.release();
     await waitFor(() => expect(screen.queryByText('Cargando tu actividad…')).toBeNull());
-  });
-
-  it('the demo keeps its local counters, labelled, with no request to the API', async () => {
-    await renderWithProviders(<ProfileScreen />, {
-      roles: ['cupid'],
-      repositories: createMockRepositories({ latencyMs: 0 }),
-      activity: { verdicts: { a: 'fit', b: 'no_fit' } },
-    });
-    const section = await screen.findByTestId('activity-section');
-    expect(within(section).getByLabelText('Parejas evaluadas: 2')).toBeTruthy();
-    expect(within(section).getByLabelText('Flechazos enviados: 1')).toBeTruthy();
-    expect(within(section).getByText('En este dispositivo')).toBeTruthy();
-    expect(within(section).queryByTestId('cupid-activity')).toBeNull();
   });
 
   it('formats day labels from the server day without time zones', () => {

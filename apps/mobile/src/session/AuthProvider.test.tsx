@@ -1,3 +1,4 @@
+import { fixtureKey } from '@/data/mock/scope';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -6,13 +7,15 @@ import { AuthApi } from '@/data/auth/authApi';
 import { SessionManager } from '@/data/auth/sessionManager';
 import type { TokenStore } from '@/data/auth/tokenStore';
 import { HttpClient } from '@/data/http/client';
-import { demoKey, scopedKey } from '@/data/storageScope';
+import { scopedKey } from '@/data/storageScope';
 import { AuthError } from '@/domain/auth/types';
 import { SocialSignInCancelled, type SocialSignIn } from '@/features/auth/social';
 import { ACCOUNT_A, authResult, fakeResponse, problem } from '@/test/fakeHttp';
 
-import { AuthProvider, DEMO_FLAG_KEY, combineProviders, type AuthServices } from './AuthProvider';
+import { AuthProvider, combineProviders, type AuthServices } from './AuthProvider';
 import { useAuth } from './authContext';
+
+const LEGACY_DEMO_FLAG = 'cupii.auth.demo.v1';
 
 type Handler = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -37,11 +40,7 @@ const SERVER_PROVIDERS = { apple: true, google: true, emailPassword: true };
 
 function setup(
   handler: Handler,
-  {
-    token = null as string | null,
-    demoAvailable = true,
-    social,
-  }: { token?: string | null; demoAvailable?: boolean; social?: SocialSignIn } = {},
+  { token = null as string | null, social }: { token?: string | null; social?: SocialSignIn } = {},
 ) {
   const fetchImpl = jest.fn(async (url: string, init: RequestInit) => {
     if (url.endsWith('/auth/providers')) return fakeResponse({ body: SERVER_PROVIDERS });
@@ -58,7 +57,6 @@ function setup(
     api: new AuthApi(http, (spec) => manager.authorized(spec)),
     manager,
     social: social ?? { supports: () => false, getIdToken: () => Promise.reject(new Error('no')) },
-    demoAvailable,
   };
   const wrapper = ({ children }: { children: ReactNode }) => (
     <AuthProvider services={services}>{children}</AuthProvider>
@@ -109,34 +107,16 @@ describe('AuthProvider', () => {
     expect((await mount(h)).result.current.status).toBe('disabled');
   });
 
-  it('does not block when the API is down at startup (offline, or demo if it was in demo)', async () => {
+  it('does not block when the API is down at startup (offline; a legacy demo flag is ignored)', async () => {
     const down = async () => Promise.reject(new TypeError('offline'));
     const h = setup(down, { token: 'refresh-1' });
     expect((await mount(h)).result.current.status).toBe('offline');
     // C-02: la sesión guardada no se toca.
     expect(h.store.value).toBe('refresh-1');
-    await AsyncStorage.setItem(DEMO_FLAG_KEY, 'true');
+    await AsyncStorage.setItem(LEGACY_DEMO_FLAG, 'true');
     const hook = await mount(setup(down));
-    expect(hook.result.current.status).toBe('demo');
-    expect(hook.result.current.scope).toEqual({ kind: 'demo' });
-  });
-
-  it('demoAvailable is false in production and the demo flag is then ignored', async () => {
-    await AsyncStorage.setItem(DEMO_FLAG_KEY, 'true');
-    const hook = await mount(setup(async () => fakeResponse(), { demoAvailable: false }));
-    expect(hook.result.current.demoAvailable).toBe(false);
     expect(hook.result.current.status).toBe('signedOut');
-    await expect(hook.result.current.enterDemo()).rejects.toThrow();
-  });
-
-  it('demo mode persists and can be left', async () => {
-    const hook = await mount(setup(async () => fakeResponse()));
-    await act(() => hook.result.current.enterDemo());
-    expect(hook.result.current.status).toBe('demo');
-    expect(await AsyncStorage.getItem(DEMO_FLAG_KEY)).toBe('true');
-    await act(() => hook.result.current.leaveDemo());
-    expect(hook.result.current.status).toBe('signedOut');
-    expect(await AsyncStorage.getItem(DEMO_FLAG_KEY)).toBeNull();
+    expect(hook.result.current.scope).toBeNull();
   });
 
   it('signIn adopts the tokens; errors surface as AuthError and leave the state untouched', async () => {
@@ -152,14 +132,14 @@ describe('AuthProvider', () => {
     expect(hook.result.current.status).toBe('signedOut');
   });
 
-  it('signIn success: signedIn, refresh token stored, demo flag cleared', async () => {
-    await AsyncStorage.setItem(DEMO_FLAG_KEY, 'true');
+  it('signIn success: signedIn, refresh token stored, legacy demo flag cleared', async () => {
+    await AsyncStorage.setItem(LEGACY_DEMO_FLAG, 'true');
     const h = setup(async () => fakeResponse({ body: authResult(1) }));
     const hook = await mount(h);
     await act(() => hook.result.current.signIn('a@example.test', 'pw'));
     expect(hook.result.current.status).toBe('signedIn');
     expect(h.store.value).toBe('refresh-1');
-    expect(await AsyncStorage.getItem(DEMO_FLAG_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(LEGACY_DEMO_FLAG)).toBeNull();
   });
 
   it('signOut works without network, clears tokens and keeps local data', async () => {
@@ -196,13 +176,13 @@ describe('AuthProvider', () => {
     await AsyncStorage.multiSet([
       [own, 'x'],
       [other, 'y'],
-      [demoKey('roles.v1'), 'z'],
+      [fixtureKey('roles.v1'), 'z'],
     ]);
     await act(() => hook.result.current.deleteAccount('pw'));
     expect(hook.result.current.status).toBe('signedOut');
     expect(await AsyncStorage.getItem(own)).toBeNull();
     expect(await AsyncStorage.getItem(other)).toBe('y');
-    expect(await AsyncStorage.getItem(demoKey('roles.v1'))).toBe('z');
+    expect(await AsyncStorage.getItem(fixtureKey('roles.v1'))).toBe('z');
     expect(h.store.value).toBeNull();
   });
 

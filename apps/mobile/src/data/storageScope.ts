@@ -1,15 +1,13 @@
-// Aislamiento del almacenamiento local por ámbito (cuenta o demo). Fase 3.
-// Todas las claves de datos de usuario/demo pasan a `cupii.scope.<accountId|demo>.<clave>`.
+// Aislamiento del almacenamiento local por ámbito de cuenta. Fase 3 (Fase 14: sin demo).
+// Todas las claves de datos de usuario pasan a `cupii.scope.<accountId>.<clave>`.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { StorageScope } from '@/domain/auth/types';
 
-export const DEMO_SCOPE: StorageScope = { kind: 'demo' };
-
 const PREFIX = 'cupii.scope.';
 
 export function scopeId(scope: StorageScope): string {
-  return scope.kind === 'demo' ? 'demo' : scope.accountId;
+  return scope.accountId;
 }
 
 export function scopePrefix(scope: StorageScope): string {
@@ -30,17 +28,23 @@ export const LEGACY_UNSCOPED_KEYS: readonly string[] = [
   'cupii.demo.profile-draft.v1',
   'cupii.demo.profile-draft.v2',
   'cupii.demo.recommendations.v1',
+  // Fase 14: el modo demo se ha retirado; su indicador se borra al arrancar.
+  'cupii.auth.demo.v1',
 ];
+
+/** Prefijo de los datos locales del antiguo modo demo (Fase 3–13), borrados al arrancar. */
+export const LEGACY_DEMO_PREFIX = `${PREFIX}demo.`;
 
 export async function purgeLegacyUnscopedKeys(): Promise<void> {
   try {
-    await AsyncStorage.multiRemove([...LEGACY_UNSCOPED_KEYS]);
+    const demo = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(LEGACY_DEMO_PREFIX));
+    await AsyncStorage.multiRemove([...LEGACY_UNSCOPED_KEYS, ...demo]);
   } catch {
     // best-effort
   }
 }
 
-/** Borra todos los datos locales de un ámbito (eliminación de cuenta, reinicio de demo). */
+/** Borra todos los datos locales de un ámbito (eliminación de cuenta). */
 export async function clearScope(scope: StorageScope): Promise<void> {
   try {
     const prefix = scopePrefix(scope);
@@ -50,6 +54,3 @@ export async function clearScope(scope: StorageScope): Promise<void> {
     // best-effort
   }
 }
-
-/** Clave completa del ámbito demo (útil en pruebas y en el reinicio de la demo). */
-export const demoKey = (key: string): string => scopedKey(DEMO_SCOPE, key);

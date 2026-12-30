@@ -1,26 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { useRepositories } from '@/data/DataSourceProvider';
-import type { EvaluationInput, PairQuip } from '@/domain';
+import type { PairQuip } from '@/domain';
 import type { AssignedPair } from '@/domain/assignments';
 
 import { ACTIVITY_KEY } from './evaluationQueue';
-
-export function usePairs() {
-  const { cupid } = useRepositories();
-  return useInfiniteQuery({
-    queryKey: ['cupid', 'pairs'],
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => cupid.getPairs(pageParam),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-    staleTime: Infinity,
-  });
-}
-
-export function useSubmitEvaluation() {
-  const { cupid } = useRepositories();
-  return useMutation({ mutationFn: (input: EvaluationInput) => cupid.submitEvaluation(input) });
-}
 
 /**
  * Actividad propia como Cupido (solo cuentas): siempre del servidor. La clave no lleva la cuenta

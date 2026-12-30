@@ -30,7 +30,7 @@ import { haptic } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/motion';
 import { useSession } from '@/session/SessionProvider';
 
-import { DEMO_PEOPLE } from './demoProfiles';
+import { ILLUSTRATED_PEOPLE } from './illustratedPeople';
 
 export interface ModeOption {
   choice: ModeChoice;
@@ -95,7 +95,7 @@ function Hero({ compact }: { compact: boolean }) {
   const gap = compact ? 20 : 26;
   const connector = (p + gap) / 0.8;
   const top = connector * 0.36 + 2;
-  const [first, second] = DEMO_PEOPLE;
+  const [first, second] = ILLUSTRATED_PEOPLE;
   if (!first || !second) return null;
   return (
     <View

@@ -98,7 +98,7 @@ SEED = 1
 MADRID = "28079"
 DOMAIN = "example.com"
 # Development-only password of the ten demo accounts (asked for by the owner, documented in
-# docs/DEMO_USERS.md). Never valid outside development/test: the guards refuse other targets.
+# docs/TEST_ACCOUNTS.md). Never valid outside development/test: the guards refuse other targets.
 DEMO_PASSWORD = "123456ivan"  # noqa: S105
 ACCOUNT_AGE_DAYS = (
     45  # the accounts «joined» this long ago (no new-account signal on the first vote)
@@ -460,7 +460,8 @@ async def create_accounts(
     async with sm() as session:
         await insert_people(
             session, todo, dataset=DATASET, seed=SEED,
-            password_hash=await hash_password(settings, DEMO_PASSWORD), photos="files",
+            password_hash=await hash_password(settings, settings.test_accounts_password()),
+            photos="files",
             factory=PhotoFactory(media_root), now=now, rng_seed=DATASET,
         )  # fmt: skip
         await backdate(
@@ -468,6 +469,16 @@ async def create_accounts(
         )
         await session.commit()
     report.created = len(todo)
+
+
+async def mark_test_accounts(sm: async_sessionmaker[AsyncSession]) -> None:
+    """Phase 14 (ADR 0032): the ten people are controlled test accounts (own cohort, no mail)."""
+    async with sm() as session:
+        await session.execute(
+            sa.text("UPDATE accounts SET is_test_account = true WHERE id = ANY(:i)"),
+            {"i": [account_of(p.key) for p in PEOPLE]},
+        )
+        await session.commit()
 
 
 # Rows written by `insert_people` for a new account, and their instants: the demo people joined
@@ -800,6 +811,7 @@ async def setup(settings: Settings, media_root: Path) -> Report:
 
     async with open_db(settings) as (_e, sm):
         await create_accounts(settings, sm, media_root, report)
+        await mark_test_accounts(sm)
         clock = Clock(ago(PHASE_DECLINED_DAYS + 1, 6))
         pairs = await ensure_pairs(settings, sm, clock.tick(), report)
 
@@ -966,7 +978,10 @@ async def show(settings: Settings) -> None:
     data = await collect(settings)
     today = utcnow().date()
     name = {account_of(p.key): BY_KEY[p.key].first_name for p in PEOPLE}
-    print(f"\nDemo completa (dataset {DATASET!r}). Contraseña de las 10 cuentas: {DEMO_PASSWORD}")
+    print(
+        f"\nCuentas de prueba controladas (dataset {DATASET!r}). "
+        "Contraseña: la de TEST_ACCOUNT_PASSWORD o la compartida de desarrollo."
+    )
     print(
         f"  {'Correo':<26} {'Nombre':<7} Edad Fotos Int. Cand. {'Nivel':<12} Rec Res Ac Ranking Ins Rec. Cupido"
     )
@@ -974,7 +989,7 @@ async def show(settings: Settings) -> None:
         aid = account_of(p.key)
         pr = data["profiles"].get(aid)
         if pr is None:
-            print(f"  {p.email:<26} (no creada; ejecuta `make demo-completa`)")
+            print(f"  {p.email:<26} (no creada; ejecuta `make cuentas-prueba`)")
             continue
         birth = pr[3]
         age = today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))

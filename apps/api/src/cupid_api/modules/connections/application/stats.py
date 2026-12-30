@@ -10,6 +10,7 @@ from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from cupid_api.modules.connections.infrastructure.models import (
     EventModel,
@@ -18,6 +19,7 @@ from cupid_api.modules.connections.infrastructure.models import (
     ParticipantModel,
 )
 from cupid_api.modules.evaluations.application.queries import collect_stats as evaluation_stats
+from cupid_api.modules.identity.application.facts import test_account_ids
 from cupid_api.modules.matchmaking.application.queries import collect_stats as matchmaking_stats
 
 _DAYS = 30
@@ -46,8 +48,36 @@ async def _per_day(session: AsyncSession, column: Any, since: datetime) -> dict[
     return {k.date().isoformat(): int(v) for k, v in rows.all()}
 
 
+def _real_only() -> tuple[Any, Any, Any, Any]:
+    """Phase 14 (ADR 0032): the tables seen through «real people only» views. Cohorts never mix,
+    so one member decides; controlled test accounts never reach these business figures."""
+    test = test_account_ids()
+    opp = aliased(
+        OpportunityModel,
+        sa.select(OpportunityModel).where(OpportunityModel.account_low.notin_(test)).subquery(),
+    )
+    part = aliased(
+        ParticipantModel,
+        sa.select(ParticipantModel).where(ParticipantModel.account_id.notin_(test)).subquery(),
+    )
+    match = aliased(
+        MatchModel, sa.select(MatchModel).where(MatchModel.account_low.notin_(test)).subquery()
+    )
+    real_opps = sa.select(OpportunityModel.id).where(OpportunityModel.account_low.notin_(test))
+    real_matches = sa.select(MatchModel.id).where(MatchModel.account_low.notin_(test))
+    event = aliased(
+        EventModel,
+        sa.select(EventModel)
+        .where(
+            sa.or_(EventModel.opportunity_id.in_(real_opps), EventModel.match_id.in_(real_matches))
+        )
+        .subquery(),
+    )
+    return opp, part, match, event
+
+
 async def collect_stats(session: AsyncSession, now: datetime) -> dict[str, Any]:
-    opp, part = OpportunityModel, ParticipantModel
+    opp, part, MatchModel, EventModel = _real_only()
     mm = await matchmaking_stats(session)
     ev = await evaluation_stats(session, now)
 

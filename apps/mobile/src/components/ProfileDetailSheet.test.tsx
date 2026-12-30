@@ -58,7 +58,7 @@ describe('ProfileDetailSheet', () => {
     expect(screen.getByText('Intereses')).toBeTruthy();
     expect(screen.getByText('Cine')).toBeTruthy();
     expect(screen.queryByText(/Estilo de vida|Personalidad/)).toBeNull();
-    expect(screen.getByText('Perfil ficticio para la demo')).toBeTruthy();
+    expect(screen.queryByText(/ficticio|demo/i)).toBeNull();
     expect(screen.getByLabelText('Foto 1 de 2')).toBeTruthy();
   });
 

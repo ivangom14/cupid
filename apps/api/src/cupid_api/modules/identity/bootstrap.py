@@ -18,6 +18,7 @@ from cupid_api.modules.identity.infrastructure.email_senders import (
     ConsoleEmailSender,
     MemoryEmailSender,
     SmtpEmailSender,
+    SuppressingEmailSender,
 )
 from cupid_api.modules.identity.infrastructure.hasher import Argon2PasswordHasher
 from cupid_api.modules.identity.infrastructure.oidc import (
@@ -32,18 +33,27 @@ from cupid_api.modules.identity.infrastructure.tokens import JwtTokenIssuer
 
 
 def build_email_sender(settings: Settings) -> EmailSender:
+    """Concrete sender, always wrapped so that controlled test addresses never get mail."""
+    inner: EmailSender
     if settings.email_backend == "memory":
-        return MemoryEmailSender()
-    if settings.email_backend == "console":
-        return ConsoleEmailSender()
-    return SmtpEmailSender(
-        host=settings.smtp_host,
-        port=settings.smtp_port,
-        sender=settings.email_from,
-        username=settings.smtp_username,
-        password=settings.smtp_password.get_secret_value() if settings.smtp_password else None,
-        starttls=settings.smtp_starttls,
-    )
+        inner = MemoryEmailSender()
+    elif settings.email_backend == "console":
+        inner = ConsoleEmailSender()
+    else:
+        inner = SmtpEmailSender(
+            host=settings.smtp_host,
+            port=settings.smtp_port,
+            sender=settings.email_from,
+            username=settings.smtp_username,
+            password=settings.smtp_password.get_secret_value() if settings.smtp_password else None,
+            starttls=settings.smtp_starttls,
+            use_ssl=settings.smtp_ssl,
+            timeout=settings.smtp_timeout_seconds,
+            reply_to=settings.email_reply_to,
+            max_attempts=settings.email_max_attempts,
+            retry_base_seconds=settings.email_retry_base_seconds,
+        )
+    return SuppressingEmailSender(inner)
 
 
 def build_identity_container(settings: Settings, clock: Clock | None = None) -> IdentityContainer:

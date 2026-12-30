@@ -7,14 +7,15 @@
 
 | | |
 |---|---|
-| **Fase actual** | **13 — Hardening, auditoría integral y preparación para beta cerrada** · 🛠 🧪 implementada (commit `722ae95`), **pendiente de tu validación** y de **revisión jurídica** del plazo de B-01; **no aceptada** y **no apta todavía para beta** (bloqueantes en la matriz) · detalle: [phases/13](docs/phases/13-hardening-beta-readiness.md). Las **Fases 10–12** siguen pendientes de tu validación (G1–G16, W1–W14, N1–N22) |
-| **Último punto de control** | 2026-12-25 · commit `722ae95` (Fase 13). Resultados reales en [phases/13 §Resultados](docs/phases/13-hardening-beta-readiness.md#resultados-reales). |
-| **Próxima tarea concreta** | Tú: validar **R3 «Logros»** (batería L1–L14 y comparativas en [phases/R3](docs/phases/R3-ranking-rewards-redesign-proposal.md)) y decidir commit; la fase 2 de R3 sigue aplazada. Después, revisar S1 (informe, [phases/S1](docs/phases/S1-simplified-profile-and-quips.md) §Instrucciones de validación) y decidir si autorizas commit, el modelo LLM y su activación; después, revisar la Fase 13 ([ADR 0028](docs/decisions/0028-endurecimiento-y-guarda-contra-evasion-de-suspensiones.md), matriz de preparación y checklist de validación manual de [phases/13](docs/phases/13-hardening-beta-readiness.md)); llevar a revisión jurídica el plazo de B-01; comprobar el resultado de la CI en GitHub (primer push con el job `e2e`). **No empezar la Fase 14** hasta tu validación. |
+| **Fase actual** | **14 — Autenticación real, retirada del modo demo y preparación para usuarios reales** · 🛠 🧪 implementada, **pendiente de tu validación** · detalle: [phases/14](docs/phases/14-real-auth-and-demo-removal.md) · [ADR 0032](docs/decisions/0032-cuentas-de-prueba-controladas-y-retirada-de-la-demo.md) · proveedores y correo: [AUTH_PROVIDERS](docs/AUTH_PROVIDERS.md) · cuentas `*full@example.com`: [TEST_ACCOUNTS](docs/TEST_ACCOUNTS.md) |
+| **Fase anterior** | **13 — Hardening, auditoría integral y preparación para beta cerrada** · 🛠 🧪 implementada (commit `722ae95`), **pendiente de tu validación** y de **revisión jurídica** del plazo de B-01; **no aceptada** y **no apta todavía para beta** (bloqueantes en la matriz) · detalle: [phases/13](docs/phases/13-hardening-beta-readiness.md). Las **Fases 10–12** siguen pendientes de tu validación (G1–G16, W1–W14, N1–N22) |
+| **Último punto de control** | 2026-12-25 · commit `722ae95` (Fase 13). R3 y S1 tienen commit; la Fase 14 también (pendiente de tu validación). Resultados reales de la 14 en [phases/14 §Pruebas](docs/phases/14-real-auth-and-demo-removal.md#pruebas-ejecutadas-y-resultados-reales). |
+| **Próxima tarea concreta** | Tú: validar la **Fase 14** con la batería T1–T16 de [phases/14 §Instrucciones de validación](docs/phases/14-real-auth-and-demo-removal.md#instrucciones-de-validación) (arranque sin demo, registro y verificación con Mailpit, recuperación, sesiones, las 10 cuentas `*full@example.com` sin correos y aisladas) y decidir commit. Para activar proveedores reales: elegir proveedor SMTP y dominio, y crear credenciales de Google/Apple ([AUTH_PROVIDERS](docs/AUTH_PROVIDERS.md)). Siguen pendientes de tu validación R3, S1 y la Fase 13. **No empezar otra fase** sin tu autorización. |
 | **Rediseño UX/UI (R1)** | Propuesta y prototipo navegable **independiente** en `prototypes/redesign/` (`cd prototypes/redesign && npm run dev` → http://127.0.0.1:5180): 3 direcciones, versión actual y recomendada. **Elegida: B · Verbena con fondo Lavanda** (2026-12-27) · [phases/R1](docs/phases/R1-redesign-proposal.md) · [PROPUESTA](prototypes/redesign/PROPUESTA.md) |
 | **Rediseño en la app (R2)** | Bloques 1–3 implementados: tokens Verbena + Lavanda, botones, barra inferior, Cupido con polaroids y ficha nueva; «Para ti», conexión, chat, notificaciones, perfil «Tú» y estados; iconos propios en SVG. Pendiente de tu validación visual · [phases/R2](docs/phases/R2-verbena-implementation.md) |
 | **Rediseño de «Logros» (R3)** | Alternativa **A · «Tu camino»** aprobada e **implementada** en el árbol de trabajo (sin commit), **pendiente de tu validación**: la pestaña «Ranking» pasa a **«Logros»** con cuatro bloques (nivel y meta con medallón y anillo, Tu camino, Insignias, Clasificación), «Descubrir» como pestaña de la clasificación, celebración única y catálogo `rewards-2` (solo nombres: «Marco de nivel», «Temporada en Descubrir», «Promesa de Cupido»; «Calidad: …»). Sin cambios de reglas, BD ni API (salvo esos textos). Comparativas en `docs/phases/screenshots/R3/` · [phases/R3](docs/phases/R3-ranking-rewards-redesign-proposal.md) · [ADR 0031](docs/decisions/0031-pestana-logros-y-catalogo-rewards-2.md). **Fase 2 aplazada** |
 | **Perfil simplificado y frases de Cupido (S1)** | Implementado en el árbol de trabajo (sin commit), **pendiente de tu validación**: perfil con básicos, fotos, «Sobre ti» (bio, a qué te dedicas, ≤ 5 de 10 intereses) y preferencias; preguntas, estilo de vida y rasgos eliminados en todas las capas (migración `0014`); frase graciosa por pareja en la tarjeta de Cupido (`0015`, puerto `core/llm`, **proveedor desactivado**, respaldo local) · [phases/S1](docs/phases/S1-simplified-profile-and-quips.md) · ADR [0029](docs/decisions/0029-perfil-simplificado-sin-preguntas.md), [0030](docs/decisions/0030-frases-de-cupido-generadas-por-llm.md) |
-| **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google (no contratadas), licencia del modelo de IA de las fotos de demo. |
+| **Bloqueos** | Ninguno técnico. Pendientes externos: revisión jurídica (textos, consentimiento de datos sensibles), credenciales de Apple/Google y proveedor SMTP con dominio propio (no contratados; pasos en [AUTH_PROVIDERS](docs/AUTH_PROVIDERS.md)), licencia del modelo de IA de las fotos ficticias. |
 
 **Completado (real):**
 - Monorepo y CI (API, contratos, app, Docker).
@@ -62,14 +63,15 @@
   - push preparado (Expo, puerto de proveedor, reintentos, recibos, tokens inválidos, dispositivos ligados a la sesión) pero **desactivado** hasta tener credenciales: no se afirma que funcione en un teléfono.
 - **Perfiles y fotos en el servidor** (Fase 4, [ADR 0014](docs/decisions/0014-almacenamiento-de-fotos.md), [ADR 0015](docs/decisions/0015-persistencia-de-perfiles-y-sincronizacion.md)): perfil, modos, preferencias, intereses (desde S1: bio, ocupación y ≤ 5 de 10 intereses; sin preguntas), borrador del asistente y hasta 6 fotos con su encuadre; municipios de España (GeoNames); consentimiento de datos sensibles para «Busco pareja»; conflictos de edición entre dispositivos; eliminación de cuenta con ficheros; mantenimiento, copia y restauración.
 - **Contratos** generados desde Python (OpenAPI + catálogo → tipos TS), con casos de validación compartidos.
-- App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Mensajes, Perfil; «Cuenta y seguridad»; modo demo sin cuenta.
+- App Expo (iOS/Android/web): acceso (correo; Apple/Google solo si se configuran) → requisitos → elegir modo → asistente de perfil → tutorial → Cupido binario, «Para ti», Mensajes, Perfil; «Cuenta y seguridad». **Sin modo demo** (Fase 14): la app arranca siempre en el acceso real.
+- **Cuentas de prueba controladas** `*full@example.com` (Fase 14, [TEST_ACCOUNTS](docs/TEST_ACCOUNTS.md)): solo por CLI, sin correos, en una cohorte aislada de los usuarios reales, nunca en producción.
+- **Correo real preparado** (Fase 14): SMTP con STARTTLS/TLS, plantillas HTML con la marca, reintentos sin duplicados; staging/producción exigen remitente de dominio real. Ningún proveedor contratado.
 
-**Simulado / local (etiquetado «Demo»):**
-- catálogo de 27 identidades ficticias, parejas, propuestas, evaluaciones y «Para ti» de la demo (en cuentas reales, Cupido y «Para ti» son reales);
-- cuentas sintéticas de desarrollo (`make matchmaking-scenario` / `matchmaking-seed`), marcadas por dataset, con fotos ficticias de la demo; nunca en staging/producción;
-- modo demo sin cuenta: perfil, borrador, roles y actividad en el dispositivo (`cupii.scope.demo.*`).
+**Simulado (solo desarrollo y pruebas):**
+- catálogo de 27 identidades ficticias y sus fotos: solo como fixtures de las pruebas automatizadas y para las herramientas de desarrollo; la app ya no lo importa;
+- cuentas sintéticas de desarrollo (`make matchmaking-scenario` / `personas` / `cuentas-prueba`), marcadas por dataset, con fotos ficticias; nunca en staging/producción.
 
-**No existe todavía:** push real en teléfonos (preparado, sin credenciales ni *development build*), correos de actividad, fotos/audio en el chat, «Flechas» o cualquier moneda o canje (aplazados, ADR 0026), rankings por ciudad/género/edad, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en la app (requiere *development build*).
+**No existe todavía:** push real en teléfonos (preparado, sin credenciales ni *development build*), correos de actividad, fotos/audio en el chat, «Flechas» o cualquier moneda o canje (aplazados, ADR 0026), rankings por ciudad/género/edad, exportación de datos (RGPD), MFA administrativa, almacenamiento S3, verificación real de edad, Google en un teléfono (código listo; requiere credenciales y *development build*), Apple en web/Android, revocación del token de Apple al borrar la cuenta, procesamiento de rebotes de correo.
 
 ## Stack
 
@@ -105,7 +107,7 @@ make services       # PostgreSQL/PostGIS + Mailpit en Docker (solo 127.0.0.1; da
 make migrate        # migraciones Alembic
 make api            # migraciones + API → http://127.0.0.1:8000 (correo en Mailpit; fotos en apps/api/var/media)
 make app            # Expo (web y Expo Go); con TS_HOST, por HTTPS de Tailscale; sin él, http://localhost:8081
-make mobile-web     # app en el navegador de este equipo → http://localhost:8081 («Probar la demo sin cuenta» no necesita API)
+make mobile-web     # app en el navegador de este equipo → http://localhost:8081 (necesita la API: `make api`)
 make status         # contenedores, API, Mailpit, Metro y `tailscale serve`
 make stop           # detiene los contenedores (nunca borra volúmenes ni datos)
 make up             # alternativa: BD + Mailpit + API en contenedores (migra al arrancar)
@@ -120,7 +122,8 @@ make quips-backfill [LIMIT=N]   # genera ya las frases que faltan de parejas con
 make matchmaking-scenario   # SOLO desarrollo: escenario ficticio del iPhone (ver «Novedades de la Fase 5»)
 make evaluations-scenario   # SOLO desarrollo: escenario de votos de la Fase 6 (incluye el anterior)
 make personas PARA="tu@correo" COUNT=20   # SOLO desarrollo: personas de prueba para TUS cuentas (ver «Personas de prueba»)
-make demo-completa                        # SOLO desarrollo: 10 usuarios con actividad real (docs/DEMO_USERS.md)
+make cuentas-prueba                       # SOLO desarrollo: las 10 cuentas *full@example.com con actividad real (docs/TEST_ACCOUNTS.md)
+make test-account EMAIL="xfull@example.com"  # crea/adopta una cuenta de prueba controlada (sin correos; nunca en producción)
 make backup         # copia de BD + fotos en backups/<fecha>/ (ver «Copias de seguridad»)
 make restore DIR=backups/<fecha>   # restaura una copia (pide escribir el nombre de la BD)
 ```
@@ -131,7 +134,7 @@ Variables de entorno: `make env` crea `.env` (Compose y `TS_HOST`) y `apps/api/.
 
 ### Personas de prueba para tus cuentas (solo desarrollo)
 
-Personas ficticias con correos legibles (`maria1@example.com`, `javier1@…`, `elena1@…`, …, luego `maria2@…`), perfil completo, fotos de la demo y los dos roles (Cupido y «Busco pareja»). Tienen preferencias amplias (cualquier género, edad compatible con tus cuentas, distancia máxima) y viven en el municipio de la primera cuenta de `PARA`.
+Personas ficticias con correos legibles (`maria1@example.com`, `javier1@…`, `elena1@…`, …, luego `maria2@…`), perfil completo, fotos ficticias y los dos roles (Cupido y «Busco pareja»). Tienen preferencias amplias (cualquier género, edad compatible con tus cuentas, distancia máxima) y viven en el municipio de la primera cuenta de `PARA`.
 
 ```bash
 make escenario-purge CONFIRM=yes          # una vez: borra el escenario antiguo (mm-escenario-N, sus votos, conexiones y chats)
@@ -145,14 +148,15 @@ make personas-clean CONFIRM=yes           # borra todas las personas de prueba y
 - **Contraseña y correos.** La contraseña sale de `SYNTHETIC_PASSWORD` (nunca va en Git; sin ella se genera una y se imprime una vez). `COUNT` va de 1 a 200; repetir con un `COUNT` mayor solo añade las que faltan. Los correos usan `example.com`, un dominio reservado que no recibe correo (`ejemplo.com` es un dominio real: no se usa por defecto). Otro dominio: `DOMINIO=…`. Si ya existe una cuenta tuya con uno de esos correos, se niega.
 - **Límites.** Se respaldan como mucho 20 parejas por cuenta: cada una gasta 5 asignaciones del tope semanal de exposición (150 por persona). `personas-clean` devuelve esa exposición. Todo pasa por los servicios reales (motor, votos, oportunidades, decisiones); nunca se insertan parejas, votos ni matches a mano. Se niega con `APP_ENV` staging/production o con una BD que no sea local `cupid*`.
 
-### Demo completa: 10 usuarios con actividad (solo desarrollo)
+### Cuentas de prueba controladas `*full@example.com` (solo desarrollo/test)
 
-Diez personas ficticias (30-43 años) con perfil completo, fotos de la demo y actividad generada por los servicios reales: votos, recomendaciones, matches, chats y un ranking de Cupidos calculado. Cuentas, contraseña común de desarrollo y qué hay entre ellas: [docs/DEMO_USERS.md](docs/DEMO_USERS.md).
+Las 10 cuentas del propietario (`nuriafull@example.com`, `juanfull@…`, …) con perfil completo, fotos ficticias y actividad generada por los servicios reales: votos, recomendaciones, matches, chats y ranking. Cualquier cuenta nueva que cumpla el patrón entra sin tocar código. No reciben correos, se crean verificadas y solo se relacionan entre ellas. Reglas, contraseña y operación: [docs/TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md).
 
 ```bash
-make demo-completa                        # idempotente: repetirlo no duplica nada
-make demo-completa-show                   # niveles, ranking, matches y recomendaciones
-make demo-completa-clean CONFIRM=yes      # borra la demo y todo lo que generó
+make cuentas-prueba                       # idempotente: repetirlo no duplica nada
+make cuentas-prueba-show                  # niveles, ranking, matches y recomendaciones
+make test-accounts                        # lista las cuentas marcadas
+make test-account-password EMAIL=nuriafull@example.com   # restablece su contraseña y cierra sesiones
 ```
 
 ### Windows con WSL 2 y Docker Desktop
@@ -163,9 +167,9 @@ Clona dentro del sistema de archivos de Linux (`~/…`, no `/mnt/c/…`: es much
 
 1. Instala **Expo Go** (App Store / Google Play; debe soportar el SDK 58) y **Tailscale** en el móvil.
 2. Sigue «Probar en tu servidor Ubuntu» (abajo): `make app` publica el *bundle* por HTTPS dentro de tu tailnet y Metro no escucha en la red local.
-3. Sin Tailscale (solo demo sin cuenta): `cd apps/mobile && npx expo start` (misma Wi-Fi) o `--tunnel`; en ese caso Metro escucha en todas las interfaces de tu ordenador.
+3. Sin Tailscale no hay forma de probar en el móvil: la app necesita la API por HTTPS (el modo demo sin cuenta se retiró en la Fase 14).
 
-Fotos en iPhone: en Expo Go la app pide las fotos en formato compatible (JPEG); el servidor no acepta HEIC. Limitaciones: Expo Go no sirve para módulos nativos personalizados (Google Sign-In necesitará una *development build* con EAS). Desde la Fase 3 la app **llama a la API para autenticarse**: para probar cuentas en el móvil usa la configuración HTTPS por Tailscale de abajo (nunca expongas la API, PostgreSQL ni Mailpit a Internet). Sin API puedes usar «Probar la demo sin cuenta».
+Fotos en iPhone: en Expo Go la app pide las fotos en formato compatible (JPEG); el servidor no acepta HEIC. Limitaciones: Expo Go no sirve para módulos nativos personalizados (Google en iOS/Android necesita una *development build* con EAS y sus *client ids*: [AUTH_PROVIDERS](docs/AUTH_PROVIDERS.md)). Desde la Fase 3 la app **llama a la API para autenticarse**: para probar cuentas en el móvil usa la configuración HTTPS por Tailscale de abajo (nunca expongas la API, PostgreSQL ni Mailpit a Internet).
 
 ## Pruebas
 
@@ -317,7 +321,7 @@ Restaurar sustituye el contenido de la base de datos por el de la copia. Las fot
 | M14 | Perfil → Cuenta → Eliminar cuenta (cuenta de prueba con conversación) | La otra persona ve la conversación no disponible y sale de su lista |
 | M15 | iPhone pequeño (o zoom de pantalla) | Cuatro pestañas visibles; compositor y «Enviar» visibles sin desplazarse |
 | M16 | VoiceOver en la conversación | Cada burbuja se lee con autor, texto y hora (el estado de los propios, a continuación); en las ajenas, la acción «Denunciar este mensaje»; «Enviar mensaje» y «Escribe un mensaje» etiquetados |
-| M17 | «Probar la demo sin cuenta» → Mensajes | Estado vacío marcado «Demo»; no llama a la API |
+| M17 | ~~Retirada en la Fase 14~~ (no hay modo demo) | — |
 
 Regresión:
 - S1–S24 de la Fase 8 ([anexo de phases/08](docs/phases/08-trust-safety-and-moderation.md));
@@ -351,7 +355,7 @@ Anota el número, el dispositivo (modelo, iOS) y el navegador si algo falla.
 | N15 | Safari → Preferencias | «Las notificaciones push no están disponibles en el navegador…» |
 | N16 | Expo Go (iOS o Android) → Preferencias | «Esta versión de la app no puede recibir notificaciones push.»; no se pide ningún permiso |
 | N17 | iPhone pequeño (o zoom) y VoiceOver | La campana se lee «Notificaciones, N sin leer»; «Marcar todas» y «Preferencias» visibles sin desplazar; interruptores con su estado |
-| N18 | «Probar la demo sin cuenta» | Sin campana ni centro; no llama a la API |
+| N18 | ~~Retirada en la Fase 14~~ (no hay modo demo) | — |
 | N19 | Cerrar sesión y entrar con otra cuenta | Ninguna notificación ni contador de la cuenta anterior |
 | N20 | *(Requiere tu autorización: proyecto EAS, credenciales APNs/FCM, `PUSH_PROVIDER=expo`, *development build*)* Pestaña «Mensajes» con una conversación | Tarjeta «¿Te avisamos cuando te escriban?»; «Ahora no» no vuelve a salir; «Activar» muestra el diálogo del sistema |
 | N21 | *(Ídem)* Mensaje y conexión con la app en primer plano, en segundo plano y cerrada | Primer plano: mensaje sin banner (insignia), conexión con banner. Segundo plano y cerrada: texto genérico («Tienes un mensaje nuevo»); tocar abre la conversación o la conexión (también en arranque en frío) |
@@ -382,7 +386,7 @@ Regresión: W1–W14 (Fase 11), G1–G16 (Fase 10) y las baterías anteriores.
 | W10 | Panel → «Restringir evaluar» a Cupido1; `make reputation-process` | «Recompensas»: «Tus recompensas están en pausa…»; fuera de «Descubrir»; al levantar la medida y procesar, vuelve |
 | W11 | `make rewards-revoke CUPID=<id de Cupido1> REWARD=featured_frame REASON=fraud_confirmed ACTOR=<tú> CONFIRM=yes` | En «Recompensas»: sección «Retiradas» con «Retirada tras una revisión de integridad» y el aviso de espera (sin la palabra fraude); el marco desaparece de la tarjeta pública |
 | W12 | iPhone pequeño (o zoom) y VoiceOver en el centro, el detalle y la celebración | Pie «Historial» visible sin desplazar; estados y botones leídos («Activa», «Obtenida», interruptor activado/desactivado) |
-| W13 | «Probar la demo sin cuenta» → Perfil y Ranking | Sin recompensas ni «Descubrir» (solo cuentas); no llama a la API |
+| W13 | ~~Retirada en la Fase 14~~ (no hay modo demo) | — |
 | W14 | Cerrar sesión y entrar con una cuenta solo «Busco pareja» | Sin «Ranking», recompensas ni «Descubrir»; nada de la cuenta anterior |
 
 Regresión: G1–G16 de la Fase 10 (abajo) y las baterías anteriores.
@@ -409,7 +413,7 @@ Regresión: G1–G16 de la Fase 10 (abajo) y las baterías anteriores.
 | G12 | VoiceOver en la tarjeta, requisitos e insignias | Se leen nivel, «N de M requisitos cumplidos», estado de cada requisito e insignias conseguidas o bloqueadas; el interruptor anuncia activado/desactivado |
 | G13 | (Opcional, clasificación con datos) BD aparte: `docker compose exec db psql -U cupid -d postgres -c "CREATE DATABASE cupid_e2e10"`, `… -d cupid_e2e10 -c "CREATE EXTENSION postgis"`; en `apps/api`: `DATABASE_URL=postgresql+psycopg://cupid:<clave>@localhost:5432/cupid_e2e10 uv run alembic upgrade head`, el escenario con ese `DATABASE_URL`, `… uv run python ../../infra/e2e/phase10_seed.py` y arrancar la API con ese `DATABASE_URL`; dar de alta a mm-escenario-100…105 y `make reputation-ranking` | Tres primeras posiciones destacadas con monograma, nivel, sello e insignias; posiciones compartidas con el mismo número; «Tu posición» fija abajo; al tocar una fila, perfil público sin fotos. Vuelve a tu BD normal al terminar |
 | G14 | Cerrar sesión y entrar con otra cuenta | Nada de la reputación anterior |
-| G15 | «Probar la demo sin cuenta» → Perfil | Sin tarjeta de reputación ni pestaña «Ranking» (es solo de cuentas); no llama a la API |
+| G15 | ~~Retirada en la Fase 14~~ (no hay modo demo) | — |
 | G16 | Una cuenta solo «Busco pareja» (sin Cupido) | Sin tarjeta de reputación ni pestaña «Ranking» (barra: Para ti · Mensajes · Perfil) |
 
 Regresión: M1–M17 de la Fase 9 (arriba) y las baterías anteriores.
@@ -434,7 +438,7 @@ Regresión: M1–M17 de la Fase 9 (arriba) y las baterías anteriores.
 - **Recomendaciones y matches:** 1M sin medir y benchmark sin HTTP; topes por persona «blandos» (+1 en carreras); riesgo residual de inferencia en «Mi impacto» con muy poca actividad ([phases/07 §Limitaciones](docs/phases/07-recommendations-and-matches.md), [performance.md](docs/connections/performance.md)).
 - **Motor:** la vista la declara el cliente. Las cuentas sintéticas son solo de desarrollo. Riesgos residuales en [phases/05 §Limitaciones](docs/phases/05-matchmaking-engine.md).
 - **Fotos en disco local:** una sola instancia de API hasta el adaptador S3; copias sin cifrar en el propio servidor ([phases/04 §Limitaciones](docs/phases/04-profile-persistence-and-storage.md)).
-- **Antes de usuarios reales:** revisión jurídica (condiciones, privacidad, consentimiento art. 9, conservación, EIPD), exportación de datos (RGPD), un equipo de moderación operativo (`pre_review`), verificación real de edad, MFA administrativa, procedimiento CSAM con autoridades, punto de contacto DSA ([RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md)), proveedor de correo con dominio propio, CAPTCHA o atestación de app, límites de frecuencia compartidos si hay varias réplicas, exclusión del catálogo de demo del paquete de producción, licencia de las fotos de IA. **No** se afirma cumplimiento del RGPD.
+- **Antes de usuarios reales:** revisión jurídica (condiciones, privacidad, consentimiento art. 9, conservación, EIPD), exportación de datos (RGPD), un equipo de moderación operativo (`pre_review`), verificación real de edad, MFA administrativa, procedimiento CSAM con autoridades, punto de contacto DSA ([RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md)), proveedor de correo con dominio propio, CAPTCHA o atestación de app, límites de frecuencia compartidos si hay varias réplicas, licencia de las fotos de IA. **No** se afirma cumplimiento del RGPD.
 - **Parche de dependencia:** `react-native-web` 0.21.4 parcheado con `patch-package` ([ADR 0012](docs/decisions/0012-recorte-como-metadatos-y-parche-de-react-native-web.md)).
 - `npm audit`: 29 avisos (22 moderados en herramientas de desarrollo y 7 altos nuevos sobre versiones que ya estaban: `parse5`/`jsdom` de Jest y `css-select`/`domutils` de `react-native-svg`; clasificados en [QUALITY](docs/QUALITY.md)). Imagen Docker de la API: en el contenedor cloud solo se construye con la CA del proxy (entorno); probada así y la valida la CI.
 

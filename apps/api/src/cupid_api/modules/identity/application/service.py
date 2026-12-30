@@ -53,6 +53,7 @@ from cupid_api.modules.identity.domain.errors import (
 )
 from cupid_api.modules.identity.domain.passwords import normalize_password, validate_password
 from cupid_api.modules.identity.domain.requirements import compute_requirements
+from cupid_api.modules.identity.domain.test_accounts import is_test_account_email
 from cupid_api.modules.identity.domain.vocabulary import (
     AccountStatus,
     AgeStatus,
@@ -107,8 +108,17 @@ class IdentityService:
         return self.c.clock.now()
 
     def drain_outbox(self) -> list[OutboundEmail]:
+        """Messages to send after the commit. Controlled test addresses never get mail (ADR 0032):
+        filtered here, centrally, whatever flow queued them (the sender wrapper is a 2nd line)."""
         messages, self.outbox = self.outbox, []
-        return messages
+        kept = [m for m in messages if not is_test_account_email(m.to)]
+        if len(kept) != len(messages):
+            logger.info("email suppressed", extra={"reason": "test_account"})
+        return kept
+
+    def _test_account_refused(self, account: AccountModel) -> bool:
+        """A controlled test account where they are disabled (production) never signs in."""
+        return account.is_test_account and not self.c.settings.test_accounts_allowed
 
     def _throttle(self, scope: str, ip: str | None, subject: str | None) -> None:
         by_ip, by_subject = POLICIES[scope]
@@ -355,6 +365,7 @@ class IdentityService:
             session.revoked_at is not None
             or session.absolute_expires_at <= now
             or account.status != AccountStatus.ACTIVE
+            or self._test_account_refused(account)
         ):
             raise _err(401, AuthErrorCode.SESSION_REVOKED, "The session is no longer valid.")
         return AuthenticatedAccount(account, session)
@@ -369,6 +380,10 @@ class IdentityService:
     ) -> None:
         self._throttle("register", info.ip, normalize_email(email_raw))
         email = parse_email(email_raw)
+        if is_test_account_email(email):
+            # A fixed public rule (not an existence oracle): controlled test accounts are created
+            # only by the authorised CLI, never by a public sign-up (ADR 0032).
+            raise _err(422, AuthErrorCode.EMAIL_RESERVED, "This address cannot be registered.")
         normalized = await self._check_password_policy(password, email)
         to_record = documents.check_signup_acceptance(accepted)
         # Always hash (even if the email is taken) so timing does not reveal existence.
@@ -458,6 +473,7 @@ class IdentityService:
             and email is not None
             and account.email_verified_at is None
             and account.status == AccountStatus.ACTIVE
+            and not is_test_account_email(email)
         ):
             await self._issue_challenge(
                 account, VERIFY, self.c.settings.verification_code_ttl_minutes, email
@@ -480,7 +496,7 @@ class IdentityService:
                 self._event("login_failed", account.id)
                 await self.s.commit()
             raise invalid_credentials()
-        if account.status != AccountStatus.ACTIVE:
+        if account.status != AccountStatus.ACTIVE or self._test_account_refused(account):
             raise _err(403, AuthErrorCode.ACCOUNT_DISABLED, "The account is disabled.")
         if account.email_verified_at is None:
             raise _err(
@@ -527,7 +543,7 @@ class IdentityService:
         account = await self.repo.account(session.account_id)
         if account is None or account.status == AccountStatus.DELETED:
             raise revoked
-        if account.status != AccountStatus.ACTIVE:
+        if account.status != AccountStatus.ACTIVE or self._test_account_refused(account):
             await self.repo.revoke_sessions(account.id, "account_disabled", now)
             await self.s.commit()
             raise AuthError(
@@ -598,7 +614,14 @@ class IdentityService:
         self._throttle("forgot", info.ip, normalize_email(email_raw))
         email = try_parse_email(email_raw)
         account = await self.repo.account_by_email(email, lock=True) if email else None
-        if account is not None and email is not None and account.status == AccountStatus.ACTIVE:
+        if (
+            account is not None
+            and email is not None
+            and account.status == AccountStatus.ACTIVE
+            and not is_test_account_email(email)
+        ):
+            # Controlled test accounts: no code at all (it could never be delivered); their
+            # password is managed with `make test-account-password` (ADR 0032).
             await self._issue_challenge(
                 account, RESET, self.c.settings.reset_code_ttl_minutes, email
             )
@@ -696,7 +719,7 @@ class IdentityService:
             account = await self.repo.account(identity.account_id)
             if account is None or account.status == AccountStatus.DELETED:
                 raise _err(401, AuthErrorCode.INVALID_PROVIDER_TOKEN, "Invalid provider token.")
-            if account.status != AccountStatus.ACTIVE:
+            if account.status != AccountStatus.ACTIVE or self._test_account_refused(account):
                 raise _err(403, AuthErrorCode.ACCOUNT_DISABLED, "The account is disabled.")
             await self._consume_nonce(req.nonce)
             issued = await self._open_session(account, info)
@@ -706,6 +729,8 @@ class IdentityService:
 
         # New identity: never auto-link by email. Check the cheap things first (no state change).
         email = claims.email if claims.email_verified else None
+        if email is not None and is_test_account_email(normalize_email(email)):
+            raise _err(422, AuthErrorCode.EMAIL_RESERVED, "This address cannot be registered.")
         if email is not None:
             existing = await self.repo.account_by_email(email, lock=True)
             if existing is not None and existing.email_verified_at is not None:

@@ -9,7 +9,7 @@ import { useAuth } from '@/session/authContext';
 import { SessionProvider } from '@/session/SessionProvider';
 
 /**
- * Datos y sesión locales viven en el ámbito de la cuenta (o de la demo) que da `useAuth`. Al cambiar
+ * Datos y sesión locales viven en el ámbito de la cuenta que da `useAuth`. Al cambiar
  * de ámbito se vacía la caché global de TanStack Query: nada de otra cuenta puede quedar visible.
  */
 export function ScopedProviders({ children }: { children: ReactNode }) {
@@ -17,7 +17,7 @@ export function ScopedProviders({ children }: { children: ReactNode }) {
   // Con requisitos pendientes (correo, documentos, edad) la API aún rechaza `/me/*`.
   const accountReady = resolveAuthRoute(status, account) === 'app';
   const queryClient = useQueryClient();
-  const scopeKey = scope ? (scope.kind === 'account' ? scope.accountId : 'demo') : null;
+  const scopeKey = scope ? scope.accountId : null;
   const previous = useRef(scopeKey);
   // Se vacía durante el render (antes de que los hijos lean la caché): con un `useEffect` los hijos
   // pintarían un fotograma con las consultas de la cuenta anterior (p. ej. `staleTime: Infinity`).

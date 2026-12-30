@@ -10,24 +10,27 @@ cupii
 ├── Identidad y acceso ............ ✅ [3]  REAL (PostgreSQL): registro, verificación por código, login, sesiones con refresh rotatorio, recuperación, edad declarada, consentimientos, cuenta y seguridad, eliminación
 │     ├── Apple / Google .......... 🟡 [3]  verificación de ID tokens en el servidor (probada con JWKS de prueba); Apple en la app tras `EXPO_PUBLIC_APPLE_SIGN_IN`; Google en la app 🔜 (development build)
 │     └── Verificación real de edad  🔜     solo edad declarada (`ageStatus`)
-├── Modo demostración ............. 🟡 [3]  sin cuenta, ámbito local `demo`, nunca en producción
-├── Perfiles ....................... ✅ [2→4] asistente, edición, vista previa; en cuentas, en PostgreSQL (`/me/*` reales, `expectedVersion`, borrador del asistente, elegibilidad) [4]; en la demo, local
+├── Modo demostración ............. ❌ [3→14] retirado en la Fase 14: la app arranca siempre en el acceso real
+├── Cuentas de prueba controladas  ✅ [14] `*full@example.com`: marca `is_test_account` + `CHECK`, solo por CLI, sin correos, cohorte aislada, nunca en producción ([TEST_ACCOUNTS](TEST_ACCOUNTS.md))
+├── Correo transaccional .......... ✅ [3→14] SMTP STARTTLS/TLS, plantillas HTML de marca, reintentos sin duplicados, supresión de cuentas de prueba; sin proveedor contratado ([AUTH_PROVIDERS](AUTH_PROVIDERS.md))
+├── Google / Apple ................ 🟡 [3→14] API OIDC lista; app: Google (web y *development build*) y Apple (iOS); inactivos sin credenciales
+├── Perfiles ....................... ✅ [2→4] asistente, edición, vista previa; en cuentas, en PostgreSQL (`/me/*` reales, `expectedVersion`, borrador del asistente, elegibilidad) [4]
 │     ├── Ciudad ................... ✅ [4]  catálogo de 8.132 municipios (GeoNames ES, INE), sin GPS
 │     └── Consentimiento sensible .. ✅ [4]  `sensitive_profile_data` para «Busco pareja», género y preferencias; su retirada los borra
 ├── Preferencias ................... ✅ [2→4] géneros / «cualquier género», edad 18–99, distancia 5–300 km, todo límite estricto; sin intenciones [2E]; privadas, en servidor con versión propia [4]
 ├── Roles de usuario ............... ✅ [1→4] Cupido / Busco pareja independientes; en cuentas, `PUT /me/roles` en el servidor [4]
 ├── Fotografías .................... ✅ [1C→4] galería y recorte [1C]; gestor y editor de encuadre 4:5 [2→2E]; subida real con progreso, WebP sin metadatos, máx. 6, URL firmadas, mantenimiento y copias [4]; S3 🔜
-├── Generación de parejas .......... ✅ [5]  REAL: índice de candidatos visibles, compatibilidad recíproca estricta (género, edad, distancia), búsqueda acotada PostGIS, cubos afinidad/exploración/exposición, invalidación dirigida (demo: catálogo sintético [1C])
+├── Generación de parejas .......... ✅ [5]  REAL: índice de candidatos visibles, compatibilidad recíproca estricta (género, edad, distancia), búsqueda acotada PostGIS, cubos afinidad/exploración/exposición, invalidación dirigida
 ├── Asignación a Cupidos ........... ✅ [5]  reservas temporales (actual + precarga), sin duplicados ni autoevaluación, topes por pareja/persona, exposición por periodo (+ «evaluada» [6]), fotos solo por URL ligadas a una asignación abierta; selección por recogida abierta, ciclo y prioridad como desempate [6]; `preview-skip` retirado [6]
 ├── Datos sintéticos y simulación .. 🟡 [5→6] solo desarrollo/pruebas: generador de cuentas (`dev_synthetic_accounts`), escenarios de aceptación, simuladores, benchmarks; votos sintéticos y limpieza selectiva [6]
-├── Evaluaciones de Cupidos ........ ✅ [6]  REAL: voto binario definitivo sobre una asignación autorizada, idempotente (`operationId`), transaccional, sin autoevaluación (restricciones de BD); cola de envío con reintentos en la app (demo local [1C])
+├── Evaluaciones de Cupidos ........ ✅ [6]  REAL: voto binario definitivo sobre una asignación autorizada, idempotente (`operationId`), transaccional, sin autoevaluación (restricciones de BD); cola de envío con reintentos en la app
 │     ├── Respaldo comunitario ..... ✅ [6]  agregados por pareja y ciclo, regla híbrida (mínimos + Wilson), estados, política versionada y auditada, reconciliación; interfaz para la Fase 7 sin ruta HTTP
 │     ├── Ciclos de evaluación ..... ✅ [6]  reevaluación solo por cambios materiales (huellas con hashes), intervalo mínimo y máximo de ciclos
-│     ├── Mi actividad (Cupido) .... ✅ [6]  contadores del servidor (total, hoy, 7/30 días, 14 días); demo local
+│     ├── Mi actividad (Cupido) .... ✅ [6]  contadores del servidor (total, hoy, 7/30 días, 14 días)
 │     └── Antiabuso ................ 🟡 [6]  límites por minuto (memoria) y diario (BD), señales sin bloqueo, invalidación auditada; reputación 🔜
-├── Recomendaciones («Para ti») .... 🟡 [1C] demo con apoyo comunitario simulado; real [7]
+├── Recomendaciones («Para ti») .... ✅ [7]  reales (la versión simulada de la demo se retiró en la Fase 14)
 ├── Matches ........................ ✅ [7]  aceptación mutua real, «Mis conexiones», finalizar
-├── Chat ........................... ✅ [9]  REAL: una conversación por match accesible, mensajes de texto persistentes (`seq`, idempotencia), lectura y no leídos, WebSocket con revalidación (una instancia), denuncia de conversación o mensaje, bloqueo; demo sin conversaciones
+├── Chat ........................... ✅ [9]  REAL: una conversación por match accesible, mensajes de texto persistentes (`seq`, idempotencia), lectura y no leídos, WebSocket con revalidación (una instancia), denuncia de conversación o mensaje, bloqueo
 ├── Ranking y niveles .............. 🔜 [9–10]
 ├── Recompensas .................... 🔜 [10]
 ├── Notificaciones ................. 🔜 [11]
@@ -121,7 +124,8 @@ cupid/
 │   │   │   Fachadas de lectura [12]: identity/connections/chat/reputation/moderation `application/notification_facts.py`
 │   │   ├── devtools/moderation/ [8] SOLO desarrollo: seed / scenario / clean (solo sintéticos) / bench
 │   │   ├── devtools/people.py  [9] SOLO desarrollo: personas de prueba (maria1@…) para las cuentas del propietario (`make personas`) y borrado de datasets (`escenario-purge`)
-│   │   ├── devtools/showcase.py  SOLO desarrollo: demo completa de 10 usuarios con actividad real (`make demo-completa`, [DEMO_USERS](DEMO_USERS.md))
+│   │   ├── devtools/showcase.py  SOLO desarrollo: las 10 cuentas de prueba `*full@example.com` con actividad real (`make cuentas-prueba`, [TEST_ACCOUNTS](TEST_ACCOUNTS.md))
+│   │   ├── modules/identity/domain/test_accounts.py  [14] patrón único de cuentas de prueba · application/test_accounts.py (alta/adopción por CLI) · infrastructure/email_senders.py, email_templates.py (SMTP, supresión, plantillas)
 │   │   └── modules/photos/     [4] fotos — ADR 0014 · [8] application/moderation.py (estados de moderación, retenciones), visibilidad según PHOTO_PUBLICATION_POLICY
 │   │       ├── domain/         errors.py, crop.py
 │   │       ├── application/    service.py (reserva, subida, sustitución, encuadre, orden, borrado), signing.py (HMAC), queries.py (para profiles), maintenance.py, lifecycle.py, ports.py, container.py
@@ -157,24 +161,24 @@ cupid/
 │       │   ├── auth/           [3] pantallas de acceso, guardas (AuthGate/AppGate/AccountGate), ScopedProviders; social/ (puerto + Apple; Google no configurado)
 │       │   ├── account/        [3] cuenta y seguridad
 │       │   ├── onboarding/     [1B] bienvenida, tutorial
-│       │   ├── cupid/          [1B–1C] baraja demo, ¡Flechazo!; [5→6] AssignmentScreen + useAssignmentDeck (cuentas: asignaciones reales, precarga, votos reales), evaluationQueue (cola en memoria, reintentos con el mismo operationId) [6], CupidActivityCard + useCupidActivity («Mi actividad» del servidor) [6]
-│       │   ├── recommendations/[1B–1C] Para ti, Revisadas; [7] una sola pantalla para demo y cuentas (recomendaciones reales, decisiones con cola, deshacer, recuperar)
+│       │   ├── cupid/          [1B–1C] ¡Flechazo! (la baraja demo se retiró en la Fase 14); [5→6] AssignmentScreen + useAssignmentDeck (cuentas: asignaciones reales, precarga, votos reales), evaluationQueue (cola en memoria, reintentos con el mismo operationId) [6], CupidActivityCard + useCupidActivity («Mi actividad» del servidor) [6]
+│       │   ├── recommendations/[1B–1C] Para ti, Revisadas; [7] una sola pantalla (recomendaciones reales, decisiones con cola, deshacer, recuperar)
 │       │   ├── connections/    [7] MatchMoment («¡Habéis conectado!», una vez), Mis conexiones, detalle y finalizar, ImpactCard («Mi impacto»), decisionQueue (cola en memoria por ámbito, mismo operationId), useCelebration
 │       │   ├── profile/        [1B→2] pestaña Perfil: cabecera, completitud, mi perfil, actividad, conexiones, modos, configuración
 │       │   ├── profile-editor/ [2] asistente (5 pasos desde S1: sin preguntas), edición por secciones, `steps/InterestPicker` (10 intereses, máx. 5) [S1], vista previa, hooks, mensajes de error
 │       │   │                   [4] sync, autosave, consent (tarjeta de consentimiento), localImport, saveErrors
 │       │   ├── profile-photos/ [2→2E] PhotoManager, PhotoCropEditor + cropEditorMath [2E], operaciones puras, selector del dispositivo; [4] subida al servidor (hooks); [8] aviso de fotos propias no visibles
 │       │   ├── chat/           [9] ConversationsScreen (lista), ConversationScreen (historial, compositor, scroll, lectura), MessageBubble, Composer, outbox (cola en memoria, mismo clientMessageId), cache, useKeyboardInset, hooks
-│       │   ├── reputation/     [10] ReputationCard (Perfil), ReputationScreen (pestaña «Logros», R3: nivel y meta, camino, insignias, clasificación), LevelMedallion, BadgeMedal, PathTrack, LogrosSheets (ajustes y «Cómo se gana»), recognitions (novedades locales por cuenta), BadgesScreen (cuadrícula + detalle), RankingScreen («General | Descubrir», posición propia fija), PublicCupidScreen, RecommendationFeedback (detalle de conexión), parts (Monogram, ProgressBar, RequirementRow, BadgeTag, LinkCard), hooks; sin mock: oculto en la demo
-│       │   ├── rewards/        [11] RewardsScreen («Tu camino», R3), RewardDetailScreen, RewardHistoryScreen, RewardCelebration (celebración única, R3), SpotlightToggle, DiscoverCupids (pestaña «Descubrir» de la clasificación), RewardCard, parts (marcas públicas), hooks; sin mock: oculto en la demo
-│       │   ├── notifications/  [12] NotificationBell (cabecera de las pestañas), NotificationsScreen + NotificationRow, SettingsScreen, DevicePushSection, PushPrompt (permiso contextual), hooks; sin mock: oculto en la demo
+│       │   ├── reputation/     [10] ReputationCard (Perfil), ReputationScreen (pestaña «Logros», R3: nivel y meta, camino, insignias, clasificación), LevelMedallion, BadgeMedal, PathTrack, LogrosSheets (ajustes y «Cómo se gana»), recognitions (novedades locales por cuenta), BadgesScreen (cuadrícula + detalle), RankingScreen («General | Descubrir», posición propia fija), PublicCupidScreen, RecommendationFeedback (detalle de conexión), parts (Monogram, ProgressBar, RequirementRow, BadgeTag, LinkCard), hooks
+│       │   ├── rewards/        [11] RewardsScreen («Tu camino», R3), RewardDetailScreen, RewardHistoryScreen, RewardCelebration (celebración única, R3), SpotlightToggle, DiscoverCupids (pestaña «Descubrir» de la clasificación), RewardCard, parts (marcas públicas), hooks
+│       │   ├── notifications/  [12] NotificationBell (cabecera de las pestañas), NotificationsScreen + NotificationRow, SettingsScreen, DevicePushSection, PushPrompt (permiso contextual), hooks
 │       │   └── safety/         [8] SafetyMenu («⋯» en Cupido, Para ti y conexión) + SafetySheet (bloquear / denunciar en pasos), Centro de seguridad, bloqueados, guía, mis denuncias, medidas y apelación, SuspendedScreen + SuspensionGuard (dentro de AppGate), hooks, mensajes
 │       ├── components/         reutilizables [1B–1C] (AppText, Button, Screen, ProfilePhoto, PhotoGallery, ProfileDetailSheet, Sheet [R3: hoja inferior común], Icon + iconPaths [R2: iconos propios]…) + form/ [2→2E: SelectField(.web), OptionRows, Slider, RangeSlider, SliderBase, sliderMath; 4: CityField]
 │       ├── platform/           [2E] viewportGuard (teclado/scroll) y focusVisible (foco solo con teclado), con variantes `.web`
 │       ├── push/               [12] native (único contacto con `expo-notifications`, carga diferida; canales de Android), registration (registro/baja del dispositivo; token solo en memoria), useDevicePush, PushBridge (navegación desde push, contador)
 │       ├── domain/             auth/ [3] (tipos, resolveAuthRoute, validación, mensajes); reglas puras: roles, afinidad, etiquetas [1–1C]; profile/ [2] (tipos, catálogo, edad, fechas y `crop` [2E], validación, completitud, vista pública)
 │       ├── contracts/          [2] *.generated.ts (tipos y catálogo desde contracts/)
-│       ├── data/               repositorios (interfaces) + DataSourceProvider y createRepositories (cuenta → api, demo → mock [4]); api/ [4] (transporte, repositorio de perfil, mapeadores, errores; apiCupidRepository [5]); mock/ (catálogo sintético [1C], myProfileRepository [2]); http/ y auth/ [3] (cliente API + subida XHR [4], tokenStore, SessionManager); storageScope.ts [3]; localImport.ts [4]; apiChatRepository [9]; apiNotificationsRepository [12]; realtime/ [9] (chatSocket: WebSocket con auth en el primer frame, backoff y recuperación; chatRealtime → caché; frames con tipos generados)
+│       ├── data/               repositorios (interfaces) + DataSourceProvider y createRepositories (siempre api [14]); api/ [4] (transporte, repositorio de perfil, mapeadores, errores; apiCupidRepository [5]); mock/ (SOLO pruebas desde la Fase 14: catálogo sintético [1C], myProfileRepository [2], `FIXTURE_SCOPE`); http/ y auth/ [3] (cliente API + subida XHR [4], tokenStore, SessionManager); storageScope.ts [3]; apiChatRepository [9]; apiNotificationsRepository [12]; realtime/ [9] (chatSocket: WebSocket con auth en el primer frame, backoff y recuperación; chatRealtime → caché; frames con tipos generados)
 │       ├── session/            [1B] SessionProvider: roles, actividad, tutorial (AsyncStorage, por ámbito [3]); [3] AuthProvider + authContext (estado de identidad)
 │       ├── design/ · lib/ · config/   tokens [1B] · swipe, motion, háptica · entorno y marca
 │       └── test/               utils.tsx (render con proveedores), fakeApi.ts [4], phase4Security.test.ts [4]
@@ -196,7 +200,7 @@ cupid/
 
 ```
 Pantalla (app/ → features/) ──hooks TanStack Query──▶ Repositories (data/repositories.ts)
-                                                         ├─ mock (data/mock, AsyncStorage por ámbito)  ← demo
+                                                         ├─ mock (data/mock, AsyncStorage por ámbito)  ← solo pruebas automatizadas [14]
                                                          └─ api  (data/api, HTTP /api/v1)             ← cuentas [4]
 features ──▶ components (presentación) · domain (reglas puras) · session (estado local)
 domain/profile ──tipos──▶ contracts/*.generated.ts ◀── generate-contracts.mjs ◀── contracts/*.json ◀── apps/api (Pydantic + catálogo)
@@ -217,7 +221,7 @@ Seguridad [8]: identity ◀── safety ◀── {profiles, photos, matchmakin
            safety no importa a nadie salvo identity; matchmaking y connections registran resolutores (manijas) y oyentes (efectos de bloqueos y medidas) al arrancar.
            moderation aplica medidas solo por safety.application.restrictions y retira contenido por photos/profiles application (moderation.py).
 Identidad: pantallas ──useAuth()──▶ AuthProvider ──▶ SessionManager (single-flight) ──▶ AuthApi ──▶ http client ──HTTPS──▶ /api/v1/auth|account
-           AuthProvider.scope ──▶ DataSourceProvider / SessionProvider (claves `cupii.scope.<id|demo>.*`)
+           AuthProvider.scope ──▶ DataSourceProvider / SessionProvider (claves `cupii.scope.<id>.*`)
 ```
 
 Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolation.test.ts`); un módulo backend solo usa otro a través de `application`; `domain` no depende de React, FastAPI ni SQLAlchemy.
@@ -258,7 +262,8 @@ Reglas de dependencia: las pantallas no importan `data/mock` (ESLint + `isolatio
 | Casos compartidos cliente/servidor | `contracts/validation-cases.json` |
 | Migraciones | `apps/api/migrations/versions/` (esquema de perfiles y fotos en ARCHITECTURE §8; motor en §9 [5]) |
 | Contratos | `contracts/*.json` → `apps/mobile/src/contracts/*.generated.ts` (`make contracts`, `make contracts-check`) |
-| Datos de demo | `apps/mobile/src/data/mock/catalog/`, `assets/demo-photos/` ([DEMO_CATALOG](DEMO_CATALOG.md)) |
+| Fixtures de pruebas (antes datos de demo) | `apps/mobile/src/data/mock/catalog/`, `assets/demo-photos/` ([DEMO_CATALOG](DEMO_CATALOG.md)); nunca importadas por la app |
+| Cuentas de prueba y proveedores | [TEST_ACCOUNTS](TEST_ACCOUNTS.md), [AUTH_PROVIDERS](AUTH_PROVIDERS.md) |
 
 ## 6. Dependencias entre fases (lo que cada fase deja preparado)
 

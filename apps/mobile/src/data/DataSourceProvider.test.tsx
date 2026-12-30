@@ -11,7 +11,6 @@ import { DataSourceProvider, useRepositories } from './DataSourceProvider';
 
 const A: StorageScope = { kind: 'account', accountId: 'acc-a' };
 const B: StorageScope = { kind: 'account', accountId: 'acc-b' };
-const DEMO: StorageScope = { kind: 'demo' };
 
 function setup(initial: StorageScope | null, withTransport = true) {
   const apis = { a: createFakeApi(), b: createFakeApi() };
@@ -32,10 +31,10 @@ function setup(initial: StorageScope | null, withTransport = true) {
 }
 
 describe('DataSourceProvider by scope (phase 4)', () => {
-  it('demo uses the mock; an account uses the API and never the mock', async () => {
-    const { wrapper, setScope } = setup(DEMO);
+  it('without a session the repositories are inert; an account uses the API and never the mock', async () => {
+    const { wrapper, setScope } = setup(null);
     const hook = await renderHook(() => useRepositories(), { wrapper });
-    expect(hook.result.current.me.source).toBe('mock');
+    await expect(hook.result.current.me.getMyProfile()).rejects.toThrow('No active storage scope');
     setScope(A);
     await act(async () => hook.rerender({}));
     expect(hook.result.current.me.source).toBe('api');

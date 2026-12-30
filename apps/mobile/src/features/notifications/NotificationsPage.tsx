@@ -55,8 +55,8 @@ export function NotificationsPage({
 export function NotificationsAccountsOnly() {
   return (
     <EmptyState
-      title="Las notificaciones son de las cuentas"
-      message="En el modo demo no hay actividad real, así que no hay nada que avisarte."
+      title="No disponible ahora"
+      message="No podemos mostrar tus avisos en este momento. Inténtalo de nuevo más tarde."
     />
   );
 }

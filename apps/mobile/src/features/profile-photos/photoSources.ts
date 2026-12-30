@@ -23,14 +23,6 @@ export type DevicePickResult =
 
 export type DevicePickSource = 'library' | 'camera';
 
-/**
- * Las fotos de prueba (ficticias) solo existen en la demo: se desactivan con `EXPO_PUBLIC_DATA_SOURCE=api`
- * (misma regla que el resto de datos simulados; en producción la fuente de datos nunca es `mock`).
- */
-export function isDemoPhotoSourceEnabled(): boolean {
-  return process.env.EXPO_PUBLIC_DATA_SOURCE !== 'api';
-}
-
 const EXTENSION_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',

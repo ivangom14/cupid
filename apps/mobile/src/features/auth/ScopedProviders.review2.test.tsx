@@ -27,7 +27,6 @@ function Probe() {
     JSON.stringify({
       status: first?.status ?? null,
       roles: session.roles,
-      evaluated: session.activity.evaluated,
     }),
   );
   return (
@@ -60,11 +59,8 @@ describe('aislamiento entre cuentas en el mismo dispositivo', () => {
     return AsyncStorage.clear();
   });
 
-  it('un cambio directo A→B nunca renderiza decisiones, roles ni veredictos de A en B', async () => {
-    await AsyncStorage.multiSet([
-      [scopedKey(A, 'roles.v1'), '["cupid"]'],
-      [scopedKey(A, 'activity.v1'), JSON.stringify({ verdicts: { p1: 'fit' } })],
-    ]);
+  it('un cambio directo A→B nunca renderiza decisiones ni roles de A en B', async () => {
+    await AsyncStorage.multiSet([[scopedKey(A, 'roles.v1'), '["cupid"]']]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const view = await render(tree(client, A));
     await waitFor(() => expect(view.getByTestId('roles').props.children).toBe('cupid'), {
@@ -80,7 +76,6 @@ describe('aislamiento entre cuentas en el mismo dispositivo', () => {
     for (const frame of seen) {
       expect(frame).not.toContain('dismissed');
       expect(frame).not.toContain('cupid');
-      expect(frame).not.toContain('"evaluated":1');
     }
   });
 

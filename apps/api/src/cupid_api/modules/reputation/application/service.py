@@ -9,6 +9,7 @@ import base64
 import binascii
 import uuid
 from datetime import datetime, timedelta
+from typing import cast
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -52,7 +53,7 @@ from cupid_api.modules.reputation.infrastructure.models import (
 )
 from cupid_api.modules.reputation.presentation import schemas as s
 from cupid_api.modules.safety.application.locks import lock_interaction
-from cupid_api.modules.safety.application.policy import safety_of
+from cupid_api.modules.safety.application.policy import safety_of, same_cohort
 from cupid_api.modules.safety.domain.vocabulary import Capability
 
 _RECENT_BADGES = 3
@@ -361,8 +362,25 @@ async def ranking_page(
         )
     base = live_entries(run.id, now, account_id)
     # `total` ignores the viewer's blocks (C-15): a count that drops would hint at a block.
-    everyone = live_entries(run.id, now).subquery()
+    everyone = (
+        live_entries(run.id, now)
+        .where(
+            same_cohort(
+                cast("sa.ColumnElement[uuid.UUID]", RankingEntryModel.account_id), account_id
+            )
+        )
+        .subquery()
+    )
     total = int(await session.scalar(sa.select(sa.func.count()).select_from(everyone)) or 0)
+    if total == 0:  # Phase 14: no ranking in this cohort (controlled test / real) yet
+        return s.RankingPage(
+            available=False,
+            generated_at=run.generated_at,
+            total=0,
+            items=[],
+            next_cursor=None,
+            me=None,
+        )
     page: list[tuple[RankingEntryModel, str]] = []
     order = sa.tuple_(RankingEntryModel.position, RankingEntryModel.handle)
     while len(page) <= limit:  # one extra row tells whether there is a next page

@@ -18,7 +18,7 @@ interface Props {
   onWithdraw?: () => void;
 }
 
-/** Propuesta ya revisada. Demo: todo es local y la otra persona nunca responde. Cuentas: lo permitido lo marca el servidor. */
+/** Propuesta ya revisada. Lo permitido (deshacer, retirar) lo marca el servidor. */
 export function ReviewedRow({
   recommendation: r,
   busy,
@@ -59,11 +59,6 @@ export function ReviewedRow({
               : 'Te interesa · Esperando su respuesta'
             : 'Descartada'}
         </AppText>
-        {accepted && !real ? (
-          <AppText variant="caption" tone="muted">
-            En la demo no hay respuesta de la otra persona, y esto no es un match.
-          </AppText>
-        ) : null}
       </View>
       {real && accepted && controls?.canWithdraw && onWithdraw ? (
         <View style={styles.actions}>

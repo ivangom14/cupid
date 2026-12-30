@@ -1,5 +1,5 @@
+import { fixtureKey } from '@/data/mock/scope';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { demoKey } from '@/data/storageScope';
 
 import { parseEnv } from '@/config/env';
 
@@ -86,13 +86,15 @@ describe('mock repositories', () => {
     const first = createMockRepositories({ latencyMs: 0 });
     const list = await first.recommendations.list();
     await first.recommendations.respond(list[1]!.id, 'dismissed');
-    expect(await AsyncStorage.getItem(demoKey(RECOMMENDATIONS_STORAGE_KEY))).toContain('dismissed');
+    expect(await AsyncStorage.getItem(fixtureKey(RECOMMENDATIONS_STORAGE_KEY))).toContain(
+      'dismissed',
+    );
 
     const second = createMockRepositories({ latencyMs: 0 });
     expect((await second.recommendations.list())[1]!.status).toBe('dismissed');
 
-    await second.demo!.reset();
-    expect(await AsyncStorage.getItem(demoKey(RECOMMENDATIONS_STORAGE_KEY))).toBeNull();
+    await second.testReset!.reset();
+    expect(await AsyncStorage.getItem(fixtureKey(RECOMMENDATIONS_STORAGE_KEY))).toBeNull();
     const third = createMockRepositories({ latencyMs: 0 });
     expect((await third.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
     expect((await second.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
@@ -102,11 +104,11 @@ describe('mock repositories', () => {
     const repos = createMockRepositories({ latencyMs: 0, persist: false });
     const list = await repos.recommendations.list();
     await repos.recommendations.respond(list[0]!.id, 'accepted');
-    expect(await AsyncStorage.getItem(demoKey(RECOMMENDATIONS_STORAGE_KEY))).toBeNull();
+    expect(await AsyncStorage.getItem(fixtureKey(RECOMMENDATIONS_STORAGE_KEY))).toBeNull();
   });
 
   it('tolerates corrupted persisted data', async () => {
-    await AsyncStorage.setItem(demoKey(RECOMMENDATIONS_STORAGE_KEY), '{not json');
+    await AsyncStorage.setItem(fixtureKey(RECOMMENDATIONS_STORAGE_KEY), '{not json');
     const repos = createMockRepositories({ latencyMs: 0 });
     expect((await repos.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
   });
@@ -125,11 +127,11 @@ describe('mock repositories', () => {
     const repos = createMockRepositories({ latencyMs: 0 });
     const id = (await repos.recommendations.list())[0]!.id;
     await repos.recommendations.respond(id, 'dismissed');
-    expect(await AsyncStorage.getItem(demoKey(RECOMMENDATIONS_STORAGE_KEY))).toContain(id);
+    expect(await AsyncStorage.getItem(fixtureKey(RECOMMENDATIONS_STORAGE_KEY))).toContain(id);
 
     const reverted = await repos.recommendations.respond(id, 'pending');
     expect(reverted.status).toBe('pending');
-    expect(await AsyncStorage.getItem(demoKey(RECOMMENDATIONS_STORAGE_KEY))).not.toContain(id);
+    expect(await AsyncStorage.getItem(fixtureKey(RECOMMENDATIONS_STORAGE_KEY))).not.toContain(id);
     const fresh = createMockRepositories({ latencyMs: 0 });
     expect((await fresh.recommendations.list()).every((r) => r.status === 'pending')).toBe(true);
   });
@@ -146,7 +148,7 @@ describe('mock repositories', () => {
     ).toThrow(/production/);
     expect(() =>
       parseEnv({ EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_DATA_SOURCE: 'mock' }),
-    ).toThrow(/production/);
+    ).toThrow(/retired/);
     expect(() =>
       createMockRepositories({ latencyMs: 0, env: parseEnv({ EXPO_PUBLIC_APP_ENV: 'staging' }) }),
     ).not.toThrow();

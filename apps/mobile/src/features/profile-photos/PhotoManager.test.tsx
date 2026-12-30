@@ -92,7 +92,7 @@ describe('PhotoManager', () => {
   it('shows count, privacy note, main badge, discreet empty cards and no add block', async () => {
     await renderHarness([device('a'), device('b')]);
     expect(screen.getByText('2 de 6')).toBeTruthy();
-    expect(screen.getByText('Tus fotos se quedan en este dispositivo (demo)')).toBeTruthy();
+    expect(screen.getByText('Tus fotos se guardan de forma privada en tu cuenta.')).toBeTruthy();
     expect(screen.getByText('Principal')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /Hueco libre/ })).toHaveLength(4);
     expect(screen.getAllByText('Añadir')).toHaveLength(4);
@@ -353,51 +353,6 @@ describe('PhotoManager', () => {
     });
   });
 
-  describe('demo sample photos', () => {
-    const original = process.env.EXPO_PUBLIC_DATA_SOURCE;
-    afterEach(() => {
-      if (original === undefined) delete process.env.EXPO_PUBLIC_DATA_SOURCE;
-      else process.env.EXPO_PUBLIC_DATA_SOURCE = original;
-    });
-
-    it('adds a sample with its default crop, without opening the editor', async () => {
-      await renderHarness([]);
-      expect(screen.getByText('Usar fotos de prueba (demo)')).toBeTruthy();
-      await fireEvent.press(screen.getByTestId('photo-manager-demo-samples'));
-      expect(await screen.findByText(/no de personas reales/)).toBeTruthy();
-      await fireEvent.press(await screen.findByTestId('photo-manager-sample-0'));
-      expect(latest).toHaveLength(1);
-      expect(latest[0]?.ref.kind).toBe('sample');
-      expect(latest[0]?.crop).toEqual(
-        defaultCrop(latest[0]!.width, latest[0]!.height, latest[0]!.focus),
-      );
-      expect(screen.queryByTestId('crop-editor')).toBeNull();
-      expect(screen.getByText('Foto añadida. Ahora tienes 1 de 6.')).toBeTruthy();
-
-      await fireEvent.press(screen.getByTestId('photo-manager-demo-samples'));
-      await screen.findByTestId('photo-manager-samples');
-      expect(
-        screen.getByRole('button', { name: 'Foto de prueba 1, ficticia, ya añadida' }),
-      ).toBeDisabled();
-    });
-
-    it('offers samples in the native sheet too', async () => {
-      await renderHarness([]);
-      await fireEvent.press(screen.getByTestId('photo-manager-slot-0'));
-      expect(await screen.findByText('Fotos de prueba (demo)')).toBeTruthy();
-    });
-
-    it('never offers sample photos when the data source is the API', async () => {
-      process.env.EXPO_PUBLIC_DATA_SOURCE = 'api';
-      await renderHarness([]);
-      expect(screen.queryByText('Usar fotos de prueba (demo)')).toBeNull();
-      expect(screen.queryByTestId('photo-manager-demo-samples')).toBeNull();
-      await fireEvent.press(screen.getByTestId('photo-manager-slot-0'));
-      expect(await screen.findByText('Fototeca')).toBeTruthy();
-      expect(screen.queryByText('Fotos de prueba (demo)')).toBeNull();
-    });
-  });
-
   it('does not exceed the maximum of photos', async () => {
     await renderHarness([device('a'), device('b')], 2);
     expect(screen.queryByRole('button', { name: /Hueco libre/ })).toBeNull();
@@ -449,21 +404,5 @@ describe('PhotoGallery indicators for mapped profiles', () => {
     expect(within(bars).getAllByTestId('gallery-bar')).toHaveLength(count - 1);
     expect(within(bars).getAllByTestId('gallery-bar-active')).toHaveLength(1);
     expect(screen.getByLabelText(`Foto 1 de ${count}`)).toBeTruthy();
-  });
-
-  it('shows the web reload note only on web', async () => {
-    await renderHarness([device('a')]);
-    expect(screen.queryByTestId('photo-manager-web-note')).toBeNull();
-    screen.unmount();
-
-    const os = jest.replaceProperty(Platform, 'OS', 'web');
-    try {
-      await renderHarness([device('a')]);
-      expect(screen.getByTestId('photo-manager-web-note')).toHaveTextContent(
-        /se pierden al recargar la página/,
-      );
-    } finally {
-      os.restore();
-    }
   });
 });

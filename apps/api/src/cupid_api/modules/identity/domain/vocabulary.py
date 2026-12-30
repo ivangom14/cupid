@@ -47,6 +47,8 @@ class ConsentStatus(StrEnum):
 class AuthErrorCode(StrEnum):
     INVALID_REQUEST = "invalid_request"
     EMAIL_INVALID = "email_invalid"
+    # Phase 14: controlled test addresses (`*full@example.com`) cannot sign up publicly.
+    EMAIL_RESERVED = "email_reserved"
     PASSWORD_TOO_SHORT = "password_too_short"
     PASSWORD_TOO_LONG = "password_too_long"
     PASSWORD_TOO_COMMON = "password_too_common"

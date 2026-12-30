@@ -42,7 +42,11 @@ def test_development_requires_an_explicit_secret(monkeypatch: pytest.MonkeyPatch
 
 def test_deployed_envs_cannot_disable_mfa_gate_or_rate_limits() -> None:
     """B-04."""
-    base: dict[str, Any] = {"database_url": GOOD_PROD_DB, "auth_token_secret": GOOD_SECRET}
+    base: dict[str, Any] = {
+        "database_url": GOOD_PROD_DB,
+        "auth_token_secret": GOOD_SECRET,
+        "email_from": "cupii <no-reply@mail.cupii.app>",
+    }
     for env in ("staging", "production"):
         with pytest.raises(ValidationError, match="ADMIN_MFA_ENFORCED_ENVS"):
             Settings(app_env=env, admin_mfa_enforced_envs=[], **base)
@@ -63,6 +67,7 @@ def test_evasion_keys_are_mandatory_strong_and_independent_when_deployed(
     base: dict[str, Any] = {
         "database_url": GOOD_PROD_DB,
         "auth_token_secret": GOOD_SECRET,
+        "email_from": "cupii <no-reply@mail.cupii.app>",
         "_env_file": None,
     }
     strong = SecretStr("evasion-key-for-tests-0123456789-abcdefghijklmnop")
@@ -110,7 +115,11 @@ def test_invalid_app_env_rejected() -> None:
 
 def test_production_rejects_default_credentials() -> None:
     with pytest.raises(ValidationError, match="non-default database credentials"):
-        Settings(app_env="production", auth_token_secret=GOOD_SECRET)
+        Settings(
+            app_env="production",
+            auth_token_secret=GOOD_SECRET,
+            email_from="cupii <no-reply@mail.cupii.app>",
+        )
 
 
 def test_production_rejects_wildcard_cors() -> None:
@@ -124,7 +133,12 @@ def test_production_rejects_wildcard_cors() -> None:
 
 
 def test_production_ok_and_docs_disabled() -> None:
-    s = Settings(app_env="production", database_url=GOOD_PROD_DB, auth_token_secret=GOOD_SECRET)
+    s = Settings(
+        app_env="production",
+        database_url=GOOD_PROD_DB,
+        auth_token_secret=GOOD_SECRET,
+        email_from="cupii <no-reply@mail.cupii.app>",
+    )
     assert s.docs_enabled is False
 
 

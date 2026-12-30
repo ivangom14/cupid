@@ -38,8 +38,8 @@ describe('RecommendationsScreen', () => {
       within(card).getByText(`${first.communitySupport.supporters} Cupidos creen que encajáis`),
     ).toBeTruthy();
     expect(within(card).getByText(nameOf(first))).toBeTruthy();
-    // El indicador «Demo» va en la cabecera (no se repite sobre la foto).
-    expect(screen.getAllByText('Demo').length).toBeGreaterThan(0);
+    // Fase 14: sin indicadores de demo en ninguna parte.
+    expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.getByRole('tab', { name: `Nuevas, ${recommendations.length}` })).toBeTruthy();
     expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.queryByText(/Propuesta \d+ de/)).toBeNull();
@@ -92,7 +92,7 @@ describe('RecommendationsScreen', () => {
     expect(screen.getByText(/No es una probabilidad: es cuántos Cupidos/)).toBeTruthy();
   });
 
-  it('«Me interesa» by button shows a notice, then Revisadas explains it is not a match', async () => {
+  it('«Me interesa» by button shows a notice, then Revisadas shows it without calling it a match', async () => {
     await renderWithProviders(<RecommendationsScreen />);
     await screen.findByTestId(`rec-${first.id}`);
     await fireEvent.press(actions().getByRole('button', { name: 'Me interesa' }));
@@ -101,9 +101,8 @@ describe('RecommendationsScreen', () => {
     await fireEvent.press(screen.getByRole('tab', { name: /Revisadas/ }));
     const row = await screen.findByTestId(`reviewed-${first.id}`);
     expect(within(row).getByText('Te interesa · Esperando su respuesta')).toBeTruthy();
-    expect(
-      within(row).getByText(/no hay respuesta de la otra persona, y esto no es un match/),
-    ).toBeTruthy();
+    expect(within(row).queryByText(/demo/i)).toBeNull();
+    expect(within(row).queryByText(/match/i)).toBeNull();
   });
 
   it('«Descartar» by button moves the proposal to Revisadas as «Descartada»', async () => {

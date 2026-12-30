@@ -30,7 +30,7 @@ export TS_HOST
         connections-scenario connections-scenario-show connections-scenario-reset connections-seed connections-clean connections-e2e connections-bench connections-bench-db \
         admin-grant admin-revoke admin-list admin-panel moderation-stats moderation-reconcile moderation-purge moderation-audit-verify \
         moderation-seed moderation-scenario moderation-clean moderation-bench-db moderation-bench safety-stats \
-        personas personas-show personas-clean escenario-purge demo-completa demo-completa-show demo-completa-clean \
+        personas personas-show personas-clean escenario-purge cuentas-prueba cuentas-prueba-show cuentas-prueba-clean \
         reputation-process reputation-reprocess reputation-ranking reputation-stats reputation-anomalies \
         reputation-dismiss-anomaly reputation-revoke-badge reputation-purge \
         rewards-stats rewards-revoke spotlight-rebuild \
@@ -96,6 +96,20 @@ identity-disable: ## Deshabilita una cuenta y revoca sus sesiones: make identity
 
 identity-enable: ## Rehabilita una cuenta deshabilitada: make identity-enable ID=<uuid>
 	cd $(API) && uv run python -m cupid_api.modules.identity.cli enable $(ID)
+
+# ---------- Cuentas de prueba controladas (Fase 14; ADR 0032) ----------
+# Solo `*full@example.com`. Desarrollo/test: contraseña común `123456ivan`; staging solo con
+# TEST_ACCOUNTS_ENABLED=true y su propia TEST_ACCOUNT_PASSWORD; producción: siempre rechazado.
+test-account: ## Crea (o adopta sin duplicar) cuentas de prueba: make test-account EMAIL="anafull@example.com otrafull@example.com"
+	@test -n "$(EMAIL)" || (echo 'Uso: make test-account EMAIL="xfull@example.com"' && exit 1)
+	cd $(API) && uv run python -m cupid_api.modules.identity.cli test-account $(EMAIL)
+
+test-account-password: ## Restablece la contraseña de prueba y cierra sus sesiones: make test-account-password EMAIL=…
+	@test -n "$(EMAIL)" || (echo 'Uso: make test-account-password EMAIL="xfull@example.com"' && exit 1)
+	cd $(API) && uv run python -m cupid_api.modules.identity.cli test-account-password $(EMAIL)
+
+test-accounts: ## Lista las cuentas de prueba controladas
+	cd $(API) && uv run python -m cupid_api.modules.identity.cli test-accounts
 
 # ---------- Fotos: mantenimiento y copias ----------
 # Local por defecto (uv, apps/api/var/media); con API_IN_DOCKER=1 se ejecuta dentro del contenedor `api`.
@@ -333,18 +347,20 @@ personas-show: ## Lista las personas de prueba y qué ve cada cuenta de PARA
 personas-clean: ## Borra TODAS las personas de prueba y lo que generaron (sin CONFIRM=yes es un simulacro)
 	$(PEOPLE_DEV) clean $(if $(filter yes,$(CONFIRM)),--yes,)
 
-# Demo completa: 10 usuarios ficticios con actividad real (solo desarrollo; dataset `completa`,
-# cupid_api/devtools/showcase.py; docs/DEMO_USERS.md). Contraseña común de desarrollo: 123456ivan.
+# Cuentas de prueba controladas *full@example.com (Fase 14, ADR 0032; docs/TEST_ACCOUNTS.md): las 10
+# cuentas del propietario con actividad real (dataset `completa`, cupid_api/devtools/showcase.py).
+# Solo desarrollo/test: se marcan `is_test_account`, no reciben correos y su contraseña común es la de
+# TEST_ACCOUNT_PASSWORD (por defecto 123456ivan, solo fuera de producción).
 SHOWCASE_DEV := cd $(API) && uv run python -m cupid_api.devtools.showcase
 
-demo-completa: ## 10 usuarios completos con votos, recomendaciones, matches, chats y ranking (idempotente; docs/DEMO_USERS.md)
+cuentas-prueba: ## Las 10 cuentas *full@example.com con votos, recomendaciones, matches, chats y ranking (idempotente; docs/TEST_ACCOUNTS.md)
 	cd $(API) && uv run alembic upgrade head
 	$(SHOWCASE_DEV) setup --yes
 
-demo-completa-show: ## Cuentas de la demo completa con su nivel, ranking, matches y recomendaciones
+cuentas-prueba-show: ## Las 10 cuentas de prueba con su nivel, ranking, matches y recomendaciones
 	$(SHOWCASE_DEV) show
 
-demo-completa-clean: ## Borra la demo completa y todo lo que generó (sin CONFIRM=yes es un simulacro)
+cuentas-prueba-clean: ## Borra las 10 cuentas de prueba y todo lo que generaron (sin CONFIRM=yes es un simulacro)
 	$(SHOWCASE_DEV) clean $(if $(filter yes,$(CONFIRM)),--yes,)
 
 escenario-purge: ## Borra el escenario antiguo (cuentas mm-escenario-N, sus votos y conexiones); sin CONFIRM=yes es un simulacro

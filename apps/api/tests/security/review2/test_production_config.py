@@ -87,6 +87,7 @@ def test_environment_variables_cannot_weaken_a_production_process(
         "APP_ENV": "production",
         "DATABASE_URL": "postgresql+psycopg://u:Str0ng-db-pass-9@db.internal/cupid",
         "AUTH_TOKEN_SECRET": PROD_SECRET,
+        "EMAIL_FROM": "cupii <no-reply@mail.cupii.app>",
         "SMTP_HOST": "smtp.example.com",
         "SMTP_STARTTLS": "true",
         "CORS_ORIGINS": f'["{PROD_ORIGIN}"]',

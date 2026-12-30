@@ -15,6 +15,7 @@ export const GENERIC_ERROR = 'Ha ocurrido un error. Inténtalo de nuevo.';
 const CODE_MESSAGES: Record<AuthErrorCode, string> = {
   invalid_request: 'Revisa los datos e inténtalo de nuevo.',
   email_invalid: 'Revisa el correo: no parece una dirección válida.',
+  email_reserved: 'Esta dirección no se puede usar para crear una cuenta. Prueba con otro correo.',
   password_too_short: 'La contraseña es demasiado corta. Usa al menos 10 caracteres.',
   password_too_long: 'La contraseña es demasiado larga. Usa como máximo 128 caracteres.',
   password_too_common: 'Esa contraseña es demasiado común. Elige otra más difícil de adivinar.',

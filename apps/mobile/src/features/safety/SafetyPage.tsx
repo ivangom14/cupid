@@ -2,12 +2,12 @@ import { Redirect, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, DemoBadge, LoadingState, Screen } from '@/components';
+import { AppText, Button, LoadingState, Screen } from '@/components';
 import { spacing } from '@/design';
 import { useAuth } from '@/session/authContext';
 
 /**
- * Acceso a las pantallas de seguridad: cuentas con sesión y la demo. NO comprueba la suspensión:
+ * Acceso a las pantallas de seguridad: cuentas con sesión. NO comprueba la suspensión:
  * una cuenta suspendida debe poder ver sus medidas, apelar y consultar el Centro de seguridad.
  */
 export function SafetyGate({ children }: { children: ReactNode }) {
@@ -19,7 +19,7 @@ export function SafetyGate({ children }: { children: ReactNode }) {
       </Screen>
     );
   }
-  if (status !== 'signedIn' && status !== 'demo') return <Redirect href="/" />;
+  if (status !== 'signedIn') return <Redirect href="/" />;
   return <>{children}</>;
 }
 
@@ -51,7 +51,6 @@ export function SafetyPage({ title, children, footer, fallback = '/safety', test
               onPress={back}
               testID="safety-back"
             />
-            <DemoBadge />
           </View>
           <AppText variant="h1" accessibilityRole="header">
             {title}

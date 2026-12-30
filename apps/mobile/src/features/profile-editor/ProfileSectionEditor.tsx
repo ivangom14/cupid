@@ -27,7 +27,6 @@ import { ConsentCard, useSensitiveConsent } from './consent';
 import { classifySaveError } from './saveErrors';
 import {
   CONNECTION_ERROR_MESSAGE,
-  DEMO_PROFILE_NOTE,
   SAVE_ERROR_MESSAGE,
   VERSION_CONFLICT_MESSAGE,
   STEP_TITLES,
@@ -271,11 +270,6 @@ function SectionBody({ section, profile }: { section: EditableSection; profile: 
           onDismiss={() => setConsentOpen(false)}
         />
       ) : null}
-      {server ? null : (
-        <AppText variant="caption" tone="subtle" style={styles.note}>
-          {DEMO_PROFILE_NOTE}
-        </AppText>
-      )}
     </Screen>
   );
 }
@@ -284,5 +278,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   footer: { flexDirection: 'row', gap: spacing.sm },
   confirm: { gap: spacing.md },
-  note: { textAlign: 'center' },
 });

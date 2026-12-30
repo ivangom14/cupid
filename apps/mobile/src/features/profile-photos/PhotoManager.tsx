@@ -1,13 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { LayoutChangeEvent, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, IconButton, Icon, PhotoGallery, ProfilePhoto } from '@/components';
+import { AppText, Button, IconButton, PhotoGallery, ProfilePhoto } from '@/components';
 import { colors, CONTENT_MAX_WIDTH, MIN_TOUCH, PHOTO_ASPECT, radii, spacing } from '@/design';
 import { useRepositories } from '@/data/DataSourceProvider';
-import { PROFILE_LIMITS, defaultCrop } from '@/domain/profile';
+import { PROFILE_LIMITS } from '@/domain/profile';
 import type { MyPhoto, PhotoCrop } from '@/domain';
 
 import { PhotoCropEditor } from './PhotoCropEditor';
@@ -23,7 +22,6 @@ import { addPhoto, canAdd, move, moveToPrimary, removeAt, replaceAt } from './ph
 import { photosAsProfile } from './photoProfile';
 import {
   candidateToPhoto,
-  isDemoPhotoSourceEnabled,
   photoPickMessage,
   pickDevicePhoto,
   validateCandidate,
@@ -43,8 +41,7 @@ export interface PhotoManagerProps {
 /** Hoja/menú modal único (evita apilar modales, que en iOS no se presentan bien). */
 type Overlay =
   | { view: 'menu'; index: number; confirming: boolean }
-  | { view: 'source'; replaceIndex: number | null; denied: boolean }
-  | { view: 'samples'; replaceIndex: number | null };
+  | { view: 'source'; replaceIndex: number | null; denied: boolean };
 
 /** Foto recién elegida pendiente de encuadrar (nueva o que sustituye a `replaceIndex`) o ajuste de una existente. */
 type Editing =
@@ -65,9 +62,9 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 export function PhotoManager({ photos, max, displayName, onChange, testID }: PhotoManagerProps) {
   const t = testID ?? 'photo-manager';
   const { me } = useRepositories();
-  // Cuentas (Fase 4): cada operación se confirma en el servidor antes de mostrarse. Demo: local.
+  // Cuentas (Fase 4): cada operación se confirma en el servidor antes de mostrarse. Los dobles de
+  // prueba (`data/mock`) aplican los cambios en local.
   const server = me.source === 'api';
-  const demo = !server && isDemoPhotoSourceEnabled();
   const mutations = usePhotoMutations();
   const photosRef = useRef(photos);
   useEffect(() => {
@@ -82,15 +79,7 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
   const [notice, setNotice] = useState<Notice>(null);
   const [viewing, setViewing] = useState<number | null>(null);
   const grid = useGridCell();
-  const sampleGrid = useGridCell();
   const [picking, setPicking] = useState(false);
-
-  const samples = useQuery({
-    queryKey: ['me', 'sample-photos'],
-    queryFn: () => me.listSamplePhotos(),
-    staleTime: Infinity,
-    enabled: demo && overlay?.view === 'samples',
-  });
 
   const gallery = useMemo(() => photosAsProfile(photos, displayName), [photos, displayName]);
   const full = photos.length + newUploads.length >= max;
@@ -273,14 +262,6 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
     commit(
       photos.map((p, i) => (i === current.index ? { ...p, crop } : p)),
       'Encuadre actualizado.',
-    );
-  };
-
-  const addSample = (sample: MyPhoto, replaceIndex: number | null) => {
-    setOverlay(null);
-    apply(
-      { ...sample, crop: sample.crop ?? defaultCrop(sample.width, sample.height, sample.focus) },
-      replaceIndex,
     );
   };
 
@@ -484,21 +465,6 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         </AppText>
       ) : null}
 
-      {demo && !full ? (
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Usar fotos de prueba (demo)"
-          onPress={() => setOverlay({ view: 'samples', replaceIndex: null })}
-          hitSlop={8}
-          style={styles.demoLink}
-          testID={`${t}-demo-samples`}
-        >
-          <AppText variant="caption" tone="muted" style={styles.underline}>
-            Usar fotos de prueba (demo)
-          </AppText>
-        </Pressable>
-      ) : null}
-
       {failed ? (
         <AppText
           variant="caption"
@@ -527,19 +493,8 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
         </AppText>
       ) : null}
       <AppText variant="caption" tone="subtle" testID={`${t}-privacy`}>
-        {server
-          ? 'Tus fotos se guardan de forma privada en tu cuenta.'
-          : 'Tus fotos se quedan en este dispositivo (demo)'}
+        Tus fotos se guardan de forma privada en tu cuenta.
       </AppText>
-      {!server && Platform.OS === 'web' ? (
-        // Limitación documentada (fase 2): en la web el selector entrega una URL `blob:` que solo
-        // vive mientras la página está abierta; conservarla exigiría almacenamiento que es de la Fase 4.
-        <AppText variant="caption" tone="subtle" testID={`${t}-web-note`}>
-          En la versión web, las fotos de tu dispositivo se pierden al recargar la página. Las fotos
-          de prueba sí se conservan.
-        </AppText>
-      ) : null}
-
       <Modal
         visible={overlay !== null}
         transparent
@@ -628,86 +583,11 @@ export function PhotoManager({ photos, max, displayName, onChange, testID }: Pho
                     onPress={() => void pickNative('camera', overlay.replaceIndex)}
                     testID={`${t}-source-camera`}
                   />
-                  {demo ? (
-                    <Button
-                      label="Fotos de prueba (demo)"
-                      variant="ghost"
-                      onPress={() =>
-                        setOverlay({ view: 'samples', replaceIndex: overlay.replaceIndex })
-                      }
-                      testID={`${t}-source-samples`}
-                    />
-                  ) : null}
                   <Button
                     label="Cancelar"
                     variant="ghost"
                     onPress={closeOverlay}
                     testID={`${t}-overlay-close`}
-                  />
-                </>
-              ) : null}
-              {overlay.view === 'samples' && demo ? (
-                <>
-                  <AppText variant="title" accessibilityRole="header">
-                    Fotos de prueba (ficticias)
-                  </AppText>
-                  <AppText variant="caption" tone="muted">
-                    Son imágenes de demostración, no de personas reales.
-                  </AppText>
-                  {samples.isPending ? (
-                    <AppText variant="caption" tone="muted" accessibilityRole="progressbar">
-                      Cargando fotos…
-                    </AppText>
-                  ) : samples.isError ? (
-                    <AppText variant="caption" tone="accent" accessibilityRole="alert">
-                      No se pudieron cargar las fotos de prueba.
-                    </AppText>
-                  ) : (
-                    <View
-                      style={styles.grid}
-                      onLayout={sampleGrid.onLayout}
-                      testID={`${t}-samples`}
-                    >
-                      {samples.data.map((sample, i) => {
-                        const added = photos.some(
-                          (p) =>
-                            p.id === sample.id ||
-                            (p.ref.kind === 'sample' &&
-                              sample.ref.kind === 'sample' &&
-                              p.ref.key === sample.ref.key),
-                        );
-                        return (
-                          <Pressable
-                            key={sample.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Foto de prueba ${i + 1}, ficticia${added ? ', ya añadida' : ''}`}
-                            aria-disabled={added}
-                            disabled={added || (full && overlay.replaceIndex === null)}
-                            onPress={() => addSample(sample, overlay.replaceIndex)}
-                            style={[styles.cell, sampleGrid.cell]}
-                            testID={`${t}-sample-${i}`}
-                          >
-                            <ProfilePhoto
-                              profile={photosAsProfile([sample])}
-                              crop="head"
-                              radius={radii.md}
-                              style={StyleSheet.absoluteFill}
-                            />
-                            {added ? (
-                              <View style={styles.dim} pointerEvents="none">
-                                <Icon name="checkmark-circle" size={28} color={colors.onStrong} />
-                              </View>
-                            ) : null}
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  )}
-                  <Button
-                    label="Cerrar"
-                    variant="ghost"
-                    onPress={closeOverlay}
-                    testID={`${t}-samples-close`}
                   />
                 </>
               ) : null}
@@ -968,7 +848,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxs,
     borderRadius: radii.pill,
   },
-  demoLink: { alignSelf: 'flex-start', minHeight: spacing.xl },
   underline: { textDecorationLine: 'underline' },
   dim: {
     ...StyleSheet.absoluteFill,

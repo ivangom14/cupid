@@ -84,9 +84,10 @@ beforeEach(() => {
 });
 
 describe('PhotoManager (api)', () => {
-  it('has no demo sample photos and says photos are private to the account', async () => {
+  it('has no sample photos (retired with the demo) and says photos are private to the account', async () => {
     await setup();
     expect(screen.queryByTestId('photo-manager-demo-samples')).toBeNull();
+    expect(screen.queryByText(/fotos de prueba|demo/i)).toBeNull();
     expect(screen.getByText('Tus fotos se guardan de forma privada en tu cuenta.')).toBeTruthy();
   });
 

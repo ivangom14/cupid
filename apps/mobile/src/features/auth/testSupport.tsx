@@ -90,7 +90,6 @@ export function authValue(overrides: Partial<AuthContextValue> = {}): AuthContex
     account: null,
     scope: null,
     providers: { apple: false, google: false, emailPassword: true },
-    demoAvailable: false,
     register: ok(),
     verifyEmail: ok(),
     resendVerification: ok(),
@@ -111,8 +110,6 @@ export function authValue(overrides: Partial<AuthContextValue> = {}): AuthContex
     unlinkProvider: ok(),
     deleteAccount: jest.fn(() => Promise.resolve({ storageCleanupPending: false })),
     signOut: ok(),
-    enterDemo: ok(),
-    leaveDemo: ok(),
     ...overrides,
   };
 }

@@ -21,6 +21,10 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.identity.application.facts import account_facts_many
+from cupid_api.modules.identity.application.facts import same_cohort as identity_same_cohort
+from cupid_api.modules.identity.application.facts import (
+    test_account_ids as identity_test_account_ids,
+)
 from cupid_api.modules.safety.domain.policy import (
     COOLDOWN_CONTEXTS,
     DENIES,
@@ -106,6 +110,21 @@ def not_blocked(
     return ~sa.exists().where(_block_predicate(a, b, now, cooldown=context in COOLDOWN_CONTEXTS))
 
 
+def same_cohort(a: sa.ColumnElement[uuid.UUID], b: uuid.UUID) -> sa.ColumnElement[bool]:
+    """SQL fragment: `a` is in the same cohort (controlled test / real) as account `b` (ADR 0032).
+    Set-based queries use it next to `not_blocked`, so cohorts never mix in the database either."""
+    return identity_same_cohort(a, b)
+
+
+async def test_accounts_among(session: AsyncSession, ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+    """Which of `ids` are controlled test accounts (one query; ADR 0032)."""
+    if not ids:
+        return set()
+    sub = identity_test_account_ids().subquery()
+    rows = await session.scalars(sa.select(sub.c.id).where(sub.c.id.in_(list(set(ids)))))
+    return set(rows.all())
+
+
 def restricted_accounts(capability: Capability, now: datetime) -> sa.Select[Any]:
     """Ids of accounts that currently lack `capability` (embed with `NOT IN` / `NOT EXISTS`)."""
     kinds = [k.value for k, denied in DENIES.items() if capability in denied]
@@ -177,6 +196,8 @@ async def authorize_pairs(
             and fb is not None
             and fa.active
             and fb.active
+            # Phase 14 (ADR 0032): controlled test accounts and real people never interact.
+            and fa.test_account == fb.test_account
             and pair_allowed(context, safety[a], safety[b], blocked=frozenset((a, b)) in blocked)
         )
     return out
@@ -202,7 +223,8 @@ async def authorize_cupid_members(
     blocked = await blocked_pairs(
         session, [(cupid_id, m) for m in members], now, context=InteractionContext.ASSIGNMENT
     )
-    cupid_ok = (f := facts.get(cupid_id)) is not None and f.active
+    cupid = facts.get(cupid_id)
+    cupid_ok = cupid is not None and cupid.active
     out: dict[uuid.UUID, bool] = {}
     for m in members:
         fm = facts.get(m)
@@ -211,6 +233,9 @@ async def authorize_cupid_members(
             and m != cupid_id
             and fm is not None
             and fm.active
+            # Phase 14 (ADR 0032): a Cupido only sees people of its own cohort (test / real).
+            and cupid is not None
+            and fm.test_account == cupid.test_account
             and cupid_member_allowed(
                 safety[cupid_id], safety[m], blocked=frozenset((cupid_id, m)) in blocked
             )

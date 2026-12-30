@@ -71,15 +71,9 @@ describe('phase 4 security: stale responses and disposal', () => {
 
   it('createRepositories gives a new account fresh, empty repositories (no shared state)', async () => {
     const api = createFakeApi({ photos: [photoMeta('p1', 0)] });
-    const a = createRepositories(
-      { dataSource: 'mock' },
-      { scope: { kind: 'account', accountId: 'a' }, transport: api.transport },
-    );
+    const a = createRepositories(api.transport);
     const other = createFakeApi();
-    const b = createRepositories(
-      { dataSource: 'mock' },
-      { scope: { kind: 'account', accountId: 'b' }, transport: other.transport },
-    );
+    const b = createRepositories(other.transport);
     expect((await a.me.listPhotos()).map((p) => p.id)).toEqual(['p1']);
     expect(await b.me.listPhotos()).toEqual([]);
     expect(a.me.source).toBe('api');
@@ -91,8 +85,7 @@ describe('phase 4 security: stale responses and disposal', () => {
     const { api, repo } = make();
     api.failNext('GET /me/profile', new Error('boom'));
     await expect(repo.getMyProfile()).rejects.toBeDefined();
-    const sample = await repo.listSamplePhotos();
-    expect(sample).toEqual([]);
+    expect(repo).not.toHaveProperty('listSamplePhotos');
   });
 });
 
@@ -187,23 +180,20 @@ describe('phase 4 security: local storage scope', () => {
     await AsyncStorage.clear();
   });
 
-  it('clearing one scope never touches another account or the demo', async () => {
+  it('clearing one scope never touches another account', async () => {
     const a = { kind: 'account', accountId: 'abc' } as const;
     const ab = { kind: 'account', accountId: 'abcd' } as const;
-    const demo = { kind: 'demo' } as const;
-    for (const s of [a, ab, demo]) await AsyncStorage.setItem(scopedKey(s, 'k'), 'v');
+    for (const s of [a, ab]) await AsyncStorage.setItem(scopedKey(s, 'k'), 'v');
     await clearScope(a);
     expect(await AsyncStorage.getItem(scopedKey(a, 'k'))).toBeNull();
     expect(await AsyncStorage.getItem(scopedKey(ab, 'k'))).toBe('v');
-    expect(await AsyncStorage.getItem(scopedKey(demo, 'k'))).toBe('v');
   });
 
-  it('keys of different accounts and the demo never collide', () => {
+  it('keys of different accounts never collide', () => {
     const keys = new Set([
       scopedKey({ kind: 'account', accountId: 'a' }, 'my-profile'),
       scopedKey({ kind: 'account', accountId: 'b' }, 'my-profile'),
-      scopedKey({ kind: 'demo' }, 'my-profile'),
     ]);
-    expect(keys.size).toBe(3);
+    expect(keys.size).toBe(2);
   });
 });

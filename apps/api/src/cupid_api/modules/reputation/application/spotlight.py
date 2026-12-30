@@ -7,6 +7,7 @@ reward only makes a Cupid eligible for a bounded, rotating set of slots.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import cast
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +23,12 @@ from cupid_api.modules.reputation.infrastructure.models import (
     SpotlightEntryModel,
     SpotlightRunModel,
 )
-from cupid_api.modules.safety.application.policy import blocked_with_select, restricted_accounts
+from cupid_api.modules.safety.application.policy import (
+    blocked_with_select,
+    restricted_accounts,
+    same_cohort,
+    test_accounts_among,
+)
 from cupid_api.modules.safety.domain.vocabulary import Capability
 
 _LOCK_KEY = "cupid.reputation.spotlight"
@@ -117,7 +123,10 @@ def live_spotlight_entries(
         )
     )
     if viewer is not None:
-        stmt = stmt.where(_Entry.account_id.not_in(blocked_with_select(viewer)))
+        stmt = stmt.where(
+            _Entry.account_id.not_in(blocked_with_select(viewer)),
+            same_cohort(cast("sa.ColumnElement[uuid.UUID]", _Entry.account_id), viewer),
+        )
         if not include_viewer:
             stmt = stmt.where(_Entry.account_id != viewer)
     return stmt
@@ -206,7 +215,13 @@ async def rebuild_spotlight(
         for r in rows
         if r.account_id in names
     ]
-    picks = spotlight.select(candidates, ctx.rewards, seed=now.isoformat())
+    # Phase 14 (ADR 0032): one rotation per cohort; test accounts never take a real slot.
+    test_ids = await test_accounts_among(session, [c.account_id for c in candidates])
+    picks = spotlight.select(
+        [c for c in candidates if c.account_id not in test_ids], ctx.rewards, seed=now.isoformat()
+    ) + spotlight.select(
+        [c for c in candidates if c.account_id in test_ids], ctx.rewards, seed=now.isoformat()
+    )
     run = SpotlightRunModel(
         generated_at=now,
         policy_version=ctx.rewards.version,

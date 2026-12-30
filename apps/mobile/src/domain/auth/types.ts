@@ -26,7 +26,7 @@ export type {
  * - `expired`: había sesión pero el servidor ya no la acepta (caducada/revocada/reutilizada).
  * - `disabled`: la cuenta está deshabilitada.
  * - `signedIn`: sesión válida; `account.requirements` dice qué falta (verificar, edad, documentos).
- * - `demo`: modo demostración local sin cuenta (solo fuera de producción; nunca toca la API).
+ * Fase 14: el modo demostración se ha retirado; no hay acceso sin cuenta.
  */
 export type AuthStatus =
   | 'loading'
@@ -35,11 +35,10 @@ export type AuthStatus =
   | 'signedOut'
   | 'expired'
   | 'disabled'
-  | 'signedIn'
-  | 'demo';
+  | 'signedIn';
 
-/** Espacio de almacenamiento local aislado: id de la cuenta o `demo`. */
-export type StorageScope = { kind: 'account'; accountId: string } | { kind: 'demo' };
+/** Espacio de almacenamiento local aislado: siempre el de una cuenta (Fase 14: sin demo). */
+export type StorageScope = { kind: 'account'; accountId: string };
 
 /** Errores normalizados que las pantallas traducen a texto (nunca muestran `detail`). */
 export type AuthFailure =

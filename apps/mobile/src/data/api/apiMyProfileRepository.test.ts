@@ -145,10 +145,10 @@ describe('api repository: profile', () => {
     expect(api.calls.some((c) => c.method === 'PUT' && c.path === '/me/roles')).toBe(true);
   });
 
-  it('getCatalog is local (no request) and samples are always empty', async () => {
+  it('getCatalog is local (no request) and there are no sample photos', async () => {
     const { api, repo } = make();
     expect((await repo.getCatalog()).genders.length).toBeGreaterThan(0);
-    expect(await repo.listSamplePhotos()).toEqual([]);
+    expect(repo).not.toHaveProperty('listSamplePhotos');
     expect(api.calls).toHaveLength(0);
   });
 });

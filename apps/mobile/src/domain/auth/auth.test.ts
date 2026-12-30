@@ -28,7 +28,6 @@ describe('resolveAuthRoute', () => {
     ['signedOut', null, 'landing'],
     ['expired', null, 'sessionExpired'],
     ['disabled', null, 'accountDisabled'],
-    ['demo', null, 'app'],
     ['signedIn', null, 'loading'],
     ['signedIn', base, 'app'],
     ['signedIn', { ...base, status: 'disabled' }, 'accountDisabled'],

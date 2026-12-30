@@ -188,7 +188,6 @@ export function createApiMyProfileRepository(
       }),
 
     // Las fotos de prueba no existen en cuentas.
-    listSamplePhotos: async () => [],
 
     searchLocalities: (query: string) =>
       guard(async () => {

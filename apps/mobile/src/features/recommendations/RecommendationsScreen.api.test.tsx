@@ -308,15 +308,4 @@ describe('«Para ti» con recomendaciones reales', () => {
   });
 });
 
-describe('«Para ti» sin cuenta (demo)', () => {
-  it('uses the local data only: no connections repository, no API calls, labelled Demo', async () => {
-    const { api } = setup();
-    await renderWithProviders(<RecommendationsScreen />);
-    expect((await screen.findAllByText('Demo')).length).toBeGreaterThan(0);
-    expect(await screen.findByText(/Cupidos creen que encajáis/)).toBeTruthy();
-    expect(api.calls).toHaveLength(0);
-    expect(screen.queryByText('Los Cupidos creen que podríais encajar')).toBeNull();
-  });
-});
-
 export type { FakeConnections };

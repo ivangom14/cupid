@@ -14,13 +14,7 @@ import {
 } from '@/domain/safety';
 import { newUuid } from '@/lib/uuid';
 
-import {
-  applySafetyEffects,
-  useBlock,
-  useReport,
-  useReportCategories,
-  useSafetyRepository,
-} from './hooks';
+import { applySafetyEffects, useBlock, useReport, useReportCategories } from './hooks';
 import { describeSafetyFailure } from './messages';
 import { SafetySheet } from './SafetySheet';
 
@@ -91,7 +85,7 @@ const newSession = (targets: SafetyTarget[]): Session => ({
  * Menú contextual «⋯» de seguridad (Fase 8): Denunciar y Bloquear a la persona que se está viendo.
  * El botón es pequeño y vive en la cabecera (no ocupa la tarjeta). El flujo es cancelable en cada
  * paso. Las acciones llevan un `operationId` por acción (reintento seguro). El contenido afectado se
- * retira al cerrar. En la demo todo es local y la hoja lleva la marca «Demo».
+ * retira al cerrar.
  */
 export function SafetyMenu({
   menuRef,
@@ -106,8 +100,6 @@ export function SafetyMenu({
   testID = 'safety-menu',
 }: Props) {
   const qc = useQueryClient();
-  const repo = useSafetyRepository();
-  const demo = repo.source === 'mock';
   const [session, setSession] = useState<Session | null>(null);
   const block = useBlock();
   const report = useReport();
@@ -461,15 +453,8 @@ export function SafetyMenu({
         title={title}
         onClose={close}
         footer={footer}
-        demo={demo}
         testID="safety-sheet"
       >
-        {demo ? (
-          <AppText variant="caption" tone="muted" testID="safety-demo-note">
-            Demostración: esta acción solo se guarda en este dispositivo y no afecta a ninguna
-            cuenta real.
-          </AppText>
-        ) : null}
         {body}
       </SafetySheet>
     </>

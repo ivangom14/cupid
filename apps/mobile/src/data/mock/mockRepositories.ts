@@ -10,7 +10,8 @@ import type {
   RecommendationRepository,
   Repositories,
 } from '../repositories';
-import { DEMO_SCOPE, scopedKey } from '../storageScope';
+import { scopedKey } from '../storageScope';
+import { FIXTURE_SCOPE } from './scope';
 import { me, pairs, recommendations } from './fixtures';
 import { createMockMyProfileRepository } from './myProfileRepository';
 import { createMockSafetyRepository } from './mockSafetyRepository';
@@ -60,7 +61,7 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
   const latency = options.latencyMs ?? DEFAULT_LATENCY_MS;
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
   const persist = options.persist ?? true;
-  const scope = options.scope ?? DEMO_SCOPE;
+  const scope = options.scope ?? FIXTURE_SCOPE;
   const delay = () =>
     latency > 0 ? new Promise<void>((resolve) => setTimeout(resolve, latency)) : Promise.resolve();
 
@@ -146,7 +147,7 @@ export function createMockRepositories(options: MockOptions = {}): Repositories 
     profile,
     me: myProfile,
     safety,
-    demo: {
+    testReset: {
       async reset() {
         await myProfile.reset();
         safety.reset();

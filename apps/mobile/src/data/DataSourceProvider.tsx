@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-import { getEnv } from '@/config/env';
 import type { StorageScope } from '@/domain/auth/types';
 import { AuthContext } from '@/session/authContext';
 
@@ -42,7 +41,6 @@ function createInertRepositories(): Repositories {
       getDraft: fail,
       saveDraft: fail,
       discardDraft: fail,
-      listSamplePhotos: fail,
       searchLocalities: fail,
       listPhotos: fail,
       uploadPhoto: fail,
@@ -90,13 +88,8 @@ interface Held {
 }
 
 function build(id: string | null, transport: ApiTransport | undefined): Held {
-  if (id === null) return { id, transport, value: createInertRepositories() };
-  const scoped: StorageScope =
-    id === 'demo' ? { kind: 'demo' } : { kind: 'account', accountId: id };
-  if (scoped.kind === 'account' && !transport) {
-    return { id, transport, value: createInertRepositories() };
-  }
-  return { id, transport, value: createRepositories(getEnv(), { scope: scoped, transport }) };
+  if (id === null || !transport) return { id, transport, value: createInertRepositories() };
+  return { id, transport, value: createRepositories(transport) };
 }
 
 export function useRepositories(): Repositories {
@@ -106,8 +99,8 @@ export function useRepositories(): Repositories {
 }
 
 /**
- * Fuente del perfil propio sin lanzar fuera del proveedor: `api` (cuenta real), `mock` (demo) o
- * `null` (sin proveedor, p. ej. en pruebas de componentes). Sirve para ocultar la insignia «Demo».
+ * Fuente del perfil propio sin lanzar fuera del proveedor: `api` en la app; `mock` solo con las
+ * fixtures de las pruebas; `null` sin proveedor (pruebas de componentes aislados).
  */
 export function useDataSourceKind(): 'mock' | 'api' | null {
   return useContext(DataSourceContext)?.me.source ?? null;

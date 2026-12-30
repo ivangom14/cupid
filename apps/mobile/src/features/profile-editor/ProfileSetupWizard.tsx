@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import {
   AppText,
   Button,
-  Card,
   ErrorState,
   LoadingState,
   Screen,
@@ -38,12 +37,10 @@ import {
   useDraftAutosave,
 } from './autosave';
 import { ConsentCard, useSensitiveConsent } from './consent';
-import { useLocalImport } from './localImport';
 import { classifySaveError } from './saveErrors';
 
 import {
   CONNECTION_ERROR_MESSAGE,
-  DEMO_PROFILE_NOTE,
   SAVE_ERROR_MESSAGE,
   SAVE_LATER_BLOCKED_MESSAGE,
   VERSION_CONFLICT_MESSAGE,
@@ -150,7 +147,6 @@ function WizardBody({
   // La fecha de la cuenta: en cuentas es de solo lectura; en la demo se precarga y se puede editar.
   const accountBirthDate = useContext(AuthContext)?.account?.birthDate ?? null;
   const consent = useSensitiveConsent();
-  const localImport = useLocalImport(server && profile === null && draft === null);
 
   const [flags, setFlags] = useState<RoleFlags>(() => initialRoles(roles));
   const [values, setValues] = useState<ProfileFormValues>(() => {
@@ -180,9 +176,6 @@ function WizardBody({
   const [saveLaterBlocked, setSaveLaterBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
-  // Importación de datos locales anteriores: pendiente de decidir, usada o descartada.
-  const [importState, setImportState] = useState<'pending' | 'used' | 'declined'>('pending');
-  const [importNote, setImportNote] = useState<string | null>(null);
 
   const stepIndex = Math.min(index, steps.length - 1);
   const stepId: WizardStepId = steps[stepIndex] ?? 'basics';
@@ -268,29 +261,6 @@ function WizardBody({
     void persist(id, next);
   };
 
-  const applyLocalData = () => {
-    const local = localImport.data;
-    if (!local) return;
-    autosave.markDirty();
-    // Precarga sin enviar nada: la fecha es de la cuenta y las fotos no se importan.
-    setValues((current) => ({
-      ...local.values,
-      birthDate: current.birthDate,
-      photos: current.photos,
-    }));
-    setImportState('used');
-    setImportNote(
-      local.hadPhotos
-        ? 'Hemos cargado tus datos guardados en este dispositivo. Las fotos no se importan: vuelve a añadirlas en el paso de fotos.'
-        : 'Hemos cargado tus datos guardados en este dispositivo. Revísalos antes de guardar.',
-    );
-  };
-
-  const startFresh = async () => {
-    setImportState('declined');
-    await localImport.clear();
-  };
-
   const refreshAfterConflict = async (currentVersion: number | null) => {
     // Recarga la versión más reciente; lo que se estaba escribiendo se conserva en el formulario.
     const fresh = await profileQuery.refetch();
@@ -322,8 +292,6 @@ function WizardBody({
       const finalRoles = rolesFromFlags(flags);
       await setRoles(finalRoles);
       await discardDraft.mutateAsync();
-      // Guardado con éxito en el servidor: ya no hace falta lo guardado en este dispositivo.
-      if (server) await localImport.clear();
       router.replace(
         flags.cupid && !onboardingSeen ? '/onboarding' : `/${firstAllowedTab(finalRoles)}`,
       );
@@ -395,9 +363,6 @@ function WizardBody({
       setSubmitting(false);
     }
   };
-
-  const offerImport =
-    server && importState === 'pending' && stepId === 'basics' && localImport.data;
 
   return (
     <Screen
@@ -501,34 +466,6 @@ function WizardBody({
       <AppText variant="h2" accessibilityRole="header" testID="wizard-step-title">
         {STEP_TITLES[stepId]}
       </AppText>
-      {offerImport ? (
-        <Card style={styles.offer} testID="local-import-offer">
-          <AppText variant="title" accessibilityRole="header">
-            Tienes datos guardados en este dispositivo
-          </AppText>
-          <AppText variant="body" tone="muted">
-            Puedes usarlos para rellenar tu perfil; no se envía nada hasta que lo guardes. Las fotos
-            no se importan.
-          </AppText>
-          <Button
-            label="Usar los datos guardados en este dispositivo"
-            variant="secondary"
-            onPress={applyLocalData}
-            testID="local-import-use"
-          />
-          <Button
-            label="Empezar de cero"
-            variant="ghost"
-            onPress={() => void startFresh()}
-            testID="local-import-fresh"
-          />
-        </Card>
-      ) : null}
-      {importNote ? (
-        <AppText variant="caption" tone="muted" testID="local-import-note">
-          {importNote}
-        </AppText>
-      ) : null}
       {saveError ? (
         <View style={styles.error} accessibilityRole="alert" testID="wizard-save-error">
           <AppText variant="bodyStrong" tone="onAccentSoft">
@@ -559,11 +496,6 @@ function WizardBody({
           onDismiss={() => setConsentOpen(false)}
         />
       ) : null}
-      {server ? null : (
-        <AppText variant="caption" tone="subtle" style={styles.note} testID="wizard-demo-note">
-          {DEMO_PROFILE_NOTE}
-        </AppText>
-      )}
     </Screen>
   );
 }
@@ -575,7 +507,5 @@ const styles = StyleSheet.create({
   link: { minHeight: MIN_TOUCH, justifyContent: 'center', maxWidth: '55%' },
   footerBox: { gap: spacing.xs + 2 },
   footer: { flexDirection: 'row', gap: spacing.sm },
-  note: { textAlign: 'center' },
   error: { gap: spacing.xs },
-  offer: { gap: spacing.sm },
 });

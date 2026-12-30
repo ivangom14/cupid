@@ -23,7 +23,10 @@ from cupid_api.core.config import Settings
 from cupid_api.main import create_app
 from cupid_api.modules.identity.application.ports import OutboundEmail
 from cupid_api.modules.identity.domain.vocabulary import AuthProvider
-from cupid_api.modules.identity.infrastructure.email_senders import MemoryEmailSender
+from cupid_api.modules.identity.infrastructure.email_senders import (
+    MemoryEmailSender,
+    SuppressingEmailSender,
+)
 from cupid_api.modules.identity.infrastructure.oidc import (
     APPLE_ISSUERS,
     GOOGLE_ISSUERS,
@@ -159,6 +162,8 @@ class Harness:
     @property
     def mail(self) -> list[OutboundEmail]:
         sender = self.container.email
+        if isinstance(sender, SuppressingEmailSender):
+            sender = sender.inner
         assert isinstance(sender, MemoryEmailSender)
         return sender.outbox
 

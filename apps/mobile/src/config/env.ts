@@ -1,15 +1,14 @@
-export type DataSource = 'mock' | 'api';
 export type AppEnv = 'development' | 'test' | 'staging' | 'production';
 
 export interface Env {
-  dataSource: DataSource;
   apiUrl: string;
   appEnv: AppEnv;
   /** Inicio de sesión con Apple habilitado en este build (iOS; requiere capability y servidor). */
   appleSignIn: boolean;
+  /** Client IDs públicos de Google (OAuth) por plataforma; vacíos = Google no disponible. */
+  google: { web?: string; ios?: string; android?: string };
 }
 
-const DATA_SOURCES: readonly DataSource[] = ['mock', 'api'];
 const APP_ENVS: readonly AppEnv[] = ['development', 'test', 'staging', 'production'];
 
 function pick<T extends string>(
@@ -40,12 +39,13 @@ export function parseEnv(
       'EXPO_PUBLIC_APP_ENV is required in release builds (production, staging, test or development).',
     );
   }
-  const dataSource = pick(
-    'EXPO_PUBLIC_DATA_SOURCE',
-    source.EXPO_PUBLIC_DATA_SOURCE,
-    DATA_SOURCES,
-    'mock',
-  );
+  // Fase 14: el modo demo y los datos simulados se han retirado. Una variable antigua con `mock`
+  // se rechaza en vez de ignorarse en silencio (nunca hay datos ficticios en la app).
+  if (source.EXPO_PUBLIC_DATA_SOURCE && source.EXPO_PUBLIC_DATA_SOURCE !== 'api') {
+    throw new Error(
+      'EXPO_PUBLIC_DATA_SOURCE was retired in phase 14: the app always uses the API.',
+    );
+  }
   const appEnv = pick('EXPO_PUBLIC_APP_ENV', source.EXPO_PUBLIC_APP_ENV, APP_ENVS, 'development');
   const deployed = appEnv === 'production' || (release && appEnv === 'staging');
   if (deployed && !source.EXPO_PUBLIC_API_URL) {
@@ -64,10 +64,17 @@ export function parseEnv(
   if (appEnv === 'production' && /^https:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(apiUrl)) {
     throw new Error('EXPO_PUBLIC_API_URL cannot point to localhost in production.');
   }
-  if (appEnv === 'production' && dataSource !== 'api') {
-    throw new Error('EXPO_PUBLIC_DATA_SOURCE must be "api" (no mock data) in production.');
-  }
-  return { dataSource, apiUrl, appEnv, appleSignIn: source.EXPO_PUBLIC_APPLE_SIGN_IN === 'true' };
+  const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
+  return {
+    apiUrl,
+    appEnv,
+    appleSignIn: source.EXPO_PUBLIC_APPLE_SIGN_IN === 'true',
+    google: {
+      web: clean(source.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
+      ios: clean(source.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
+      android: clean(source.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID),
+    },
+  };
 }
 
 let cached: Env | undefined;
@@ -80,6 +87,9 @@ export function getEnv(): Env {
       EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
       EXPO_PUBLIC_APP_ENV: process.env.EXPO_PUBLIC_APP_ENV,
       EXPO_PUBLIC_APPLE_SIGN_IN: process.env.EXPO_PUBLIC_APPLE_SIGN_IN,
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+      EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
     },
     // `__DEV__` es false en todo bundle de producción (export web, APK/IPA, actualizaciones).
     { release: typeof __DEV__ !== 'undefined' && !__DEV__ },

@@ -1,5 +1,4 @@
 // Proveedor de autenticación (Fase 3). Implementa `AuthContextValue` (ver `authContext.ts`).
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -28,8 +27,6 @@ import { unregisterDevice } from '@/push/registration';
 
 import { AuthContext, type AuthContextValue } from './authContext';
 
-export const DEMO_FLAG_KEY = 'cupii.auth.demo.v1';
-
 /** Reintento periódico mientras no se pueda comprobar la sesión o avisar del cierre. */
 export const RETRY_EVERY_MS = 15_000;
 
@@ -41,8 +38,6 @@ export interface AuthServices {
   social: SocialSignIn;
   /** Transporte autenticado para los repositorios de la cuenta (Fase 4). */
   transport?: ApiTransport;
-  /** Permitir el modo demo (por defecto `appEnv !== 'production'`). */
-  demoAvailable: boolean;
 }
 
 export function createAuthServices(): AuthServices {
@@ -50,9 +45,12 @@ export function createAuthServices(): AuthServices {
   const http = new HttpClient({ baseUrl: env.apiUrl });
   const manager = new SessionManager(http, createTokenStore());
   const api = new AuthApi(http, (spec) => manager.authorized(spec));
-  const social = createSocialSignIn({ appleEnabled: env.appleSignIn });
   const transport = createApiTransport(manager, http);
-  return { api, manager, social, transport, demoAvailable: env.appEnv !== 'production' };
+  const social = createSocialSignIn({
+    appleEnabled: env.appleSignIn,
+    google: env.google,
+  });
+  return { api, manager, social, transport };
 }
 
 /** Combina lo que ofrece el servidor con lo que este cliente sabe hacer. */
@@ -64,14 +62,6 @@ export function combineProviders(server: AuthProviders, social: SocialSignIn): A
   };
 }
 
-async function readDemoFlag(): Promise<boolean> {
-  try {
-    return (await AsyncStorage.getItem(DEMO_FLAG_KEY)) === 'true';
-  } catch {
-    return false;
-  }
-}
-
 export function AuthProvider({
   children,
   services,
@@ -80,7 +70,7 @@ export function AuthProvider({
   /** Inyectable en pruebas; por defecto se crea desde el entorno. */
   services?: AuthServices;
 }) {
-  const [{ api, manager, social, transport, demoAvailable }] = useState<AuthServices>(
+  const [{ api, manager, social, transport }] = useState<AuthServices>(
     () => services ?? createAuthServices(),
   );
 
@@ -107,33 +97,17 @@ export function AuthProvider({
     }
   }, [api, social]);
 
-  const setDemoFlag = useCallback(async (on: boolean) => {
-    try {
-      if (on) await AsyncStorage.setItem(DEMO_FLAG_KEY, 'true');
-      else await AsyncStorage.removeItem(DEMO_FLAG_KEY);
-    } catch {
-      // best-effort
-    }
+  const signedIn = useCallback((result: AuthResult) => {
+    attempt.current += 1;
+    setAccount(result.account);
+    setStatus('signedIn');
+    setSignOutNotice(null);
   }, []);
-
-  const signedIn = useCallback(
-    (result: AuthResult) => {
-      attempt.current += 1;
-      setAccount(result.account);
-      setStatus('signedIn');
-      setSignOutNotice(null);
-      void setDemoFlag(false);
-    },
-    [setDemoFlag],
-  );
 
   /** Restaura la sesión. Sin respuesta del servidor queda `offline`, nunca «sin sesión». */
   const restoreSession = useCallback(async () => {
     const current = ++attempt.current;
-    const demo = await readDemoFlag();
-    const fallback: AuthStatus = demo && demoAvailable ? 'demo' : 'signedOut';
-    // En demo no se toca la API (los proveedores se piden al salir, si hace falta).
-    if (fallback !== 'demo') void loadProviders();
+    void loadProviders();
     let restored: AuthResult | null = null;
     let transient = false;
     restoring.current = true;
@@ -148,11 +122,11 @@ export function AuthProvider({
     restoring.current = false;
     if (pending) setSignOutNotice('retrying');
     if (restored) signedIn(restored);
-    else if (transient && fallback !== 'demo') setStatus('offline');
+    else if (transient) setStatus('offline');
     else {
-      setStatus((now) => (now === 'loading' || now === 'offline' ? fallback : now));
+      setStatus((now) => (now === 'loading' || now === 'offline' ? 'signedOut' : now));
     }
-  }, [manager, demoAvailable, loadProviders, signedIn]);
+  }, [manager, loadProviders, signedIn]);
 
   // Arranque: limpieza de claves antiguas, restauración y proveedores (sin bloquearse por la red).
   useEffect(() => {
@@ -213,7 +187,6 @@ export function AuthProvider({
 
   const accountId = account?.id ?? null;
   const scope = useMemo<StorageScope | null>(() => {
-    if (status === 'demo') return { kind: 'demo' };
     if (status === 'signedIn' && accountId) return { kind: 'account', accountId };
     return null;
   }, [status, accountId]);
@@ -250,7 +223,6 @@ export function AuthProvider({
       account,
       scope,
       providers,
-      demoAvailable,
       transport,
       signOutNotice,
       retrySession: restoreSession,
@@ -372,18 +344,6 @@ export function AuthProvider({
         setAccount(null);
         setStatus('signedOut');
         setSignOutNotice(confirmed ? null : manager.usesCookie ? 'retrying' : 'unconfirmed');
-        await setDemoFlag(false);
-      },
-
-      async enterDemo() {
-        if (!demoAvailable) throw new Error('Demo mode is not available in this build.');
-        await setDemoFlag(true);
-        setAccount(null);
-        setStatus('demo');
-      },
-      async leaveDemo() {
-        await setDemoFlag(false);
-        setStatus((current) => (current === 'demo' ? 'signedOut' : current));
       },
     };
   }, [
@@ -391,14 +351,12 @@ export function AuthProvider({
     account,
     scope,
     providers,
-    demoAvailable,
     api,
     manager,
     social,
     transport,
     signedIn,
     requireAccount,
-    setDemoFlag,
     signOutNotice,
     restoreSession,
   ]);

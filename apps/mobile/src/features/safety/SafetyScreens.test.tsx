@@ -2,21 +2,18 @@
 // errores, cambio de cuenta y regresión de la demo.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Text } from 'react-native';
 
 import { createApiRepositories, createApiTransport } from '@/data/api';
-import { createMockRepositories } from '@/data/mock';
 import { AuthError } from '@/domain/auth/types';
 import { translateError } from '@/data/api/errors';
 import { ScopedProviders } from '@/features/auth/ScopedProviders';
 import { authValue } from '@/features/auth/testSupport';
 import { errorMessage } from '@/features/profile-editor/messages';
 import { ProfileValidationError, ScopeDisposedError } from '@/domain/profile';
-import { RecommendationsScreen } from '@/features/recommendations/RecommendationsScreen';
-import { CupidScreen } from '@/features/cupid/CupidScreen';
 import { AuthContext } from '@/session/authContext';
 import { apiError, createFakeApi } from '@/test/fakeApi';
 import { installFakeSafety, measure } from '@/test/fakeSafety';
@@ -380,57 +377,5 @@ describe('Cambio de cuenta y aislamiento', () => {
         /AsyncStorage|localStorage|SecureStore/,
       );
     }
-  });
-});
-
-describe('Demo (regresión)', () => {
-  it('Para ti: bloquear es local, marcado «Demo», nunca llama a la API y retira la propuesta', async () => {
-    const repositories = createMockRepositories({ latencyMs: 0, persist: false });
-    await renderWithProviders(<RecommendationsScreen />, { repositories });
-    const first = (await repositories.recommendations.list())[0]!;
-    await screen.findByTestId(`rec-${first.id}`);
-    await fireEvent.press(screen.getByTestId('rec-safety-menu'));
-    expect(screen.getByTestId('safety-demo-note')).toBeTruthy();
-    expect(screen.getByTestId('safety-demo-tag')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('safety-block'));
-    await fireEvent.press(screen.getByTestId('block-confirm'));
-    await fireEvent.press(await screen.findByTestId('block-finish'));
-    await waitFor(() => expect(screen.queryByTestId(`rec-${first.id}`)).toBeNull());
-    const blocks = await repositories.safety.listBlocks();
-    expect(blocks.items).toHaveLength(1);
-    expect(repositories.safety.source).toBe('mock');
-  });
-
-  it('Cupido demo: denunciar saca la pareja sin voto', async () => {
-    const repositories = createMockRepositories({ latencyMs: 0, persist: false });
-    await renderWithProviders(<CupidScreen />, { repositories, onboardingSeen: true });
-    const counter = await screen.findByTestId('session-counter');
-    const before = within(counter).getByText(/evaluadas?/).props.children;
-    const card = await screen.findByTestId('swipe-card');
-    const label = card.props.accessibilityLabel as string;
-    await fireEvent.press(screen.getByTestId('pair-safety-menu'));
-    await fireEvent.press(screen.getByTestId('safety-report'));
-    await fireEvent.press(await screen.findByTestId('safety-pick-a'));
-    await fireEvent.press(await screen.findByRole('radio', { name: 'Spam o publicidad' }));
-    await fireEvent.press(screen.getByTestId('report-next'));
-    await fireEvent.press(screen.getByTestId('report-review'));
-    await fireEvent.press(screen.getByTestId('report-send'));
-    await fireEvent.press(await screen.findByTestId('report-finish'));
-    await waitFor(() =>
-      expect(screen.getByTestId('swipe-card').props.accessibilityLabel).not.toBe(label),
-    );
-    expect(
-      within(screen.getByTestId('session-counter')).getByText(/evaluadas?/).props.children,
-    ).toEqual(before);
-    const reports = await repositories.safety.listReports();
-    expect(reports.items).toHaveLength(1);
-  });
-
-  it('the demo center has no suspension, measures or appeals', async () => {
-    const repositories = createMockRepositories({ latencyMs: 0, persist: false });
-    expect((await repositories.safety.getStatus()).suspended).toBe(false);
-    expect((await repositories.safety.getMeasures()).items).toEqual([]);
-    await repositories.demo!.reset();
-    expect((await repositories.safety.listBlocks()).items).toEqual([]);
   });
 });

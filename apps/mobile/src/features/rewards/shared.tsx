@@ -1,12 +1,12 @@
 import { EmptyState } from '@/components';
 import { ConnectionError } from '@/domain/profile';
 
-/** La demo no tiene resultados reales: no se inventan recompensas. */
+/** Sin repositorio de recompensas (no ocurre en la app): nunca se inventan recompensas. */
 export function RewardsAccountsOnly() {
   return (
     <EmptyState
-      title="Las recompensas son de las cuentas"
-      message="En el modo demo no hay resultados reales, así que no mostramos recompensas."
+      title="No disponible ahora"
+      message="No podemos mostrar tus recompensas en este momento. Inténtalo de nuevo más tarde."
     />
   );
 }

@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Image } from 'react-native';
 
 import { createApiRepositories } from '@/data/api';
-import { createMockRepositories } from '@/data/mock';
 import { pairs } from '@/data/mock/fixtures';
 import { apiError, assignment, createFakeApi, type FakeApi } from '@/test/fakeApi';
 import { renderWithProviders } from '@/test/utils';
@@ -352,18 +351,6 @@ describe('Cupido: aislamiento y demo', () => {
     gate.release();
     await act(async () => undefined);
     expect(screen.queryByText(heading('Pa1'))).toBeNull();
-  });
-
-  it('the demo deck is untouched: local pairs, buttons and counter', async () => {
-    await renderWithProviders(<CupidScreen />, {
-      repositories: createMockRepositories({ latencyMs: 0 }),
-    });
-    const p = pairs[0]!;
-    expect(await screen.findByText(new RegExp(`^${p.first.displayName}, \\d+`))).toBeTruthy();
-    expect(screen.getByText('Demo')).toBeTruthy();
-    expect(screen.getByTestId('action-bar')).toBeTruthy();
-    expect(screen.getByTestId('session-counter')).toBeTruthy();
-    expect(screen.queryByText(SAVING_LABEL)).toBeNull();
   });
 });
 

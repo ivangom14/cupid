@@ -1,10 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
-import { createMockRepositories } from '@/data/mock';
 import { AuthError } from '@/domain/auth/types';
-import { createFakeApi } from '@/test/fakeApi';
 import { fakeConv, msg } from '@/test/fakeChat';
-import { renderWithProviders } from '@/test/utils';
 
 import { ConversationsScreen, previewText } from './ConversationsScreen';
 import { renderChat, setupChat } from './testKit';
@@ -109,18 +106,6 @@ describe('Mensajes · lista', () => {
     kit.chat.convs.push(fakeConv('c2', 'Marta'));
     await view.rerenderUi(<ConversationsScreen active />);
     expect(await screen.findByTestId('conversation-c2')).toBeTruthy();
-  });
-
-  it('in the demo there are no conversations and no API call is made', async () => {
-    const api = createFakeApi();
-    await renderWithProviders(<ConversationsScreen />, {
-      repositories: createMockRepositories({ latencyMs: 0 }),
-    });
-    expect(await screen.findByText('Los mensajes son de las cuentas')).toBeTruthy();
-    expect(screen.getByText(/solo existen con una cuenta real/)).toBeTruthy();
-    expect(screen.getByLabelText('Modo demostración: perfiles y datos ficticios')).toBeTruthy();
-    expect(screen.queryByTestId('conversation-list')).toBeNull();
-    await waitFor(() => expect(api.calls).toHaveLength(0));
   });
 });
 

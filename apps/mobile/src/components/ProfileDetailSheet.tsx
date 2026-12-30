@@ -275,12 +275,6 @@ function SheetBody({
             {companion ? (
               <NextPerson person={companion} onPress={() => onSelectProfile?.(companion)} />
             ) : null}
-
-            {profile.isSynthetic ? (
-              <AppText variant="caption" tone="subtle">
-                Perfil ficticio para la demo
-              </AppText>
-            ) : null}
           </View>
         </View>
       </ScrollView>

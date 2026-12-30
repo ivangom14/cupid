@@ -3,7 +3,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +18,12 @@ from cupid_api.modules.reputation.infrastructure.models import (
     RankingEntryModel,
     RankingRunModel,
 )
-from cupid_api.modules.safety.application.policy import blocked_with_select, restricted_accounts
+from cupid_api.modules.safety.application.policy import (
+    blocked_with_select,
+    restricted_accounts,
+    same_cohort,
+    test_accounts_among,
+)
 from cupid_api.modules.safety.domain.vocabulary import Capability
 
 _LOCK_KEY = "cupid.reputation.ranking"
@@ -59,7 +64,11 @@ def live_entries(
         )
     )
     if viewer is not None:
-        stmt = stmt.where(_Entry.account_id.not_in(blocked_with_select(viewer)))
+        stmt = stmt.where(
+            _Entry.account_id.not_in(blocked_with_select(viewer)),
+            # Phase 14 (ADR 0032): each cohort (controlled test / real) sees only its ranking.
+            same_cohort(cast("sa.ColumnElement[uuid.UUID]", _Entry.account_id), viewer),
+        )
     return stmt
 
 
@@ -180,7 +189,12 @@ async def rebuild_ranking(
             policy=policy,
         )
     ]
-    ranked = ranking.rank(candidates, policy)
+    # Phase 14 (ADR 0032): positions are computed per cohort, so controlled test accounts can
+    # exercise the ranking without ever sharing (or shifting) a position with real people.
+    test_ids = await test_accounts_among(session, [c.account_id for c in candidates])
+    ranked = ranking.rank(
+        [c for c in candidates if c.account_id not in test_ids], policy
+    ) + ranking.rank([c for c in candidates if c.account_id in test_ids], policy)
     previous = await _previous_positions(session, ctx, now)
     featured = await _featured(
         session, [e.candidate.account_id for e in ranked], policy.featured_badges

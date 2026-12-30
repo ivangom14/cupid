@@ -45,6 +45,7 @@ __all__ = [
 PAIRS_VIEW = sa.table(
     "matchmaking_pairs",
     sa.column("id", sa.Uuid),
+    sa.column("account_low", sa.Uuid),  # Phase 14: cohort filter of operator statistics
     sa.column("status", sa.Text),
     sa.column("evaluation_cycle", sa.Integer),
     sa.column("evaluation_open", sa.Boolean),

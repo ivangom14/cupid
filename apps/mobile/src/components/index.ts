@@ -3,7 +3,6 @@ export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Chip } from './Chip';
 export { ConnectorMark } from './ConnectorMark';
-export { DemoBadge } from './DemoBadge';
 export { EmptyState } from './EmptyState';
 export * from './form';
 export { ErrorState } from './ErrorState';
@@ -29,5 +28,3 @@ export { ToggleRow } from './ToggleRow';
 export { Avatar } from './Avatar';
 /** @deprecated Migrar a las tarjetas nuevas con `Portrait`. */
 export { ProfileCard } from './ProfileCard';
-/** @deprecated Usar `DemoBadge` / `SimulatedTag`. */
-export { SimulatedBadge } from './SimulatedBadge';

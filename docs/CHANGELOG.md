@@ -2,6 +2,16 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-30 · Fase 14 — Autenticación real, retirada del modo demo y cuentas de prueba controladas
+
+Sin commit (pendiente de validación). Detalle: [phases/14](phases/14-real-auth-and-demo-removal.md), [ADR 0032](decisions/0032-cuentas-de-prueba-controladas-y-retirada-de-la-demo.md).
+- **Demo retirada** de la app: botón «Probar la demo sin cuenta», ámbito `demo`, baraja local, registro local de votos, fotos de prueba, importación local, etiquetas «Demo»/«Simulado», reinicio y salida de la demo. La app arranca siempre en el acceso real y usa solo la API. Las fixtures (`data/mock`) quedan **solo para pruebas** (ESLint + `noDemoInRuntime.test.ts`); el bundle web baja de 15 MB a 5,4 MB.
+- **Cuentas de prueba controladas** `*full@example.com`: patrón único, marca `accounts.is_test_account` con `CHECK` (migración `0017`), creación solo por CLI (`make test-account`, `test-account-password`, `test-accounts`; `make demo-completa*` pasa a `make cuentas-prueba*`), alta pública rechazada (`email_reserved`), sin correos, cohorte aislada en seguridad, emparejamiento, ranking y «Descubrir», excluidas de las estadísticas de negocio; nunca en producción y con contraseña propia en staging. `docs/DEMO_USERS.md` → `docs/TEST_ACCOUNTS.md`.
+- **Correo real** preparado: SMTP con STARTTLS o TLS implícito, tiempo de espera, reintentos solo transitorios con el mismo `Message-ID`, plantillas HTML de marca, `Reply-To`; staging/producción exigen remitente de dominio real. Guía de proveedores: [AUTH_PROVIDERS](AUTH_PROVIDERS.md).
+- **Google en la app** con `expo-auth-session` (web: `id_token` con nonce; iOS/Android: PKCE, requiere *development build*); sin credenciales no se muestra.
+- Dependencias nuevas (app, versiones del SDK 58 por `npx expo install`): `expo-auth-session ~58.0.21` (OAuth/OIDC estándar con PKCE; evita implementar el protocolo a mano), `expo-crypto ~58.0.9` (requisito de `expo-auth-session` para PKCE) y `expo-web-browser ~58.1.0` (navegador del sistema para el inicio de sesión). Ninguna en la API.
+- ROADMAP: la antigua Fase 14 («Beta privada y publicación») pasa a Fase 15, no empezada.
+
 ## 2026-12-30 · S1 — Frases `quip-3` con nombres y dos arreglos de la app
 
 - Frases: al modelo se le envía el **nombre de pila** de cada persona y el prompt le pide llamarlas por su nombre, sin deducir el género ni usar palabras con género (antes confundía «él/ella»). La huella incluye el nombre. ADR 0030 (revisión `quip-3`) y `CLAUDE.md` actualizados.

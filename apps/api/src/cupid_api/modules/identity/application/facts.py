@@ -7,8 +7,9 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, Select, exists, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,6 +33,8 @@ class AccountFacts:
     # `sensitive_profile_data` accepted in its current document version and not withdrawn.
     sensitive_consent_granted: bool
     created_at: datetime | None = None  # account creation (Phase 6: `new_account` abuse signal)
+    # Phase 14 (ADR 0032): controlled test account. Cohorts never mix (pairs, Cupido, ranking).
+    test_account: bool = False
 
     @property
     def active(self) -> bool:
@@ -55,6 +58,7 @@ async def account_facts(session: AsyncSession, account_id: uuid.UUID) -> Account
         status=AccountStatus(account.status),
         sensitive_consent_granted=granted,
         created_at=account.created_at,
+        test_account=account.is_test_account,
     )
 
 
@@ -91,6 +95,7 @@ async def account_facts_many(
             status=AccountStatus(account.status),
             sensitive_consent_granted=granted.get(account_id, False),
             created_at=account.created_at,
+            test_account=account.is_test_account,
         )
         for account_id, account in by_id.items()
     }
@@ -125,3 +130,23 @@ async def sign_up_identifiers(
 def oidc_identifier(provider: str, subject: str) -> str:
     """Canonical form of an external identity for the evasion guard."""
     return f"{provider}:{subject}"
+
+
+def test_account_ids() -> Select[Any]:
+    """Ids of controlled test accounts, for set-based cohort filters (ADR 0032). Partial index
+    `ix_accounts_test_accounts` keeps it small; embed with `IN` / `NOT IN`."""
+    return select(AccountModel.id).where(AccountModel.is_test_account.is_(True))
+
+
+def same_cohort(column: ColumnElement[uuid.UUID], account_id: uuid.UUID) -> ColumnElement[bool]:
+    """SQL: the account in `column` belongs to the same cohort (test / real) as `account_id`."""
+    return column.in_(test_account_ids()) == account_id_in_test_cohort(account_id)
+
+
+def account_id_in_test_cohort(account_id: uuid.UUID) -> ColumnElement[bool]:
+    return exists().where(AccountModel.id == account_id, AccountModel.is_test_account.is_(True))
+
+
+def is_test_cohort_column(column: ColumnElement[uuid.UUID]) -> ColumnElement[bool]:
+    """SQL: the account in `column` is a controlled test account."""
+    return column.in_(test_account_ids())
