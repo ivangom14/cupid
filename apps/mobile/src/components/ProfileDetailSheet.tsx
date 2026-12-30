@@ -49,6 +49,8 @@ interface Props {
 
 const AVATAR = 28;
 const DUO = 44;
+/** Hasta aquí la bio va en el tamaño grande del bloque destacado; si es más larga, en `title`. */
+const SHORT_QUOTE = 90;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -132,6 +134,8 @@ function SheetBody({
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
     setPastPhoto(e.nativeEvent.contentOffset.y > photoHeight - MIN_TOUCH);
 
+  // La bio completa va en el bloque destacado (nunca un extracto recortado + la bio repetida).
+  const quote = profile.bio.trim() || profile.tagline;
   const km = profile.distanceKm != null ? Math.max(1, Math.round(profile.distanceKm)) : null;
   const companion =
     pair && onSelectProfile
@@ -226,18 +230,16 @@ function SheetBody({
               ) : null}
             </View>
 
-            {profile.tagline ? (
+            {quote ? (
               <View style={styles.quote}>
                 <AppText style={styles.quoteMark} aria-hidden>
                   “
                 </AppText>
-                <AppText variant="h2" tone="onNight">
-                  {profile.tagline}
+                <AppText variant={quote.length <= SHORT_QUOTE ? 'h2' : 'title'} tone="onNight">
+                  {quote}
                 </AppText>
               </View>
             ) : null}
-
-            {profile.bio ? <AppText>{profile.bio}</AppText> : null}
 
             {extraPhotos.map((index, i) => (
               <View

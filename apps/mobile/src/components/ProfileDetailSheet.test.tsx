@@ -161,6 +161,21 @@ describe('ProfileDetailSheet', () => {
   it('without a pair it shows no tabs', async () => {
     await wrap(<ProfileDetailSheet profile={profile} visible onClose={jest.fn()} />);
     expect(screen.queryByRole('tab')).toBeNull();
-    expect(screen.getByText('Cafés largos')).toBeTruthy();
+    // La bio completa va una sola vez, en el bloque destacado (no el extracto `tagline`).
+    expect(screen.getAllByText('Me gusta caminar.')).toHaveLength(1);
+    expect(screen.queryByText('Cafés largos')).toBeNull();
+  });
+
+  it('shows a long bio whole, once and without an ellipsis', async () => {
+    const bio = `${'Entre semana arreglo espaldas y los domingos patino por Madrid Río. '.repeat(4)}Fin.`;
+    await wrap(
+      <ProfileDetailSheet
+        profile={{ ...profile, bio, tagline: `${bio.slice(0, 69)}…` }}
+        visible
+        onClose={jest.fn()}
+      />,
+    );
+    expect(screen.getAllByText(bio.trim())).toHaveLength(1);
+    expect(screen.queryByText(/…$/)).toBeNull();
   });
 });

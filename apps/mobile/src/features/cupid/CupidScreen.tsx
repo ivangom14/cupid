@@ -229,8 +229,8 @@ function DemoCupidScreen({ active = true }: Props) {
       <>
         <View style={styles.stack} onLayout={onLayout}>
           {deck.next ? (
-            <View
-              style={styles.nextCard}
+            <Animated.View
+              style={[styles.nextCard, swipe.underStyle]}
               pointerEvents="none"
               aria-hidden
               accessibilityElementsHidden
@@ -238,7 +238,7 @@ function DemoCupidScreen({ active = true }: Props) {
               testID="next-pair-preview"
             >
               <PairCard pair={deck.next} width={cardW} availableHeight={cardH} />
-            </View>
+            </Animated.View>
           ) : null}
           <GestureDetector gesture={swipe.pan}>
             <Animated.View
@@ -412,7 +412,10 @@ const styles = StyleSheet.create({
     left: DECK_PAD_X,
     right: DECK_PAD_X,
   },
-  /** El par siguiente, real, justo debajo: al salir la tarjeta se ve sin hueco vacío. */
+  /**
+   * El par siguiente, real, justo debajo: al salir la tarjeta se ve sin hueco vacío. Solo se hace
+   * visible cuando la actual se mueve (`swipe.underStyle`), para que no asome por detrás.
+   */
   nextCard: {
     position: 'absolute',
     top: 0,

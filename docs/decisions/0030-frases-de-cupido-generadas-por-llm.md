@@ -35,3 +35,13 @@ Con Claude Haiku 5.5 aparecieron rechazos `invalid_output` sin forma de saber qu
 4. **Análisis de rechazos** (migración 0016): `rejected_output` (última salida rechazada, ≤ 1000 caracteres), `rejected_rule` y `rejected_at` en `matchmaking_pair_quips`. Solo se escriben con `QUIP_STORE_REJECTED`, que si no se fija vale `true` en development/test y `false` en staging/producción. Se conservan aunque un reintento posterior salga bien, se vacían cuando cambia el contexto y se borran con la pareja. Nunca aparecen en logs, métricas ni API.
 
 Cambiar la versión invalida las frases `quip-1`: se regeneran al abrir cada pareja (una llamada por pareja abierta).
+
+## Revisión `quip-3` (2026-12-30, decisión del propietario)
+
+Sin nombres, el modelo hablaba de «él» y «ella» y se equivocaba, por ejemplo con dos hombres. La frase quedaba además impersonal. Cambios:
+
+1. **Se envía el nombre de pila** de cada persona (≤ 30 caracteres, el mismo que ve el Cupido), y ya no se tacha del texto libre. Se siguen tachando correos, enlaces, alias y teléfonos. **Nunca** se envían apellidos, edad, ciudad, género, preferencias ni fotos.
+2. **Prompt**: llamar a cada persona por su nombre de pila, sin inventar apellidos ni apodos. Prohíbe expresamente deducir el género del nombre y usar pronombres o palabras con género (él, ella, chico, chica…).
+3. **Huella**: incluye el nombre. Cambiar el nombre regenera la frase.
+
+Riesgo asumido: el nombre de pila se envía al proveedor. Hay que recogerlo en la revisión de privacidad pendiente antes de activarlo fuera de desarrollo.

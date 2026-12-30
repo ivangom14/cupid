@@ -1,11 +1,13 @@
 """Cupid quips (S1, contract §3): pure rules. Policy `quip-1`, minimised context, prompts and
 output validation.
 
-The context sent to the text generator is built ONLY from `bio`, `occupation` and interest
-labels of the two public profiles, in the CANONICAL pair order (so A+B = B+A). Never names, age,
-city, gender, preferences, photos or anything else. Changing any rule here that affects the text
-requires a new `version` (it is part of the fingerprint, so quips are regenerated).
+The context sent to the text generator is built ONLY from the first name, `bio`, `occupation`
+and interest labels of the two public profiles, in the CANONICAL pair order (so A+B = B+A). Never
+surnames, age, city, gender, preferences, photos or anything else. Changing any rule here that
+affects the text requires a new `version` (it is part of the fingerprint, so quips are regenerated).
 `quip-2`: the prompt states a character limit; form is cleaned instead of rejected.
+`quip-3`: the first names are sent (owner's decision) so the line can address each person by
+name instead of guessing pronouns; the gender is still never sent nor assumed.
 """
 
 import hashlib
@@ -20,7 +22,7 @@ from cupid_api.modules.profiles.domain.models import PublicProfile
 
 @dataclass(frozen=True)
 class QuipPolicy:
-    version: str = "quip-2"
+    version: str = "quip-3"
     # What the prompt asks for (stricter than what is accepted, to leave a margin).
     prompt_min_words: int = 12
     prompt_max_words: int = 30
@@ -30,6 +32,7 @@ class QuipPolicy:
     max_words: int = 45
     max_chars: int = 280  # mirrors the CHECK of matchmaking_pair_quips.text
     rejected_max_chars: int = 1000  # mirrors the CHECK of matchmaking_pair_quips.rejected_output
+    name_max: int = 30  # mirrors the CHECK of profiles.first_name
     bio_max: int = 300
     occupation_max: int = 50
     max_generations_per_pair: int = 5  # distinct contexts ever sent for one pair
@@ -66,6 +69,7 @@ class QuipRejected(ValueError):
 
 @dataclass(frozen=True)
 class PersonContext:
+    name: str  # first name only (the one shown to the Cupid)
     bio: str
     occupation: str
     interests: tuple[str, ...]  # labels, catalog order
@@ -85,20 +89,19 @@ _CONTACT = re.compile(
 )
 
 
-def _clean(text: str | None, limit: int, names: tuple[str, ...]) -> str:
+def _clean(text: str | None, limit: int) -> str:
     value = " ".join((text or "").split())
     value = _CONTACT.sub("…", value)
-    for name in names:  # case-sensitive: «Sol» the person, not «sol» the sun
-        value = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "…", value)
     value = value.replace("<", "‹").replace(">", "›")  # noqa: RUF001 (no tag breakout)
     return value[:limit].strip()
 
 
-def _person(profile: PublicProfile, policy: QuipPolicy, names: tuple[str, ...]) -> PersonContext:
+def _person(profile: PublicProfile, policy: QuipPolicy) -> PersonContext:
     chosen = set(profile.interests)
     return PersonContext(
-        bio=_clean(profile.bio, policy.bio_max, names),
-        occupation=_clean(profile.occupation, policy.occupation_max, names),
+        name=_clean(profile.first_name, policy.name_max),
+        bio=_clean(profile.bio, policy.bio_max),
+        occupation=_clean(profile.occupation, policy.occupation_max),
         interests=tuple(label for key, label in INTEREST_LABELS.items() if key in chosen),
     )
 
@@ -106,16 +109,20 @@ def _person(profile: PublicProfile, policy: QuipPolicy, names: tuple[str, ...]) 
 def build_context(
     low: PublicProfile, high: PublicProfile, policy: QuipPolicy = QUIP_POLICY
 ) -> QuipContext:
-    """`low`/`high` = canonical pair order. Both first names are redacted from the free text."""
-    names = tuple(n for p in (low, high) if len(n := p.first_name.strip()) >= 2)
-    return QuipContext(_person(low, policy, names), _person(high, policy, names))
+    """`low`/`high` = canonical pair order. Contact details are redacted from the free text."""
+    return QuipContext(_person(low, policy), _person(high, policy))
 
 
 def fingerprint(ctx: QuipContext, policy: QuipPolicy = QUIP_POLICY) -> str:
     payload = {
         "policy": policy.version,
         "people": [
-            {"bio": p.bio, "occupation": p.occupation, "interests": list(p.interests)}
+            {
+                "name": p.name,
+                "bio": p.bio,
+                "occupation": p.occupation,
+                "interests": list(p.interests),
+            }
             for p in (ctx.first, ctx.second)
         ],
     }
@@ -138,8 +145,11 @@ antes ni después.
 - Texto plano: sin comillas, asteriscos, almohadillas, guiones de lista, enlaces ni emojis.
 - Apóyate en un detalle concreto de lo que cuentan; evita tópicos y frases genéricas que valdrían \
 para cualquier pareja.
-- No conoces el género de nadie: usa un lenguaje neutro y no lo supongas nunca.
-- No uses nombres.
+- Llama a cada persona por su nombre de pila, tal como aparece en «Nombre». No inventes apellidos, \
+apodos ni otros nombres.
+- No conoces el género de nadie y no debes deducirlo del nombre: no uses pronombres ni \
+palabras con género para referirte a ellas (él, ella, chico, chica, novio, novia, guapo, \
+guapa…). Usa los nombres o construcciones neutras.
 - Sin estereotipos sobre género, nacionalidad, orientación, religión, salud o cuerpo.
 - Nada sexual, ofensivo ni humillante.
 - No afirmes que la relación funcionará. Nada de puntuaciones, porcentajes ni «compatibles».
@@ -158,6 +168,7 @@ def render_prompt(ctx: QuipContext) -> str:
     for index, person in enumerate((ctx.first, ctx.second), start=1):
         blocks.append(
             f"<persona_{index}>\n"
+            f"Nombre: {person.name or '(sin nombre)'}\n"
             f"Bio: {person.bio or '(sin bio)'}\n"
             f"Ocupación: {person.occupation or '(sin indicar)'}\n"
             f"Intereses: {', '.join(person.interests) or '(sin indicar)'}\n"

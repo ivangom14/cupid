@@ -49,7 +49,7 @@ async def test_generates_once_persists_and_reuses(bed: Bed) -> None:
     assert fake.calls == 1
     (row,) = await quip_rows(bed)
     assert row.pair_id == pair.id and row.status == "ready" and row.text == TEXT
-    assert len(row.context_fingerprint) == 64 and row.policy_version == "quip-2"
+    assert len(row.context_fingerprint) == 64 and row.policy_version == "quip-3"
     assert (row.generations, row.attempts, row.day_calls) == (1, 1, 1)
     assert row.claim_token is None and row.lease_until is None and row.generated_at == bed.now
     assert BIO_A not in str(row) and BIO_B not in str(row)  # the context is never stored
@@ -101,7 +101,7 @@ async def test_irrelevant_change_does_not_regenerate(bed: Bed) -> None:
     fake = use(bed, TEXT, OTHER_TEXT)
     await ask(bed, pair)
     await bed.sql(
-        "UPDATE profiles SET first_name = 'Nuevo', locality_id = :c WHERE account_id = :a",
+        "UPDATE profiles SET locality_id = :c WHERE account_id = :a",
         a=pair.a,
         c=GETAFE,
     )
@@ -111,17 +111,33 @@ async def test_irrelevant_change_does_not_regenerate(bed: Bed) -> None:
     assert fake.calls == 1
 
 
-async def test_request_carries_only_bio_occupation_and_interests(bed: Bed) -> None:
+async def test_a_name_change_regenerates(bed: Bed) -> None:
+    pair = await make_people(bed)
+    fake = use(bed, TEXT, OTHER_TEXT)
+    await ask(bed, pair)
+    await bed.sql("UPDATE profiles SET first_name = 'Nuevo' WHERE account_id = :a", a=pair.a)
+    assert (await ask(bed, pair)).text == OTHER_TEXT
+    assert fake.calls == 2 and "Nombre: Nuevo" in fake.requests[-1].prompt
+
+
+async def test_request_carries_only_name_bio_occupation_and_interests(bed: Bed) -> None:
     pair = await make_people(bed)
     fake = use(bed)
     await ask(bed, pair)
     (request,) = fake.requests
     assert request.system == SYSTEM_PROMPT
-    for expected in (BIO_A, BIO_B, "Docente", "Naturaleza", "Viajar", "Música"):
+    for expected in (
+        "Nombre: Zuleyka",
+        "Nombre: Baltasar",
+        BIO_A,
+        BIO_B,
+        "Docente",
+        "Naturaleza",
+        "Viajar",
+        "Música",
+    ):
         assert expected in request.prompt
     forbidden = (
-        "Zuleyka",
-        "Baltasar",
         "example.com",
         "1992",
         "1991",
@@ -312,7 +328,7 @@ async def test_logs_never_contain_profile_text_quip_or_prompt(
     everything = " ".join(str(r.__dict__) for r in ours) + " ".join(
         r.getMessage() for r in caplog.records if not r.name.startswith("sqlalchemy")
     )
-    for secret in (BIO_A, BIO_B, TEXT, "Jardinería", "sk-test", SYSTEM_PROMPT[:40]):
+    for secret in (BIO_A, BIO_B, TEXT, "Jardinería", "Zuleyka", "sk-test", SYSTEM_PROMPT[:40]):
         assert secret not in everything
 
 

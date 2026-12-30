@@ -18,6 +18,8 @@ import { resolveSwipe, type SwipeDirection } from './swipe';
 
 /** Margen tras soltar durante el que un «tap» se considera parte del arrastre. */
 const DRAG_TAP_GUARD_MS = 180;
+/** Desplazamiento (px) a partir del cual la tarjeta de debajo ya se ve entera. */
+const UNDER_REVEAL_PX = 24;
 
 export const swipeTouchAction = Platform.select({
   web: { touchAction: 'pan-y' } as ViewStyle,
@@ -168,6 +170,16 @@ export function useSwipeCard({ width, onSwipe, testID = 'swipe-pan' }: Options) 
       { scale: reduced ? 1 : 0.94 + 0.06 * appear.get() },
     ],
   }));
+  /**
+   * Tarjeta de debajo (el par siguiente): invisible mientras la actual está quieta, para que sus
+   * bordes, fotos o frase no asomen detrás; aparece en cuanto la actual se mueve o se desvanece.
+   */
+  const underStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(
+      interpolate(Math.abs(x.get()), [0, UNDER_REVEAL_PX], [0, 1], Extrapolation.CLAMP),
+      1 - appear.get(),
+    ),
+  }));
   const rightStamp = useAnimatedStyle(() => ({
     opacity: interpolate(
       x.get(),
@@ -188,6 +200,7 @@ export function useSwipeCard({ width, onSwipe, testID = 'swipe-pan' }: Options) 
   return {
     pan,
     cardStyle,
+    underStyle,
     rightStamp,
     leftStamp,
     animateOut,
