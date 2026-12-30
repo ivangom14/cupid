@@ -219,8 +219,8 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
     body = (
       <View style={styles.stack} onLayout={onLayout}>
         {deck.next ? (
-          <View
-            style={styles.nextCard}
+          <Animated.View
+            style={[styles.nextCard, swipe.underStyle]}
             pointerEvents="none"
             aria-hidden
             accessibilityElementsHidden
@@ -228,7 +228,7 @@ export function AssignmentScreen({ active = true }: { active?: boolean }) {
             testID="next-pair-preview"
           >
             <PairCard pair={deck.next} width={cardW} availableHeight={cardH} quip={nextQuip} />
-          </View>
+          </Animated.View>
         ) : null}
         <GestureDetector gesture={swipe.pan}>
           <Animated.View
@@ -429,7 +429,10 @@ const styles = StyleSheet.create({
     left: DECK_PAD_X,
     right: DECK_PAD_X,
   },
-  /** La pareja siguiente, real, justo debajo: al salir la tarjeta se ve sin hueco vacío. */
+  /**
+   * La pareja siguiente, real, justo debajo: al salir la tarjeta se ve sin hueco vacío. Solo se
+   * hace visible cuando la actual se mueve (`swipe.underStyle`), para que no asome por detrás.
+   */
   nextCard: {
     position: 'absolute',
     top: 0,
