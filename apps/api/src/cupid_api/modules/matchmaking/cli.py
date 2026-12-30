@@ -4,6 +4,7 @@
 * `stats [--json]`: aggregate counters (never a person's data).
 * `reconcile`: re-reads every stale/missing candidate from the source of truth until done.
 * `expire`: closes assignments past their expiry (and frees their plazas).
+* `quips-backfill [--limit N]`: generates the missing quips of pairs with open assignments (S1).
 Uses DATABASE_URL and the engine configuration (MATCHMAKING_CONFIG_PATH).
 """
 
@@ -22,6 +23,7 @@ from cupid_api.modules.matchmaking.application.generation import (
     run_generation,
 )
 from cupid_api.modules.matchmaking.application.queries import collect_stats
+from cupid_api.modules.matchmaking.application.quip_backfill import backfill_quips
 from cupid_api.modules.matchmaking.application.quips import quip_stats
 from cupid_api.modules.matchmaking.bootstrap import build_context
 
@@ -61,6 +63,9 @@ async def _run(args: argparse.Namespace) -> int:
                 count = await expire_assignments(session, ctx, now)
                 await session.commit()
             _print("expire", {"expired": count})
+        elif args.command == "quips-backfill":
+            backfill = await backfill_quips(sessionmaker, ctx, limit=args.limit)
+            _print("quips-backfill", backfill.as_counts())
         elif args.command == "quips-stats":
             async with sessionmaker() as session:
                 quips = await quip_stats(session)
@@ -87,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--max-seeds", type=int, default=None)
     sub.add_parser("reconcile")
     sub.add_parser("expire")
+    backfill = sub.add_parser("quips-backfill")  # S1: counts only (never a text or a pair)
+    backfill.add_argument("--limit", type=int, default=None)
     sub.add_parser("quips-stats")  # S1: aggregate quip counters (never a text or a pair)
     stats = sub.add_parser("stats")
     stats.add_argument("--json", action="store_true")

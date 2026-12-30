@@ -116,6 +116,7 @@ make photos-check   # coherencia BD ↔ ficheros de fotos, sin cambiar nada (sal
 make photos-maintenance  # caduca subidas, borra ficheros pendientes y huérfanos (la API ya lo hace cada 5 min)
 make matchmaking-generate / matchmaking-stats / matchmaking-reconcile   # motor de emparejamiento (la API genera cada 60 s)
 make quips-stats     # frases de Cupido (S1): recuentos agregados, nunca textos (proveedor LLM desactivado por defecto: LLM_ENABLED=false)
+make quips-backfill [LIMIT=N]   # genera ya las frases que faltan de parejas con asignaciones abiertas (llamadas de pago si LLM_ENABLED=true)
 make matchmaking-scenario   # SOLO desarrollo: escenario ficticio del iPhone (ver «Novedades de la Fase 5»)
 make evaluations-scenario   # SOLO desarrollo: escenario de votos de la Fase 6 (incluye el anterior)
 make personas PARA="tu@correo" COUNT=20   # SOLO desarrollo: personas de prueba para TUS cuentas (ver «Personas de prueba»)

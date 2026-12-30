@@ -18,7 +18,7 @@ export TS_HOST
         api-test api-lint api-typecheck api-format mobile-test mobile-lint mobile-typecheck \
         mobile-export-web check check-api check-mobile contracts contracts-check \
         identity-purge identity-disable identity-enable photos-maintenance photos-check backup restore \
-        matchmaking-seed matchmaking-generate matchmaking-stats quips-stats matchmaking-reconcile matchmaking-clean \
+        matchmaking-seed matchmaking-generate matchmaking-stats quips-stats quips-backfill matchmaking-reconcile matchmaking-clean \
         matchmaking-simulate matchmaking-bench matchmaking-bench-db matchmaking-scenario \
         matchmaking-scenario-reset matchmaking-scenario-show matchmaking-scenario-prefs \
         matchmaking-scenario-seeking-off matchmaking-scenario-seeking-on matchmaking-scenario-add \
@@ -143,6 +143,9 @@ matchmaking-stats: ## Contadores agregados del motor (nunca datos de personas)
 
 quips-stats: ## Frases de Cupido: recuentos por estado, proveedor y error, y llamadas de hoy (nunca textos ni parejas)
 	$(MM_CLI) quips-stats
+
+quips-backfill: ## Genera las frases que faltan de las parejas con asignaciones abiertas (llamadas de pago si LLM_ENABLED=true; LIMIT=N opcional)
+	$(MM_CLI) quips-backfill $(if $(LIMIT),--limit $(LIMIT))
 
 matchmaking-reconcile: ## Relee de perfiles/cuentas el índice de candidatos hasta terminar
 	$(MM_CLI) reconcile

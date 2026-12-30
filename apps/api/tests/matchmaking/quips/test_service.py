@@ -334,3 +334,28 @@ async def test_stats_are_aggregates_only(bed: Bed) -> None:
     assert stats["byStatus"] == {"ready": 1, "failed": 1}
     assert stats["byError"] == {"timeout": 1}
     assert TEXT not in str(stats)
+
+
+async def test_backfill_generates_for_open_assignments_only(bed: Bed) -> None:
+    from cupid_api.modules.matchmaking.application.quip_backfill import backfill_quips
+    from tests.matchmaking.quips.helpers import cupid_with_item
+
+    await make_people(bed)
+    bed.ctx.generator = DisabledGenerator()
+    await cupid_with_item(bed)
+    disabled = await backfill_quips(bed.sm, bed.ctx)
+    assert disabled.disabled and disabled.pairs == 0 and await quip_rows(bed) == []
+
+    fake = use(bed)
+    report = await backfill_quips(bed.sm, bed.ctx)
+    assert (report.pairs, report.generated, report.fallback, report.skipped) == (1, 1, 0, 0)
+    assert fake.calls == 1
+    (row,) = await quip_rows(bed)
+    assert row.status == "ready" and row.text == TEXT
+
+    again = await backfill_quips(bed.sm, bed.ctx)  # stored: no second call
+    assert (again.generated, fake.calls) == (1, 1)
+
+    await bed.sql("UPDATE matchmaking_assignments SET status = 'expired'")
+    closed = await backfill_quips(bed.sm, bed.ctx)
+    assert closed.pairs == 0 and fake.calls == 1

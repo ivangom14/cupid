@@ -2,6 +2,11 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-30 · S1 — Generación anticipada de frases de Cupido
+
+- `make quips-backfill [LIMIT=N]` (CLI `quips-backfill`, `matchmaking/application/quip_backfill.py`): genera las frases que faltan de las parejas con asignaciones abiertas, una por pareja y en secuencia. Cada pareja se revalida en vivo con `authorize_assignment` (sin marcarla como entregada) y pasa por `get_or_generate`, así que se aplican el mismo reclamo, el tope diario, los reintentos y el respaldo. Solo muestra recuentos. Con el LLM desactivado no hace nada.
+- Sin dependencias nuevas, sin cambios en la BD ni en los contratos. Prueba nueva en `tests/matchmaking/quips/test_service.py`; 60/60 pruebas de frases.
+
 ## 2026-12-29 · R3 — Pestaña «Logros» (rediseño de Ranking, insignias y recompensas)
 
 - Estudio y propuesta (`prototypes/ranking-redesign/`); el propietario aprueba la alternativa A · «Tu camino» ([ADR 0031](decisions/0031-pestana-logros-y-catalogo-rewards-2.md)).
