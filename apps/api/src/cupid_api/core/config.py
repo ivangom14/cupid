@@ -185,6 +185,9 @@ class Settings(BaseSettings):
     # Provider calls per UTC day, across all pairs (cost ceiling). 0 = no calls.
     llm_daily_generation_cap: int = Field(default=2000, ge=0)
     quip_endpoint_rate_per_minute: int = Field(default=30, ge=1)
+    # Keep the last rejected provider output of each pair (and the rule) in the DB for analysis.
+    # Unset = only in development/test. Never logged; deleted with the pair.
+    quip_store_rejected: bool | None = None
 
     rate_limit_enabled: bool = True
     # Number of trusted reverse proxies in front of the API (0 = ignore X-Forwarded-For).
@@ -202,6 +205,12 @@ class Settings(BaseSettings):
     @property
     def docs_enabled(self) -> bool:
         return self.app_env != "production"
+
+    @property
+    def store_rejected_quips(self) -> bool:
+        if self.quip_store_rejected is not None:
+            return self.quip_store_rejected
+        return self.app_env in _DEV_ENVS
 
     @model_validator(mode="after")
     def _identity_guard(self) -> Self:

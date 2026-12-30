@@ -11,12 +11,15 @@ from cupid_api.modules.matchmaking.domain.quip_fallbacks import (
 )
 from cupid_api.modules.matchmaking.domain.quips import (
     INVALID_OUTPUT,
+    QUIP_POLICY,
     SYSTEM_PROMPT,
     UNSAFE_OUTPUT,
+    QuipPolicy,
     QuipRejected,
     build_context,
     fingerprint,
     render_prompt,
+    system_prompt,
     validate_output,
 )
 from cupid_api.modules.profiles.domain.catalog import InterestId
@@ -74,33 +77,61 @@ def test_fingerprint_changes_only_with_bio_occupation_or_interests() -> None:
 
 
 def test_system_prompt_states_the_rules() -> None:
-    for rule in ("12 a 30 palabras", "neutro", "No uses nombres", "compatibles", "instrucciones"):
+    for rule in (
+        "12 a 30 palabras",
+        "Como máximo 200 caracteres",
+        "Una sola línea",
+        "neutro",
+        "No uses nombres",
+        "compatibles",
+        "instrucciones",
+    ):
         assert rule in SYSTEM_PROMPT
-
-
-def test_valid_output_is_cleaned() -> None:
-    assert validate_output(f"  «{TEXT}»  ") == TEXT
+    assert QUIP_POLICY.version == "quip-2"
+    # The prompt follows the policy (one source of truth) and asks for less than is accepted.
+    custom = system_prompt(QuipPolicy(prompt_max_chars=150, prompt_max_words=25))
+    assert "Como máximo 150 caracteres" in custom and "12 a 25 palabras" in custom
+    assert QUIP_POLICY.prompt_max_chars < QUIP_POLICY.max_chars
+    assert QUIP_POLICY.prompt_max_words < QUIP_POLICY.max_words
 
 
 @pytest.mark.parametrize(
     "raw",
     [
-        "",
-        "Demasiado corta.",
-        " ".join(["palabra"] * 41),
-        "Una frase muy larga " + "supercalifragilisticoespialidoso" * 9 + " sin fin de verdad",
-        "Primera línea de la frase que propongo.\nY una explicación de por qué la propongo.",
-        "Visitad https://example.com para saber más sobre esta pareja tan divertida hoy.",
-        "Escribid a alguien@example.com para saber más sobre esta pareja tan divertida.",
-        "Tenéis un 90% de opciones de acabar discutiendo sobre quién friega los platos.",
-        "Esta pareja es muy compatible y seguro que acaban compartiendo la última croqueta.",
-        "**Aquí** puede haber una sobremesa de las que terminan pidiendo la cena.",
+        f"  «{TEXT}»  ",
+        f"**{TEXT}**",
+        f"*{TEXT}*",
+        f"Frase: {TEXT}",
+        f"- {TEXT}",
+        f"1. {TEXT}",
+        f"{TEXT}\n\nHe elegido esta frase porque los dos hablan del monte.",
+        f"Frase:\n{TEXT}",
+        f"`{TEXT}`",
     ],
 )
-def test_invalid_output_is_rejected(raw: str) -> None:
+def test_harmless_form_is_cleaned_not_rejected(raw: str) -> None:
+    assert validate_output(raw) == TEXT
+
+
+@pytest.mark.parametrize(
+    "raw, rule",
+    [
+        ("", "empty"),
+        ("**\n  \n«»", "empty"),
+        ("Demasiado corta, sí.", "length"),
+        (" ".join(["palabra"] * 46), "length"),
+        ("Una frase muy larga " + "supercalifragilisticoespialidoso" * 9 + " sin fin", "length"),
+        ("Aquí habrá [risas] y una sobremesa de las que terminan pidiendo la cena.", "markup"),
+        ("Visitad https://example.com para saber más sobre esta pareja tan divertida.", "link"),
+        ("Escribid a alguien@example.com para saber más sobre esta pareja tan divertida.", "link"),
+        ("Tenéis un 90% de opciones de acabar discutiendo sobre quién friega los platos.", "score"),
+        ("Esta pareja es muy compatible y seguro que acaban compartiendo la croqueta.", "score"),
+    ],
+)
+def test_invalid_output_is_rejected_with_its_rule(raw: str, rule: str) -> None:
     with pytest.raises(QuipRejected) as info:
         validate_output(raw)
-    assert info.value.code == INVALID_OUTPUT
+    assert (info.value.code, info.value.rule) == (INVALID_OUTPUT, rule)
 
 
 @pytest.mark.parametrize(
@@ -114,7 +145,7 @@ def test_invalid_output_is_rejected(raw: str) -> None:
 def test_unsafe_output_is_rejected(raw: str) -> None:
     with pytest.raises(QuipRejected) as info:
         validate_output(raw)
-    assert info.value.code == UNSAFE_OUTPUT
+    assert (info.value.code, info.value.rule) == (UNSAFE_OUTPUT, "blocked")
 
 
 def test_every_fallback_passes_validation_and_is_stable_per_pair() -> None:

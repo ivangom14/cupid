@@ -49,7 +49,7 @@ async def test_generates_once_persists_and_reuses(bed: Bed) -> None:
     assert fake.calls == 1
     (row,) = await quip_rows(bed)
     assert row.pair_id == pair.id and row.status == "ready" and row.text == TEXT
-    assert len(row.context_fingerprint) == 64 and row.policy_version == "quip-1"
+    assert len(row.context_fingerprint) == 64 and row.policy_version == "quip-2"
     assert (row.generations, row.attempts, row.day_calls) == (1, 1, 1)
     assert row.claim_token is None and row.lease_until is None and row.generated_at == bed.now
     assert BIO_A not in str(row) and BIO_B not in str(row)  # the context is never stored
@@ -151,7 +151,7 @@ async def test_request_carries_only_bio_occupation_and_interests(bed: Bed) -> No
         (LlmError(LlmErrorCode.UNAVAILABLE), "unavailable"),
         (LlmErrorCode.EMPTY, "empty"),
         (RuntimeError("boom"), "unavailable"),
-        ("Corta.", "invalid_output"),
+        ("Corta, de verdad.", "invalid_output"),
         (" ".join(["larga"] * 60), "invalid_output"),
         ("Esta pareja va directa a una noche de sexo y muchas risas tras la cena.", "unsafe"),
     ],
@@ -333,7 +333,55 @@ async def test_stats_are_aggregates_only(bed: Bed) -> None:
         stats = await quip_stats(s)
     assert stats["byStatus"] == {"ready": 1, "failed": 1}
     assert stats["byError"] == {"timeout": 1}
+    assert stats["byRejectedRule"] == {}
     assert TEXT not in str(stats)
+
+
+REJECTED = "Visitad https://example.com para conocer a esta pareja de montañeros y arroceros."
+
+
+async def test_rejected_output_is_kept_for_analysis_but_never_logged(
+    bed: Bed, caplog: pytest.LogCaptureFixture
+) -> None:
+    pair = await make_people(bed)
+    use(bed, REJECTED)
+    with caplog.at_level(logging.DEBUG):
+        result = await ask(bed, pair)
+    assert result.source is QuipSource.FALLBACK
+    (row,) = await quip_rows(bed)
+    assert (row.status, row.last_error, row.text) == ("failed", "invalid_output", None)
+    assert (row.rejected_output, row.rejected_rule, row.rejected_at) == (REJECTED, "link", bed.now)
+    assert any(getattr(r, "rule", None) == "link" for r in caplog.records)
+    assert REJECTED not in " ".join(str(r.__dict__) for r in caplog.records)
+    async with bed.sm() as s:
+        assert (await quip_stats(s))["byRejectedRule"] == {"link": 1}
+
+    # The same context keeps the record through a successful retry; a new context clears it.
+    bed.h.clock.advance(seconds=31)
+    use(bed, TEXT)
+    assert (await ask(bed, pair)).text == TEXT
+    (row,) = await quip_rows(bed)
+    assert row.rejected_output == REJECTED
+    await bed.sql("UPDATE profiles SET bio = 'Otra bio.' WHERE account_id = :a", a=pair.a)
+    use(bed, TEXT)
+    await ask(bed, pair)
+    (row,) = await quip_rows(bed)
+    assert (row.rejected_output, row.rejected_rule, row.rejected_at) == (None, None, None)
+
+
+async def test_rejected_output_is_truncated_and_can_be_switched_off(bed: Bed) -> None:
+    one, two = await make_people(bed, "1"), await make_people(bed, "2")
+    use(bed, "palabra " * 400)
+    await ask(bed, one)
+    (row,) = await quip_rows(bed)
+    assert row.rejected_rule == "length" and len(row.rejected_output) == 1000
+
+    _settings(bed, quip_store_rejected=False)
+    use(bed, REJECTED)
+    await ask(bed, two)
+    rows = {r.pair_id: r for r in await quip_rows(bed)}
+    assert rows[two.id].last_error == "invalid_output"
+    assert rows[two.id].rejected_output is None and rows[two.id].rejected_rule is None
 
 
 async def test_backfill_generates_for_open_assignments_only(bed: Bed) -> None:

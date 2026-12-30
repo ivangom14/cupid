@@ -28,13 +28,13 @@ from cupid_api.modules.matchmaking.application.context import MatchmakingContext
 from cupid_api.modules.matchmaking.domain.quip_fallbacks import fallback_quip
 from cupid_api.modules.matchmaking.domain.quips import (
     QUIP_POLICY,
-    SYSTEM_PROMPT,
     QuipContext,
     QuipPolicy,
     QuipRejected,
     build_context,
     fingerprint,
     render_prompt,
+    system_prompt,
     validate_output,
 )
 from cupid_api.modules.matchmaking.infrastructure.models import PairModel
@@ -68,9 +68,9 @@ class _Claim:
     attempts: int
 
 
-def _event(name: str, error_code: str | None = None) -> None:
+def _event(name: str, error_code: str | None = None, rule: str | None = None) -> None:
     metrics[name] += 1
-    logger.info("quip event", extra={"quip_event": name, "error_code": error_code})
+    logger.info("quip event", extra={"quip_event": name, "error_code": error_code, "rule": rule})
 
 
 async def stored_quips_many(
@@ -179,6 +179,10 @@ async def _claim(
                 "next_attempt_at": None,
                 "last_error": None,
                 "generated_at": None,
+                # A new context starts a clean analysis record.
+                "rejected_output": sa.case((changed, sa.null()), else_=Q.rejected_output),
+                "rejected_rule": sa.case((changed, sa.null()), else_=Q.rejected_rule),
+                "rejected_at": sa.case((changed, sa.null()), else_=Q.rejected_at),
                 "generations": sa.case((changed, Q.generations + 1), else_=Q.generations),
                 "attempts": sa.case((changed, 1), else_=Q.attempts + 1),
                 "day_calls": sa.case((Q.called_on == today, Q.day_calls + 1), else_=1),
@@ -245,16 +249,19 @@ async def _generate(
 ) -> QuipResult:
     text: str | None = None
     error: str | None = None
+    rejected: tuple[str, str] | None = None  # (output, rule), for analysis only
     try:
         async with asyncio.timeout(ctx.settings.llm_timeout_seconds):
-            raw = await ctx.generator.generate(SYSTEM_PROMPT, render_prompt(context))
-        text = validate_output(raw, policy)
+            raw = await ctx.generator.generate(system_prompt(policy), render_prompt(context))
+        try:
+            text = validate_output(raw, policy)
+        except QuipRejected as exc:
+            error = exc.code
+            rejected = (raw.strip()[: policy.rejected_max_chars], exc.rule)
     except TimeoutError:
         error = LlmErrorCode.TIMEOUT.value
     except LlmError as exc:
         error = exc.code.value
-    except QuipRejected as exc:
-        error = exc.code
     except Exception as exc:  # an adapter bug must not break the evaluation screen
         logger.error("quip generator failed", extra={"error_type": type(exc).__name__})
         error = LlmErrorCode.UNAVAILABLE.value
@@ -273,6 +280,12 @@ async def _generate(
             "last_error": error,
             "next_attempt_at": now + timedelta(seconds=retry) if retry is not None else None,
         }
+        if rejected is not None and ctx.settings.store_rejected_quips:
+            values |= {
+                "rejected_output": rejected[0],
+                "rejected_rule": rejected[1],
+                "rejected_at": now,
+            }
     try:
         async with sessionmaker() as session:
             written = await session.scalar(
@@ -286,7 +299,7 @@ async def _generate(
         _event("persistence_error", type(exc).__name__)
         return _fallback(pair, profiles)
     if text is None:
-        _event("failed", error)
+        _event("failed", error, rejected[1] if rejected else None)
         return _fallback(pair, profiles, retry)
     if written is None:  # the lease expired and somebody else took over (or the pair is gone)
         _event("claim_lost")
@@ -309,5 +322,6 @@ async def quip_stats(session: AsyncSession) -> dict[str, object]:
         "byStatus": await counts(Q.status),
         "byProvider": await counts(Q.provider),
         "byError": await counts(Q.last_error),
+        "byRejectedRule": await counts(Q.rejected_rule),
         "providerCallsToday": await _calls_today(session, today),
     }

@@ -2,6 +2,14 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-30 · S1 — Frases `quip-2`: límites en el prompt, validación más laxa y análisis de rechazos
+
+- El prompt pide 12–30 palabras y **≤ 200 caracteres** en una sola línea de texto plano. Los números salen de `QuipPolicy` (`system_prompt(policy)`).
+- Validación: se limpian la forma (viñetas, «Frase:», `* _ \` #`, comillas; con varias líneas se toma la primera válida) y se aceptan 6–45 palabras (≤ 280 caracteres). El contenido se rechaza igual que antes: enlaces, cifras, «compatib…» y términos vetados.
+- Cada rechazo lleva su regla (`empty/length/markup/link/score/blocked`). Va al log sin el texto y a `make quips-stats` como `byRejectedRule`.
+- Migración **0016**: `rejected_output` (≤ 1000), `rejected_rule` y `rejected_at` guardan la última salida rechazada para analizarla, solo con `QUIP_STORE_REJECTED` (por defecto en desarrollo y pruebas). Nunca en logs ni en la API.
+- Las frases `quip-1` se regeneran al abrirlas. ADR 0030 (revisión `quip-2`). Sin dependencias nuevas.
+
 ## 2026-12-30 · S1 — Generación anticipada de frases de Cupido
 
 - `make quips-backfill [LIMIT=N]` (CLI `quips-backfill`, `matchmaking/application/quip_backfill.py`): genera las frases que faltan de las parejas con asignaciones abiertas, una por pareja y en secuencia. Cada pareja se revalida en vivo con `authorize_assignment` (sin marcarla como entregada) y pasa por `get_or_generate`, así que se aplican el mismo reclamo, el tope diario, los reintentos y el respaldo. Solo muestra recuentos. Con el LLM desactivado no hace nada.
