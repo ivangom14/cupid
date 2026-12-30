@@ -45,3 +45,7 @@ Sin nombres, el modelo hablaba de «él» y «ella» y se equivocaba, por ejempl
 3. **Huella**: incluye el nombre. Cambiar el nombre regenera la frase.
 
 Riesgo asumido: el nombre de pila se envía al proveedor. Hay que recogerlo en la revisión de privacidad pendiente antes de activarlo fuera de desarrollo.
+
+## Ajuste de UI (2026-12-30, decisión del propietario)
+
+Se retira el pie fijo «Una ocurrencia para animar la cita · decides tú» de la burbuja: se repetía igual en todas las parejas. La frase sigue sin cifras, iconos de juicio ni botones, y las acciones «¡Flechazo!» / «No encajan» no cambian.

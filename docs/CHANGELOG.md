@@ -6,6 +6,7 @@ Formato: fecha · fase · cambios relevantes (no cada commit).
 
 - Frases: al modelo se le envía el **nombre de pila** de cada persona y el prompt le pide llamarlas por su nombre, sin deducir el género ni usar palabras con género (antes confundía «él/ella»). La huella incluye el nombre. ADR 0030 (revisión `quip-3`) y `CLAUDE.md` actualizados.
 - Cupido: la pareja siguiente, que se pinta debajo de la actual, queda invisible hasta que la tarjeta se mueve (`useSwipeCard.underStyle`, en la demo `CupidScreen` y con cuenta `AssignmentScreen`), así que ya no asoma detrás.
+- Cupido: se retira el pie fijo «Una ocurrencia para animar la cita · decides tú» de la frase (decisión del propietario; ADR 0030).
 - Detalle del perfil: el bloque destacado muestra la **bio completa** una sola vez; antes mostraba un extracto cortado con «…» y debajo la bio repetida. Las bios largas usan `title` en lugar de `h2`.
 
 ## 2026-12-30 · S1 — Frases `quip-2`: límites en el prompt, validación más laxa y análisis de rechazos

@@ -13,7 +13,6 @@ import { ACTIVITY_STORAGE_KEY } from '@/session/SessionProvider';
 import { renderWithProviders } from '@/test/utils';
 
 import { CupidScreen } from './CupidScreen';
-import { QUIP_CAPTION } from './PairCard';
 
 const [p1, p2, p3] = [pairs[0]!, pairs[1]!, pairs[2]!];
 /** «Nombre, edad» de la primera persona de un par (derivado de los fixtures, nunca a mano). */
@@ -38,11 +37,10 @@ describe('CupidScreen', () => {
     expect(counter().getByText('0 evaluadas · 0 flechazos')).toBeTruthy();
   });
 
-  it('shows the pair quip as a game, with its caption and no score or new buttons', async () => {
+  it('shows the pair quip as a game, with no score or new buttons', async () => {
     await renderWithProviders(<CupidScreen />);
     await screen.findByText(heading(p1));
     expect(screen.getByText(p1.quip!.text)).toBeTruthy();
-    expect(screen.getAllByText(QUIP_CAPTION).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('quip-loading')).toBeNull();
     expect(screen.queryByText(/%|compatib|recomendad/i)).toBeNull();
     expect(

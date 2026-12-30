@@ -9,8 +9,6 @@ import { VERDICT_LABELS, type CandidatePair, type PublicProfile } from '@/domain
 
 import type { QuipView } from './hooks';
 
-/** Pie que deja claro que la frase es un juego: ni puntúa ni recomienda; decide quien hace de Cupido. */
-export const QUIP_CAPTION = 'Una ocurrencia para animar la cita · decides tú';
 const QUIP_MARK = 26;
 /** Alto reservado (líneas de texto) para que la frase no mueva las fotos al llegar. */
 const QUIP_LINES = 3;
@@ -176,9 +174,6 @@ function QuipBubble({ quip, compact }: { quip: QuipView; compact: boolean }) {
             </AppText>
           )}
         </View>
-        <AppText variant="caption" tone="onLilac" testID="quip-caption">
-          {QUIP_CAPTION}
-        </AppText>
       </View>
     </View>
   );
