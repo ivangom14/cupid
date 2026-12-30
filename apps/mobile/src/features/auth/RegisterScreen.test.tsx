@@ -53,6 +53,8 @@ describe('RegisterScreen', () => {
     await press('check-terms_of_use');
     expect(screen.getByTestId('check-terms_of_use')).toBeChecked();
     expect(screen.getByTestId('check-privacy_notice')).not.toBeChecked();
+    // La versión y la marca de borrador se ven en «Leer los documentos», no en las casillas.
+    expect(screen.queryByText(/Versión|borrador/)).toBeNull();
   });
 
   it('registra con los documentos aceptados (sin opcionales) y pasa a verificar', async () => {

@@ -33,4 +33,30 @@ export const ILLUSTRATED_PEOPLE: readonly {
       backdrop: 2,
     },
   },
+  {
+    name: 'Noa',
+    photos: [],
+    spec: {
+      seed: 5,
+      skin: 4,
+      hair: 'curly',
+      hairColor: 0,
+      outfit: 3,
+      accessory: 'none',
+      backdrop: 4,
+    },
+  },
+  {
+    name: 'Leo',
+    photos: [],
+    spec: {
+      seed: 2,
+      skin: 0,
+      hair: 'buzz',
+      hairColor: 4,
+      outfit: 2,
+      accessory: 'cap',
+      backdrop: 1,
+    },
+  },
 ];

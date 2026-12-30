@@ -17,7 +17,10 @@ interface Props {
   caption?: string;
 }
 
-/** Una casilla independiente por documento, con su versión y acceso a leerlos. */
+/**
+ * Una casilla independiente por documento y acceso a leerlos. La versión y la marca de borrador se
+ * muestran en la pantalla de los documentos (`/auth/legal`), no en cada casilla.
+ */
 export function DocumentChecks({ documents, accepted, onToggle, onRead, caption }: Props) {
   if (documents.length === 0) return null;
   return (
@@ -31,7 +34,6 @@ export function DocumentChecks({ documents, accepted, onToggle, onRead, caption 
         <CheckRow
           key={d.kind}
           label={ACCEPT_LABEL[d.kind]}
-          description={`Versión ${d.version}${d.provisional ? ' · borrador' : ''}`}
           checked={accepted.has(d.kind)}
           onChange={(on) => onToggle(d.kind, on)}
           testID={`check-${d.kind}`}

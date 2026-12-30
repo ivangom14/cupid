@@ -11,6 +11,7 @@ Sin commit (pendiente de validación). Detalle: [phases/14](phases/14-real-auth-
 - **Google en la app** con `expo-auth-session` (web: `id_token` con nonce; iOS/Android: PKCE, requiere *development build*); sin credenciales no se muestra.
 - Dependencias nuevas (app, versiones del SDK 58 por `npx expo install`): `expo-auth-session ~58.0.21` (OAuth/OIDC estándar con PKCE; evita implementar el protocolo a mano), `expo-crypto ~58.0.9` (requisito de `expo-auth-session` para PKCE) y `expo-web-browser ~58.1.0` (navegador del sistema para el inicio de sesión). Ninguna en la API.
 - ROADMAP: la antigua Fase 14 («Beta privada y publicación») pasa a Fase 15, no empezada.
+- Portada del acceso animada (escena ilustrada en bucle: proponen → ¡Flechazo! → tú decides; respeta «reducir movimiento») y casillas legales sin la línea de versión (que sigue en «Leer los documentos»).
 
 ## 2026-12-30 · S1 — Frases `quip-3` con nombres y dos arreglos de la app
 

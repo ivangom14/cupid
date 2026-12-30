@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText, Button } from '@/components';
 import { brand } from '@/config/brand';
@@ -10,6 +10,7 @@ import { useAuth } from '@/session/authContext';
 
 import { AuthScreen } from './AuthScreen';
 import { DocumentChecks } from './DocumentChecks';
+import { LandingHero } from './LandingHero';
 import { mandatoryChecks, toAcceptances, toggled } from './documents';
 import { useSubmit } from './useSubmit';
 
@@ -33,6 +34,7 @@ export function LandingScreen() {
   const [pending, setPending] = useState<AuthProvider | null>(null);
   const [docs, setDocs] = useState<LegalDocument[]>([]);
   const [accepted, setAccepted] = useState<ReadonlySet<ConsentKind>>(new Set());
+  const { width, height } = useWindowDimensions();
 
   const social = async (provider: AuthProvider, withDocs?: LegalDocument[]) => {
     const result = await run(() =>
@@ -104,6 +106,7 @@ export function LandingScreen() {
         </View>
       ) : (
         <>
+          <LandingHero compact={height < 700} width={width} />
           {showSocial ? (
             <View style={styles.block}>
               {(['apple', 'google'] as const)

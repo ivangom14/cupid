@@ -25,6 +25,14 @@ describe('LandingScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/auth/legal');
   });
 
+  it('portada animada ilustrada: accesible como imagen, sin fotos ni perfiles reales', async () => {
+    await renderAuth(<LandingScreen />);
+    const hero = await screen.findByTestId('landing-hero');
+    expect(hero.props.accessibilityLabel).toMatch(/la comunidad dice ¡Flechazo! y tú decides/);
+    // Los personajes son ilustraciones (Portrait), nunca ProfilePhoto.
+    expect(screen.queryByTestId('profile-photo')).toBeNull();
+  });
+
   it('navega a registro y a iniciar sesión', async () => {
     await renderAuth(<LandingScreen />);
     await press('continue-email');
