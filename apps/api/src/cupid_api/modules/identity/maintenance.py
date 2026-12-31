@@ -14,6 +14,7 @@ from cupid_api.modules.identity.infrastructure.models import (
     AuthSessionModel,
     EmailChallengeModel,
     OidcNonceModel,
+    PhoneChallengeModel,
     SecurityEventModel,
 )
 from cupid_api.modules.identity.infrastructure.repository import IdentityRepository
@@ -67,6 +68,13 @@ async def purge(session: AsyncSession, now: datetime) -> dict[str, int]:
         ),
     )
     await run(
+        "phone_challenges",
+        delete(PhoneChallengeModel).where(
+            # Kept one day past expiry: the per-number daily caps are counted from these rows.
+            (PhoneChallengeModel.expires_at < day_ago) | (PhoneChallengeModel.consumed_at < day_ago)
+        ),
+    )
+    await run(
         "oidc_nonces",
         delete(OidcNonceModel).where(
             (OidcNonceModel.expires_at < day_ago) | (OidcNonceModel.consumed_at < day_ago)
@@ -91,6 +99,7 @@ async def purge(session: AsyncSession, now: datetime) -> dict[str, int]:
         delete(AccountModel).where(
             AccountModel.email_verified_at.is_(None),
             AccountModel.email.is_not(None),
+            AccountModel.phone.is_(None),  # Phase 14B: a verified phone is a real way in
             AccountModel.status == AccountStatus.ACTIVE.value,
             AccountModel.created_at < now - timedelta(days=UNVERIFIED_ACCOUNT_DAYS),
             ~has_identity.exists(),

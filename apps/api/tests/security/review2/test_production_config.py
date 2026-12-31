@@ -176,7 +176,13 @@ async def test_production_cookie_is_secure_and_cross_origin_is_rejected(
 async def test_social_providers_without_client_ids_are_off_and_404(make_prod: ProdFactory) -> None:
     h = make_prod()  # no apple/google client ids
     r = await h.get(A + "/providers")
-    assert r.json() == {"emailPassword": True, "apple": False, "google": False}
+    assert r.json() == {
+        "emailPassword": True,
+        "apple": False,
+        "google": False,
+        "phone": False,
+        "phoneRegions": [],
+    }
     nonce = await h.nonce()
     forged = h.id_token("google", sub="x", email="a@example.com", nonce=nonce)
     for provider in ("apple", "google"):
@@ -202,6 +208,8 @@ async def test_only_the_configured_provider_is_enabled(make_prod: ProdFactory) -
         "emailPassword": True,
         "apple": False,
         "google": True,
+        "phone": False,
+        "phoneRegions": [],
     }
 
 

@@ -2,6 +2,15 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-31 · Fase 14 (bloque 14B) — Teléfono con código SMS y vinculación de métodos de acceso
+
+Sin commit (pendiente de validación). Detalle: [phases/14 §14B](phases/14-real-auth-and-demo-removal.md#bloque-14b--teléfono-sms-y-vinculación-de-métodos-de-acceso-encargo-del-2026-12-31), [ADR 0033](decisions/0033-telefono-y-vinculacion-de-metodos.md).
+- **Teléfono + SMS**: alta e inicio en un único flujo (`/auth/phone/code`, `/auth/phone/verify`), E.164, solo móviles de regiones permitidas, códigos de 6 dígitos de un solo uso guardados como HMAC, 10 min, 5 intentos; límites por IP, número y par, enfriamiento de reenvío y topes diarios persistentes por número y globales; sin enumeración; número y códigos nunca en logs.
+- **Proveedor SMS tras un puerto** (`SmsSender`): `disabled` por defecto, `memory` (pruebas), `file` (desarrollo, buzón local) y `twilio` (listo, sin credenciales, probado solo con transporte simulado). **Ningún SMS real enviado ni servicio contratado.**
+- **Vinculación**: añadir/cambiar/quitar teléfono, añadir correo (+ contraseña), primera contraseña de cuentas Apple/Google, quitar contraseña; conflictos `phone_in_use`/`email_in_use` sin fusionar nunca cuentas; regla única de «nunca sin método»; una cuenta con correo sin verificar y otro método ya no se borra ni por OIDC ni por la purga. Guarda B-01 también para números.
+- **App**: portada con Apple, Google, Teléfono, «o», correo (desactivado lo no operativo; en pantallas muy bajas se omite la escena para que los métodos se vean); flujo `/auth/phone`; «Métodos de acceso» en «Cuenta y seguridad» (`/account/phone`, `/account/email`, `/account/create-password`).
+- Migración `0018_phone_sign_in`. Dependencia nueva en la API: `phonenumbers` (metadatos de libphonenumber para validar y normalizar números; evita reglas propias por país). Ninguna nueva en la app.
+
 ## 2026-12-30 · Fase 14 — Autenticación real, retirada del modo demo y cuentas de prueba controladas
 
 Sin commit (pendiente de validación). Detalle: [phases/14](phases/14-real-auth-and-demo-removal.md), [ADR 0032](decisions/0032-cuentas-de-prueba-controladas-y-retirada-de-la-demo.md).

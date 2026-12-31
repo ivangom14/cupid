@@ -31,17 +31,54 @@ describe('LandingScreen', () => {
     expect(screen.queryByTestId('profile-photo')).toBeNull();
   });
 
+  it('en pantallas muy bajas (320×568) omite la escena para que los métodos queden a la vista', async () => {
+    const rn = require('react-native');
+    const spy = jest
+      .spyOn(rn, 'useWindowDimensions')
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 });
+    try {
+      await renderAuth(<LandingScreen />);
+      expect(await screen.findByTestId('continue-phone')).toBeTruthy();
+      expect(screen.queryByTestId('landing-hero')).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('sin credenciales muestra Apple y Google desactivados, con aviso, y no llama a nada', async () => {
     const { auth } = await renderAuth(<LandingScreen />);
     const apple = await screen.findByTestId('social-apple');
     const google = screen.getByTestId('social-google');
     expect(apple).toBeDisabled();
     expect(google).toBeDisabled();
+    expect(screen.getByTestId('continue-phone')).toBeDisabled();
     expect(screen.getByTestId('social-coming-soon')).toHaveTextContent(
-      'Muy pronto podrás entrar con Apple y Google. De momento, usa tu correo.',
+      'Muy pronto podrás entrar con Apple, Google y teléfono. De momento, usa tu correo.',
     );
     fireEvent.press(google);
+    fireEvent.press(screen.getByTestId('continue-phone'));
     expect(auth.signInWithProvider).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('con teléfono activo: botón operativo y el aviso solo cita lo desactivado', async () => {
+    await renderAuth(<LandingScreen />, {
+      providers: { apple: false, google: false, emailPassword: true, phone: true },
+    });
+    expect(await screen.findByTestId('social-coming-soon')).toHaveTextContent(
+      'Muy pronto podrás entrar con Apple y Google. De momento, usa tu correo o tu teléfono.',
+    );
+    expect(screen.getByTestId('or-divider')).toBeTruthy();
+    await press('continue-phone');
+    expect(router.push).toHaveBeenCalledWith('/auth/phone');
+  });
+
+  it('con todos los métodos activos no hay aviso', async () => {
+    await renderAuth(<LandingScreen />, {
+      providers: { apple: true, google: true, emailPassword: true, phone: true },
+    });
+    expect(await screen.findByText('Continuar con correo')).toBeTruthy();
+    expect(screen.queryByTestId('social-coming-soon')).toBeNull();
   });
 
   it('navega a registro y a iniciar sesión', async () => {
@@ -58,7 +95,9 @@ describe('LandingScreen', () => {
     });
     expect(await screen.findByTestId('social-apple')).not.toBeDisabled();
     expect(screen.getByTestId('social-google')).toBeDisabled();
-    expect(screen.getByTestId('social-coming-soon')).toHaveTextContent(/entrar con Google\./);
+    expect(screen.getByTestId('social-coming-soon')).toHaveTextContent(
+      /entrar con Google y teléfono\./,
+    );
   });
 
   it('no ofrece demo ni perfiles ficticios (Fase 14)', async () => {

@@ -88,9 +88,18 @@ class LinkedIdentity(ApiModel):
     linked_at: datetime
 
 
+class LinkedPhone(ApiModel):
+    """Phase 14B: the verified number, masked for display (`+34 ••• ••• 678`)."""
+
+    hint: str
+    linked_at: datetime
+
+
 class SignInMethods(ApiModel):
     password: bool
+    """The account has a password (it signs in with email + password once the email is verified)."""
     identities: list[LinkedIdentity]
+    phone: LinkedPhone | None = None
 
 
 class Account(ApiModel):
@@ -133,6 +142,18 @@ class AuthProviders(ApiModel):
     email_password: bool
     apple: bool
     google: bool
+    phone: bool = False
+    """Phase 14B: sign-in with a mobile number and an SMS code (needs an SMS provider)."""
+    phone_regions: list[str] = Field(default_factory=list)
+    """ISO 3166-1 alpha-2 regions whose mobile numbers are accepted (empty when disabled)."""
+
+
+class PhoneCodeSent(ApiModel):
+    """Phase 14B: identical answer whether or not the number has an account."""
+
+    status: Literal["sent"] = "sent"
+    resend_after_seconds: int
+    expires_in_seconds: int
 
 
 # ------------------------------------------------------------------------------ requests
@@ -187,6 +208,46 @@ class OidcSignInRequest(ApiModel):
     id_token: str = Field(min_length=10, max_length=8192)
     nonce: str = Field(min_length=16, max_length=128)
     accepted_documents: list[DocumentAcceptance] = Field(default_factory=list, max_length=10)
+
+
+PhoneField = Field(min_length=3, max_length=32)
+RegionField = Field(default=None, min_length=2, max_length=2, pattern=r"^[A-Za-z]{2}$")
+
+
+class PhoneCodeRequest(ApiModel):
+    """`phone` as typed (national or with `+prefix`); `region` = country picked (e.g. `ES`)."""
+
+    phone: str = PhoneField
+    region: str | None = RegionField
+
+
+class PhoneVerifyRequest(ApiModel):
+    phone: str = PhoneField
+    region: str | None = RegionField
+    code: str = CodeField
+    accepted_documents: list[DocumentAcceptance] = Field(default_factory=list, max_length=10)
+    """Only needed when the number has no account yet (422 `documents_required` otherwise)."""
+
+
+class PhoneLinkRequest(ApiModel):
+    phone: str = PhoneField
+    region: str | None = RegionField
+    code: str = CodeField
+
+
+class AddEmailRequest(ApiModel):
+    email: str = EmailField
+    code: str = CodeField
+    password: str | None = Field(default=None, max_length=1024)
+    """Required when the account has no password yet (email sign-in is email + password)."""
+
+
+class SetPasswordRequest(ApiModel):
+    new_password: str = PasswordField
+
+
+class RemovePasswordRequest(ApiModel):
+    current_password: str = PasswordField
 
 
 class OidcLinkRequest(ApiModel):

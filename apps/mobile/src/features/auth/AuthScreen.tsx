@@ -18,6 +18,8 @@ interface Props {
   };
   /** Acciones secundarias bajo la principal. */
   secondary?: { label: string; onPress: () => void; testID?: string }[];
+  /** Contenido del footer justo antes de la acción principal (p. ej. un separador). */
+  beforePrimary?: ReactNode;
   /** Error general del formulario (ya traducido). */
   error?: string | null;
   showLogo?: boolean;
@@ -31,6 +33,7 @@ export function AuthScreen({
   children,
   primary,
   secondary,
+  beforePrimary,
   error,
   showLogo = true,
   testID,
@@ -39,6 +42,7 @@ export function AuthScreen({
     primary || secondary?.length ? (
       <>
         <FieldErrorText message={error} testID="form-error" />
+        {beforePrimary}
         {primary ? (
           <Button
             label={primary.label}

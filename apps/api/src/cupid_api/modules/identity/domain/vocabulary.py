@@ -82,3 +82,10 @@ class AuthErrorCode(StrEnum):
     BIRTH_DATE_LOCKED = "birth_date_locked"
     CONSENT_REQUIRED_FOR_SERVICE = "consent_required_for_service"
     NOT_FOUND = "not_found"
+    # Phase 14B (ADR 0033): phone numbers and linking of sign-in methods.
+    PHONE_INVALID = "phone_invalid"
+    PHONE_NOT_SUPPORTED = "phone_not_supported"
+    PHONE_IN_USE = "phone_in_use"
+    EMAIL_IN_USE = "email_in_use"
+    EMAIL_ALREADY_SET = "email_already_set"
+    PASSWORD_REQUIRED = "password_required"

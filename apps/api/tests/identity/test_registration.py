@@ -34,7 +34,7 @@ async def test_register_then_verify_signs_in_with_pending_requirements(h: Harnes
     assert account["emailVerified"] is True
     assert account["ageStatus"] == "undeclared"
     assert account["requirements"] == ["declare_age"]
-    assert account["methods"] == {"password": True, "identities": []}
+    assert account["methods"] == {"password": True, "identities": [], "phone": None}
     assert result["tokens"]["tokenType"] == "Bearer"
     assert result["tokens"]["refreshToken"]
 

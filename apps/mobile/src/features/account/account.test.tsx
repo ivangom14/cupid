@@ -33,7 +33,7 @@ describe('AccountScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/auth/verify');
   });
 
-  it('no ofrece proveedores no disponibles; sí los disponibles y los vinculados', async () => {
+  it('vincula un proveedor disponible y desvincula con confirmación', async () => {
     const { auth } = await renderAuth(<AccountScreen />, {
       ...signedIn(
         account({
@@ -47,19 +47,20 @@ describe('AccountScreen', () => {
       ),
       providers: { apple: true, google: false, emailPassword: true },
     });
-    expect(await screen.findByTestId('link-apple')).toBeTruthy();
     await press('link-apple');
     await waitFor(() => expect(auth.linkProvider).toHaveBeenCalledWith('apple'));
     await press('unlink-google');
+    expect(auth.unlinkProvider).not.toHaveBeenCalled();
+    await press('remove-confirm');
     await waitFor(() => expect(auth.unlinkProvider).toHaveBeenCalledWith('google'));
   });
 
-  it('desvincular el último método muestra el error traducido', async () => {
+  it('si el servidor rechaza quitar el último método, se explica', async () => {
     await renderAuth(<AccountScreen />, {
       ...signedIn(
         account({
           methods: {
-            password: false,
+            password: true,
             identities: [{ provider: 'apple', linkedAt: '2026-12-01T00:00:00Z', emailHint: null }],
           },
         }),
@@ -70,9 +71,9 @@ describe('AccountScreen', () => {
           new AuthError({ kind: 'api', status: 409, code: 'last_sign_in_method' }),
         ),
     });
-    expect(screen.queryByTestId('method-google')).toBeNull();
     await press('unlink-apple');
-    expect(await screen.findByText(/único método de acceso/)).toBeTruthy();
+    await press('remove-confirm');
+    expect(await screen.findByTestId('remove-error')).toHaveTextContent(/único método de acceso/);
   });
 
   it('cerrar sesión y navegación', async () => {

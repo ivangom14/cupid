@@ -107,17 +107,23 @@ async def sign_up_identifiers(
     """Phase 13 (B-01): the identifiers a person could re-register with, for the safety module's
     suspension-evasion guard, read BEFORE identity erases them on deletion.
 
-    `("email", <normalized email>)` and `("oidc", "<provider>:<subject>")`. The safety module only
+    `("email", <normalized email>)`, `("phone", <E.164>)` and
+    `("oidc", "<provider>:<subject>")`. The safety module only
     keeps an HMAC of them (never the values) and only while a suspension justifies it.
     """
     from cupid_api.modules.identity.infrastructure.models import AuthIdentityModel
 
     out: list[tuple[str, str]] = []
-    email = (
-        await session.execute(select(AccountModel.email).where(AccountModel.id == account_id))
-    ).scalar_one_or_none()
+    row = (
+        await session.execute(
+            select(AccountModel.email, AccountModel.phone).where(AccountModel.id == account_id)
+        )
+    ).one_or_none()
+    email, phone = row if row is not None else (None, None)
     if email:
         out.append(("email", email))
+    if phone:  # Phase 14B: a phone-only account re-registers with its number
+        out.append(("phone", phone))
     rows = await session.execute(
         select(AuthIdentityModel.provider, AuthIdentityModel.subject).where(
             AuthIdentityModel.account_id == account_id

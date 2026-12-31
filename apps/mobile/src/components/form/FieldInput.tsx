@@ -16,6 +16,7 @@ interface Props extends Pick<
   | 'keyboardType'
   | 'autoCapitalize'
   | 'autoComplete'
+  | 'textContentType'
   | 'autoCorrect'
   | 'testID'
   | 'textAlign'

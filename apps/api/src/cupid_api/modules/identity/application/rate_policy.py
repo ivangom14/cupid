@@ -26,6 +26,15 @@ POLICIES: dict[str, tuple[Policy, Policy | None]] = {  # (per IP, per email)
     "account_verification": (Policy(30, 3600), Policy(5, 3600)),
     "account_password": (Policy(60, 900), Policy(10, 900)),
     "account_deletion": (Policy(60, 900), Policy(5, 900)),
+    # Phase 14B (ADR 0033). Per IP and per number HMAC. Sending also has persistent per-number
+    # and global daily caps plus a resend cooldown (settings `sms_*`), checked in the database.
+    "phone_code": (Policy(10, 3600), Policy(5, 3600)),
+    "phone_verify": (Policy(30, 900), Policy(30, 900)),
+    # Per authenticated account: adding/replacing a number or an email address.
+    "account_phone_code": (Policy(20, 3600), Policy(5, 3600)),
+    "account_phone": (Policy(60, 900), Policy(15, 900)),
+    "account_email_code": (Policy(20, 3600), Policy(5, 3600)),
+    "account_email": (Policy(60, 900), Policy(15, 900)),
 }
 
 # Low per-(email, IP) limit for the credential-guessing scopes: an attacker on another IP cannot
@@ -36,7 +45,12 @@ PAIR_POLICIES: dict[str, Policy] = {
     "reset": Policy(10, 900),
     "resend": Policy(4, 3600),
     "forgot": Policy(4, 3600),
+    "phone_code": Policy(3, 3600),
+    "phone_verify": Policy(10, 900),
 }
+# Phase 14B: wrong SMS codes per number across all its challenges in 24 h (all sources). With
+# 5 attempts per code and the per-number send cap this bounds guessing to <= 60 tries a day.
+PHONE_CODE_FAILURE_CAP = Policy(60, 86400)
 # Cumulative wrong codes per account, purpose AND source (HMAC of the client IP); resends do not
 # reset it. Phase 13 (B-02): counted per source so a third party who only knows the email cannot
 # make the owner's genuine code fail for 24 h; the per-code attempt limit (5) still applies.

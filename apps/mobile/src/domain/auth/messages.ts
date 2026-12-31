@@ -12,6 +12,8 @@ export function waitText(seconds: number | undefined): string {
 
 export const GENERIC_ERROR = 'Ha ocurrido un error. Inténtalo de nuevo.';
 
+const NO_MERGE = 'Inicia sesión con él para gestionarlo; no unimos cuentas automáticamente.';
+
 const CODE_MESSAGES: Record<AuthErrorCode, string> = {
   invalid_request: 'Revisa los datos e inténtalo de nuevo.',
   email_invalid: 'Revisa el correo: no parece una dirección válida.',
@@ -41,7 +43,13 @@ const CODE_MESSAGES: Record<AuthErrorCode, string> = {
     'No hemos podido confirmar tu identidad con ese proveedor. Inténtalo de nuevo.',
   link_required:
     'Ya existe una cuenta con ese correo. Inicia sesión con tu correo y contraseña, y vincula ese método desde Cuenta y seguridad.',
-  identity_in_use: 'Ese método de acceso ya está vinculado a otra cuenta.',
+  identity_in_use: `Ese método de acceso ya está asociado a otra cuenta de cupii. ${NO_MERGE}`,
+  phone_invalid: 'Revisa el número: no parece un móvil válido.',
+  phone_not_supported: 'Todavía no podemos enviar códigos a números de ese país.',
+  phone_in_use: `Ese número ya está asociado a otra cuenta de cupii. ${NO_MERGE}`,
+  email_in_use: `Ese correo ya está asociado a otra cuenta de cupii. ${NO_MERGE}`,
+  email_already_set: 'Tu cuenta ya tiene un correo verificado.',
+  password_required: 'Elige una contraseña para entrar con tu correo.',
   last_sign_in_method: 'No puedes quitar tu único método de acceso.',
   no_password_credential: 'Tu cuenta no usa contraseña.',
   reauthentication_required: 'Por seguridad, cierra sesión, vuelve a entrar y repite la operación.',

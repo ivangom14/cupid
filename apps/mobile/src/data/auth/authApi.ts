@@ -3,6 +3,7 @@ import type {
   Accepted,
   Account,
   AccountDeleted,
+  AddEmailRequest,
   AuthProvider,
   AuthProviders,
   AuthResult,
@@ -17,9 +18,15 @@ import type {
   OidcLinkRequest,
   OidcNonce,
   OidcSignInRequest,
+  PhoneCodeRequest,
+  PhoneCodeSent,
+  PhoneLinkRequest,
+  PhoneVerifyRequest,
   RegisterRequest,
+  RemovePasswordRequest,
   ResetPasswordRequest,
   SessionList,
+  SetPasswordRequest,
   VerifyEmailRequest,
 } from '@/contracts/api.generated';
 
@@ -66,7 +73,35 @@ export class AuthApi {
     return this.http.request<AuthResult>({ method: 'POST', path: `/auth/oidc/${provider}`, body });
   }
 
+  requestPhoneCode(body: PhoneCodeRequest) {
+    return this.http.request<PhoneCodeSent>({ method: 'POST', path: '/auth/phone/code', body });
+  }
+  verifyPhone(body: PhoneVerifyRequest) {
+    return this.http.request<AuthResult>({ method: 'POST', path: '/auth/phone/verify', body });
+  }
+
   // --- cuenta autenticada
+  requestLinkPhoneCode(body: PhoneCodeRequest) {
+    return this.authorized<PhoneCodeSent>({ method: 'POST', path: '/account/phone/code', body });
+  }
+  linkPhone(body: PhoneLinkRequest) {
+    return this.authorized<Account>({ method: 'PUT', path: '/account/phone', body });
+  }
+  unlinkPhone() {
+    return this.authorized<Account>({ method: 'DELETE', path: '/account/phone' });
+  }
+  requestAddEmailCode(body: EmailRequest) {
+    return this.authorized<Accepted>({ method: 'POST', path: '/account/email/code', body });
+  }
+  addEmail(body: AddEmailRequest) {
+    return this.authorized<Account>({ method: 'PUT', path: '/account/email', body });
+  }
+  setPassword(body: SetPasswordRequest) {
+    return this.authorized<Account>({ method: 'POST', path: '/account/password/setup', body });
+  }
+  removePassword(body: RemovePasswordRequest) {
+    return this.authorized<Account>({ method: 'POST', path: '/account/password/removal', body });
+  }
   account() {
     return this.authorized<Account>({ method: 'GET', path: '/account' });
   }

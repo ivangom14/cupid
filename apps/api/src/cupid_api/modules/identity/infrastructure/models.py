@@ -13,6 +13,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from cupid_api.core.db import Base
+from cupid_api.modules.identity.domain.phone import E164_SQL_PATTERN
 from cupid_api.modules.identity.domain.test_accounts import SQL_PATTERN as TEST_ACCOUNT_SQL_PATTERN
 
 _TZ = sa.DateTime(timezone=True)
@@ -46,6 +47,9 @@ class AccountModel(Base):
     is_test_account: Mapped[bool] = mapped_column(
         sa.Boolean, nullable=False, server_default=sa.false()
     )
+    # Phase 14B (ADR 0033): verified mobile number in E.164 (only stored once proven by SMS code).
+    phone: Mapped[str | None] = mapped_column(sa.Text)
+    phone_verified_at: Mapped[datetime | None] = mapped_column(_TZ)
 
     __table_args__ = (
         sa.CheckConstraint("status IN ('active', 'disabled', 'deleted')", name="status"),
@@ -59,9 +63,19 @@ class AccountModel(Base):
         sa.CheckConstraint("email IS NULL OR email = lower(email)", name="email_lowercase"),
         sa.CheckConstraint("email IS NULL OR char_length(email) <= 254", name="email_length"),
         sa.CheckConstraint(
-            "status <> 'deleted' OR (email IS NULL AND birth_date IS NULL"
+            "status <> 'deleted' OR (email IS NULL AND birth_date IS NULL AND phone IS NULL"
             " AND deleted_at IS NOT NULL)",
             name="deleted_has_no_personal_data",
+        ),
+        sa.CheckConstraint(f"phone IS NULL OR phone ~ '{E164_SQL_PATTERN}'", name="phone_e164"),
+        sa.CheckConstraint(
+            "(phone IS NULL) = (phone_verified_at IS NULL)", name="phone_verified_consistent"
+        ),
+        sa.Index(
+            "uq_accounts_phone_active",
+            "phone",
+            unique=True,
+            postgresql_where=sa.text("deleted_at IS NULL AND phone IS NOT NULL"),
         ),
         sa.Index("ix_accounts_test_accounts", "id", postgresql_where=sa.text("is_test_account")),
         sa.Index(
@@ -153,9 +167,16 @@ class EmailChallengeModel(Base):
     expires_at: Mapped[datetime] = mapped_column(_TZ, nullable=False)
     attempts: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")
     consumed_at: Mapped[datetime | None] = mapped_column(_TZ)
+    # Phase 14B: address being added to an account (`add_email`); NULL for the other purposes.
+    target_email: Mapped[str | None] = mapped_column(sa.Text)
 
     __table_args__ = (
-        sa.CheckConstraint("purpose IN ('verify_email', 'reset_password')", name="purpose"),
+        sa.CheckConstraint(
+            "purpose IN ('verify_email', 'reset_password', 'add_email')", name="purpose"
+        ),
+        sa.CheckConstraint(
+            "(purpose = 'add_email') = (target_email IS NOT NULL)", name="target_email_purpose"
+        ),
         sa.CheckConstraint("attempts >= 0", name="attempts_nonnegative"),
         # At most one live challenge per account and purpose.
         sa.Index(
@@ -165,6 +186,53 @@ class EmailChallengeModel(Base):
             unique=True,
             postgresql_where=sa.text("consumed_at IS NULL"),
         ),
+    )
+
+
+class PhoneChallengeModel(Base):
+    """Phase 14B: one-time SMS code. The number is kept only as a keyed HMAC (`phone_hash`).
+
+    `sign_in`: anyone (account_id NULL) proving a number to sign in or sign up.
+    `link`: an authenticated account adding/replacing its number (account_id set).
+    """
+
+    __tablename__ = "phone_challenges"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    purpose: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    phone_hash: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False)
+    account_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid, sa.ForeignKey("accounts.id", ondelete="CASCADE")
+    )
+    code_hash: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+    expires_at: Mapped[datetime] = mapped_column(_TZ, nullable=False)
+    attempts: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")
+    consumed_at: Mapped[datetime | None] = mapped_column(_TZ)
+
+    __table_args__ = (
+        sa.CheckConstraint("purpose IN ('sign_in', 'link')", name="purpose"),
+        sa.CheckConstraint(
+            "(purpose = 'link') = (account_id IS NOT NULL)", name="account_matches_purpose"
+        ),
+        sa.CheckConstraint("attempts >= 0", name="attempts_nonnegative"),
+        sa.CheckConstraint("octet_length(phone_hash) = 32", name="phone_hash_sha256"),
+        sa.CheckConstraint("octet_length(code_hash) = 32", name="code_hash_sha256"),
+        # At most one live code per number for sign-in, and one per account for linking.
+        sa.Index(
+            "uq_phone_challenges_sign_in_active",
+            "phone_hash",
+            unique=True,
+            postgresql_where=sa.text("consumed_at IS NULL AND purpose = 'sign_in'"),
+        ),
+        sa.Index(
+            "uq_phone_challenges_link_active",
+            "account_id",
+            unique=True,
+            postgresql_where=sa.text("consumed_at IS NULL AND purpose = 'link'"),
+        ),
+        sa.Index("ix_phone_challenges_phone_hash_created", "phone_hash", "created_at"),
+        sa.Index("ix_phone_challenges_created_at", "created_at"),
     )
 
 

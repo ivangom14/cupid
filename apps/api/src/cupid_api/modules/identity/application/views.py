@@ -52,6 +52,9 @@ class AccountSnapshot:
     has_password: bool
     identities: list[IdentitySnapshot]
     created_at: datetime
+    # Phase 14B: the verified number, masked (`+34 ••• ••• 678`), and when it was linked.
+    phone_hint: str | None = None
+    phone_linked_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,3 +95,11 @@ class OidcRequest:
     id_token: str
     nonce: str
     accepted_documents: list[tuple[ConsentKind, str]] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class PhoneCodeIssued:
+    """Phase 14B: identical for every number (exists or not): only timings, never state."""
+
+    resend_after_seconds: int
+    expires_in_seconds: int

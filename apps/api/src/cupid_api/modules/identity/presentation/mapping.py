@@ -37,6 +37,11 @@ def to_account(a: AccountSnapshot) -> s.Account:
                 )
                 for i in a.identities
             ],
+            phone=(
+                s.LinkedPhone(hint=a.phone_hint, linked_at=a.phone_linked_at)
+                if a.phone_hint and a.phone_linked_at
+                else None
+            ),
         ),
         created_at=a.created_at,
     )

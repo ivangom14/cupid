@@ -19,6 +19,7 @@ from cupid_api.modules.identity.application.ports import (
     OidcClaims,
     OidcVerificationError,
     OutboundEmail,
+    OutboundSms,
 )
 from cupid_api.modules.identity.application.rate_policy import (
     CODE_FAILURE_ACCOUNT_CAP,
@@ -52,6 +53,7 @@ from cupid_api.modules.identity.domain.errors import (
     rate_limited,
 )
 from cupid_api.modules.identity.domain.passwords import normalize_password, validate_password
+from cupid_api.modules.identity.domain.phone import mask_phone
 from cupid_api.modules.identity.domain.requirements import compute_requirements
 from cupid_api.modules.identity.domain.test_accounts import is_test_account_email
 from cupid_api.modules.identity.domain.vocabulary import (
@@ -102,6 +104,8 @@ class IdentityService:
         self.c = container
         self.repo = IdentityRepository(session)
         self.outbox: list[OutboundEmail] = []
+        # Phase 14B: SMS to send after the commit (same rule as emails: persist, then notify).
+        self.sms_outbox: list[OutboundSms] = []
 
     # ------------------------------------------------------------------ helpers
     def _now(self) -> datetime:
@@ -115,6 +119,29 @@ class IdentityService:
         if len(kept) != len(messages):
             logger.info("email suppressed", extra={"reason": "test_account"})
         return kept
+
+    def drain_sms(self) -> list[OutboundSms]:
+        messages, self.sms_outbox = self.sms_outbox, []
+        return messages
+
+    async def _sign_in_method_count(self, account: AccountModel) -> int:
+        """Usable ways to sign in: email+password (only with a verified email), the verified phone
+        and each linked Apple/Google identity (ADR 0033). Never let it drop to zero."""
+        count = len(await self.repo.identities(account.id))
+        if account.phone is not None:
+            count += 1
+        if account.email_verified_at is not None and await self.repo.credential(account.id):
+            count += 1
+        return count
+
+    async def _is_disposable_unverified(self, account: AccountModel) -> bool:
+        """An account whose email nobody proved and that has no other way in (no verified phone,
+        no Apple/Google identity): taking its address over loses nothing anyone owned."""
+        return (
+            account.email_verified_at is None
+            and account.phone is None
+            and not await self.repo.identities(account.id)
+        )
 
     def _test_account_refused(self, account: AccountModel) -> bool:
         """A controlled test account where they are disabled (production) never signs in."""
@@ -285,6 +312,8 @@ class IdentityService:
                 for i in identities
             ],
             created_at=account.created_at,
+            phone_hint=mask_phone(account.phone) if account.phone else None,
+            phone_linked_at=account.phone_verified_at,
         )
 
     async def _record_consents(
@@ -752,6 +781,14 @@ class IdentityService:
             async with self.s.begin_nested():
                 if email is not None:
                     stale = await self.repo.account_by_email(email, lock=True)
+                    if stale is not None and not await self._is_disposable_unverified(stale):
+                        # Phase 14B: it has another proven method (e.g. a phone): never delete
+                        # it, never merge. The owner links Apple/Google from that account.
+                        raise _err(
+                            409,
+                            AuthErrorCode.LINK_REQUIRED,
+                            "An account already uses this email. Sign in and link this provider.",
+                        )
                     if stale is not None:  # never verified: nobody owned it, the provider does
                         self._event("unverified_account_replaced", None)
                         await self.s.delete(stale)
@@ -836,9 +873,7 @@ class IdentityService:
         identity = await self.repo.identity_of(account.id, provider.value)
         if identity is None:
             raise _err(404, AuthErrorCode.NOT_FOUND, "That identity is not linked.")
-        identities = await self.repo.identities(account.id)
-        has_password = await self.repo.credential(account.id) is not None
-        if not has_password and len(identities) <= 1:
+        if await self._sign_in_method_count(account) <= 1:
             raise _err(
                 409,
                 AuthErrorCode.LAST_SIGN_IN_METHOD,
@@ -1032,6 +1067,8 @@ class IdentityService:
         account.email = None
         account.birth_date = None
         account.email_verified_at = None
+        account.phone = None
+        account.phone_verified_at = None
         account.status = AccountStatus.DELETED.value
         account.deleted_at = now
         account.updated_at = now

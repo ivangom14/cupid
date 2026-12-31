@@ -40,16 +40,20 @@ def _b64(data: bytes) -> str:
 
 # ---------------------------------------------------------------- providers / nonce
 async def test_providers_reflect_configuration(h: Harness, make_harness: HarnessFactory) -> None:
-    assert (await h.get("/api/v1/auth/providers")).json() == {
+    on = (await h.get("/api/v1/auth/providers")).json()
+    assert {k: on[k] for k in ("emailPassword", "apple", "google", "phone")} == {
         "emailPassword": True,
         "apple": True,
         "google": True,
+        "phone": True,
     }
-    off = make_harness(apple_client_ids=[], google_client_ids=[])
+    off = make_harness(apple_client_ids=[], google_client_ids=[], sms_provider="disabled")
     assert (await off.get("/api/v1/auth/providers")).json() == {
         "emailPassword": True,
         "apple": False,
         "google": False,
+        "phone": False,
+        "phoneRegions": [],
     }
 
 

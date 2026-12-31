@@ -30,7 +30,13 @@ import { AuthContext, type AuthContextValue } from './authContext';
 /** Reintento periódico mientras no se pueda comprobar la sesión o avisar del cierre. */
 export const RETRY_EVERY_MS = 15_000;
 
-const NO_PROVIDERS: AuthProviders = { apple: false, google: false, emailPassword: true };
+const NO_PROVIDERS: AuthProviders = {
+  apple: false,
+  google: false,
+  emailPassword: true,
+  phone: false,
+  phoneRegions: [],
+};
 
 export interface AuthServices {
   api: AuthApi;
@@ -59,6 +65,8 @@ export function combineProviders(server: AuthProviders, social: SocialSignIn): A
     emailPassword: server.emailPassword,
     apple: server.apple && social.supports('apple'),
     google: server.google && social.supports('google'),
+    phone: server.phone === true,
+    phoneRegions: server.phoneRegions ?? [],
   };
 }
 
@@ -255,6 +263,15 @@ export function AuthProvider({
         await manager.adopt(result.tokens);
         signedIn(result);
       },
+      async requestPhoneCode(phone, region) {
+        return api.requestPhoneCode({ phone, region });
+      },
+      async verifyPhone(input) {
+        await manager.settlePendingLogout();
+        const result = await api.verifyPhone(input);
+        await manager.adopt(result.tokens);
+        signedIn(result);
+      },
       async forgotPassword(email) {
         await api.forgotPassword({ email });
       },
@@ -298,6 +315,34 @@ export function AuthProvider({
       async revokeOtherSessions() {
         requireAccount();
         await api.revokeOtherSessions();
+      },
+      async requestLinkPhoneCode(phone, region) {
+        requireAccount();
+        return api.requestLinkPhoneCode({ phone, region });
+      },
+      async linkPhone(phone, region, code) {
+        requireAccount();
+        applyAccount(await api.linkPhone({ phone, region, code }));
+      },
+      async unlinkPhone() {
+        requireAccount();
+        applyAccount(await api.unlinkPhone());
+      },
+      async requestAddEmailCode(email) {
+        requireAccount();
+        await api.requestAddEmailCode({ email });
+      },
+      async addEmail(email, code, password) {
+        requireAccount();
+        applyAccount(await api.addEmail({ email, code, password }));
+      },
+      async removePassword(currentPassword) {
+        requireAccount();
+        applyAccount(await api.removePassword({ currentPassword }));
+      },
+      async setPassword(newPassword) {
+        requireAccount();
+        applyAccount(await api.setPassword({ newPassword }));
       },
       async linkProvider(provider) {
         requireAccount();

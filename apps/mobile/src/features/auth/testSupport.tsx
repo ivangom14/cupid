@@ -81,6 +81,12 @@ export function account(overrides: Partial<Account> = {}): Account {
   };
 }
 
+export const CODE_SENT = {
+  status: 'sent' as const,
+  resendAfterSeconds: 30,
+  expiresInSeconds: 600,
+};
+
 const ok = () => jest.fn(() => Promise.resolve());
 
 /** Valor falso de `useAuth()` con todos los métodos como `jest.fn` que resuelven. */
@@ -95,6 +101,15 @@ export function authValue(overrides: Partial<AuthContextValue> = {}): AuthContex
     resendVerification: ok(),
     signIn: ok(),
     signInWithProvider: ok(),
+    requestPhoneCode: jest.fn(() => Promise.resolve(CODE_SENT)),
+    verifyPhone: ok(),
+    requestLinkPhoneCode: jest.fn(() => Promise.resolve(CODE_SENT)),
+    linkPhone: ok(),
+    unlinkPhone: ok(),
+    requestAddEmailCode: ok(),
+    addEmail: ok(),
+    removePassword: ok(),
+    setPassword: ok(),
     forgotPassword: ok(),
     resetPassword: ok(),
     getLegalDocuments: jest.fn(() => Promise.resolve(DOCS)),

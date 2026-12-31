@@ -130,7 +130,7 @@ class EvasionGuardModel(Base):
     released_at: Mapped[datetime | None] = mapped_column(_TZ)
 
     __table_args__ = (
-        sa.CheckConstraint("identifier_kind IN ('email', 'oidc')", name="identifier_kind"),
+        sa.CheckConstraint("identifier_kind IN ('email', 'oidc', 'phone')", name="identifier_kind"),
         sa.CheckConstraint("status IN ('active', 'released')", name="status"),
         sa.CheckConstraint(
             "(status = 'active' AND digest IS NOT NULL AND octet_length(digest) = 32"

@@ -13,6 +13,7 @@ from cupid_api.modules.identity.application.ports import (
     PasswordHasher,
     RateLimiter,
     RegistrationGuard,
+    SmsSender,
     TokenIssuer,
 )
 from cupid_api.modules.identity.domain.vocabulary import AuthProvider
@@ -30,6 +31,8 @@ class IdentityContainer:
     limiter: RateLimiter
     breached: BreachedPasswordChecker
     codec: SecretCodec
+    # Phase 14B: SMS provider port (`None` = phone sign-in disabled on this server).
+    sms: SmsSender | None = None
     oidc: dict[AuthProvider, OidcVerifier] = field(default_factory=dict)
     # Other modules' hooks (profiles, photos), registered at start-up (Phase 4).
     listeners: list[AccountLifecycleListener] = field(default_factory=list)
@@ -40,6 +43,9 @@ class IdentityContainer:
         if provider == AuthProvider.APPLE:
             return list(self.settings.apple_client_ids)
         return list(self.settings.google_client_ids)
+
+    def phone_enabled(self) -> bool:
+        return self.sms is not None and self.settings.phone_auth_enabled
 
     def provider_enabled(self, provider: AuthProvider) -> bool:
         return bool(self.client_ids(provider)) and provider in self.oidc

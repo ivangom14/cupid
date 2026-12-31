@@ -52,6 +52,22 @@ Que la app solo tenga acceso real (correo + contraseña, verificación, recupera
 - «Continuar con Apple» y «Continuar con Google» se muestran siempre (petición del propietario); sin credenciales quedan **desactivados** con el aviso «Muy pronto podrás entrar con … De momento, usa tu correo.». Nada se simula: un botón inactivo no llama a ningún proveedor ni a la API.
 - Las casillas de aceptación ya no muestran «Versión … · borrador»; la versión y la marca de borrador siguen en «Leer los documentos» (`/auth/legal`), como exige la regla de textos provisionales.
 
+### Bloque 14B — Teléfono (SMS) y vinculación de métodos de acceso (encargo del 2026-12-31)
+
+Encargo: «Ampliación de métodos de registro e inicio de sesión» (correo, teléfono + SMS, Apple, Google; varios métodos por cuenta; sin fusiones automáticas; sin SMS reales ni servicios de pago; sin commit ni push). Decisión: [ADR 0033](../decisions/0033-telefono-y-vinculacion-de-metodos.md). Contrato de la app: [14B-contract](contracts/14B-contract.md) (subagente móvil con archivos exclusivos `apps/mobile/**`).
+
+**Análisis previo (código real):** ya existían correo + contraseña completos y Apple/Google por OIDC con vinculación explícita y guarda de último método. Faltaban: teléfono en todas las capas, añadir correo/contraseña a cuentas sociales o de teléfono, quitar la contraseña, gestión unificada en la app y el teléfono en la guarda B-01.
+
+**API (`identity`):**
+- `domain/phone.py` (normalización E.164 con `phonenumbers`, solo móviles de regiones permitidas, máscara), `application/methods.py` (casos de uso: código y verificación de teléfono, vincular/cambiar/quitar número, añadir correo, primera contraseña, quitar contraseña), puerto `SmsSender` + adaptadores `memory`/`file`/`twilio` (`infrastructure/sms_senders.py`, `sms_templates.py`), configuración `SMS_*`/`TWILIO_*` con guardas.
+- Regla única de «nunca sin método» (`_sign_in_method_count`) usada al quitar teléfono, identidad o contraseña; una cuenta con correo sin verificar **y otro método** ya no se borra ni por OIDC ni por la purga (`_is_disposable_unverified`).
+- Rutas: `POST /auth/phone/code`, `POST /auth/phone/verify`, `POST /account/phone/code`, `PUT|DELETE /account/phone`, `POST /account/email/code`, `PUT /account/email`, `POST /account/password/setup`, `POST /account/password/removal`. `AuthProviders` añade `phone`/`phoneRegions`; `Account.methods.phone` (enmascarado). Códigos de error nuevos: `phone_invalid`, `phone_not_supported`, `phone_in_use`, `email_in_use`, `email_already_set`, `password_required`.
+- Migración `0018_phone_sign_in` (reversible, probada arriba/abajo/arriba): `accounts.phone` + `phone_verified_at` (E.164, único entre activas), tabla `phone_challenges` (solo HMAC), `email_challenges.target_email` + finalidad `add_email`, `evasion_guards.identifier_kind` admite `phone`.
+
+**App:** portada con Apple, Google y Teléfono, separador «o», «Continuar con correo» y «Ya tengo cuenta» (desactivados los no operativos; el aviso «Muy pronto…» solo nombra esos); flujo `/auth/phone` en dos pasos (prefijo con España por defecto, código con autorrelleno SMS, reenvío con cuenta atrás y `Retry-After`, aceptación de documentos para cuentas nuevas sin gastar el código); enlace «Entrar con tu teléfono» en el inicio de sesión; «Métodos de acceso» en «Cuenta y seguridad» (`/account/phone`, `/account/email`, quitar con confirmación, nunca el único método, mensajes de conflicto que explican que no se unen cuentas).
+
+**Configuración externa pendiente:** proveedor SMS (de pago, requiere autorización) — ver [AUTH_PROVIDERS](../AUTH_PROVIDERS.md#teléfono-y-sms-bloque-14b-adr-0033). Hasta entonces `SMS_PROVIDER=disabled` y el método aparece desactivado; en desarrollo se puede probar con `SMS_PROVIDER=file`.
+
 ## Módulos y archivos relevantes
 - API: `identity/domain/test_accounts.py`, `identity/application/{test_accounts,service,facts,ports}.py`, `identity/infrastructure/{models,email_senders,email_templates}.py`, `identity/{bootstrap,cli}.py`, `core/config.py`, `migrations/versions/0017_test_accounts.py`, `safety/application/policy.py`, `matchmaking/infrastructure/search.py`, `matchmaking/application/{assignment,queries,evaluation_hooks}.py`, `evaluations/application/queries.py`, `connections/application/stats.py`, `reputation/application/{ranking,service,spotlight}.py`, `devtools/showcase.py`.
 - App: `config/env.ts`, `app.config.ts`, `session/{AuthProvider,authContext,SessionProvider}.tsx`, `domain/auth/*`, `data/{createRepositories,DataSourceProvider,storageScope,repositories}.ts`, `data/mock/scope.ts`, `features/auth/{LandingScreen,social/*}`, `features/cupid/CupidScreen.tsx`, `features/profile/ProfileScreen.tsx`, `features/profile-editor/*`, `features/profile-photos/*`, `features/safety/*`, `eslint.config.js`, `src/test/{utils.tsx,noDemoInRuntime.test.ts}`.
@@ -70,7 +86,7 @@ Que la app solo tenga acceso real (correo + contraseña, verificación, recupera
 - Migración `0017_test_accounts`: columna `accounts.is_test_account` (no nula, `false`), `CHECK` ligado al patrón, índice parcial; relleno de las cuentas existentes del patrón. Reversible.
 
 ## Dependencias nuevas
-- App (con `npx expo install`, versiones del SDK 58 fijadas en el *lockfile*): `expo-auth-session ~58.0.21` (OAuth/OIDC estándar con PKCE para Google), `expo-crypto ~58.0.9` (requisito de `expo-auth-session` para PKCE) y `expo-web-browser ~58.1.0` (ventana del navegador del sistema y cierre del retorno). Sin dependencias nuevas en la API.
+- App (con `npx expo install`, versiones del SDK 58 fijadas en el *lockfile*): `expo-auth-session ~58.0.21` (OAuth/OIDC estándar con PKCE para Google), `expo-crypto ~58.0.9` (requisito de `expo-auth-session` para PKCE) y `expo-web-browser ~58.1.0` (ventana del navegador del sistema y cierre del retorno). Sin dependencias nuevas en la API en los bloques 1–5. **14B:** `phonenumbers` (≥ 8.13; fijada 9.0.46 en `uv.lock`): metadatos oficiales de libphonenumber para validar y normalizar números a E.164 y distinguir móviles; no hay alternativa razonable sin reglas propias por país.
 
 ## Pruebas ejecutadas y resultados reales
 
@@ -81,6 +97,11 @@ Todo **automatizado** en este contenedor Linux (PostgreSQL real `cupid_test`; si
 | Pruebas nuevas de la API | `test_test_accounts.py` 14/14, `test_test_account_cohort.py` 3/3, remitente real 3/3 |
 | `make check` completo | ✅ **salida 0** (ver abajo) |
 | `expo export --platform web` | correcto; **5,4 MB** (antes 15 MB: las fotos ficticias ya no se empaquetan); 0 apariciones de «Probar la demo», `enterDemo`, `nuriafull`, `demo-photos`, `cupii.scope.demo` |
+
+### Resultados del bloque 14B (reales)
+Bloque 14B — teléfono y vinculación de métodos (2026-12-31, árbol de trabajo sin commit): API Ruff ✅, formato ✅, mypy (674 archivos) ✅; `pytest` completo **2647/2651** en la primera pasada (53 min): las 4 que fallaron eran aserciones exactas de la respuesta de `/auth/providers`, un `make_settings` de pruebas que usaba SMS `memory` fuera de `test` y una prueba nueva con el token de acceso caducado. Corregidas, los archivos afectados pasan **446/446** (identity, safety/evasión, matchmaking/ops, review2/production_config); no se repitió la suite completa. Pruebas nuevas: `test_phone.py` (45), `test_methods_linking.py` (20), `test_sms_adapters.py` (15), evasión con teléfono (1). `make contracts-check` ✅. App: ESLint, Prettier, `tsc`, Jest **1287 passed + 1 skipped** (114 suites; la omitida depende de la fecha y ya existía). Emulado en Chromium (API de desarrollo con `SMS_PROVIDER=file` y BD desechable): portada a 390×844 y 320×568, alta con teléfono → documentos → requisitos, nuevo inicio con el mismo número y «Métodos de acceso» ✅. **Ningún SMS real ni proveedor contratado; sin dispositivo físico.**
+
+- Ajustes visuales tras el emulado: en pantallas de menos de 640 px de alto se omite la escena de la portada (los tres métodos quedaban fuera de la vista a 320×568), y la pista del número usa espacios de no separación (se partía «+34 •••⏎••• 678»).
 
 ### Resultado de `make check`
 Ejecución única el 2026-12-30 (contenedor cloud, PostgreSQL local `cupid_test`):
@@ -139,6 +160,23 @@ Preparación: `make services && make api` y `make app` (o `make mobile-web`), Ma
 | T14 | `make test-accounts` | Lista las 11 cuentas marcadas |
 | T15 | Si tienes credenciales de Google (opcional) | Botón «Continuar con Google» y acceso real ([AUTH_PROVIDERS](../AUTH_PROVIDERS.md)) |
 | T16 | `make matchmaking-stats` | `testAccountsExcluded` > 0 y las cifras no cuentan las cuentas `full` |
+
+**Bloque 14B (teléfono y métodos).** Sin proveedor contratado, prueba en local con `SMS_PROVIDER=file` en `apps/api/.env` (solo desarrollo): cada SMS se escribe como fichero en `apps/api/var/sms-outbox/` (lee el código de ahí; no sale ningún SMS). Tras `git pull`: `make migrate` (migración `0018`) y `make setup` si cambió el *lockfile*.
+
+| # | Paso | Esperado |
+|---|---|---|
+| T17 | Portada con `SMS_PROVIDER=disabled` | «Continuar con teléfono» desactivado y nombrado en el aviso «Muy pronto…» |
+| T18 | Con `SMS_PROVIDER=file`: «Continuar con teléfono», +34, tu número, «Enviarme un código» | Paso del código con el número enmascarado; un fichero nuevo en `var/sms-outbox/` |
+| T19 | Escribir el código | Pide aceptar condiciones y privacidad (cuenta nueva); al aceptar, entra en requisitos (solo edad) |
+| T20 | Cerrar sesión y repetir con el mismo número | Entra en la misma cuenta, sin pedir documentos |
+| T21 | Código erróneo 5 veces; luego el bueno | «Código incorrecto o caducado»; tras 5 fallos ni el bueno vale: reenviar |
+| T22 | «Reenviar código» antes de 60 s | Botón con cuenta atrás; tras reenviar, el código anterior deja de valer |
+| T23 | Número fijo (91…) o de un país no admitido | Mensaje claro; no se crea fichero |
+| T24 | Cuenta de correo → «Cuenta y seguridad» → «Métodos de acceso» → añadir teléfono | Vinculado; después puedes entrar con el teléfono en la misma cuenta |
+| T25 | Desde otra cuenta, añadir ese mismo número | «Ese número ya está asociado a otra cuenta…»; ninguna cuenta cambia |
+| T26 | Cuenta solo con teléfono → «Añadir correo» (código en Mailpit + contraseña) | Ya puedes entrar con correo y contraseña; ahora sí se puede quitar el teléfono |
+| T27 | Cuenta con un único método | No se ofrece «Quitar»; se explica que es tu único método |
+| T28 | En iPhone (Safari) a tamaño pequeño | Los métodos se ven sin desplazarse; el código SMS se autocompleta desde Mensajes (solo con SMS real) |
 
 ## Limitaciones
 - **No probado con proveedores reales**: SMTP real, Google y Apple requieren cuentas y credenciales que no existen. Google en iOS/Android requiere *development build* (EAS).

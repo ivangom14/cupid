@@ -31,6 +31,8 @@
 
 ## 2. Estado actual
 
+Bloque 14B — teléfono y vinculación de métodos (2026-12-31, árbol de trabajo sin commit): API Ruff ✅, formato ✅, mypy (674 archivos) ✅; `pytest` completo **2647/2651** en la primera pasada (53 min): las 4 que fallaron eran aserciones exactas de la respuesta de `/auth/providers`, un `make_settings` de pruebas que usaba SMS `memory` fuera de `test` y una prueba nueva con el token de acceso caducado. Corregidas, los archivos afectados pasan **446/446** (identity, safety/evasión, matchmaking/ops, review2/production_config); no se repitió la suite completa. Pruebas nuevas: `test_phone.py` (45), `test_methods_linking.py` (20), `test_sms_adapters.py` (15), evasión con teléfono (1). `make contracts-check` ✅. App: ESLint, Prettier, `tsc`, Jest **1287 passed + 1 skipped** (114 suites; la omitida depende de la fecha y ya existía). Emulado en Chromium (API de desarrollo con `SMS_PROVIDER=file` y BD desechable): portada a 390×844 y 320×568, alta con teléfono → documentos → requisitos, nuevo inicio con el mismo número y «Métodos de acceso» ✅. **Ningún SMS real ni proveedor contratado; sin dispositivo físico.**
+
 Fase 14 — autenticación real, retirada de la demo y cuentas de prueba (2026-12-30, árbol de trabajo sin commit): `make check` ✅ salida 0 — API Ruff, formato (687), mypy (667), `pytest` **2570/2570**; `make contracts-check` ✅; app ESLint, Prettier, `tsc`, Jest **1250/1250** (111 suites). `expo export --platform web` ✅ (5,4 MB, sin textos ni fotos de la demo). **Sin proveedores reales** (SMTP, Google y Apple solo con dobles en las pruebas), **sin correos reales**, E2E de API `make e2e` ✅ 342/342; recorrido de acceso emulado en Chromium 320×568 ✅; sin dispositivo físico ([phases/14](phases/14-real-auth-and-demo-removal.md)).
 
 R3 — pestaña «Logros» (2026-12-29, árbol de trabajo sin commit): app Prettier, ESLint y `tsc` ✅, Jest **1300/1300** (112 suites); API Ruff, formato y mypy ✅, `pytest` **2538/2538** (en dos tandas por el límite de tiempo del entorno) y `make contracts-check` ✅; `expo export --platform web` ✅; vista emulada en Chromium a 320×568, 375×812, 390×844 y 400×860 con la demo completa. E2E de navegador de las Fases 10–11 adaptados pero **no ejecutados**; dispositivo físico **no probado** ([phases/R3](phases/R3-ranking-rewards-redesign-proposal.md)).
@@ -55,7 +57,7 @@ Rediseño R2 (2026-12-27, solo app móvil): `make check-mobile` ✅ ESLint, Pret
 
 Desde la Fase 13 las pruebas exigen `APP_ENV=test` (lo fija `tests/conftest.py`) y se niegan a usar una BD cuyo nombre no contenga `test`.
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248 · 12 → 1273 / 2380+ · 13 → 1288 / 2450 · S1 → 1283 / 2534 · R3 → 1300 / 2538 · 14 → 1250 / 2570.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248 · 12 → 1273 / 2380+ · 13 → 1288 / 2450 · S1 → 1283 / 2534 · R3 → 1300 / 2538 · 14 → 1250 / 2570 · 14B → 1287 / 2651.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 

@@ -18,7 +18,7 @@ export const UNVERIFIED_NOTICE =
 /** Iniciar sesión con correo y contraseña (`/auth/login`). */
 export function LoginScreen() {
   const router = useRouter();
-  const { signIn, resendVerification } = useAuth();
+  const { providers, signIn, resendVerification } = useAuth();
   const { busy, error, run, setError } = useSubmit();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,6 +87,14 @@ export function LoginScreen() {
           onPress={() => router.push('/auth/forgot')}
           testID="to-forgot"
         />
+        {providers.phone ? (
+          <Button
+            label="Entrar con tu teléfono"
+            variant="ghost"
+            onPress={() => router.push('/auth/phone')}
+            testID="to-phone"
+          />
+        ) : null}
       </View>
     </AuthScreen>
   );

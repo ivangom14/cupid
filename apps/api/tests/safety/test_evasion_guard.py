@@ -250,6 +250,29 @@ async def test_the_same_google_identity_cannot_come_back(bed: Bed) -> None:
     assert await bed.scalar("SELECT count(*) FROM auth_identities") == 0
 
 
+async def test_the_same_phone_number_cannot_come_back(bed: Bed) -> None:
+    """Phase 14B (ADR 0033): the number of a suspended account is guarded like its email."""
+    h = bed.h
+    result = await h.phone_signup()
+    account = uuid.UUID(result["account"]["id"])
+    await restrict(bed, account, RestrictionKind.SUSPENSION, hours=72)
+    h.clock.advance(seconds=61)
+    await h.phone_code()
+    again = await h.phone_verify(h.sms_code(), accepted=[])  # sessions were revoked: sign in
+    assert again.status_code == 200, again.text
+    access = again.json()["tokens"]["accessToken"]
+    deletion = await h.post(f"{A}/deletion", {"confirm": "DELETE"}, token=access)
+    assert deletion.status_code == 202, deletion.text
+    kinds = await bed.sql("SELECT identifier_kind FROM evasion_guards")
+    assert [k[0] for k in kinds] == ["phone"]
+    h.clock.advance(seconds=61)
+    await h.phone_code()
+    refused = await h.phone_verify(h.sms_code())
+    assert refused.status_code == 403
+    assert refused.json()["code"] == "account_disabled"
+    assert await bed.scalar("SELECT count(*) FROM accounts WHERE phone IS NOT NULL") == 0
+
+
 async def test_refused_and_accepted_sign_ups_answer_the_same(bed: Bed) -> None:
     await suspended_and_deleted(bed)
     refused = await bed.h.register(EMAIL)

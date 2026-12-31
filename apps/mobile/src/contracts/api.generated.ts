@@ -107,6 +107,12 @@ export interface ActivityDay {
   noFits: number;
 }
 
+export interface AddEmailRequest {
+  code: string;
+  email: string;
+  password?: string | null;
+}
+
 export interface AdminMeOut {
   accountId: string;
   permissions: string[];
@@ -246,7 +252,13 @@ export type AuthErrorCode =
   | 'adult_confirmation_required'
   | 'birth_date_locked'
   | 'consent_required_for_service'
-  | 'not_found';
+  | 'not_found'
+  | 'phone_invalid'
+  | 'phone_not_supported'
+  | 'phone_in_use'
+  | 'email_in_use'
+  | 'email_already_set'
+  | 'password_required';
 
 /** RFC 9457 problem returned by identity endpoints. */
 export interface AuthProblem {
@@ -266,6 +278,8 @@ export interface AuthProviders {
   apple: boolean;
   emailPassword: boolean;
   google: boolean;
+  phone?: boolean;
+  phoneRegions?: string[];
 }
 
 export interface AuthResult {
@@ -978,6 +992,12 @@ export interface LinkedIdentity {
   provider: AuthProvider;
 }
 
+/** Phase 14B: the verified number, masked for display (`+34 ••• ••• 678`). */
+export interface LinkedPhone {
+  hint: string;
+  linkedAt: string;
+}
+
 export interface LivenessResponse {
   environment: string;
   service: string;
@@ -1377,6 +1397,32 @@ export interface PersonProfile {
   photos: ConnectionPhoto[];
 }
 
+/** `phone` as typed (national or with `+prefix`); `region` = country picked (e.g. `ES`). */
+export interface PhoneCodeRequest {
+  phone: string;
+  region?: string | null;
+}
+
+/** Phase 14B: identical answer whether or not the number has an account. */
+export interface PhoneCodeSent {
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+  status?: 'sent';
+}
+
+export interface PhoneLinkRequest {
+  code: string;
+  phone: string;
+  region?: string | null;
+}
+
+export interface PhoneVerifyRequest {
+  acceptedDocuments?: DocumentAcceptance[];
+  code: string;
+  phone: string;
+  region?: string | null;
+}
+
 /** Normalised rectangle (fractions 0-1 of the full image); aspect 4:5 in pixels. */
 export interface PhotoCrop {
   height: number;
@@ -1724,6 +1770,10 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface RemovePasswordRequest {
+  currentPassword: string;
+}
+
 export type ReportCategory =
   | 'fake_profile'
   | 'underage'
@@ -1995,9 +2045,14 @@ export interface SessionList {
   sessions: SessionInfo[];
 }
 
+export interface SetPasswordRequest {
+  newPassword: string;
+}
+
 export interface SignInMethods {
   identities: LinkedIdentity[];
   password: boolean;
+  phone?: LinkedPhone | null;
 }
 
 export interface SpotlightCupid {

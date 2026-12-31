@@ -27,6 +27,29 @@ class EmailSender(Protocol):
     async def send(self, message: OutboundEmail) -> None: ...
 
 
+@dataclass(frozen=True, slots=True)
+class OutboundSms:
+    """Phase 14B: one SMS. Composed when sending; never stored, never logged."""
+
+    to: str
+    """E.164."""
+    body: str
+    kind: str = "phone_code"
+
+    def __repr__(self) -> str:  # never leak the number or the body (code) into logs
+        return f"OutboundSms(kind={self.kind!r})"
+
+
+class SmsDeliveryError(Exception):
+    """The provider refused or could not take the message. Carries no number, body or code."""
+
+
+class SmsSender(Protocol):
+    """Port of the SMS provider (ADR 0033): swap providers without touching the use cases."""
+
+    async def send(self, message: OutboundSms) -> None: ...
+
+
 class Clock(Protocol):
     def now(self) -> datetime:
         """Timezone-aware UTC."""

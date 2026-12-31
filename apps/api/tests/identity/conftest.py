@@ -21,7 +21,7 @@ from sqlalchemy.pool import NullPool
 
 from cupid_api.core.config import Settings
 from cupid_api.main import create_app
-from cupid_api.modules.identity.application.ports import OutboundEmail
+from cupid_api.modules.identity.application.ports import OutboundEmail, OutboundSms
 from cupid_api.modules.identity.domain.vocabulary import AuthProvider
 from cupid_api.modules.identity.infrastructure.email_senders import (
     MemoryEmailSender,
@@ -32,12 +32,13 @@ from cupid_api.modules.identity.infrastructure.oidc import (
     GOOGLE_ISSUERS,
     JwksOidcVerifier,
 )
+from cupid_api.modules.identity.infrastructure.sms_senders import MemorySmsSender
 
 API_ROOT = Path(__file__).resolve().parents[2]
 TEST_DB = Settings().test_database_url.get_secret_value()
 TABLES = (
     "security_events, consent_records, oidc_nonces, email_challenges, auth_refresh_tokens, "
-    "auth_sessions, auth_identities, password_credentials, accounts, "
+    "auth_sessions, auth_identities, password_credentials, phone_challenges, accounts, "
     "safety_events, moderation_audit_log"
 )
 PASSWORD = "horse-staple-lantern-42"
@@ -50,6 +51,12 @@ ACCEPT = [
     {"kind": "privacy_notice", "version": "2026-12-dev"},
 ]
 GOOGLE_CLIENT = "google-test-client"
+# Phase 14B: reserved fictional Spanish mobile ranges are not guaranteed, so tests use numbers
+# that only ever reach the in-memory SMS adapter (no real message is ever sent).
+PHONE_NATIONAL = "612 345 678"
+PHONE_E164 = "+34612345678"
+OTHER_PHONE_NATIONAL = "623 456 789"
+OTHER_PHONE_E164 = "+34623456789"
 APPLE_CLIENT = "com.cupii.test"
 
 
@@ -92,6 +99,9 @@ def make_settings(**overrides: Any) -> Settings:
         "apple_client_ids": [APPLE_CLIENT],
         "google_client_ids": [GOOGLE_CLIENT],
     }
+    # The in-memory SMS adapter only exists in `test` (the settings refuse it elsewhere).
+    if overrides.get("app_env", "test") == "test":
+        values["sms_provider"] = "memory"
     values.update(overrides)
     return Settings(**values)
 
@@ -178,6 +188,56 @@ class Harness:
                 return match.group(1)
         msg = f"no {kind} code for {email}"
         raise AssertionError(msg)
+
+    # ---- sms (Phase 14B): memory adapter, nothing leaves the process
+    @property
+    def sms(self) -> list[OutboundSms]:
+        sender = self.container.sms
+        assert isinstance(sender, MemorySmsSender)
+        return sender.outbox
+
+    def sms_code(self, phone: str = PHONE_E164) -> str:
+        for message in reversed(self.sms):
+            if message.to == phone:
+                match = re.search(r"\b(\d{6})\b", message.body)
+                assert match
+                return match.group(1)
+        msg = f"no sms code for {phone[:4]}"
+        raise AssertionError(msg)
+
+    async def phone_code(
+        self, phone: str = PHONE_NATIONAL, region: str | None = "ES", **kwargs: Any
+    ) -> httpx.Response:
+        body: dict[str, Any] = {"phone": phone}
+        if region is not None:
+            body["region"] = region
+        return await self.post("/api/v1/auth/phone/code", body, **kwargs)
+
+    async def phone_verify(
+        self,
+        code: str,
+        phone: str = PHONE_NATIONAL,
+        region: str | None = "ES",
+        accepted: list[dict[str, str]] | None = None,
+        **kwargs: Any,
+    ) -> httpx.Response:
+        body: dict[str, Any] = {
+            "phone": phone,
+            "code": code,
+            "acceptedDocuments": ACCEPT if accepted is None else accepted,
+        }
+        if region is not None:
+            body["region"] = region
+        return await self.post("/api/v1/auth/phone/verify", body, **kwargs)
+
+    async def phone_signup(self, phone: str = PHONE_NATIONAL) -> dict[str, Any]:
+        r = await self.phone_code(phone)
+        assert r.status_code == 202, r.text
+        e164 = phone if phone.startswith("+") else "+34" + phone.replace(" ", "")
+        v = await self.phone_verify(self.sms_code(e164), phone)
+        assert v.status_code == 200, v.text
+        result: dict[str, Any] = v.json()
+        return result
 
     # ---- http
     async def post(

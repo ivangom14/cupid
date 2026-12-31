@@ -91,3 +91,19 @@ describe('LoginScreen', () => {
     );
   });
 });
+
+describe('LoginScreen · teléfono', () => {
+  it('ofrece entrar con el teléfono solo si está activo', async () => {
+    await renderAuth(<LoginScreen />);
+    await screen.findByTestId('login-submit');
+    expect(screen.queryByTestId('to-phone')).toBeNull();
+  });
+
+  it('navega al flujo de teléfono', async () => {
+    await renderAuth(<LoginScreen />, {
+      providers: { apple: false, google: false, emailPassword: true, phone: true },
+    });
+    await press('to-phone');
+    expect(router.push).toHaveBeenCalledWith('/auth/phone');
+  });
+});

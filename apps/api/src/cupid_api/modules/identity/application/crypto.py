@@ -23,6 +23,13 @@ class SecretCodec:
         """Same work as `code_digest` for unknown accounts (timing homogeneity)."""
         return self._hmac("code", purpose, "-", code)
 
+    def phone_hash(self, e164: str) -> bytes:
+        """Phase 14B: keyed digest of a number (challenges never store the number itself)."""
+        return self._hmac("phone", e164)
+
+    def phone_code_digest(self, purpose: str, phone_hash: bytes, code: str) -> bytes:
+        return self._hmac("phone-code", purpose, phone_hash.hex(), code)
+
     def rate_key(self, value: str) -> str:
         return self._hmac("rate", value).hex()[:32]
 

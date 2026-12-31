@@ -7,6 +7,7 @@ from cupid_api.modules.identity.application.ports import (
     BreachedPasswordChecker,
     Clock,
     EmailSender,
+    SmsSender,
 )
 from cupid_api.modules.identity.domain.vocabulary import AuthProvider
 from cupid_api.modules.identity.infrastructure.breached import (
@@ -29,6 +30,11 @@ from cupid_api.modules.identity.infrastructure.oidc import (
     JwksOidcVerifier,
 )
 from cupid_api.modules.identity.infrastructure.rate_limiter import InMemoryRateLimiter
+from cupid_api.modules.identity.infrastructure.sms_senders import (
+    FileSmsSender,
+    MemorySmsSender,
+    TwilioSmsSender,
+)
 from cupid_api.modules.identity.infrastructure.tokens import JwtTokenIssuer
 
 
@@ -56,6 +62,25 @@ def build_email_sender(settings: Settings) -> EmailSender:
     return SuppressingEmailSender(inner)
 
 
+def build_sms_sender(settings: Settings) -> SmsSender | None:
+    """Phase 14B: the configured SMS adapter, or None when phone sign-in is disabled."""
+    if settings.sms_provider == "memory":
+        return MemorySmsSender()
+    if settings.sms_provider == "file":
+        return FileSmsSender(settings.sms_file_dir)
+    if settings.sms_provider == "twilio":
+        token = settings.twilio_auth_token
+        assert settings.twilio_account_sid and token  # noqa: S101 - the settings guard ensures it
+        return TwilioSmsSender(
+            account_sid=settings.twilio_account_sid,
+            auth_token=token.get_secret_value(),
+            from_number=settings.twilio_from_number,
+            messaging_service_sid=settings.twilio_messaging_service_sid,
+            timeout=settings.twilio_timeout_seconds,
+        )
+    return None
+
+
 def build_identity_container(settings: Settings, clock: Clock | None = None) -> IdentityContainer:
     clock = clock or SystemClock()
     secret = settings.auth_token_secret.get_secret_value().encode()
@@ -79,6 +104,7 @@ def build_identity_container(settings: Settings, clock: Clock | None = None) -> 
             ttl_seconds=settings.access_token_ttl_seconds,
         ),
         email=build_email_sender(settings),
+        sms=build_sms_sender(settings),
         limiter=InMemoryRateLimiter(enabled=settings.rate_limit_enabled),
         breached=breached,
         codec=SecretCodec(secret),

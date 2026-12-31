@@ -11,7 +11,9 @@ Estado real a 2026-12-30. Decisiones: [ADR 0013](decisions/0013-identidad-integr
 | Recuperación de contraseña | ✅ código de 15 min, cierra todas las sesiones | ✅ automático | Relé SMTP. |
 | Google (OIDC) | ✅ API (`id_token` + JWKS + `nonce`) y app (`expo-auth-session`) | ✅ automático con tokens de prueba firmados localmente | Proyecto de Google Cloud con pantalla de consentimiento y 3 *client ids*; *development build* para iOS/Android. |
 | Apple (OIDC) | ✅ API y app **solo iOS nativo** (`expo-apple-authentication`) | ✅ automático con tokens de prueba | Cuenta Apple Developer (de pago), capacidad *Sign in with Apple*, build nativa. Web/Android pendientes. |
-| Passkeys / teléfono | ❌ no implementados | — | Ver «Extensibilidad». |
+| Teléfono + código SMS (14B) | ✅ API (alta e inicio en un flujo, vinculación, límites persistentes) y app (`/auth/phone`, «Métodos de acceso») | ✅ automático con el adaptador `memory` (nunca sale ningún SMS) | Un proveedor SMS contratado (p. ej. Twilio) y su registro de remitente: **de pago, requiere tu autorización**. Sin él, el método aparece desactivado. |
+| Vincular métodos (14B) | ✅ teléfono, correo + contraseña, primera contraseña, Apple/Google; quitar sin quedarse sin método | ✅ automático | Nada extra (Apple/Google siguen necesitando sus credenciales). |
+| Passkeys | ❌ no implementadas | — | Ver «Extensibilidad». |
 
 Las cuentas `*full@example.com` no usan nada de esto para recibir correo: ver [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
 
@@ -78,6 +80,50 @@ Pasos:
 
 Datos que se guardan: solo `proveedor:sujeto` (identificador estable de Apple), el correo si llega verificado y nunca el nombre si no se envía. El correo de relé se trata como cualquier otro: nunca se usa para vincular cuentas.
 
+## Teléfono y SMS (bloque 14B, [ADR 0033](decisions/0033-telefono-y-vinculacion-de-metodos.md))
+
+**Estado:** código completo y probado sin enviar ningún SMS. `SMS_PROVIDER=disabled` por defecto: `GET /auth/providers` responde `phone: false` y la app muestra «Continuar con teléfono» desactivado.
+
+| `SMS_PROVIDER` | Entorno | Qué hace |
+|---|---|---|
+| `disabled` | todos (por defecto) | Sin método teléfono (404 `provider_disabled`). |
+| `memory` | solo `test` | Guarda los SMS en memoria del proceso (pruebas). |
+| `file` | solo `development` | Escribe un fichero por SMS en `SMS_FILE_DIR` (`var/sms-outbox/` por defecto, permisos 600). Para probar en local: lee el código de ese fichero. **Nunca** en los logs. |
+| `twilio` | staging/producción (y desarrollo si lo autorizas) | SMS reales por la API *Messages* de Twilio. **De pago.** |
+
+Variables (todas en `apps/api/.env.example`):
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `SMS_PROVIDER` | `disabled` | Ver tabla anterior. |
+| `SMS_FILE_DIR` | `var/sms-outbox` | Buzón local del adaptador `file`. |
+| `SMS_CODE_TTL_MINUTES` | 10 | Vida del código (1–30). |
+| `SMS_RESEND_SECONDS` | 60 | Espera mínima entre códigos al mismo número. |
+| `SMS_PER_NUMBER_DAILY` | 10 | Códigos por número en 24 h (persistente). |
+| `SMS_DAILY_CAP` | 500 | Tope global de SMS en 24 h (freno de coste). |
+| `SMS_ALLOWED_REGIONS` | España, UE/EEE, Reino Unido, Suiza, Andorra y América hispanohablante + EE. UU./Canadá | Lista JSON de códigos ISO de dos letras. Acótala a donde operes. |
+| `SMS_SENDER_NAME` | `cupii` | Nombre en el texto del SMS. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | — | Credenciales (el token solo en el entorno, nunca en Git). |
+| `TWILIO_MESSAGING_SERVICE_SID` **o** `TWILIO_FROM_NUMBER` | — | Exactamente uno (recomendado el Messaging Service). |
+| `TWILIO_TIMEOUT_SECONDS` | 10 | Tiempo de espera HTTP. |
+
+Para activarlo de verdad (cuando lo autorices):
+1. Crear la cuenta en el proveedor, un *Messaging Service* y el remitente alfanumérico «cupii» (en España no requiere registro previo; otros países sí, o exigen número).
+2. Activar *Geo permissions* solo para los países de `SMS_ALLOWED_REGIONS` y, si el proveedor lo ofrece, su protección contra bombeo de SMS.
+3. Poner las variables `TWILIO_*` y `SMS_PROVIDER=twilio` en el entorno; ajustar `SMS_DAILY_CAP` al presupuesto.
+4. Probar con tu propio número y revisar el coste en el panel del proveedor.
+
+Otro proveedor (Vonage, MessageBird, AWS SNS…) se añade como un adaptador de `SmsSender` en `identity/infrastructure/sms_senders.py` y una opción de `SMS_PROVIDER`, sin tocar los casos de uso.
+
+Protecciones: códigos de 6 dígitos de un solo uso guardados como HMAC (el número también, como HMAC con clave), 5 intentos por código, presupuesto de fallos por número, límites por IP, número y par, enfriamiento y topes persistentes, solo móviles de regiones permitidas, misma respuesta exista o no el número, nunca número ni código en logs.
+
+## Métodos de acceso de una cuenta (bloque 14B)
+
+- Métodos: correo + contraseña (cuenta solo si el correo está verificado), teléfono verificado, Apple, Google. Se gestionan en «Cuenta y seguridad → Métodos de acceso».
+- Añadir: teléfono (código SMS), correo (código por correo; se pide contraseña si la cuenta no tenía), primera contraseña de una cuenta Apple/Google con correo verificado (requiere haber iniciado sesión hace < 10 min), Apple/Google (token del proveedor).
+- Conflictos: si el método es de otra cuenta, error claro (`phone_in_use`, `email_in_use`, `identity_in_use`) tras demostrar la titularidad; **nunca** se fusionan ni se mueven datos. Un correo declarado por un proveedor nunca vincula cuentas por sí solo.
+- Quitar: teléfono, Apple/Google o la contraseña (pide la actual), solo si queda otro método (`last_sign_in_method`).
+
 ## Sesiones y seguridad (sin cambios en la Fase 14, revisado)
 
 - Contraseñas con Argon2id (RFC 9106, rehash al iniciar sesión si cambian los parámetros); comprobación opcional de contraseñas filtradas por k-anonimato (desactivada).
@@ -88,16 +134,16 @@ Datos que se guardan: solo `proveedor:sujeto` (identificador estable de Apple), 
 
 ## Entornos
 
-| Entorno | Correo | Google/Apple | Cuentas de prueba |
-|---|---|---|---|
-| development | Mailpit (`make mail-up`) o `console` | Opcional con credenciales de desarrollo | Permitidas (`123456ivan`) |
-| test | `memory` (nunca sale nada) | Tokens firmados por la prueba | Permitidas |
-| staging | SMTP real obligatorio, dominio real | Credenciales propias de staging | Solo con `TEST_ACCOUNTS_ENABLED=true` + `TEST_ACCOUNT_PASSWORD` propia |
-| production | SMTP real obligatorio, dominio real | Credenciales propias de producción | **Nunca** (la API no arranca si se activan) |
+| Entorno | Correo | SMS | Google/Apple | Cuentas de prueba |
+|---|---|---|---|---|
+| development | Mailpit (`make mail-up`) o `console` | `disabled` o `file` | Opcional con credenciales de desarrollo | Permitidas (`123456ivan`) |
+| test | `memory` (nunca sale nada) | `memory` | Tokens firmados por la prueba | Permitidas |
+| staging | SMTP real obligatorio, dominio real | `disabled` o `twilio` | Credenciales propias de staging | Solo con `TEST_ACCOUNTS_ENABLED=true` + `TEST_ACCOUNT_PASSWORD` propia |
+| production | SMTP real obligatorio, dominio real | `disabled` o `twilio` | Credenciales propias de producción | **Nunca** (la API no arranca si se activan) |
 
 La API no arranca en staging/producción sin `AUTH_TOKEN_SECRET`, `EVASION_HMAC_KEYS`, cookie `Secure`, SMTP con TLS y remitente real, ni con las cuentas de prueba activadas en producción.
 
 ## Extensibilidad (analizada, no implementada)
 
 - **Passkeys (WebAuthn)**: encaja como un método más de `methods` junto a `password` e `identities`. Requiere una biblioteca auditada en la API (p. ej. `webauthn` de Duo Labs), dominio asociado (`apple-app-site-association`, `assetlinks.json`) y un módulo nativo; ninguna criptografía propia.
-- **Teléfono (SMS/OTP)**: requiere un proveedor de SMS de pago y controles de fraude de tarifas; reutilizaría el modelo de códigos de un solo uso. No se añade sin aprobación.
+- **Teléfono (SMS/OTP)**: implementado en el bloque 14B (arriba); falta solo contratar el proveedor.

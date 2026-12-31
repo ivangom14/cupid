@@ -113,6 +113,13 @@ Detalle: [phases/03](phases/03-identity-and-authentication.md) · [ADR 0013](dec
   | `cupii.auth.demo.v1` (global) | Indicador de modo demo (sin datos personales) |
   | SecureStore `cupii.auth.refresh.v1` (solo nativo) | Token de renovación |
 
+#### Bloque 14B — Teléfono y métodos de acceso ([ADR 0033](decisions/0033-telefono-y-vinculacion-de-metodos.md))
+
+- **Modelo de datos** (migración `0018_phone_sign_in`): `accounts.phone` (E.164 verificado, `CHECK` de formato, único entre cuentas no eliminadas, vacío al eliminar) + `phone_verified_at`; `phone_challenges` (finalidad `sign_in` sin cuenta o `link` con cuenta, `phone_hash` = HMAC del número, `code_hash`, caducidad, intentos, consumo; un reto vivo por número o por cuenta); `email_challenges.target_email` con finalidad `add_email`; `evasion_guards.identifier_kind` admite `phone`.
+- **Métodos de una cuenta:** contraseña (`password_credentials`, cuenta como método solo con correo verificado), teléfono (`accounts.phone`), identidades OIDC (`auth_identities`). La cuenta (`accounts.id`) es la única identidad; los métodos son formas de demostrar que eres ella. Nunca se fusionan cuentas.
+- **Casos de uso:** `application/methods.py` (compone `IdentityService` para reutilizar límites, eventos, sesiones, consentimientos y guardas). Puerto `SmsSender` con adaptadores en `infrastructure/sms_senders.py`; los SMS, como los correos, se envían en segundo plano tras el commit.
+- **Flujos:** teléfono (código → verificación: inicia sesión o crea la cuenta con documentos), vincular/cambiar/quitar teléfono, añadir correo (+ contraseña), primera contraseña (inicio de sesión reciente), quitar contraseña, Apple/Google (Fase 3). Guía operativa y variables: [AUTH_PROVIDERS](AUTH_PROVIDERS.md).
+
 ### Fase 4 — Perfiles y fotos en el servidor 🧪
 
 Detalle: [phases/04](phases/04-profile-persistence-and-storage.md) · [ADR 0014](decisions/0014-almacenamiento-de-fotos.md) · [ADR 0015](decisions/0015-persistencia-de-perfiles-y-sincronizacion.md) · contrato [04](phases/contracts/04-contract.md).

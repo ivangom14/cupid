@@ -126,6 +126,7 @@ cupid/
 │   │   ├── devtools/people.py  [9] SOLO desarrollo: personas de prueba (maria1@…) para las cuentas del propietario (`make personas`) y borrado de datasets (`escenario-purge`)
 │   │   ├── devtools/showcase.py  SOLO desarrollo: las 10 cuentas de prueba `*full@example.com` con actividad real (`make cuentas-prueba`, [TEST_ACCOUNTS](TEST_ACCOUNTS.md))
 │   │   ├── modules/identity/domain/test_accounts.py  [14] patrón único de cuentas de prueba · application/test_accounts.py (alta/adopción por CLI) · infrastructure/email_senders.py, email_templates.py (SMTP, supresión, plantillas)
+│   │   ├── modules/identity/domain/phone.py  [14B] E.164 y móviles de regiones permitidas · application/methods.py (teléfono, vincular/quitar métodos, añadir correo, primera contraseña) · infrastructure/sms_senders.py (memory/file/twilio tras el puerto SmsSender), sms_templates.py
 │   │   └── modules/photos/     [4] fotos — ADR 0014 · [8] application/moderation.py (estados de moderación, retenciones), visibilidad según PHOTO_PUBLICATION_POLICY
 │   │       ├── domain/         errors.py, crop.py
 │   │       ├── application/    service.py (reserva, subida, sustitución, encuadre, orden, borrado), signing.py (HMAC), queries.py (para profiles), maintenance.py, lifecycle.py, ports.py, container.py

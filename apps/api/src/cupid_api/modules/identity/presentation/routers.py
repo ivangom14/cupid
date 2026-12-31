@@ -4,6 +4,7 @@ Thin layer: parse the request, call `IdentityService`, map to schemas, handle th
 (web) and send queued emails *after* the transaction committed (background task).
 """
 
+import contextlib
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -15,11 +16,14 @@ from cupid_api.modules.identity.application.dependencies import (
     get_container,
     get_identity_service,
 )
+from cupid_api.modules.identity.application.methods import SignInMethods
+from cupid_api.modules.identity.application.ports import OutboundSms, SmsDeliveryError, SmsSender
 from cupid_api.modules.identity.application.service import AuthenticatedAccount, IdentityService
 from cupid_api.modules.identity.application.views import (
     ConsentChange,
     IssuedSession,
     OidcRequest,
+    PhoneCodeIssued,
     RequestInfo,
 )
 from cupid_api.modules.identity.domain.vocabulary import AuthProvider, ClientType
@@ -62,6 +66,28 @@ def _flush_emails(
         background.add_task(container.email.send, message)
 
 
+async def _send_sms(sender: SmsSender, message: OutboundSms) -> None:
+    # Failures are already logged by the adapter (kind + outcome only); the user can resend.
+    with contextlib.suppress(SmsDeliveryError):
+        await sender.send(message)
+
+
+def _flush_sms(
+    background: BackgroundTasks, service: IdentityService, container: IdentityContainer
+) -> None:
+    """Phase 14B: SMS go out after the commit, like emails (same answer for every number)."""
+    for message in service.drain_sms():
+        if container.sms is not None:
+            background.add_task(_send_sms, container.sms, message)
+
+
+def _code_sent(issued: PhoneCodeIssued) -> s.PhoneCodeSent:
+    return s.PhoneCodeSent(
+        resend_after_seconds=issued.resend_after_seconds,
+        expires_in_seconds=issued.expires_in_seconds,
+    )
+
+
 def _auth_result(
     issued: IssuedSession, info: RequestInfo, response: Response, container: IdentityContainer
 ) -> s.AuthResult:
@@ -97,11 +123,57 @@ async def get_legal_documents() -> s.LegalDocuments:
 
 @auth_router.get("/providers", summary="Sign-in methods enabled on this server")
 async def get_providers(container: Container) -> s.AuthProviders:
+    phone = container.phone_enabled()
     return s.AuthProviders(
         email_password=True,
         apple=container.provider_enabled(AuthProvider.APPLE),
         google=container.provider_enabled(AuthProvider.GOOGLE),
+        phone=phone,
+        phone_regions=list(container.settings.sms_allowed_regions) if phone else [],
     )
+
+
+@auth_router.post(
+    "/phone/code",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a one-time SMS code to sign in or sign up (same answer for every number)",
+    responses={404: _P},
+)
+async def request_phone_code(
+    body: s.PhoneCodeRequest,
+    request: Request,
+    background: BackgroundTasks,
+    service: Service,
+    container: Container,
+) -> s.PhoneCodeSent:
+    issued = await SignInMethods(service).request_phone_code(
+        _info(request, container), body.phone, body.region
+    )
+    _flush_sms(background, service, container)
+    return _code_sent(issued)
+
+
+@auth_router.post(
+    "/phone/verify",
+    summary="Verify the SMS code: signs in, or creates the account if the number is new",
+    responses={400: _P, 403: _P, 404: _P, 409: _P},
+)
+async def verify_phone(
+    body: s.PhoneVerifyRequest,
+    request: Request,
+    response: Response,
+    service: Service,
+    container: Container,
+) -> s.AuthResult:
+    info = _info(request, container)
+    issued = await SignInMethods(service).verify_phone(
+        info,
+        body.phone,
+        body.region,
+        body.code,
+        [(d.kind, d.version) for d in body.accepted_documents],
+    )
+    return _auth_result(issued, info, response, container)
 
 
 @auth_router.post(
@@ -378,6 +450,99 @@ async def link_identity(
 )
 async def unlink_identity(provider: s.AuthProvider, auth: Caller, service: Service) -> s.Account:
     return to_account(await service.unlink_identity(auth, provider))
+
+
+@account_router.post(
+    "/phone/code",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send an SMS code to link or change this account's number",
+    responses={404: _P},
+)
+async def request_link_phone_code(
+    body: s.PhoneCodeRequest,
+    auth: Caller,
+    background: BackgroundTasks,
+    service: Service,
+    container: Container,
+) -> s.PhoneCodeSent:
+    issued = await SignInMethods(service).request_link_phone_code(auth, body.phone, body.region)
+    _flush_sms(background, service, container)
+    return _code_sent(issued)
+
+
+@account_router.put(
+    "/phone",
+    summary="Link (or replace) the number with its SMS code. Never moves it from another account",
+    responses={400: _P, 404: _P, 409: _P},
+)
+async def link_phone(body: s.PhoneLinkRequest, auth: Caller, service: Service) -> s.Account:
+    snapshot = await SignInMethods(service).link_phone(auth, body.phone, body.region, body.code)
+    return to_account(snapshot)
+
+
+@account_router.delete(
+    "/phone",
+    summary="Remove the number (never the last sign-in method)",
+    responses={404: _P, 409: _P},
+)
+async def unlink_phone(auth: Caller, service: Service) -> s.Account:
+    return to_account(await SignInMethods(service).unlink_phone(auth))
+
+
+@account_router.post(
+    "/email/code",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a code to add an email address to this account",
+    responses={409: _P},
+)
+async def request_add_email_code(
+    body: s.EmailRequest,
+    auth: Caller,
+    background: BackgroundTasks,
+    service: Service,
+    container: Container,
+) -> s.Accepted:
+    await SignInMethods(service).request_add_email_code(auth, body.email)
+    _flush_emails(background, service, container)
+    return s.Accepted()
+
+
+@account_router.put(
+    "/email",
+    summary="Add the email with its code (and a password if the account has none)",
+    responses={400: _P, 409: _P},
+)
+async def add_email(body: s.AddEmailRequest, auth: Caller, service: Service) -> s.Account:
+    snapshot = await SignInMethods(service).add_email(auth, body.email, body.code, body.password)
+    return to_account(snapshot)
+
+
+@account_router.post(
+    "/password/setup",
+    summary="Create a first password (verified email, no password yet, recent sign-in)",
+    responses={409: _P},
+)
+async def set_password(
+    body: s.SetPasswordRequest,
+    auth: Caller,
+    background: BackgroundTasks,
+    service: Service,
+    container: Container,
+) -> s.Account:
+    snapshot = await SignInMethods(service).set_password(auth, body.new_password)
+    _flush_emails(background, service, container)
+    return to_account(snapshot)
+
+
+@account_router.post(
+    "/password/removal",
+    summary="Remove the password (only if another sign-in method remains)",
+    responses={400: _P, 409: _P},
+)
+async def remove_password(
+    body: s.RemovePasswordRequest, auth: Caller, service: Service
+) -> s.Account:
+    return to_account(await SignInMethods(service).remove_password(auth, body.current_password))
 
 
 @account_router.post(

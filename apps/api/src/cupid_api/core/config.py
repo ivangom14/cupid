@@ -13,6 +13,15 @@ from sqlalchemy.engine import make_url
 from cupid_api import __version__
 
 AppEnv = Literal["development", "test", "staging", "production"]
+SmsProvider = Literal["disabled", "memory", "file", "twilio"]
+# Default regions for phone sign-in: Spain first, then EU/EEA, UK, Switzerland and the Americas
+# with Spanish-speaking communities. Operators narrow it (SMS_ALLOWED_REGIONS) as needed.
+DEFAULT_SMS_REGIONS = (
+    "ES", "PT", "FR", "IT", "DE", "AT", "BE", "NL", "LU", "IE", "DK", "SE", "FI", "PL",
+    "CZ", "GR", "RO", "BG", "HR", "SI", "SK", "HU", "EE", "LV", "LT", "MT", "CY", "NO",
+    "IS", "CH", "GB", "AD", "US", "CA", "MX", "AR", "CO", "CL", "PE", "UY", "EC", "VE",
+    "BO", "PY", "CR", "PA", "DO", "GT", "SV", "HN", "NI",
+)  # fmt: skip
 EmailBackend = Literal["smtp", "memory", "console"]
 
 # apps/api/.env, independent of the current working directory.
@@ -131,6 +140,29 @@ class Settings(BaseSettings):
     # Password of accounts created by the CLI/seed. Unset: the shared development password in
     # development/test; staging requires an explicit one, different from the shared one.
     test_account_password: SecretStr | None = None
+
+    # ---- phone sign-in (Phase 14B; ADR 0033) ----
+    # `disabled` (default): no phone method. `memory`: tests only (nothing leaves the process).
+    # `file`: development only, one text file per SMS under SMS_FILE_DIR (a local outbox, never
+    # the logs). `twilio`: real SMS (paid: needs explicit authorisation and the TWILIO_* values).
+    sms_provider: SmsProvider = "disabled"
+    sms_file_dir: Path = Path("var/sms-outbox")
+    sms_code_ttl_minutes: int = Field(default=10, ge=1, le=30)
+    # Minimum seconds between two codes for the same number (resend cooldown).
+    sms_resend_seconds: int = Field(default=60, ge=10, le=600)
+    # Codes per number per rolling 24 h (persisted: survives restarts) and for the whole service
+    # (cost guard against SMS pumping: when reached, nobody gets a code until the window rolls).
+    sms_per_number_daily: int = Field(default=10, ge=1, le=50)
+    sms_daily_cap: int = Field(default=500, ge=1)
+    # ISO 3166-1 alpha-2 regions whose MOBILE numbers are accepted (toll-fraud containment).
+    sms_allowed_regions: list[str] = Field(default_factory=lambda: list(DEFAULT_SMS_REGIONS))
+    sms_sender_name: str = "cupii"
+    twilio_account_sid: str | None = None
+    twilio_auth_token: SecretStr | None = None
+    # One of the two: a sender number in E.164 or a Messaging Service SID (recommended).
+    twilio_from_number: str | None = None
+    twilio_messaging_service_sid: str | None = None
+    twilio_timeout_seconds: float = Field(default=10.0, gt=0, le=30)
 
     # Empty list = provider disabled.
     apple_client_ids: list[str] = Field(default_factory=list)
@@ -325,6 +357,34 @@ class Settings(BaseSettings):
                 msg = "staging/production require EMAIL_FROM on a verified sending domain"
                 raise ValueError(msg)
         return self
+
+    @model_validator(mode="after")
+    def _phone_guard(self) -> Self:
+        """Phase 14B: no dev/test SMS backend outside its environment; a real one is complete."""
+        if self.sms_provider == "memory" and self.app_env != "test":
+            msg = "SMS_PROVIDER=memory is only allowed in test"
+            raise ValueError(msg)
+        if self.sms_provider == "file" and self.app_env != "development":
+            msg = "SMS_PROVIDER=file is only allowed in development"
+            raise ValueError(msg)
+        if self.sms_provider == "twilio":
+            token = self.twilio_auth_token.get_secret_value() if self.twilio_auth_token else ""
+            if not self.twilio_account_sid or not token:
+                msg = "SMS_PROVIDER=twilio requires TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN"
+                raise ValueError(msg)
+            if bool(self.twilio_from_number) == bool(self.twilio_messaging_service_sid):
+                msg = "set exactly one of TWILIO_FROM_NUMBER / TWILIO_MESSAGING_SERVICE_SID"
+                raise ValueError(msg)
+        regions = [r.strip().upper() for r in self.sms_allowed_regions if r.strip()]
+        if not regions or any(len(r) != 2 or not r.isalpha() for r in regions):
+            msg = "SMS_ALLOWED_REGIONS must list ISO 3166-1 alpha-2 codes"
+            raise ValueError(msg)
+        self.sms_allowed_regions = regions
+        return self
+
+    @property
+    def phone_auth_enabled(self) -> bool:
+        return self.sms_provider != "disabled"
 
     @model_validator(mode="after")
     def _moderation_guard(self) -> Self:

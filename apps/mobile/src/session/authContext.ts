@@ -9,6 +9,7 @@ import type {
   ConsentDecision,
   DocumentAcceptance,
   LegalDocument,
+  PhoneCodeSent,
   SessionInfo,
 } from '@/contracts/api.generated';
 
@@ -43,6 +44,15 @@ export interface AuthContextValue {
     provider: AuthProvider,
     acceptedDocuments?: DocumentAcceptance[],
   ): Promise<void>;
+  /** Código SMS para entrar o registrarse (la respuesta no revela si el número tiene cuenta). */
+  requestPhoneCode(phone: string, region: string): Promise<PhoneCodeSent>;
+  /** Inicia sesión o crea la cuenta (`documents_required` no gasta el código). */
+  verifyPhone(input: {
+    phone: string;
+    region: string;
+    code: string;
+    acceptedDocuments?: DocumentAcceptance[];
+  }): Promise<void>;
   forgotPassword(email: string): Promise<void>;
   resetPassword(email: string, code: string, newPassword: string): Promise<void>;
   getLegalDocuments(): Promise<LegalDocument[]>;
@@ -56,6 +66,15 @@ export interface AuthContextValue {
   listSessions(): Promise<SessionInfo[]>;
   revokeSession(sessionId: string): Promise<void>;
   revokeOtherSessions(): Promise<void>;
+  requestLinkPhoneCode(phone: string, region: string): Promise<PhoneCodeSent>;
+  linkPhone(phone: string, region: string, code: string): Promise<void>;
+  unlinkPhone(): Promise<void>;
+  requestAddEmailCode(email: string): Promise<void>;
+  /** `password` obligatoria si la cuenta aún no tiene contraseña. */
+  addEmail(email: string, code: string, password?: string): Promise<void>;
+  removePassword(currentPassword: string): Promise<void>;
+  /** Primera contraseña de una cuenta con correo verificado (exige un inicio de sesión reciente). */
+  setPassword(newPassword: string): Promise<void>;
   linkProvider(provider: AuthProvider): Promise<void>;
   unlinkProvider(provider: AuthProvider): Promise<void>;
   /**

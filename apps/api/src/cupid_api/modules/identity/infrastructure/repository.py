@@ -19,6 +19,7 @@ from cupid_api.modules.identity.infrastructure.models import (
     EmailChallengeModel,
     OidcNonceModel,
     PasswordCredentialModel,
+    PhoneChallengeModel,
     SecurityEventModel,
 )
 
@@ -173,6 +174,75 @@ class IdentityRepository:
         mine, total = (await self.s.execute(stmt)).one()
         return int(mine), int(total)
 
+    # ---- phone (Phase 14B)
+    async def account_by_phone(self, phone: str, *, lock: bool = False) -> AccountModel | None:
+        stmt = select(AccountModel).where(
+            AccountModel.phone == phone, AccountModel.deleted_at.is_(None)
+        )
+        if lock:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        return (await self.s.execute(stmt)).scalar_one_or_none()
+
+    async def active_phone_challenge(
+        self,
+        purpose: str,
+        phone_hash: bytes,
+        account_id: uuid.UUID | None,
+        *,
+        lock: bool = False,
+    ) -> PhoneChallengeModel | None:
+        stmt = select(PhoneChallengeModel).where(
+            PhoneChallengeModel.purpose == purpose,
+            PhoneChallengeModel.consumed_at.is_(None),
+        )
+        if account_id is None:
+            stmt = stmt.where(
+                PhoneChallengeModel.phone_hash == phone_hash,
+                PhoneChallengeModel.account_id.is_(None),
+            )
+        else:
+            stmt = stmt.where(PhoneChallengeModel.account_id == account_id)
+        if lock:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        return (await self.s.execute(stmt)).scalar_one_or_none()
+
+    async def supersede_phone_challenges(
+        self, purpose: str, phone_hash: bytes, account_id: uuid.UUID | None, now: datetime
+    ) -> None:
+        stmt = update(PhoneChallengeModel).where(
+            PhoneChallengeModel.purpose == purpose, PhoneChallengeModel.consumed_at.is_(None)
+        )
+        if account_id is None:
+            stmt = stmt.where(
+                PhoneChallengeModel.phone_hash == phone_hash,
+                PhoneChallengeModel.account_id.is_(None),
+            )
+        else:
+            stmt = stmt.where(PhoneChallengeModel.account_id == account_id)
+        await self.s.execute(stmt.values(consumed_at=now))
+
+    async def phone_sends_since(
+        self, phone_hash: bytes, since: datetime
+    ) -> tuple[int, datetime | None]:
+        """(codes sent to this number since `since`, time of the latest one)."""
+        stmt = select(func.count(), func.max(PhoneChallengeModel.created_at)).where(
+            PhoneChallengeModel.phone_hash == phone_hash,
+            PhoneChallengeModel.created_at > since,
+        )
+        count, latest = (await self.s.execute(stmt)).one()
+        return int(count), latest
+
+    async def phone_sends_total_since(self, since: datetime) -> int:
+        stmt = select(func.count()).where(PhoneChallengeModel.created_at > since)
+        return int((await self.s.execute(stmt)).scalar_one())
+
+    async def phone_failures_since(self, phone_hash: bytes, since: datetime) -> int:
+        stmt = select(func.coalesce(func.sum(PhoneChallengeModel.attempts), 0)).where(
+            PhoneChallengeModel.phone_hash == phone_hash,
+            PhoneChallengeModel.created_at > since,
+        )
+        return int((await self.s.execute(stmt)).scalar_one())
+
     # ---- nonces
     async def nonce_is_open(self, nonce_hash: bytes, now: datetime) -> bool:
         stmt = select(OidcNonceModel.id).where(
@@ -218,7 +288,12 @@ class IdentityRepository:
 
     # ---- erasure helpers
     async def delete_account_secrets(self, account_id: uuid.UUID) -> None:
-        for model in (EmailChallengeModel, AuthIdentityModel, PasswordCredentialModel):
+        for model in (
+            EmailChallengeModel,
+            AuthIdentityModel,
+            PasswordCredentialModel,
+            PhoneChallengeModel,
+        ):
             await self.s.execute(delete(model).where(model.account_id == account_id))
         await self.s.execute(
             delete(AuthRefreshTokenModel).where(

@@ -277,11 +277,44 @@ describe('AuthProvider', () => {
         apple: true,
         google: false,
         emailPassword: true,
+        phone: false,
+        phoneRegions: [],
       });
+      expect(
+        combineProviders({ ...SERVER_PROVIDERS, phone: true, phoneRegions: ['ES'] }, adapter),
+      ).toMatchObject({ phone: true, phoneRegions: ['ES'] });
       expect(combineProviders({ ...SERVER_PROVIDERS, apple: false }, adapter).apple).toBe(false);
       expect(combineProviders(SERVER_PROVIDERS, { ...adapter, supports: () => false }).apple).toBe(
         false,
       );
     });
+  });
+
+  it('teléfono: verifica, inicia sesión y actualiza los métodos de la cuenta', async () => {
+    const linked = {
+      ...ACCOUNT_A,
+      methods: {
+        ...ACCOUNT_A.methods,
+        phone: { hint: '+34 ••• ••• 678', linkedAt: '2026-12-01T00:00:00Z' },
+      },
+    };
+    const h = setup(async (url) => {
+      if (url.endsWith('/auth/phone/verify')) return fakeResponse({ body: authResult(1) });
+      if (url.endsWith('/account/phone') || url.endsWith('/account/password/setup')) {
+        return fakeResponse({ body: linked });
+      }
+      return fakeResponse();
+    });
+    const hook = await mount(h);
+    await act(() =>
+      hook.result.current.verifyPhone({ phone: '612345678', region: 'ES', code: '123456' }),
+    );
+    expect(hook.result.current.status).toBe('signedIn');
+    expect(h.store.value).toBe('refresh-1');
+    await act(() => hook.result.current.linkPhone('612345678', 'ES', '123456'));
+    expect(hook.result.current.account?.methods.phone?.hint).toBe('+34 ••• ••• 678');
+    expect(h.calls('/account/phone')[0]?.[1].method).toBe('PUT');
+    await act(() => hook.result.current.setPassword('una-contraseña-larga'));
+    expect(h.calls('/account/password/setup')[0]?.[1].method).toBe('POST');
   });
 });
