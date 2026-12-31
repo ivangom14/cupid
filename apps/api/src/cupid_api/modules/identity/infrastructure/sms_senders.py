@@ -21,6 +21,18 @@ from cupid_api.modules.identity.application.ports import OutboundSms, SmsDeliver
 logger = logging.getLogger("cupid_api.identity.sms")
 
 
+# httpx logs every request URL at INFO (here it carries the Twilio Account SID): keep it quiet.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def _error_code(response: httpx.Response) -> int | None:
+    try:
+        code = response.json().get("code")
+    except (ValueError, AttributeError):
+        return None
+    return code if isinstance(code, int) and not isinstance(code, bool) else None
+
+
 class MemorySmsSender:
     def __init__(self) -> None:
         self.outbox: list[OutboundSms] = []
@@ -85,9 +97,15 @@ class TwilioSmsSender:
             )
             raise SmsDeliveryError("transport") from None
         if response.status_code >= 400:
+            # Only Twilio's numeric error code (e.g. 21608 = unverified number on a trial
+            # account): never its message, which can quote the destination number.
             logger.warning(
                 "sms refused by the provider",
-                extra={"kind": message.kind, "status": response.status_code},
+                extra={
+                    "kind": message.kind,
+                    "status": response.status_code,
+                    "provider_code": _error_code(response),
+                },
             )
             raise SmsDeliveryError(f"status {response.status_code}")
         logger.info("sms accepted by the provider", extra={"kind": message.kind})

@@ -113,6 +113,25 @@ async def test_twilio_errors_raise_without_leaking(
         assert secret not in str(exc.value)
 
 
+async def test_twilio_error_code_is_logged_without_the_message(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400, json={"code": 21608, "message": f"The number {TO} is unverified."}
+        )
+
+    with pytest.raises(SmsDeliveryError):
+        await _twilio(handler).send(OutboundSms(TO, "Tu código es 123456"))
+    refused = [r for r in caplog.records if r.getMessage() == "sms refused by the provider"]
+    assert refused[0].__dict__["provider_code"] == 21608
+    logs = " ".join(f"{r.getMessage()} {r.__dict__}" for r in caplog.records)
+    assert TO not in logs
+    assert "AC123" not in logs  # httpx request lines (with the Account SID) stay quiet
+
+
 async def test_twilio_transport_failure_raises_delivery_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
