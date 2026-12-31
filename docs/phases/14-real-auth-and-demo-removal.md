@@ -49,6 +49,7 @@ Que la app solo tenga acceso real (correo + contraseña, verificación, recupera
 
 ### Bloque 5 — Portada animada y casillas legales (petición del propietario tras probar en el iPhone)
 - `features/auth/LandingHero.tsx`: escena breve en bucle tipo *reel* (2 parejas ilustradas × 3 tiempos de 2,8 s): «Tus amistades proponen» → «La comunidad: ¡Flechazo!» → «Y tú decides» (las polaroids se juntan y aparece «¡Hola!»), con círculos de color en movimiento sobre fondo noche. Solo personajes ilustrados (`Portrait`; se añaden Noa y Leo a `illustratedPeople.ts`), nunca fotos; todo en el hilo de UI con Reanimated; con «reducir movimiento», fotograma fijo y texto completo; accesible como una imagen con descripción. Comprobado en Chromium a 390×844 y 320×568.
+- «Continuar con Apple» y «Continuar con Google» se muestran siempre (petición del propietario); sin credenciales quedan **desactivados** con el aviso «Muy pronto podrás entrar con … De momento, usa tu correo.». Nada se simula: un botón inactivo no llama a ningún proveedor ni a la API.
 - Las casillas de aceptación ya no muestran «Versión … · borrador»; la versión y la marca de borrador siguen en «Leer los documentos» (`/auth/legal`), como exige la regla de textos provisionales.
 
 ## Módulos y archivos relevantes

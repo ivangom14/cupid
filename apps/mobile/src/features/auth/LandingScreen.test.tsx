@@ -13,13 +13,11 @@ beforeEach(() => jest.clearAllMocks());
 const press = async (id: string) => fireEvent.press(await screen.findByTestId(id));
 
 describe('LandingScreen', () => {
-  it('muestra correo, ya tengo cuenta, aviso 18+ y enlace legal; sin sociales ni demo si no hay', async () => {
+  it('muestra correo, ya tengo cuenta, aviso 18+ y enlace legal; sin demo', async () => {
     await renderAuth(<LandingScreen />);
     expect(await screen.findByTestId('continue-email')).toBeTruthy();
     expect(screen.getByTestId('have-account')).toBeTruthy();
     expect(screen.getByTestId('adult-notice')).toHaveTextContent(/18/);
-    expect(screen.queryByTestId('social-apple')).toBeNull();
-    expect(screen.queryByTestId('social-google')).toBeNull();
     expect(screen.queryByTestId('enter-demo')).toBeNull();
     await press('legal-link');
     expect(router.push).toHaveBeenCalledWith('/auth/legal');
@@ -31,6 +29,19 @@ describe('LandingScreen', () => {
     expect(hero.props.accessibilityLabel).toMatch(/la comunidad dice ¡Flechazo! y tú decides/);
     // Los personajes son ilustraciones (Portrait), nunca ProfilePhoto.
     expect(screen.queryByTestId('profile-photo')).toBeNull();
+  });
+
+  it('sin credenciales muestra Apple y Google desactivados, con aviso, y no llama a nada', async () => {
+    const { auth } = await renderAuth(<LandingScreen />);
+    const apple = await screen.findByTestId('social-apple');
+    const google = screen.getByTestId('social-google');
+    expect(apple).toBeDisabled();
+    expect(google).toBeDisabled();
+    expect(screen.getByTestId('social-coming-soon')).toHaveTextContent(
+      'Muy pronto podrás entrar con Apple y Google. De momento, usa tu correo.',
+    );
+    fireEvent.press(google);
+    expect(auth.signInWithProvider).not.toHaveBeenCalled();
   });
 
   it('navega a registro y a iniciar sesión', async () => {
@@ -45,8 +56,9 @@ describe('LandingScreen', () => {
     await renderAuth(<LandingScreen />, {
       providers: { apple: true, google: false, emailPassword: true },
     });
-    expect(await screen.findByTestId('social-apple')).toBeTruthy();
-    expect(screen.queryByTestId('social-google')).toBeNull();
+    expect(await screen.findByTestId('social-apple')).not.toBeDisabled();
+    expect(screen.getByTestId('social-google')).toBeDisabled();
+    expect(screen.getByTestId('social-coming-soon')).toHaveTextContent(/entrar con Google\./);
   });
 
   it('no ofrece demo ni perfiles ficticios (Fase 14)', async () => {

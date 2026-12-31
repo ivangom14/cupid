@@ -19,6 +19,13 @@ const PROVIDER_LABEL: Record<AuthProvider, string> = {
   google: 'Continuar con Google',
 };
 
+const PROVIDER_NAME: Record<AuthProvider, string> = { apple: 'Apple', google: 'Google' };
+
+/** Aviso bajo los botones mientras algún proveedor no está activo en este entorno. */
+function soonNotice(pending: AuthProvider[]): string {
+  return `Muy pronto podrás entrar con ${pending.map((p) => PROVIDER_NAME[p]).join(' y ')}. De momento, usa tu correo.`;
+}
+
 const SIGN_OUT_NOTICE = {
   retrying:
     'Has cerrado sesión en este dispositivo, pero no hemos podido contactar con el servidor. Lo reintentaremos al recuperar la conexión.',
@@ -54,7 +61,10 @@ export function LandingScreen() {
 
   const mandatory = docs;
   const canConfirm = mandatory.length > 0 && mandatory.every((d) => accepted.has(d.kind));
-  const showSocial = providers.apple || providers.google;
+  // Los botones se muestran siempre; los que aún no tienen credenciales quedan desactivados (nada
+  // se simula: pulsar uno inactivo no hace nada).
+  const unavailable = (['apple', 'google'] as const).filter((p) => !providers[p]);
+  const soon = unavailable.length > 0 ? soonNotice(unavailable) : null;
 
   return (
     <AuthScreen
@@ -107,23 +117,31 @@ export function LandingScreen() {
       ) : (
         <>
           <LandingHero compact={height < 700} width={width} />
-          {showSocial ? (
-            <View style={styles.block}>
-              {(['apple', 'google'] as const)
-                .filter((p) => providers[p])
-                .map((p) => (
-                  <Button
-                    key={p}
-                    label={PROVIDER_LABEL[p]}
-                    variant="secondary"
-                    size="lg"
-                    loading={busy}
-                    onPress={() => void social(p)}
-                    testID={`social-${p}`}
-                  />
-                ))}
-            </View>
-          ) : null}
+          <View style={styles.block}>
+            {(['apple', 'google'] as const).map((p) => (
+              <Button
+                key={p}
+                label={PROVIDER_LABEL[p]}
+                variant="secondary"
+                size="lg"
+                loading={busy && providers[p]}
+                disabled={!providers[p]}
+                accessibilityHint={providers[p] ? undefined : (soon ?? undefined)}
+                onPress={() => void social(p)}
+                testID={`social-${p}`}
+              />
+            ))}
+            {soon ? (
+              <AppText
+                variant="caption"
+                tone="muted"
+                style={styles.center}
+                testID="social-coming-soon"
+              >
+                {soon}
+              </AppText>
+            ) : null}
+          </View>
           <AppText variant="caption" tone="muted" testID="adult-notice">
             cupii es solo para mayores de {brand.minAge} años.
           </AppText>
@@ -141,4 +159,5 @@ export function LandingScreen() {
 
 const styles = StyleSheet.create({
   block: { gap: spacing.md },
+  center: { textAlign: 'center' },
 });
