@@ -2,6 +2,14 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2026-12-31 · Fase 14 — Cierre con solo correo y teléfono
+
+Detalle: [phases/14 §Cierre](phases/14-real-auth-and-demo-removal.md#cierre-de-la-fase-14-solo-correo-y-teléfono-2026-12-31), [ADR 0033 (adenda)](decisions/0033-telefono-y-vinculacion-de-metodos.md#adenda-2026-12-31-solo-correo-y-teléfono-visibles-al-cerrar-la-fase-14).
+- **Solo correo y teléfono en la app**: Apple/Google ocultos con un interruptor (`config/authMethods.ts`), sin cambios en la API; una identidad ya vinculada se puede seguir quitando.
+- **Portada sin desplazamiento**: teléfono y correo en el pie fijo; la escena animada se ajusta al hueco libre (176–300 px) o se omite.
+- **Log de SMS**: código de error de Twilio (`provider_code`) y sin la URL de `httpx` con el Account SID. Twilio *trial* no admite texto propio (572006).
+- Sin dependencias nuevas.
+
 ## 2026-12-31 · Fase 14 (bloque 14B) — Teléfono con código SMS y vinculación de métodos de acceso
 
 Sin commit (pendiente de validación). Detalle: [phases/14 §14B](phases/14-real-auth-and-demo-removal.md#bloque-14b--teléfono-sms-y-vinculación-de-métodos-de-acceso-encargo-del-2026-12-31), [ADR 0033](decisions/0033-telefono-y-vinculacion-de-metodos.md).

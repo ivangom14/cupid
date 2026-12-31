@@ -11,7 +11,18 @@ import { PhoneMethodScreen } from './PhoneMethodScreen';
 
 jest.mock('expo-router', () => require('@/features/auth/testSupport').routerMock);
 
-beforeEach(() => jest.clearAllMocks());
+// Apple/Google visibles para cubrir su código (en la app están ocultos: config/authMethods).
+const mockSocial = { visible: true };
+jest.mock('@/config/authMethods', () => ({
+  get SOCIAL_SIGN_IN_VISIBLE() {
+    return mockSocial.visible;
+  },
+}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSocial.visible = true;
+});
 
 const press = async (id: string) => fireEvent.press(await screen.findByTestId(id));
 const type = async (id: string, text: string) =>
@@ -27,6 +38,7 @@ const providers = {
   phone: true,
   phoneRegions: ['ES'],
 };
+const GOOGLE = { provider: 'google' as const, emailHint: null, linkedAt: '2026-12-01T00:00:00Z' };
 const PHONE = { hint: '+34 ••• ••• 678', linkedAt: '2026-12-01T00:00:00Z' };
 const phoneOnly = account({
   email: null,
@@ -48,6 +60,18 @@ describe('Métodos de acceso', () => {
     expect(router.push).toHaveBeenCalledWith('/account/email');
     await press('edit-phone');
     expect(router.push).toHaveBeenCalledWith('/account/phone');
+  });
+
+  it('con Apple/Google ocultos solo se ve una identidad ya vinculada (para poder quitarla)', async () => {
+    mockSocial.visible = false;
+    const a = account();
+    await renderAuth(<AccountScreen />, {
+      ...signedIn(account({ methods: { ...a.methods, identities: [GOOGLE] } })),
+      providers,
+    });
+    expect(await screen.findByTestId('method-google')).toBeTruthy();
+    expect(screen.queryByTestId('method-apple')).toBeNull();
+    expect(screen.queryByTestId('link-apple')).toBeNull();
   });
 
   it('quitar el número pide confirmación', async () => {

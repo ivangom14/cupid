@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Chip, FieldErrorText, PasswordField, Sheet } from '@/components';
+import { SOCIAL_SIGN_IN_VISIBLE } from '@/config/authMethods';
 import { spacing } from '@/design';
 import { errorCode, type Account, type AuthProvider } from '@/domain/auth';
 import { useSubmit } from '@/features/auth/useSubmit';
@@ -199,7 +200,10 @@ export function SignInMethodsSection({ account }: { account: Account }) {
         ) : null}
       </Card>
 
-      {PROVIDERS.map((p) => {
+      {PROVIDERS.filter(
+        // Apple/Google ocultos por ahora (config/authMethods): solo se ve una identidad ya vinculada.
+        (p) => SOCIAL_SIGN_IN_VISIBLE || account.methods.identities.some((i) => i.provider === p),
+      ).map((p) => {
         const identity = account.methods.identities.find((i) => i.provider === p);
         const name = PROVIDER_NAME[p];
         return (

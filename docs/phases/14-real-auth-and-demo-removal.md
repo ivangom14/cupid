@@ -178,6 +178,12 @@ Preparación: `make services && make api` y `make app` (o `make mobile-web`), Ma
 | T27 | Cuenta con un único método | No se ofrece «Quitar»; se explica que es tu único método |
 | T28 | En iPhone (Safari) a tamaño pequeño | Los métodos se ven sin desplazarse; el código SMS se autocompleta desde Mensajes (solo con SMS real) |
 
+### Cierre de la Fase 14: solo correo y teléfono (2026-12-31)
+- Decisión del propietario: la app solo muestra **correo** y **teléfono**. Apple/Google ocultos con `SOCIAL_SIGN_IN_VISIBLE = false` (`apps/mobile/src/config/authMethods.ts`); la API no cambia. En «Métodos de acceso» solo se ve una identidad Apple/Google ya vinculada (para desvincularla).
+- Portada sin desplazamiento: teléfono, «o», correo e «iniciar sesión» en el pie fijo; la escena animada mide el hueco libre (área de contenido menos el aviso legal) y se ajusta de 176 a 300 px, o se omite si no cabe (el aviso legal queda centrado). Sustituye al corte fijo de 640 px.
+- SMS: el log de la API incluye el código de error de Twilio (`provider_code`) y deja de registrar la URL de `httpx` (con el Account SID). Con la cuenta *trial* de Twilio el propietario obtuvo 572006 (solo plantillas fijas): para SMS reales hace falta una cuenta de pago u otro proveedor autorizado.
+- Resultados reales: `make check-mobile` exit 0, Jest **1289 pasadas** + 1 omitida (114 suites); pruebas del adaptador SMS y del teléfono en la API 61/61. **Emulado** (Chromium, API de desarrollo con `SMS_PROVIDER=file`, BD desechable borrada después): sin desplazamiento a 320×568, 375×667, 360×740, 390×844 y 430×932; escena de 300 px a partir de 390×844, de 189 px a 360×740 y omitida a 375×667 y 320×568; sin botones de Apple/Google. **No probado en un teléfono físico.**
+
 ## Limitaciones
 - **No probado con proveedores reales**: SMTP real, Google y Apple requieren cuentas y credenciales que no existen. Google en iOS/Android requiere *development build* (EAS).
 - Apple: sin flujo web/Android, sin revocación de token al eliminar la cuenta (requiere clave `.p8`), sin registro del dominio para el relé privado.

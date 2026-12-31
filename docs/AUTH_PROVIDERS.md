@@ -4,6 +4,8 @@ Estado real a 2026-12-30. Decisiones: [ADR 0013](decisions/0013-identidad-integr
 
 ## Resumen
 
+> **Visible en la app (decisión del 2026-12-31):** solo correo y teléfono. Apple y Google están implementados pero ocultos con `SOCIAL_SIGN_IN_VISIBLE` en `apps/mobile/src/config/authMethods.ts` ([ADR 0033, adenda](decisions/0033-telefono-y-vinculacion-de-metodos.md#adenda-2026-12-31-solo-correo-y-teléfono-visibles-al-cerrar-la-fase-14)).
+
 | Método | Código | Probado | Qué falta para usarlo de verdad |
 |---|---|---|---|
 | Correo + contraseña | ✅ API + app (iOS, Android, web) | ✅ automático (pytest con PostgreSQL real, Jest) | Un relé SMTP real para los códigos (abajo). En local: Mailpit. |
@@ -89,7 +91,7 @@ Datos que se guardan: solo `proveedor:sujeto` (identificador estable de Apple), 
 | `disabled` | todos (por defecto) | Sin método teléfono (404 `provider_disabled`). |
 | `memory` | solo `test` | Guarda los SMS en memoria del proceso (pruebas). |
 | `file` | solo `development` | Escribe un fichero por SMS en `SMS_FILE_DIR` (`var/sms-outbox/` por defecto, permisos 600). Para probar en local: lee el código de ese fichero. **Nunca** en los logs. |
-| `twilio` | staging/producción (y desarrollo si lo autorizas) | SMS reales por la API *Messages* de Twilio. **De pago.** |
+| `twilio` | staging/producción (y desarrollo si lo autorizas) | SMS reales por la API *Messages* de Twilio. **De pago.** Una cuenta de prueba (*trial*) **no sirve**: solo envía plantillas fijas de Twilio y rechaza el texto de cupii con el error 572006. El log de la API indica el código de error de Twilio (`provider_code`), nunca su mensaje ni el número. |
 
 Variables (todas en `apps/api/.env.example`):
 

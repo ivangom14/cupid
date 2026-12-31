@@ -35,13 +35,33 @@ const STATIC_CAPTION = 'Tus amistades proponen, la comunidad vota y tú decides'
 const A11Y_LABEL =
   'Animación: tus amistades proponen una pareja, la comunidad dice ¡Flechazo! y tú decides.';
 
+/** Alturas mínima y máxima de la escena; por debajo de la mínima no se muestra. */
+export const HERO_MIN_HEIGHT = 176;
+export const HERO_MAX_HEIGHT = 300;
+
 interface Sizes {
   stage: number;
   card: number;
+  cardsTop: number;
+  flechazo: number;
+  helloBottom: number;
 }
 
-function sizesFor(compact: boolean): Sizes {
-  return compact ? { stage: 176, card: 72 } : { stage: 300, card: 128 };
+/**
+ * Tamaños proporcionales a la altura disponible (de 176 a 300 px, interpolados). Por debajo de 176
+ * los nombres de las tarjetas se cortan y el Flechazo los tapa: la escena no se muestra.
+ */
+function sizesFor(height: number): Sizes {
+  const stage = Math.round(Math.min(HERO_MAX_HEIGHT, Math.max(HERO_MIN_HEIGHT, height)));
+  const k = (stage - HERO_MIN_HEIGHT) / (HERO_MAX_HEIGHT - HERO_MIN_HEIGHT);
+  const lerp = (a: number, b: number) => Math.round(a + (b - a) * k);
+  return {
+    stage,
+    card: lerp(72, 128),
+    cardsTop: lerp(spacing.sm, spacing.xl),
+    flechazo: lerp(40, 52),
+    helloBottom: lerp(spacing.xxxl + spacing.xxs, spacing.huge + spacing.xxs),
+  };
 }
 
 /** Tiempo local (0–3) de la pareja `index`; fuera de su ventana, -1. */
@@ -201,10 +221,10 @@ function Caption({ t, beat, text }: { t: SharedValue<number>; beat: number; text
   );
 }
 
-export function LandingHero({ compact, width }: { compact: boolean; width: number }) {
+export function LandingHero({ height, width }: { height: number; width: number }) {
   const reduced = useReducedMotion();
   const t = useSharedValue(reduced ? 2.6 : 0);
-  const { stage, card } = sizesFor(compact);
+  const { stage, card, cardsTop, flechazo, helloBottom } = sizesFor(height);
 
   useEffect(() => {
     if (reduced) {
@@ -236,16 +256,12 @@ export function LandingHero({ compact, width }: { compact: boolean; width: numbe
         {pairs.map(([a, b], i) =>
           a && b ? (
             <View key={a.name} style={StyleSheet.absoluteFill} pointerEvents="none">
-              <View style={[styles.cards, { top: compact ? spacing.sm : spacing.xl }]}>
+              <View style={[styles.cards, { top: cardsTop }]}>
                 <Polaroid person={a} width={card} side={-1} t={t} index={i} stageWidth={width} />
                 <Polaroid person={b} width={card} side={1} t={t} index={i} stageWidth={width} />
               </View>
-              <Flechazo t={t} index={i} size={compact ? 40 : 52} />
-              <Hello
-                t={t}
-                index={i}
-                bottom={compact ? spacing.xxxl + spacing.xxs : spacing.huge + spacing.xxs}
-              />
+              <Flechazo t={t} index={i} size={flechazo} />
+              <Hello t={t} index={i} bottom={helloBottom} />
             </View>
           ) : null,
         )}

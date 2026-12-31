@@ -12,7 +12,18 @@ import { SessionsScreen } from './SessionsScreen';
 
 jest.mock('expo-router', () => require('@/features/auth/testSupport').routerMock);
 
-beforeEach(() => jest.clearAllMocks());
+// Apple/Google visibles para cubrir su código (en la app están ocultos: config/authMethods).
+const mockSocial = { visible: true };
+jest.mock('@/config/authMethods', () => ({
+  get SOCIAL_SIGN_IN_VISIBLE() {
+    return mockSocial.visible;
+  },
+}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSocial.visible = true;
+});
 
 const press = async (id: string) => fireEvent.press(await screen.findByTestId(id));
 const type = async (id: string, text: string) =>

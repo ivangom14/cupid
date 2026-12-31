@@ -44,3 +44,13 @@ cupii ofrecía correo + contraseña y Apple/Google (OIDC, inactivos sin credenci
 - `AuthProviders` añade `phone` y `phoneRegions`; `Account.methods` añade `phone { hint, linkedAt }` (número enmascarado).
 - Para producción hace falta contratar un proveedor (p. ej. Twilio con Messaging Service y registro de remitente), lo que tiene coste y requiere autorización. Hasta entonces el método aparece desactivado.
 - Limitaciones: sin verificación de que el número no sea reciclado por el operador (un número reasignado da acceso a la cuenta anterior: se mitigará con avisos y caducidad cuando haya datos); sin límite por dispositivo (no hay identificador de dispositivo fiable sin atestación); sin CAPTCHA.
+
+## Adenda (2026-12-31): solo correo y teléfono visibles al cerrar la Fase 14
+
+Decisión del propietario: hasta nuevo aviso la app solo ofrece **correo** y **teléfono**. Apple y Google siguen implementados y probados (API y app), pero se ocultan con un único interruptor del cliente, `SOCIAL_SIGN_IN_VISIBLE = false` en `apps/mobile/src/config/authMethods.ts`:
+
+- La portada solo muestra «Continuar con teléfono» y «Continuar con correo», ambos en el pie fijo, sin desplazamiento; la escena animada ocupa el hueco libre (de 176 a 300 px) y se omite si no cabe.
+- «Métodos de acceso» no ofrece vincular Apple/Google; una identidad ya vinculada se sigue mostrando para poder desvincularla.
+- La API no cambia: `/auth/providers` sigue informando `apple`/`google` según sus credenciales. Reactivarlos = poner el interruptor a `true` (y configurar credenciales); sus pruebas siguen ejecutándose con el interruptor encendido.
+- Twilio en cuenta de prueba no sirve para cupii: solo admite plantillas fijas (error 572006, «Invalid template name»), no texto propio. Para SMS reales hace falta una cuenta de pago o el proveedor que se autorice.
+

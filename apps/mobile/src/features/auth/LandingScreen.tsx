@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText, Button } from '@/components';
+import { SOCIAL_SIGN_IN_VISIBLE } from '@/config/authMethods';
 import { brand } from '@/config/brand';
 import type { AuthProviders } from '@/contracts/api.generated';
 import { colors, spacing } from '@/design';
@@ -11,7 +12,7 @@ import { useAuth } from '@/session/authContext';
 
 import { AuthScreen } from './AuthScreen';
 import { DocumentChecks } from './DocumentChecks';
-import { LandingHero } from './LandingHero';
+import { HERO_MAX_HEIGHT, HERO_MIN_HEIGHT, LandingHero } from './LandingHero';
 import { mandatoryChecks, toAcceptances, toggled } from './documents';
 import { useSubmit } from './useSubmit';
 
@@ -26,8 +27,8 @@ const joined = (items: string[], last: string) =>
 /** Aviso bajo los botones mientras algún método no está activo en este entorno. */
 function soonNotice(providers: AuthProviders): string | null {
   const off = [
-    providers.apple ? null : 'Apple',
-    providers.google ? null : 'Google',
+    SOCIAL_SIGN_IN_VISIBLE && !providers.apple ? 'Apple' : null,
+    SOCIAL_SIGN_IN_VISIBLE && !providers.google ? 'Google' : null,
     providers.phone ? null : 'teléfono',
     providers.emailPassword ? null : 'correo',
   ].filter((name): name is string => name !== null);
@@ -47,8 +48,6 @@ const SIGN_OUT_NOTICE = {
     'Has cerrado sesión en este dispositivo, pero no hemos podido avisar al servidor. Al volver a entrar puedes revisar tus sesiones abiertas.',
 };
 
-const MIN_HERO_HEIGHT = 640;
-
 /** Pantalla de acceso (`/auth`). */
 export function LandingScreen() {
   const router = useRouter();
@@ -57,7 +56,13 @@ export function LandingScreen() {
   const [pending, setPending] = useState<AuthProvider | null>(null);
   const [docs, setDocs] = useState<LegalDocument[]>([]);
   const [accepted, setAccepted] = useState<ReadonlySet<ConsentKind>>(new Set());
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  // Hueco libre que deja el resto de la pantalla: la escena se ajusta a él (sin scroll) y, si no
+  // cabe ni a su tamaño mínimo, se omite.
+  const [free, setFree] = useState(0);
+  const [rest, setRest] = useState(0);
+  const heroHeight = Math.min(HERO_MAX_HEIGHT, free - rest - spacing.lg);
+  const showHero = heroHeight >= HERO_MIN_HEIGHT;
 
   const social = async (provider: AuthProvider, withDocs?: LegalDocument[]) => {
     const result = await run(() =>
@@ -105,13 +110,24 @@ export function LandingScreen() {
       }
       beforePrimary={
         pending ? null : (
-          <View style={styles.divider} testID="or-divider">
-            <View style={styles.line} />
-            <AppText variant="caption" tone="muted">
-              o
-            </AppText>
-            <View style={styles.line} />
-          </View>
+          <>
+            <Button
+              label="Continuar con teléfono"
+              variant="secondary"
+              size="lg"
+              disabled={!providers.phone}
+              accessibilityHint={hintFor(providers.phone)}
+              onPress={() => router.push('/auth/phone')}
+              testID="continue-phone"
+            />
+            <View style={styles.divider} testID="or-divider">
+              <View style={styles.line} />
+              <AppText variant="caption" tone="muted">
+                o
+              </AppText>
+              <View style={styles.line} />
+            </View>
+          </>
         )
       }
       secondary={
@@ -144,52 +160,59 @@ export function LandingScreen() {
         </View>
       ) : (
         <>
-          {/* En pantallas muy bajas (p. ej. 320×568) la escena desplazaría los métodos de acceso
-              fuera de la vista: se omite y quedan el eslogan y todos los botones a la vista. */}
-          {height >= MIN_HERO_HEIGHT ? <LandingHero compact={height < 700} width={width} /> : null}
-          <View style={styles.block}>
-            {(['apple', 'google'] as const).map((p) => (
-              <Button
-                key={p}
-                label={PROVIDER_LABEL[p]}
-                variant="secondary"
-                size="lg"
-                loading={busy && providers[p]}
-                disabled={!providers[p]}
-                accessibilityHint={hintFor(providers[p])}
-                onPress={() => void social(p)}
-                testID={`social-${p}`}
-              />
-            ))}
-            <Button
-              label="Continuar con teléfono"
-              variant="secondary"
-              size="lg"
-              disabled={!providers.phone}
-              accessibilityHint={hintFor(providers.phone)}
-              onPress={() => router.push('/auth/phone')}
-              testID="continue-phone"
-            />
-            {soon ? (
-              <AppText
-                variant="caption"
-                tone="muted"
-                style={styles.center}
-                testID="social-coming-soon"
-              >
-                {soon}
-              </AppText>
-            ) : null}
+          {/* Todo el hueco libre entre la cabecera y el pie: la escena ocupa lo que dejan el aviso
+              legal y los separadores (de 176 a 300 px) y, si no cabe, se omite y el aviso queda
+              centrado. Se miden el hueco y el aviso, nunca la propia escena: no hay oscilación. */}
+          <View
+            style={styles.free}
+            testID="hero-slot"
+            onLayout={(e) => setFree(Math.floor(e.nativeEvent.layout.height))}
+          >
+            {showHero ? <LandingHero height={heroHeight} width={width} /> : null}
+            <View
+              style={styles.rest}
+              onLayout={(e) => setRest(Math.ceil(e.nativeEvent.layout.height))}
+            >
+              {SOCIAL_SIGN_IN_VISIBLE ? (
+                <View style={styles.block}>
+                  {(['apple', 'google'] as const).map((p) => (
+                    <Button
+                      key={p}
+                      label={PROVIDER_LABEL[p]}
+                      variant="secondary"
+                      size="lg"
+                      loading={busy && providers[p]}
+                      disabled={!providers[p]}
+                      accessibilityHint={hintFor(providers[p])}
+                      onPress={() => void social(p)}
+                      testID={`social-${p}`}
+                    />
+                  ))}
+                </View>
+              ) : null}
+              {soon ? (
+                <AppText
+                  variant="caption"
+                  tone="muted"
+                  style={styles.center}
+                  testID="social-coming-soon"
+                >
+                  {soon}
+                </AppText>
+              ) : null}
+              <View style={styles.legal}>
+                <AppText variant="caption" tone="muted" testID="adult-notice">
+                  cupii es solo para mayores de {brand.minAge} años.
+                </AppText>
+                <Button
+                  label="Condiciones de uso y aviso de privacidad"
+                  variant="ghost"
+                  onPress={() => router.push('/auth/legal')}
+                  testID="legal-link"
+                />
+              </View>
+            </View>
           </View>
-          <AppText variant="caption" tone="muted" testID="adult-notice">
-            cupii es solo para mayores de {brand.minAge} años.
-          </AppText>
-          <Button
-            label="Condiciones de uso y aviso de privacidad"
-            variant="ghost"
-            onPress={() => router.push('/auth/legal')}
-            testID="legal-link"
-          />
         </>
       )}
     </AuthScreen>
@@ -201,4 +224,8 @@ const styles = StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   center: { textAlign: 'center' },
+  // Ocupa el espacio libre del área de contenido (que ya llena la pantalla) para medirlo.
+  free: { flex: 1, justifyContent: 'center', gap: spacing.lg },
+  rest: { gap: spacing.lg },
+  legal: { alignItems: 'center' },
 });
