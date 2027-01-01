@@ -47,6 +47,14 @@ export function setForbiddenHandler(fn) {
   onForbidden = fn;
 }
 
+/** @type {() => void} */
+let onMfaRequired = () => {};
+
+/** Se invoca si la sesión deja de estar verificada (403 `admin_mfa_required`). @param {() => void} fn */
+export function setMfaRequiredHandler(fn) {
+  onMfaRequired = fn;
+}
+
 /** @param {() => void} fn */
 export function setAuthLostHandler(fn) {
   onAuthLost = fn;
@@ -164,6 +172,7 @@ export async function request(method, path, opts = {}) {
   if (!res.ok) {
     const err = await toError(res);
     if (err.code === 'admin_forbidden' && path !== '/admin/me') onForbidden();
+    if (err.code === 'admin_mfa_required' && path !== '/admin/me') onMfaRequired();
     throw err;
   }
   if (opts.blob) return res.blob();

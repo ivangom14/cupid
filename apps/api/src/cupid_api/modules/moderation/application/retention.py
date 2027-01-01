@@ -13,6 +13,8 @@ from cupid_api.modules.moderation.application import audit
 from cupid_api.modules.moderation.application.actions import reconcile_actions
 from cupid_api.modules.moderation.application.context import AUDIT_RETENTION_DAYS
 from cupid_api.modules.moderation.infrastructure.models import (
+    ActionModel,
+    CaseModel,
     CaseNoteModel,
     EvidenceModel,
     ReportModel,
@@ -75,6 +77,17 @@ async def purge_evidence(
                 .values(description=None)
             )
         ).rowcount  # type: ignore[attr-defined]
+        # Internal justifications are free text about people: same retention as notes.
+        await session.execute(
+            sa.update(ActionModel)
+            .where(ActionModel.case_id.in_(case_ids), ActionModel.justification.is_not(None))
+            .values(justification=None)
+        )
+        await session.execute(
+            sa.update(CaseModel)
+            .where(CaseModel.id.in_(case_ids))
+            .values(resolution_justification=None)
+        )
     return {
         "evidencePurged": len(due),
         "photoHoldsReleased": released,

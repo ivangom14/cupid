@@ -45,6 +45,22 @@ export async function accountView(ctx, root, id) {
     h('section', { 'aria-labelledby': 'h-est' }, h('h2', { id: 'h-est', text: 'Estado' }), dl([['Id', a.accountId], ['Estado', a.status]])),
     h(
       'section',
+      { 'aria-labelledby': 'h-hist-c' },
+      h('h2', { id: 'h-hist-c', text: 'Denuncias y bloqueos (solo recuentos)' }),
+      dl([
+        [
+          'Denuncias recibidas',
+          Object.keys(a.reportsReceivedByCategory).length
+            ? Object.entries(a.reportsReceivedByCategory).map(([k, n]) => `${label.category(k)}: ${n}`).join(' · ')
+            : 'Ninguna',
+        ],
+        ['Denuncias hechas', String(a.reportsMade)],
+        ['Bloqueos hechos (en vigor)', String(a.blocksMade)],
+        ['Bloqueos recibidos (en vigor)', String(a.blocksReceived)],
+      ])
+    ),
+    h(
+      'section',
       { 'aria-labelledby': 'h-rest' },
       h('h2', { id: 'h-rest', text: `Restricciones activas (${a.restrictions.length})` }),
       a.restrictions.length ? h('ul', { class: 'cards' }, a.restrictions.map((/** @type {any} */ r) => h('li', { class: 'card' }, renderValue(r)))) : h('p', { class: 'empty', text: 'Sin restricciones activas.' })

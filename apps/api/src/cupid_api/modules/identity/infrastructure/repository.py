@@ -5,12 +5,13 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.identity.application.signals import sessions_revoked_after_commit
 from cupid_api.modules.identity.infrastructure.models import (
+    AccountDeletionReceiptModel,
     AccountModel,
     AuthIdentityModel,
     AuthRefreshTokenModel,
@@ -22,6 +23,11 @@ from cupid_api.modules.identity.infrastructure.models import (
     PhoneChallengeModel,
     SecurityEventModel,
 )
+
+
+def _deletion_purpose(deletion: bool) -> ColumnElement[bool]:
+    column = PhoneChallengeModel.purpose
+    return column == "delete_account" if deletion else column != "delete_account"
 
 
 class IdentityRepository:
@@ -222,12 +228,16 @@ class IdentityRepository:
         await self.s.execute(stmt.values(consumed_at=now))
 
     async def phone_sends_since(
-        self, phone_hash: bytes, since: datetime
+        self, phone_hash: bytes, since: datetime, *, deletion: bool = False
     ) -> tuple[int, datetime | None]:
-        """(codes sent to this number since `since`, time of the latest one)."""
+        """(codes sent to this number since `since`, time of the latest one).
+
+        Deletion codes (Phase 15) are budgeted apart: they exist only for real accounts, so
+        counting them in the sign-in budget would reveal which numbers have one."""
         stmt = select(func.count(), func.max(PhoneChallengeModel.created_at)).where(
             PhoneChallengeModel.phone_hash == phone_hash,
             PhoneChallengeModel.created_at > since,
+            _deletion_purpose(deletion),
         )
         count, latest = (await self.s.execute(stmt)).one()
         return int(count), latest
@@ -236,10 +246,13 @@ class IdentityRepository:
         stmt = select(func.count()).where(PhoneChallengeModel.created_at > since)
         return int((await self.s.execute(stmt)).scalar_one())
 
-    async def phone_failures_since(self, phone_hash: bytes, since: datetime) -> int:
+    async def phone_failures_since(
+        self, phone_hash: bytes, since: datetime, *, deletion: bool = False
+    ) -> int:
         stmt = select(func.coalesce(func.sum(PhoneChallengeModel.attempts), 0)).where(
             PhoneChallengeModel.phone_hash == phone_hash,
             PhoneChallengeModel.created_at > since,
+            _deletion_purpose(deletion),
         )
         return int((await self.s.execute(stmt)).scalar_one())
 
@@ -275,6 +288,25 @@ class IdentityRepository:
             .order_by(ConsentRecordModel.kind, ConsentRecordModel.id.desc())
         )
         return (await self.s.execute(stmt)).scalars().all()
+
+    async def consent_history(
+        self, account_id: uuid.UUID, before_id: int | None, limit: int
+    ) -> Sequence[ConsentRecordModel]:
+        stmt = select(ConsentRecordModel).where(ConsentRecordModel.account_id == account_id)
+        if before_id is not None:
+            stmt = stmt.where(ConsentRecordModel.id < before_id)
+        stmt = stmt.order_by(ConsentRecordModel.id.desc()).limit(limit)
+        return (await self.s.execute(stmt)).scalars().all()
+
+    # ---- deletion receipts (Phase 15)
+    async def deletion_receipt(
+        self, token_hash: bytes, now: datetime
+    ) -> AccountDeletionReceiptModel | None:
+        stmt = select(AccountDeletionReceiptModel).where(
+            AccountDeletionReceiptModel.token_hash == token_hash,
+            AccountDeletionReceiptModel.expires_at > now,
+        )
+        return (await self.s.execute(stmt)).scalar_one_or_none()
 
     # ---- events
     def add_event(

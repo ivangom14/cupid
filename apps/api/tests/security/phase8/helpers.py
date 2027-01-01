@@ -178,6 +178,7 @@ async def act(
             "reasonCode": reason,
             "expectedVersion": await case_version(mod, case_id),
             "confirm": True,
+            "justification": "Justificación interna de prueba",
             **extra,
         },
     )

@@ -10,8 +10,10 @@ from cupid_api.modules.identity.domain.vocabulary import (
     AgeStatus,
     AuthProvider,
     ClientType,
+    ConsentContext,
     ConsentKind,
     ConsentStatus,
+    DeletionStatus,
 )
 
 
@@ -55,6 +57,8 @@ class AccountSnapshot:
     # Phase 14B: the verified number, masked (`+34 ••• ••• 678`), and when it was linked.
     phone_hint: str | None = None
     phone_linked_at: datetime | None = None
+    # Phase 15: an under-18 declaration locked further declarations.
+    age_declaration_locked: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,3 +107,27 @@ class PhoneCodeIssued:
 
     resend_after_seconds: int
     expires_in_seconds: int
+
+
+@dataclass(frozen=True, slots=True)
+class ConsentHistoryEntry:
+    kind: ConsentKind
+    version: str
+    status: ConsentStatus
+    recorded_at: datetime
+    context: ConsentContext | None
+
+
+@dataclass(frozen=True, slots=True)
+class DeletionOutcome:
+    receipt_token: str
+    storage_pending: bool
+
+    def __repr__(self) -> str:  # the receipt token never reaches a log
+        return f"DeletionOutcome(storage_pending={self.storage_pending})"
+
+
+@dataclass(frozen=True, slots=True)
+class DeletionState:
+    status: DeletionStatus
+    deleted_at: datetime

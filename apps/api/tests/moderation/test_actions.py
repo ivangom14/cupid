@@ -86,6 +86,7 @@ async def test_high_impact_needs_recent_sign_in(world: World) -> None:
         "kind": "suspension_indefinite",
         "reasonCode": "harassment",
         "confirm": True,
+        "justification": "Justificación interna de prueba",
         "expectedVersion": await case.version(),
     }
     r = await world.h.post(f"{A}/cases/{case.id}/actions", payload, token=fresh)
@@ -98,7 +99,12 @@ async def test_confirm_is_mandatory_and_stale_versions_conflict(world: World) ->
     case = await make_case(world)
     body = {"kind": "warning", "reasonCode": "harassment", "expectedVersion": await case.version()}
     assert (await case.mod.post(f"{A}/cases/{case.id}/actions", body)).status_code == 422
-    stale = {**body, "confirm": True, "expectedVersion": 1}
+    stale = {
+        **body,
+        "confirm": True,
+        "justification": "Justificación interna de prueba",
+        "expectedVersion": 1,
+    }
     r = await case.mod.post(f"{A}/cases/{case.id}/actions", stale)
     assert r.status_code == 409 and r.json()["code"] == "version_conflict"
 
@@ -174,6 +180,7 @@ async def test_photo_removal_hides_it_from_others_but_not_from_its_owner(world: 
             "target": {"photoId": meta["id"]},
             "expectedVersion": version,
             "confirm": True,
+            "justification": "Justificación interna de prueba",
         },
     )
     assert r.status_code == 201, r.text
@@ -196,6 +203,7 @@ async def test_photo_removal_hides_it_from_others_but_not_from_its_owner(world: 
             "target": {"photoId": cai_photo["id"]},
             "expectedVersion": version + 1,
             "confirm": True,
+            "justification": "Justificación interna de prueba",
         },
     )
     assert bad.status_code == 422

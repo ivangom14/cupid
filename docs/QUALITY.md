@@ -31,6 +31,12 @@
 
 ## 2. Estado actual
 
+Fase 15 — batería P1–P23 (2027-01-01): **P23 Docker ✅** (imagen construida con las 8 páginas, contenedor `healthy` con Compose, `/cuenta/eliminar/` y `/legal/*` 200 en desarrollo, staging y producción, eliminación web completa dentro del contenedor con Mailpit local, fallo seguro sin las variables obligatorias); nuevo E2E `infra/e2e/phase15_readiness.py` **73/73** (P1–P6, P8–P18, P21, P22 y registros, con tiempo emulado en la BD para P4 y P22); `make e2e` completo **415/415**. Sin cambios de código de producto desde la validación final (no se repitieron `pytest` ni Jest). Pendiente: manual, dispositivo (P19), jurídica (P20) ([phases/15](phases/15-production-readiness.md#batería-p1p23-resultados-reales-2027-01-01)).
+
+Fase 15 — validación final (2027-01-01, árbol de trabajo sin commit, tras la segunda revisión de seguridad): API Ruff (737), formato, mypy (715) ✅; `pytest` completo **2726/2726** (34 min; una pasada intermedia tuvo 1 fallo previo y dependiente de la fecha en `devtools/showcase.py`, corregido y suite repetida entera); migraciones desde BD limpia y desde `0018` con datos sembrados por el código anterior, ida y vuelta ✅; `make contracts-check` ✅; `make e2e` **342/342**; panel Playwright **26/26**; app ESLint, Prettier, `tsc`, Jest **1305/1305**. `docker build` **no ejecutado** (sin Docker). Sin proveedores reales ni dispositivo físico ([phases/15](phases/15-production-readiness.md#ejecución-final-2027-01-01-tras-todas-las-correcciones-árbol-sin-commit)).
+
+Fase 15 — preparación para producción (2026-12-31, árbol de trabajo sin commit): API Ruff, formato (716), mypy (715) ✅; `pytest` completo **2708/2718** en la primera pasada: las 10 de `tests/devtools` fallaban por una fuga de estado de una prueba nueva (la app de producción dejaba la política de fotos global en `pre_review`); corregida, `tests/core` + `tests/devtools` **106/106**, y moderación, fase 8, E2E de pytest y privacidad repetidas tras las correcciones de la revisión de seguridad **194/194**; no se repitió la suite completa. Migración `0019` reversible sin deriva; `make contracts-check` ✅; `make e2e` **342/342**; panel Playwright 26/26. App: ESLint, Prettier, `tsc`, Jest **1305/1305** (114 suites, sin omitidas). Emulado en Chromium: eliminación web de extremo a extremo con una cuenta local. **Sin proveedores reales ni dispositivo físico** ([phases/15](phases/15-production-readiness.md#pruebas-ejecutadas-y-resultados-reales)).
+
 Bloque 14B — teléfono y vinculación de métodos (2026-12-31, árbol de trabajo sin commit): API Ruff ✅, formato ✅, mypy (674 archivos) ✅; `pytest` completo **2647/2651** en la primera pasada (53 min): las 4 que fallaron eran aserciones exactas de la respuesta de `/auth/providers`, un `make_settings` de pruebas que usaba SMS `memory` fuera de `test` y una prueba nueva con el token de acceso caducado. Corregidas, los archivos afectados pasan **446/446** (identity, safety/evasión, matchmaking/ops, review2/production_config); no se repitió la suite completa. Pruebas nuevas: `test_phone.py` (45), `test_methods_linking.py` (20), `test_sms_adapters.py` (15), evasión con teléfono (1). `make contracts-check` ✅. App: ESLint, Prettier, `tsc`, Jest **1287 passed + 1 skipped** (114 suites; la omitida depende de la fecha y ya existía). Emulado en Chromium (API de desarrollo con `SMS_PROVIDER=file` y BD desechable): portada a 390×844 y 320×568, alta con teléfono → documentos → requisitos, nuevo inicio con el mismo número y «Métodos de acceso» ✅. **Ningún SMS real ni proveedor contratado; sin dispositivo físico.**
 
 Fase 14 — autenticación real, retirada de la demo y cuentas de prueba (2026-12-30, árbol de trabajo sin commit): `make check` ✅ salida 0 — API Ruff, formato (687), mypy (667), `pytest` **2570/2570**; `make contracts-check` ✅; app ESLint, Prettier, `tsc`, Jest **1250/1250** (111 suites). `expo export --platform web` ✅ (5,4 MB, sin textos ni fotos de la demo). **Sin proveedores reales** (SMTP, Google y Apple solo con dobles en las pruebas), **sin correos reales**, E2E de API `make e2e` ✅ 342/342; recorrido de acceso emulado en Chromium 320×568 ✅; sin dispositivo físico ([phases/14](phases/14-real-auth-and-demo-removal.md)).
@@ -49,7 +55,7 @@ Rediseño R2 (2026-12-27, solo app móvil): `make check-mobile` ✅ ESLint, Pret
 | `make contracts-check` | ✅ |
 | `make check-mobile` | ✅ ESLint, Prettier, `tsc`, Jest **1288/1288** (109 suites) |
 | Migraciones | ✅ `0013_hardening` sin deriva; reversible (`test_migration_0013`) |
-| E2E de API (`make e2e`) | ✅ Fases 4–8 + chat (342 comprobaciones); recorrido completo `tests/e2e` 9/9 |
+| E2E de API (`make e2e`) | ✅ Fases 4–8 + chat (342 comprobaciones); recorrido completo `tests/e2e` 9/9 (desde la Fase 15 también `phase15`: 415 en total) |
 | Carga (`make load-test`) | medido en un proceso: ~50–57 req/s, p95 3 s / 10 s / 23 s a 100 / 250 / 500 usuarios ([RESULTS](../infra/load/RESULTS.md)) |
 | CI en GitHub | ⏳ no ejecutada (sin push); nuevo job `e2e` |
 | **Emulado** (Chromium, Fases 8–12, panel) | ⏸ no repetido en la Fase 13 |
@@ -57,12 +63,12 @@ Rediseño R2 (2026-12-27, solo app móvil): `make check-mobile` ✅ ESLint, Pret
 
 Desde la Fase 13 las pruebas exigen `APP_ENV=test` (lo fija `tests/conftest.py`) y se niegan a usar una BD cuyo nombre no contenga `test`.
 
-Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248 · 12 → 1273 / 2380+ · 13 → 1288 / 2450 · S1 → 1283 / 2534 · R3 → 1300 / 2538 · 14 → 1250 / 2570 · 14B → 1287 / 2651.
+Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2 → 393 / 167 · 2 (revisión final) → 397 / 189 · 2E → 601 / 243 · 3 → 768 / 792 · 4 → 836 / 926 (837 tras `8b4d865`) · 5 → 869 / 1161 · 6 → 926 / 1480 · 7 → 998 / 1770 · 8 → 1033 / 1965 · 9 → 1123 / 2088 · 10 → 1170 / 2199 · 11 → 1199 / 2248 · 12 → 1273 / 2380+ · 13 → 1288 / 2450 · S1 → 1283 / 2534 · R3 → 1300 / 2538 · 14 → 1250 / 2570 · 14B → 1287 / 2651 · 15 → 1305 / 2726.
 
 ## 3. Validaciones pendientes (requieren dispositivo o red real)
 
 - Safari/WebKit real, Expo Go, háptica, VoiceOver/TalkBack, texto grande del sistema, gesto táctil frente a scroll (todas las fases).
-- `docker build apps/api` con el `Dockerfile` original fuera del entorno cloud (lo cubre la CI).
+- `docker build` con el `Dockerfile` original y sin la CA del proxy del entorno cloud (lo cubre la CI; en P23 se compiló con la CA solo en la etapa builder y `docker compose build` funcionó con el original gracias a la caché).
 - Batería manual de la fase activa (README, «Batería manual Fase 12», N1–N22), W1–W14 de la Fase 11, G1–G16 de la Fase 10, M1–M17 de la Fase 9 sin registro individual y regresión S1–S24 ([phases/08, anexo](phases/08-trust-safety-and-moderation.md)), R1–R20 ([phases/07, anexo](phases/07-recommendations-and-matches.md)), V1–V21 ([phases/06, anexo](phases/06-community-evaluations.md)), Q1–Q21 ([phases/05, anexo](phases/05-matchmaking-engine.md)), P1–P24 ([phases/04, anexo](phases/04-profile-persistence-and-storage.md)) y A1–A27 ([phases/03, anexo](phases/03-identity-and-authentication.md)).
 - Notificaciones: push real con *development build* y credenciales (permiso, primer plano, segundo plano, app cerrada, arranque en frío, `DeviceNotRegistered`, recibos), canales de Android, bandeja al cambiar de cuenta, VoiceOver en la campana y el centro.
 - Recompensas: celebración y centro con VoiceOver y texto grande, interruptor de Descubrir en Safari y Expo Go, caducidad real de una ventana de 14/30 días; recalibrar topes de Descubrir con datos reales.
@@ -72,6 +78,7 @@ Evolución: Fase 1 → 31 app / 26 API · 1B → 99 / 26 · 1C → 174 / 26 · 2
 - Evaluaciones: gesto, animación, háptica y reintentos con red cortada en el iPhone; recalibrar umbrales con datos reales.
 - Motor: rendimiento en el hardware de destino, detrás de HTTP y con varios *workers*, antes de abrir a usuarios externos.
 - Fotos: selector nativo en iOS/Android (HEIC entregado como JPEG), subida por red móvil, cancelación real.
+- Fase 15: validación **manual** de P1–P18, P21 y P22 en app y panel, P19 en dispositivo y P20 jurídica ([phases/15](phases/15-production-readiness.md#batería-p1p23-resultados-reales-2027-01-01)); MFA con una app TOTP real; eliminación web en Safari real; correo y SMS reales cuando se contraten.
 - Identidad: Safari con cookie `Secure` por HTTPS (Tailscale), Keychain real (SecureStore) en Expo Go, Apple/Google con credenciales reales.
 
 ## 4. `npm audit` (apps/mobile) — clasificación

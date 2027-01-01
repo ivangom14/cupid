@@ -4,18 +4,24 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Card, DateOfBirthField, ErrorState, LoadingState } from '@/components';
 import { spacing } from '@/design';
-import type { ConsentKind } from '@/domain/auth';
+import { AuthError, type ConsentKind } from '@/domain/auth';
 import { birthDateFromParts, partsFromBirthDate, validateBirthDateParts } from '@/domain/profile';
 import type { BirthDateParts } from '@/domain/profile';
 import { birthDateMessage } from '@/features/profile-editor/messages';
 import { useAuth } from '@/session/authContext';
 
+import { AgeLockedScreen } from './AgeLockedScreen';
 import { AuthScreen } from './AuthScreen';
 import { CheckRow } from './CheckRow';
 import { DocumentChecks } from './DocumentChecks';
 import { mandatoryChecks, toggled } from './documents';
 import { useAsync } from './useAsync';
 import { useSubmit } from './useSubmit';
+
+const isAgeRefusal = (error: unknown): boolean =>
+  error instanceof AuthError &&
+  error.failure.kind === 'api' &&
+  (error.failure.code === 'age_declaration_locked' || error.failure.code === 'underage');
 
 /** Requisitos pendientes: documentos y edad declarada (`/auth/requirements`). */
 export function RequirementsScreen() {
@@ -30,8 +36,11 @@ export function RequirementsScreen() {
   const [adult, setAdult] = useState(false);
   const [accepted, setAccepted] = useState<ReadonlySet<ConsentKind>>(new Set());
   const [attempted, setAttempted] = useState(false);
+  // El servidor puede bloquear la declaración antes de que la cuenta se haya refrescado.
+  const [ageLocked, setAgeLocked] = useState(false);
 
   if (!account) return null;
+  if (ageLocked || account.ageDeclarationLocked) return <AgeLockedScreen />;
 
   const pending = mandatoryChecks(docs.data ?? []).filter(
     (d) => !account.consents.some((c) => c.kind === d.kind && c.current && c.status === 'accepted'),
@@ -43,7 +52,9 @@ export function RequirementsScreen() {
 
   const submit = async () => {
     setAttempted(true);
-    if (docsMissing || (needAge && (birthCode || !adult))) return;
+    // Una fecha de menor de edad SÍ se envía: el servidor la registra y bloquea nuevos intentos.
+    const invalidBirth = birthCode !== null && birthCode !== 'underage';
+    if (docsMissing || (needAge && (invalidBirth || !adult))) return;
     const iso = birthDateFromParts(birth);
     const result = await run(async () => {
       if (needDocs && pending.length > 0) {
@@ -55,6 +66,10 @@ export function RequirementsScreen() {
       if (!needAge && pending.length === 0) await refreshAccount();
     });
     if (result.ok) router.replace('/');
+    else if (isAgeRefusal(result.error)) {
+      setAgeLocked(true);
+      void refreshAccount().catch(() => undefined);
+    }
   };
 
   return (
@@ -115,9 +130,10 @@ export function RequirementsScreen() {
             ) : null}
             <Card>
               <AppText variant="caption" tone="muted" testID="age-notice">
-                Es una edad declarada por ti: cupii no la verifica con documentos. Una vez
-                declarada, tu fecha de nacimiento no se puede cambiar desde la app. Solo se mostrará
-                tu edad, nunca tu fecha.
+                Es una edad declarada por ti: cupii no la verifica con documentos. Comprueba la
+                fecha antes de continuar: si indicas que eres menor, la declaración queda bloqueada.
+                Una vez declarada, tu fecha de nacimiento no se puede cambiar desde la app. Solo se
+                mostrará tu edad, nunca tu fecha.
               </AppText>
             </Card>
           </View>

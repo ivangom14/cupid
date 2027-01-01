@@ -354,3 +354,15 @@ Decisión: [ADR 0027](decisions/0027-notificaciones-y-comunicaciones.md). Contra
 - **Clasificación de datos (§7) ampliada:** notificaciones, preferencias y dispositivos son **del propio usuario**; tokens push, eventos, entregas y motivos de omisión son **internos** (nunca salen de la API; los tokens nunca van a logs). Las notificaciones guardan códigos, nombres de catálogo, recuentos e ids, nunca nombres de terceros ni texto de mensajes.
 - **Privacidad temporal:** «Mi impacto» se procesa como resumen diario (18:00 UTC, ≥ 6 h después del match) para no dar cronología (ADR 0020 §10). El envío exige una sesión viva (no revocada, no caducada y usada en los últimos `refresh_idle_days`).
 - **App:** `src/push/` es el único punto de contacto con `expo-notifications` (carga diferida; sin módulo en web ni en Expo Go Android); el token push vive solo en memoria y en el almacenamiento del ámbito solo se guarda el id del dispositivo; al cerrar sesión se da de baja el dispositivo y se vacía la bandeja.
+
+## 17. Preparación para producción: MFA, moderación `mod-2`, privacidad y eliminación web (Fase 15)
+
+Decisiones: [ADR 0034](decisions/0034-mfa-administrativa-totp.md), [ADR 0035](decisions/0035-moderacion-mod-2-justificacion-y-escaner.md), [ADR 0036](decisions/0036-privacidad-exportacion-contactos-y-eliminacion-web.md). Detalle: [phases/15](phases/15-production-readiness.md). Migración `0019_production_readiness`.
+
+- **Dependencias:** `privacy` es el último módulo (`… ← notifications ← privacy`) y nadie lo importa; lee por fachadas `*/application/privacy_facts.py` de los 11 módulos. `safety/application/moderation_facts.py` da a `moderation` recuentos de bloqueos (nunca las otras personas).
+- **MFA** (`moderation/application/mfa.py`, tablas `admin_mfa_factors`, `admin_mfa_recovery_codes`, `admin_mfa_sessions`): TOTP de `cryptography`, secreto AES-256-GCM con clave fuera de la BD, elevación por sesión de inicio de sesión; `require_admin` es la única puerta del panel.
+- **Moderación:** catálogo `mod-2`, `moderation_actions.justification` y `moderation_cases.resolution_justification` (internos), objetivos `sla-1` calculados al leer, retención de contenido CSAE (`application/withholding.py`).
+- **Escaneo:** puerto `core/content_scan` (`disabled`/`fake`); fotos marcadas ⇒ `needs_review`.
+- **Identidad:** `accounts.age_rejected_at` (bloqueo de edad), `consent_records.context`, retos `delete_account` (correo y SMS), `account_deletion_receipts` (hash del token; sondas de limpieza registradas por `photos`). La eliminación web y la de la app comparten el mismo núcleo.
+- **Páginas públicas** (`core/public_pages.py`): `apps/public-web/{legal,cuenta,assets}` servidas por la API con CSP estricta, también en producción (a diferencia de `/admin/`).
+- **Clasificación de datos (§7) ampliada:** la exportación es del propio usuario; justificaciones, objetivos de tiempo, factores MFA y recibos son **internos**. Inventario completo: [privacy/data-inventory.md](privacy/data-inventory.md).

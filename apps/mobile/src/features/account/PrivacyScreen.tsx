@@ -114,6 +114,18 @@ export function PrivacyScreen() {
         </View>
       )}
       <Button
+        label="Historial de consentimientos"
+        variant="secondary"
+        onPress={() => router.push('/account/consents')}
+        testID="open-consent-history"
+      />
+      <Button
+        label="Descargar mis datos"
+        variant="secondary"
+        onPress={() => router.push('/account/export')}
+        testID="open-export"
+      />
+      <Button
         label="Leer los documentos"
         variant="secondary"
         onPress={() => router.push('/auth/legal')}

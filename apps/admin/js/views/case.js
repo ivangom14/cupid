@@ -1,9 +1,9 @@
 // @ts-check
 import { ApiError, get, post, request } from '../api.js';
 import { badge, blobUrl, confirmDialog, dl, fmtDate, h, mount, notice, renderValue, shortId, table } from '../dom.js';
-import { ACTION_KINDS, CATEGORIES, STATUSES, label } from '../labels.js';
+import { ACTION_KINDS, CATEGORIES, STATUSES, WITHHELD_TEXT, label } from '../labels.js';
 import { actionButton, errorNode, feedback, field, select } from '../ui.js';
-import { priorityBadge, statusBadge } from './cases.js';
+import { ageCell, priorityBadge, statusBadge } from './cases.js';
 
 /** Espejo de las transiciones del servidor (`domain/cases.py`); el servidor es quien decide. */
 const TRANSITIONS = /** @type {[string, string, string][]} */ ([
@@ -50,6 +50,7 @@ export async function caseView(ctx, root, caseId) {
     c.restricted
       ? notice('Caso restringido: contiene material especialmente sensible (por ejemplo, sospecha de menor). Accede solo si es imprescindible; cada consulta queda auditada.', 'danger')
       : null,
+    detail.contentWithheld ? notice(WITHHELD_TEXT, 'danger') : null,
     c.synthetic ? notice('Caso sintético de desarrollo.', 'info') : null
   );
 
@@ -64,6 +65,9 @@ export async function caseView(ctx, root, caseId) {
       ['Asignado', c.assignee ? (c.assignee === ctx.me.accountId ? 'Yo' : `Cuenta ${shortId(c.assignee)}`) : 'Sin asignar'],
       ['Decisión registrada', c.decision ? label.action(c.decision) : null],
       ['Versión', String(c.version)],
+      ['Antigüedad', h('span', null, ageCell(c))],
+      ['Objetivo de primera revisión', fmtDate(c.dueAt)],
+      ['Justificación de la resolución', detail.resolutionJustification],
       ['Creado', fmtDate(c.createdAt)],
       ['Actualizado', fmtDate(c.updatedAt)],
       ['Persona denunciada', accountLink(detail.subject.accountId)],
@@ -105,17 +109,30 @@ export async function caseView(ctx, root, caseId) {
     ? (() => {
         const to = select(allowed.map(([, t]) => /** @type {[string,string]} */ ([t, STATUSES[/** @type {keyof typeof STATUSES} */ (t)]])));
         const reason = h('input', { type: 'text', maxlength: '500', autocomplete: 'off' });
+        const why = h('textarea', { rows: '2', maxlength: '1000' });
+        const whyField = field('t-why', 'Justificación interna (obligatoria al resolver)', why, 'Entre 10 y 1000 caracteres. No la ve la persona afectada.');
+        const resolving = () => to.value.startsWith('resolved_');
+        const syncWhy = () => {
+          whyField.hidden = !resolving();
+        };
+        to.addEventListener('change', syncWhy);
+        syncWhy();
         const hint = 'Resolver exige una decisión registrada coherente: antes aplica una medida o «Sin infracción».';
         return h(
           'div',
           { class: 'form-row' },
           field('t-to', 'Pasar a', to, hint),
           field('t-reason', 'Motivo (opcional)', reason),
+          whyField,
           actionButton(
             'Cambiar estado',
             async () => {
+              if (resolving() && why.value.trim().length < 10) {
+                out.fail(ctx, new ApiError(422, null, 'Escribe la justificación interna (al menos 10 caracteres).'));
+                return;
+              }
               try {
-                await post(`/admin/cases/${caseId}/transition`, { to: to.value, expectedVersion: c.version, reason: reason.value.trim() || null });
+                await post(`/admin/cases/${caseId}/transition`, { to: to.value, expectedVersion: c.version, reason: reason.value.trim() || null, resolutionJustification: resolving() ? why.value.trim() : null });
                 await done('estado');
               } catch (e) {
                 out.fail(ctx, e);
@@ -233,7 +250,7 @@ export async function caseView(ctx, root, caseId) {
       : null
   );
 
-  mount(root, header, summary, workflow, reports, subject, evidence, actionsList, ctx.can('action.apply') ? applyForm(ctx, c, done) : null, appeals, history, notes);
+  mount(root, header, summary, workflow, reports, subject, evidence, actionsList, ctx.can('action.apply') ? applyForm(ctx, c, done, detail.subjectPhotoId) : null, appeals, history, notes);
 }
 
 // ---------------------------------------------------------------- evidencia
@@ -243,6 +260,15 @@ export async function caseView(ctx, root, caseId) {
  * @param {any} ev
  */
 function evidenceCard(ctx, c, ev) {
+  if (ev.withheld) {
+    return h(
+      'li',
+      { class: 'card' },
+      h('p', { class: 'card-title' }, label.evidence(ev.kind), ' ', badge('Retenido', 'danger')),
+      h('p', { class: 'meta', text: `Capturada: ${fmtDate(ev.capturedAt)}` }),
+      notice(WITHHELD_TEXT, 'danger')
+    );
+  }
   const body = h('div', { class: 'evidence-body' });
   const btn = actionButton('Ver evidencia', async () => {
     try {
@@ -313,6 +339,7 @@ function actionCard(ctx, a) {
       ['Hasta', a.endsAt ? fmtDate(a.endsAt) : 'Sin fin'],
       ['Aplicada por', a.appliedBy ? `Cuenta ${shortId(a.appliedBy)}` : '—'],
       ['Objetivo', a.targetPhotoId ? `Foto ${shortId(a.targetPhotoId)}` : a.targetField || null],
+      ['Justificación interna', a.justification],
       ['Revocada', a.revokedAt ? `${fmtDate(a.revokedAt)} · ${a.revokeReason || ''}` : null],
     ]),
     out.node
@@ -358,13 +385,15 @@ function actionCard(ctx, a) {
  * @param {import('../ui.js').Ctx} ctx
  * @param {any} c
  * @param {(t: string) => Promise<void>} done
+ * @param {string | null} subjectPhotoId  foto del caso (solo el id), para retirarla sin verla
  */
-function applyForm(ctx, c, done) {
+function applyForm(ctx, c, done, subjectPhotoId) {
   const out = feedback();
   const kind = select(Object.entries(ACTION_KINDS), 'warning');
   const reason = select(Object.entries(CATEGORIES), c.category);
   const duration = h('input', { type: 'number', min: '1', max: '8760', inputmode: 'numeric' });
-  const photoId = h('input', { type: 'text', autocomplete: 'off' });
+  const photoId = h('input', { type: 'text', autocomplete: 'off', value: subjectPhotoId || '' });
+  const why = h('textarea', { rows: '3', maxlength: '1000' });
   const fieldSel = select([
     ['', 'Ninguno'],
     ['first_name', 'Nombre'],
@@ -386,6 +415,10 @@ function applyForm(ctx, c, done) {
     'Revisar y aplicar…',
     async () => {
       out.clear();
+      if (why.value.trim().length < 10) {
+        out.fail(ctx, new ApiError(422, null, 'Escribe la justificación interna (al menos 10 caracteres).'));
+        return;
+      }
       const hours = duration.value ? Number(duration.value) : null;
       const target = kind.value === 'content_removal' ? { photoId: photoId.value.trim() || null, field: fieldSel.value || null } : null;
       const ok = await confirmDialog({
@@ -411,6 +444,7 @@ function applyForm(ctx, c, done) {
           durationHours: hours,
           target,
           preventive: preventive.checked,
+          justification: why.value.trim(),
           expectedVersion: c.version,
           confirm: true,
         });
@@ -433,6 +467,7 @@ function applyForm(ctx, c, done) {
       field('a-reason', 'Motivo (categoría)', reason),
       durationField,
       targetBox,
+      field('a-why', 'Justificación interna (obligatoria)', why, 'Hechos y norma incumplida, entre 10 y 1000 caracteres. No la ve la persona afectada.'),
       h('div', { class: 'field field-inline' }, (preventive.id = 'a-prev', preventive), h('label', { for: 'a-prev', text: 'Medida preventiva (solo restringir contacto, 1–72 h)' })),
       submit,
       out.node

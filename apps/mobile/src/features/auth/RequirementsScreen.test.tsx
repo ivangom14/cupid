@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { AuthError } from '@/domain/auth';
 import { pickBirthDate } from '@/features/profile-editor/testSupport';
 
 import { RequirementsScreen } from './RequirementsScreen';
@@ -33,13 +34,19 @@ describe('RequirementsScreen', () => {
     expect(auth.declareAge).not.toHaveBeenCalled();
   });
 
-  // Mañana hace 18 años: siempre menor de edad. El 31 de diciembre esa fecha cae en un año que el
-  // selector ya no ofrece (el propio selector impide la fecha), así que la prueba no aplica.
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const underageApplies = tomorrow.getFullYear() === year;
-  (underageApplies ? it : it.skip)('menor de 18: se rechaza en el cliente', async () => {
-    const { auth } = await withAge();
+  // Mañana hace 18 años: siempre menor de edad. El reloj se fija a mediados del año en curso para
+  // que esa fecha caiga siempre en un año que el selector ofrece (también el 31 de diciembre).
+  it('menor de 18: se envía y queda bloqueado', async () => {
+    jest.useFakeTimers({ now: new Date(year, 5, 15, 12), advanceTimers: true });
+    const tomorrow = new Date(year, 5, 16, 12);
+    const declareAge = jest.fn(() =>
+      Promise.reject(new AuthError({ kind: 'api', status: 422, code: 'underage' })),
+    );
+    await renderAuth(<RequirementsScreen />, {
+      status: 'signedIn',
+      account: account({ ageStatus: 'undeclared', birthDate: null, requirements: ['declare_age'] }),
+      declareAge,
+    });
     await pickBirthDate(
       String(tomorrow.getDate()),
       String(tomorrow.getMonth() + 1),
@@ -47,8 +54,46 @@ describe('RequirementsScreen', () => {
     );
     await press('confirm-adult');
     await press('requirements-submit');
-    expect(await screen.findByTestId('field-birthDate-error')).toBeTruthy();
-    expect(auth.declareAge).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('age-locked-screen')).toBeTruthy();
+    expect(declareAge).toHaveBeenCalled();
+    expect(screen.queryByTestId('requirements-submit')).toBeNull();
+    jest.useRealTimers();
+  });
+
+  it('403 age_declaration_locked: pantalla de bloqueo sin reintento', async () => {
+    const { auth } = await renderAuth(<RequirementsScreen />, {
+      status: 'signedIn',
+      account: account({ ageStatus: 'undeclared', birthDate: null, requirements: ['declare_age'] }),
+      declareAge: jest.fn(() =>
+        Promise.reject(new AuthError({ kind: 'api', status: 403, code: 'age_declaration_locked' })),
+      ),
+    });
+    await pickBirthDate('15', '6', '1995');
+    await press('confirm-adult');
+    await press('requirements-submit');
+    expect(await screen.findByTestId('age-locked-screen')).toBeTruthy();
+    expect(screen.queryByTestId('confirm-adult')).toBeNull();
+    expect(auth.refreshAccount).toHaveBeenCalled();
+  });
+
+  it('cuenta ya bloqueada: eliminar o cerrar sesión, con contactos pendientes', async () => {
+    const { auth } = await renderAuth(<RequirementsScreen />, {
+      status: 'signedIn',
+      account: account({
+        ageStatus: 'undeclared',
+        birthDate: null,
+        requirements: ['declare_age'],
+        ageDeclarationLocked: true,
+      }),
+    });
+    expect(await screen.findByText(/solo para mayores de 18 años/)).toBeTruthy();
+    expect(await screen.findByTestId('contact-safetyEmail-pending')).toHaveTextContent(
+      /Canal pendiente de configurar/,
+    );
+    await press('age-locked-delete');
+    expect(router.push).toHaveBeenCalledWith('/account/delete');
+    await press('age-locked-signout');
+    await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
   });
 
   it('declara la edad y continúa', async () => {

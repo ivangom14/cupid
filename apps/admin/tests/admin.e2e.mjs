@@ -3,7 +3,7 @@
 // Cuentas sintéticas del escenario: mm-escenario-20 (supervisora A), -17 (supervisora B),
 // -19 (moderadora), -18 (sin rol). Contraseña: SYNTHETIC_PASSWORD del setup.
 import { spawn, execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import zlib from 'node:zlib';
@@ -71,6 +71,17 @@ const tryCli = (...args) => {
     /* ya no estaba concedido */
   }
 };
+
+// TOTP (RFC 6238, SHA-1, 6 dígitos, 30 s) solo para la prueba.
+function totp(base32) {
+  const bits = [...base32].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  const at = mac[mac.length - 1] & 0xf;
+  return String((mac.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
 
 // ------------------------------------------------------------------ servidor
 const server = spawn('uv', ['run', 'uvicorn', 'cupid_api.main:app', '--host', '127.0.0.1', '--port', String(PORT)], { cwd: API_DIR, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -286,6 +297,7 @@ async function main() {
   await step('aplicar medida: cancelar no aplica; confirmar sí (restringir contacto 1 h)', async () => {
     await page.getByLabel('Medida', { exact: true }).selectOption('restrict_contact');
     await page.getByLabel('Duración en horas').fill('1');
+    await page.getByLabel('Justificación interna (obligatoria)', { exact: true }).fill('Justificación interna E2E sintética.');
     await page.getByRole('button', { name: 'Revisar y aplicar…' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('heading', { name: 'Confirmar medida' }).waitFor();
@@ -362,6 +374,7 @@ async function main() {
     // aplica otra restricción y la revoca con motivo
     await page.getByLabel('Medida', { exact: true }).selectOption('restrict_publish');
     await page.getByLabel('Duración en horas').fill('2');
+    await page.getByLabel('Justificación interna (obligatoria)', { exact: true }).fill('Justificación interna E2E sintética.');
     await page.getByRole('button', { name: 'Revisar y aplicar…' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Confirmar y aplicar' }).click();
     await page.getByRole('button', { name: 'Revocar medida' }).waitFor();
@@ -431,11 +444,12 @@ async function main() {
     await page.goBack().catch(() => {});
   });
 
-  await step('errores: 409 ofrece recargar; reautenticación pide volver a iniciar sesión; 503 MFA se explica', async () => {
+  await step('errores: 409 ofrece recargar; reautenticación pide volver a iniciar sesión; MFA caducada pide el código', async () => {
     await page.goto(`${ORIGIN}/admin/${caseHref}`);
     await page.getByRole('heading', { level: 1, name: /^Caso / }).waitFor();
     await page.route('**/api/v1/admin/cases/*/actions', (r) => r.fulfill({ status: 403, contentType: 'application/problem+json', body: JSON.stringify({ type: 'x', title: 'x', status: 403, detail: 'Sign in again', code: 'reauthentication_required' }) }));
     await page.getByLabel('Medida', { exact: true }).selectOption('warning');
+    await page.getByLabel('Justificación interna (obligatoria)', { exact: true }).fill('Justificación interna E2E sintética.');
     await page.getByRole('button', { name: 'Revisar y aplicar…' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Confirmar y aplicar' }).click();
     await page.getByRole('alert').filter({ hasText: 'Vuelve a iniciar sesión' }).waitFor();
@@ -447,10 +461,33 @@ async function main() {
     await page.getByRole('alert').filter({ hasText: 'ha cambiado' }).waitFor();
     await page.getByRole('button', { name: 'Recargar' }).waitFor();
     await page.unroute('**/api/v1/admin/cases/*/notes');
-    await page.route('**/api/v1/admin/overview', (r) => r.fulfill({ status: 503, contentType: 'application/problem+json', body: JSON.stringify({ type: 'x', title: 'x', status: 503, detail: 'mfa', code: 'admin_mfa_required' }) }));
+    await page.route('**/api/v1/admin/overview', (r) => r.fulfill({ status: 403, contentType: 'application/problem+json', body: JSON.stringify({ type: 'x', title: 'x', status: 403, detail: 'mfa', code: 'admin_mfa_required' }) }));
     await nav(page, 'Resumen').click();
-    await page.getByRole('alert').filter({ hasText: 'verificación en dos pasos' }).waitFor();
+    await page.getByRole('heading', { name: 'Verificación en dos pasos' }).waitFor();
     await page.unroute('**/api/v1/admin/overview');
+    await page.reload(); // la sesión sigue: se vuelve al panel
+    await page.getByRole('heading', { name: 'Resumen', level: 1 }).waitFor();
+  });
+
+  await step('MFA real: alta por CLI, pantalla de código y acceso tras verificar', async () => {
+    const out = cli('mfa-enroll', '--account', idOf(SUP_B.n));
+    const secret = /secret-base32: ([A-Z2-7]+)/.exec(out)[1];
+    // primer acceso: factor pendiente (desarrollo no lo exige); se activa y después se pide
+    const first = await newPage(browser);
+    await signIn(first, SUP_B);
+    await first.getByRole('heading', { name: 'Resumen', level: 1 }).waitFor();
+    await first.context().close();
+    psql(`update admin_mfa_factors set status='active', activated_at=now() where account_id='${idOf(SUP_B.n)}'`);
+    const p = await newPage(browser);
+    await signIn(p, SUP_B);
+    await p.getByRole('heading', { name: 'Verificación en dos pasos' }).waitFor();
+    await shot(p, 'mfa');
+    await p.getByLabel('Código', { exact: true }).fill(totp(secret));
+    await p.getByRole('button', { name: 'Verificar' }).click();
+    await p.getByRole('heading', { name: 'Resumen', level: 1 }).waitFor();
+    await cspClean(p, 'MFA');
+    await p.context().close();
+    cli('mfa-reset', '--account', idOf(SUP_B.n), '--confirm');
   });
 
   await step('sin violaciones de CSP ni errores de consola inesperados durante la sesión', async () => {

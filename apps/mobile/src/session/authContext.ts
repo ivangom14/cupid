@@ -7,11 +7,23 @@ import type { Account, AuthProvider, AuthStatus, StorageScope } from '@/domain/a
 import type {
   AuthProviders,
   ConsentDecision,
+  ConsentHistory,
+  DataExport,
+  DeletionStatus,
   DocumentAcceptance,
   LegalDocument,
   PhoneCodeSent,
+  PublicContacts,
   SessionInfo,
 } from '@/contracts/api.generated';
+
+/** Resultado de eliminar la cuenta; se conserva en memoria para mostrar la confirmación. */
+export interface AccountDeletion {
+  /** Las fotos aún se están borrando del almacenamiento. */
+  storageCleanupPending: boolean;
+  /** Comprobante para consultar el estado (solo en memoria; nunca en URL ni almacenamiento). */
+  receiptToken: string;
+}
 
 export interface AuthContextValue {
   status: AuthStatus;
@@ -56,6 +68,10 @@ export interface AuthContextValue {
   forgotPassword(email: string): Promise<void>;
   resetPassword(email: string, code: string, newPassword: string): Promise<void>;
   getLegalDocuments(): Promise<LegalDocument[]>;
+  /** Canales públicos de contacto (`null` en los que aún no estén configurados). */
+  getContacts(): Promise<PublicContacts>;
+  /** Estado de una eliminación a partir de su comprobante. */
+  getDeletionStatus(receiptToken: string): Promise<DeletionStatus>;
 
   // --- cuenta autenticada (lanzan `AuthError`)
   refreshAccount(): Promise<Account | null>;
@@ -82,6 +98,13 @@ export interface AuthContextValue {
    * las fotos se borran del almacenamiento en unos minutos (aún no han desaparecido).
    */
   deleteAccount(password: string | null): Promise<{ storageCleanupPending: boolean }>;
+  /** Eliminación recién hecha en este dispositivo (null si no hay o ya se ha descartado). */
+  deletion?: AccountDeletion | null;
+  clearDeletion?(): void;
+  /** Historial de lo aceptado y retirado, de lo más reciente a lo más antiguo. */
+  getConsentHistory(cursor?: string | null): Promise<ConsentHistory>;
+  /** Copia de los datos propios; exige la contraseña o un inicio de sesión reciente. */
+  exportData(password: string | null): Promise<DataExport>;
   /** Borra los tokens locales y revoca la sesión en el servidor (si responde). Nunca lanza. */
   signOut(): Promise<void>;
 }

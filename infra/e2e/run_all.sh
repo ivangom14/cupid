@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the API E2E scripts (real uvicorn + real PostgreSQL), each on a database of its own that is
 # DROPPED and re-created. Synthetic data only; no external services (email: memory/console).
-# Usage: infra/e2e/run_all.sh [phase4 phase5 phase6 phase7 phase8 chat]   (default: all)
+# Usage: infra/e2e/run_all.sh [phase4 phase5 phase6 phase7 phase8 chat phase15]   (default: all)
 # Database administration (CREATE/DROP DATABASE + postgis needs a superuser):
 #   E2E_DB_BASE  URL without database (default postgresql://cupid:cupid_dev_password@127.0.0.1:5432)
 #   E2E_ADMIN=su use `su postgres -c psql` instead (local containers where `cupid` is not superuser)
@@ -56,10 +56,10 @@ phase4() { # needs a running API: started here, restarted between phases (consol
   return $rc
 }
 
-declare -A DB=([phase4]=cupid_e2e4 [phase5]=cupid_e2e5 [phase6]=cupid_e2e6 [phase7]=cupid_e2e7 [phase8]=cupid_e2e8 [chat]=cupid_e2e9)
-declare -A SCRIPT=([phase5]=phase5_matchmaking.py [phase6]=phase6_evaluations.py [phase7]=phase7_connections.py [phase8]=phase8_trust_safety.py [chat]=chat_e2e.py)
+declare -A DB=([phase4]=cupid_e2e4 [phase5]=cupid_e2e5 [phase6]=cupid_e2e6 [phase7]=cupid_e2e7 [phase8]=cupid_e2e8 [chat]=cupid_e2e9 [phase15]=cupid_e2e15)
+declare -A SCRIPT=([phase5]=phase5_matchmaking.py [phase6]=phase6_evaluations.py [phase7]=phase7_connections.py [phase8]=phase8_trust_safety.py [chat]=chat_e2e.py [phase15]=phase15_readiness.py)
 targets=("$@")
-[[ ${#targets[@]} -eq 0 ]] && targets=(phase4 phase5 phase6 phase7 phase8 chat)
+[[ ${#targets[@]} -eq 0 ]] && targets=(phase4 phase5 phase6 phase7 phase8 chat phase15)
 failed=()
 for t in "${targets[@]}"; do
   [[ -n "${DB[$t]:-}" ]] || { echo "unknown target: $t" >&2; exit 2; }

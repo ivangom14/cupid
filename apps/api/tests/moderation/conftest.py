@@ -188,6 +188,8 @@ async def sql(world: World, statement: str, **params: Any) -> list[Any]:
 
 
 A = "/api/v1/admin"
+JUSTIFICATION = "Justificación interna de prueba"
+_RESOLVED = ("resolved_no_violation", "resolved_actioned")
 
 
 @dataclass
@@ -215,6 +217,7 @@ class Case:
             "reasonCode": "harassment",
             "expectedVersion": await self.version(),
             "confirm": True,
+            "justification": JUSTIFICATION,
             **body,
         }
         return await (who or self.mod).post(f"{A}/cases/{self.id}/actions", payload)
@@ -222,7 +225,12 @@ class Case:
     async def transition(self, to: str, who: User | None = None, **extra: Any) -> Any:
         return await (who or self.mod).post(
             f"{A}/cases/{self.id}/transition",
-            {"to": to, "expectedVersion": await self.version(), **extra},
+            {
+                "to": to,
+                "expectedVersion": await self.version(),
+                **({"resolutionJustification": JUSTIFICATION} if to in _RESOLVED else {}),
+                **extra,
+            },
         )
 
 

@@ -14,6 +14,7 @@ class ModerationErrorCode(StrEnum):
     ACTION_NOT_FOUND = "action_not_found"
     APPEAL_NOT_FOUND = "appeal_not_found"
     EVIDENCE_NOT_FOUND = "evidence_not_found"
+    EVIDENCE_WITHHELD = "evidence_withheld"
     PHOTO_NOT_FOUND = "photo_not_found"
     ACCOUNT_NOT_FOUND = "account_not_found"
     MEASURE_NOT_FOUND = "measure_not_found"
@@ -31,6 +32,11 @@ class ModerationErrorCode(StrEnum):
     ADMIN_FORBIDDEN = "admin_forbidden"
     REAUTHENTICATION_REQUIRED = "reauthentication_required"
     ADMIN_MFA_REQUIRED = "admin_mfa_required"
+    ADMIN_MFA_NOT_ENROLLED = "admin_mfa_not_enrolled"
+    ADMIN_MFA_UNAVAILABLE = "admin_mfa_unavailable"  # 503: the secret cannot be decrypted
+    INVALID_CODE = "invalid_code"
+    MFA_LOCKED = "mfa_locked"
+    INVALID_JUSTIFICATION = "invalid_justification"
 
 
 class ModerationError(Exception):
@@ -77,6 +83,10 @@ def appeal_not_found() -> ModerationError:
 
 def evidence_not_found() -> ModerationError:
     return _e(404, ModerationErrorCode.EVIDENCE_NOT_FOUND, "Not found.")
+
+
+def evidence_withheld() -> ModerationError:
+    return _e(403, ModerationErrorCode.EVIDENCE_WITHHELD, "This content is never shown.")
 
 
 def photo_not_found() -> ModerationError:
@@ -163,7 +173,40 @@ def reauthentication_required() -> ModerationError:
 
 def mfa_required() -> ModerationError:
     return _e(
-        503,
+        403,
         ModerationErrorCode.ADMIN_MFA_REQUIRED,
-        "The administrative API requires multi-factor authentication in this environment.",
+        "Verify your second factor to use the administrative API.",
+    )
+
+
+def mfa_not_enrolled() -> ModerationError:
+    return _e(
+        403,
+        ModerationErrorCode.ADMIN_MFA_NOT_ENROLLED,
+        "This account has no second factor enrolled.",
+    )
+
+
+def mfa_unavailable() -> ModerationError:
+    return _e(503, ModerationErrorCode.ADMIN_MFA_UNAVAILABLE, "Second factor unavailable.")
+
+
+def invalid_code() -> ModerationError:
+    return _e(403, ModerationErrorCode.INVALID_CODE, "The code is not valid.")
+
+
+def mfa_locked(retry_after: int) -> ModerationError:
+    return _e(
+        429,
+        ModerationErrorCode.MFA_LOCKED,
+        "Too many failed codes. Try again later.",
+        retry_after=retry_after,
+    )
+
+
+def invalid_justification() -> ModerationError:
+    return _e(
+        422,
+        ModerationErrorCode.INVALID_JUSTIFICATION,
+        "An internal justification of 10 to 1000 characters is required.",
     )

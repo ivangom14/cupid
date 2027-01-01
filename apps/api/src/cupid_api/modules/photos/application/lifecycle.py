@@ -68,12 +68,21 @@ class PhotosLifecycle:
             if done:
                 await session.execute(delete(P).where(P.id.in_(done)))
             await session.commit()
-            held = await session.scalar(
+            left = await session.scalar(
                 select(func.count())
                 .select_from(P)
-                .where(P.account_id == account_id, P.status == "deleted")
+                .where(
+                    P.account_id == account_id,
+                    P.status == "deleted",
+                    # Held evidence is not "pending": reporting it would tip off the subject of a
+                    # case (second security review, Phase 15). It waits for the maintenance.
+                    or_(
+                        P.moderation_hold_until.is_(None),
+                        P.moderation_hold_until <= self._c.now(),
+                    ),
+                )
             )
-            return bool(held)
+            return bool(left)
         except Exception as exc:
             # B-05: the type only (a traceback may carry PostgreSQL DETAIL with row data).
             logger.warning(
@@ -81,3 +90,18 @@ class PhotosLifecycle:
                 extra={"error_type": type(exc).__name__},
             )
             return True
+
+
+async def photos_cleanup_pending(session: AsyncSession, account_id: uuid.UUID) -> bool:
+    """Deletion-receipt probe (Phase 15): photo files of the account not yet erased because a
+    deletion failed. Files held as moderation evidence are not reported (that would reveal a
+    case to its subject); the public texts say that legally retained evidence may be kept."""
+    left = await session.scalar(
+        select(func.count())
+        .select_from(P)
+        .where(
+            P.account_id == account_id,
+            or_(P.moderation_hold_until.is_(None), P.moderation_hold_until <= func.now()),
+        )
+    )
+    return bool(left)

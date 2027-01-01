@@ -1,10 +1,14 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { Platform } from 'react-native';
+
 import { AuthError } from '@/domain/auth';
 import { account, renderAuth, router } from '@/features/auth/testSupport';
 
 import { AccountScreen } from './AccountScreen';
+import { ConsentHistoryScreen } from './ConsentHistoryScreen';
+import { DataExportScreen } from './DataExportScreen';
 import { ChangePasswordScreen } from './ChangePasswordScreen';
 import { DeleteAccountScreen } from './DeleteAccountScreen';
 import { PrivacyScreen } from './PrivacyScreen';
@@ -218,6 +222,111 @@ describe('PrivacyScreen', () => {
   });
 });
 
+describe('PrivacyScreen: historial y descarga', () => {
+  it('enlaza al historial y a la descarga', async () => {
+    await renderAuth(<PrivacyScreen />, signedIn());
+    await press('open-consent-history');
+    expect(router.push).toHaveBeenCalledWith('/account/consents');
+    await press('open-export');
+    expect(router.push).toHaveBeenCalledWith('/account/export');
+  });
+});
+
+describe('ConsentHistoryScreen', () => {
+  const item = (version: string, status: 'accepted' | 'withdrawn') => ({
+    kind: 'terms_of_use' as const,
+    version,
+    status,
+    recordedAt: '2026-12-01T10:00:00Z',
+    context: 'sign_up' as const,
+  });
+
+  it('lista y carga más con el cursor', async () => {
+    const getConsentHistory = jest.fn((cursor?: string | null) =>
+      Promise.resolve(
+        cursor
+          ? { items: [item('v1', 'accepted')], nextCursor: null }
+          : { items: [item('v2', 'withdrawn')], nextCursor: 'c2' },
+      ),
+    );
+    await renderAuth(<ConsentHistoryScreen />, { ...signedIn(), getConsentHistory });
+    expect(await screen.findByText(/Retirado el 1 de diciembre de 2026/)).toBeTruthy();
+    await press('consent-history-more');
+    expect(await screen.findByText(/versión v1/)).toBeTruthy();
+    expect(getConsentHistory).toHaveBeenLastCalledWith('c2');
+    expect(screen.queryByTestId('consent-history-more')).toBeNull();
+  });
+
+  it('vacío y error', async () => {
+    await renderAuth(<ConsentHistoryScreen />, signedIn());
+    expect(await screen.findByTestId('consent-history-empty')).toBeTruthy();
+    await renderAuth(<ConsentHistoryScreen />, {
+      ...signedIn(),
+      getConsentHistory: jest.fn(() => Promise.reject(new AuthError({ kind: 'network' }))),
+    });
+    expect(await screen.findByText(/conexión/)).toBeTruthy();
+  });
+});
+
+describe('DataExportScreen', () => {
+  const originalOS = Platform.OS;
+  const web = () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    const link = { click: jest.fn(), remove: jest.fn(), href: '', download: '' };
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.document = { createElement: () => link, body: { appendChild: jest.fn() } };
+    URL.createObjectURL = jest.fn(() => 'blob:x');
+    URL.revokeObjectURL = jest.fn();
+    return link;
+  };
+  afterEach(() => {
+    jest.useRealTimers();
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS });
+    delete (globalThis as unknown as Record<string, unknown>).document;
+  });
+
+  it('en nativo lo explica y no pide datos', async () => {
+    const { auth } = await renderAuth(<DataExportScreen />, signedIn());
+    expect(await screen.findByTestId('export-web-only')).toBeTruthy();
+    expect(screen.queryByTestId('export-submit')).toBeNull();
+    expect(auth.exportData).not.toHaveBeenCalled();
+  });
+
+  it('en web exige contraseña y descarga con el nombre fechado', async () => {
+    // La URL del Blob se libera con un temporizador: falso para no dejarlo colgando.
+    jest.useFakeTimers();
+    const link = web();
+    const { auth } = await renderAuth(<DataExportScreen />, signedIn());
+    await press('export-submit');
+    expect(await screen.findByTestId('export-password-error')).toBeTruthy();
+    expect(auth.exportData).not.toHaveBeenCalled();
+    await type('export-password', 'mi-contraseña');
+    await press('export-submit');
+    expect(await screen.findByTestId('export-done')).toHaveTextContent(
+      /cupii-datos-2026-12-31\.json/,
+    );
+    expect(auth.exportData).toHaveBeenCalledWith('mi-contraseña');
+    expect(link.click).toHaveBeenCalled();
+    expect(link.download).toBe('cupii-datos-2026-12-31.json');
+  });
+
+  it('cuenta sin contraseña y reautenticación requerida', async () => {
+    web();
+    await renderAuth(<DataExportScreen />, {
+      ...signedIn(account({ methods: { password: false, identities: [] } })),
+      exportData: jest.fn(() =>
+        Promise.reject(
+          new AuthError({ kind: 'api', status: 403, code: 'reauthentication_required' }),
+        ),
+      ),
+    });
+    expect(screen.queryByTestId('export-password')).toBeNull();
+    await press('export-submit');
+    expect(await screen.findByText(/cierra sesión, vuelve a entrar/)).toBeTruthy();
+    expect(screen.queryByTestId('export-done')).toBeNull();
+  });
+});
+
 describe('DeleteAccountScreen', () => {
   it('explica qué se borra y qué se conserva', async () => {
     await renderAuth(<DeleteAccountScreen />, signedIn());
@@ -234,7 +343,45 @@ describe('DeleteAccountScreen', () => {
     await type('delete-password', 'mi-contraseña');
     await press('delete-submit');
     await waitFor(() => expect(auth.deleteAccount).toHaveBeenCalledWith('mi-contraseña'));
+  });
+
+  it('describe honestamente conversaciones, votos, denuncias, evasión y la web', async () => {
+    await renderAuth(<DeleteAccountScreen />, signedIn());
+    const info = await screen.findByTestId('delete-info');
+    expect(info).toHaveTextContent(/conversaciones, también para la otra persona/);
+    expect(info).toHaveTextContent(/votos como Cupido quedan anonimizados/);
+    expect(info).toHaveTextContent(/denuncias que hayas hecho se conservan sin tu identidad/);
+    expect(info).toHaveTextContent(/suspensión en vigor/);
+    expect(info).toHaveTextContent(/No se puede deshacer/);
+    expect(screen.getByText(/\/cuenta\/eliminar\//)).toBeTruthy();
+    expect(screen.queryByText(/desactivar/i)).toBeNull();
+  });
+
+  it('tras eliminar muestra el comprobante y el estado, aunque ya no haya sesión', async () => {
+    const getDeletionStatus = jest.fn(() => Promise.resolve('completed' as const));
+    const clearDeletion = jest.fn();
+    await renderAuth(<DeleteAccountScreen />, {
+      status: 'signedOut',
+      deletion: { receiptToken: 'recibo-abcdefghijklmnopqrstuv', storageCleanupPending: true },
+      getDeletionStatus,
+      clearDeletion,
+    });
+    expect(screen.queryByTestId('redirect')).toBeNull();
+    expect(await screen.findByTestId('delete-done-message')).toHaveTextContent(/se están borrando/);
+    expect(screen.getByTestId('delete-receipt')).toHaveTextContent(/recibo-abc/);
+    await press('delete-check');
+    await waitFor(() =>
+      expect(screen.getByTestId('delete-done-message')).toHaveTextContent(/por completo/),
+    );
+    expect(getDeletionStatus).toHaveBeenCalledWith('recibo-abcdefghijklmnopqrstuv');
+    await press('delete-done');
+    expect(clearDeletion).toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('sin sesión ni eliminación reciente redirige', async () => {
+    await renderAuth(<DeleteAccountScreen />, { status: 'signedOut' });
+    expect(screen.getByTestId('redirect')).toHaveTextContent('/');
   });
 
   it('cuenta social sin contraseña: no la pide y pasa null', async () => {

@@ -14,6 +14,7 @@ from cupid_api.modules.evaluations.presentation.routers import evaluations_route
 from cupid_api.modules.identity.presentation.routers import (
     account_router,
     auth_router,
+    deletion_router,
     legal_router,
 )
 from cupid_api.modules.matchmaking.presentation.routers import (
@@ -26,6 +27,7 @@ from cupid_api.modules.notifications.presentation.routers import (
     notifications_router,
 )
 from cupid_api.modules.photos.presentation.routers import media_router, photos_router
+from cupid_api.modules.privacy.presentation.routers import privacy_router
 from cupid_api.modules.profiles.presentation.routers import catalog_router, me_router
 from cupid_api.modules.reputation.presentation.routers import feedback_router, reputation_router
 from cupid_api.modules.safety.presentation.routers import safety_routers
@@ -39,6 +41,7 @@ def build_api_router(settings: Settings) -> APIRouter:
     api_router.include_router(legal_router)
     api_router.include_router(auth_router)
     api_router.include_router(account_router)
+    api_router.include_router(deletion_router)  # Phase 15: public web deletion
     api_router.include_router(me_router)
     api_router.include_router(photos_router)
     api_router.include_router(media_router)
@@ -57,4 +60,5 @@ def build_api_router(settings: Settings) -> APIRouter:
         api_router.include_router(router)
     api_router.include_router(notifications_router)  # Phase 12
     api_router.include_router(notifications_admin_router)  # Phase 12 (require_admin)
+    api_router.include_router(privacy_router)  # Phase 15
     return api_router

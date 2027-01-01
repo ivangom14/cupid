@@ -13,6 +13,7 @@ from cupid_api.modules.identity.application.facts import account_facts
 from cupid_api.modules.moderation.application import audit
 from cupid_api.modules.moderation.domain.vocabulary import AdminRole
 from cupid_api.modules.moderation.infrastructure.models import AdminGrantModel as G
+from cupid_api.modules.moderation.infrastructure.models import AdminMfaSessionModel
 
 
 async def roles_of(session: AsyncSession, account_id: uuid.UUID) -> frozenset[str]:
@@ -75,6 +76,7 @@ async def revoke(
     )
     if not result.rowcount:  # type: ignore[attr-defined]
         return False
+    await _drop_elevations(session, account_id)  # a role change ends every elevated session
     await audit.append(
         session,
         now=now,
@@ -95,7 +97,14 @@ async def revoke_all(session: AsyncSession, account_id: uuid.UUID, now: datetime
         .where(G.account_id == account_id, G.revoked_at.is_(None))
         .values(revoked_at=now)
     )
+    await _drop_elevations(session, account_id)
     return int(result.rowcount)  # type: ignore[attr-defined]
+
+
+async def _drop_elevations(session: AsyncSession, account_id: uuid.UUID) -> None:
+    await session.execute(
+        sa.delete(AdminMfaSessionModel).where(AdminMfaSessionModel.account_id == account_id)
+    )
 
 
 @dataclass(frozen=True)

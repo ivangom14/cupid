@@ -8,9 +8,10 @@ from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from cupid_api.modules.identity.application.facts import account_facts
-from cupid_api.modules.moderation.application import audit, grants
+from cupid_api.modules.moderation.application import audit, grants, withholding
 from cupid_api.modules.moderation.application.actor import AdminActor
 from cupid_api.modules.moderation.application.context import (
     EVIDENCE_RETENTION_DAYS,
@@ -28,13 +29,20 @@ from cupid_api.modules.moderation.domain.cases import (
 from cupid_api.modules.moderation.domain.errors import (
     case_not_found,
     decision_required,
+    invalid_justification,
     invalid_transition,
     version_conflict,
+)
+from cupid_api.modules.moderation.domain.justification import clean_justification
+from cupid_api.modules.moderation.domain.service_levels import (
+    FIRST_REVIEW_TARGETS,
+    SLA_POLICY_VERSION,
 )
 from cupid_api.modules.moderation.domain.vocabulary import (
     OPEN_CASE_STATUSES,
     CaseEventKind,
     CaseStatus,
+    Priority,
 )
 from cupid_api.modules.moderation.infrastructure.models import (
     ActionModel,
@@ -83,15 +91,24 @@ async def _conflicted(session: AsyncSession, actor: AdminActor, row: CaseModel) 
 
 def _not_conflicted(actor: AdminActor) -> sa.ColumnElement[bool]:
     """SQL twin of `_conflicted` for queue listings."""
+    mine = aliased(ReportModel)  # own alias: callers may already select from the reports
     own_report = (
         sa.select(sa.literal(1))
-        .where(ReportModel.case_id == _C.id, ReportModel.reporter_id == actor.account_id)
+        .where(mine.case_id == _C.id, mine.reporter_id == actor.account_id)
         .exists()
     )
     return sa.and_(
         sa.or_(_C.subject_account_id.is_(None), _C.subject_account_id != actor.account_id),
         ~own_report,
     )
+
+
+def case_visibility(actor: AdminActor) -> list[sa.ColumnElement[bool]]:
+    """WHERE clauses of the cases this actor may see (conflict of interest and restricted)."""
+    clauses = [_not_conflicted(actor)]
+    if not actor.has(perm.CASE_READ_RESTRICTED):
+        clauses.append(_C.restricted.is_(False))
+    return clauses
 
 
 def audit_case_visible(
@@ -152,6 +169,17 @@ class CaseFilters:
     assignee: str | None = None  # "me" | "none" | account id
     restricted: bool | None = None
     include_synthetic: bool = True
+    overdue: bool = False
+
+
+def _overdue_condition(priority: Priority, now: datetime) -> sa.ColumnElement[bool]:
+    """SQL twin of `service_level(...).overdue` for one priority."""
+    return sa.and_(
+        _C.priority == priority.value,
+        _C.status.in_(_OPEN),
+        _C.first_reviewed_at.is_(None),
+        _C.created_at < now - FIRST_REVIEW_TARGETS[priority],
+    )
 
 
 async def list_cases(
@@ -160,6 +188,7 @@ async def list_cases(
     filters: CaseFilters,
     cursor: str | None,
     limit: int,
+    now: datetime,
 ) -> tuple[list[CaseModel], str | None]:
     """Queue ordered by (priority, age): most serious and oldest first."""
     limit = max(1, min(limit, 50))
@@ -185,6 +214,8 @@ async def list_cases(
             stmt = stmt.where(_C.assignee_id == uuid.UUID(filters.assignee))
         except ValueError:
             return [], None
+    if filters.overdue:
+        stmt = stmt.where(sa.or_(*(_overdue_condition(p, now) for p in Priority)))
     if not filters.include_synthetic:
         stmt = stmt.where(_C.synthetic.is_(False))
     decoded = decode(cursor, 3)
@@ -209,7 +240,7 @@ async def list_cases(
     return rows[:limit], nxt
 
 
-async def overview(session: AsyncSession, actor: AdminActor) -> dict[str, Any]:
+async def overview(session: AsyncSession, actor: AdminActor, now: datetime) -> dict[str, Any]:
     """Queue counters for the panel home (counts only)."""
     base = sa.select(_C.status, _C.priority, sa.func.count()).group_by(_C.status, _C.priority)
     if not actor.has(perm.CASE_READ_RESTRICTED):
@@ -235,6 +266,14 @@ async def overview(session: AsyncSession, actor: AdminActor) -> dict[str, Any]:
         sa.select(sa.func.count()).where(AppealModel.status.in_(("pending", "in_review")))
     )
     photos = await photo_moderation.count_review_queue(session)
+    overdue: dict[str, int] = {}
+    visible = case_visibility(actor)  # same visibility as the filtered queue
+    for level in Priority:
+        late = await session.scalar(
+            sa.select(sa.func.count()).where(_overdue_condition(level, now), *visible)
+        )
+        if late:
+            overdue[str(level.value)] = int(late)
     return {
         "casesByStatus": by_status,
         "openByPriority": open_by_priority,
@@ -242,6 +281,8 @@ async def overview(session: AsyncSession, actor: AdminActor) -> dict[str, Any]:
         "assignedToMe": int(mine or 0),
         "pendingAppeals": int(pending_appeals or 0),
         "photosToReview": photos,
+        "overdueByPriority": overdue,
+        "slaPolicyVersion": SLA_POLICY_VERSION,
     }
 
 
@@ -258,6 +299,8 @@ class CaseDetail:
     subject: dict[str, Any] | None = None
     subject_status: str | None = None
     active_restrictions: list[str] = field(default_factory=list)
+    content_withheld: bool = False
+    withheld_evidence: set[uuid.UUID] = field(default_factory=set)
 
 
 async def case_detail(
@@ -301,6 +344,10 @@ async def case_detail(
         .scalars()
         .all()
     )
+    detail.content_withheld = await withholding.case_withheld(session, case_id)
+    for item in detail.evidence:
+        if await withholding.evidence_withheld(session, item):
+            detail.withheld_evidence.add(item.id)
     detail.events = list(
         (
             await session.execute(
@@ -459,6 +506,8 @@ async def transition(
     expected_version: int,
     reason: str | None,
     now: datetime,
+    *,
+    resolution_justification: str | None = None,
 ) -> CaseModel:
     case = await load_case(session, actor, case_id, lock=True)
     _check_version(case, expected_version)
@@ -469,6 +518,12 @@ async def transition(
     actor.require(needed)
     if to in RESOLVED and not decision_allows(to, case.decision):
         raise decision_required()
+    justification: str | None = None
+    if to in RESOLVED:
+        justification = clean_justification(resolution_justification)
+        if justification is None:
+            raise invalid_justification()
+        case.resolution_justification = justification
     case.status = to.value
     case.version += 1
     case.updated_at = now
@@ -477,6 +532,7 @@ async def transition(
         kind = CaseEventKind.REOPENED
         case.resolved_at = None
         case.retention_until = None
+        case.resolution_justification = None
     if to == CaseStatus.IN_REVIEW and case.first_reviewed_at is None:
         case.first_reviewed_at = now
     if to in RESOLVED:
@@ -512,7 +568,8 @@ async def transition(
         case_id=case.id,
         reason=reason,
         before={"status": source.value},
-        after={"status": to.value},
+        after={"status": to.value}
+        | ({"justificationProvided": True} if justification is not None else {}),
         correlation_id=actor.request_id,
     )
     return case

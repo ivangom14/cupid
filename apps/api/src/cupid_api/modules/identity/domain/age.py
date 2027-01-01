@@ -18,6 +18,14 @@ def age_on(birth: date, today: date) -> int:
 
 def parse_birth_date(raw: str, today: date) -> date:
     """Validate an ISO `YYYY-MM-DD` birth date: real, not in the future, plausible, 18+."""
+    birth = parse_plausible_birth_date(raw, today)
+    if age_on(birth, today) < ADULT_AGE:
+        raise _err(AuthErrorCode.UNDERAGE, "You must be at least 18 years old.")
+    return birth
+
+
+def parse_plausible_birth_date(raw: str, today: date) -> date:
+    """Format, real date, plausible and not in the future, whatever the age (support tooling)."""
     if not _ISO.fullmatch(raw):
         raise _err(AuthErrorCode.BIRTH_DATE_INVALID, "The birth date must be YYYY-MM-DD.")
     try:
@@ -28,8 +36,6 @@ def parse_birth_date(raw: str, today: date) -> date:
         raise _err(AuthErrorCode.BIRTH_DATE_INVALID, "The birth date is not plausible.")
     if birth > today:
         raise _err(AuthErrorCode.BIRTH_DATE_IN_FUTURE, "The birth date is in the future.")
-    if age_on(birth, today) < ADULT_AGE:
-        raise _err(AuthErrorCode.UNDERAGE, "You must be at least 18 years old.")
     return birth
 
 

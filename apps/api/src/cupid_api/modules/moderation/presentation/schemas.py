@@ -4,9 +4,10 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
 from cupid_api.core.schemas import ApiModel
+from cupid_api.modules.moderation.domain.justification import clean_justification
 from cupid_api.modules.moderation.domain.vocabulary import (
     ActionKind,
     CaseStatus,
@@ -18,6 +19,17 @@ from cupid_api.modules.safety.domain.vocabulary import TargetKind
 Description = Annotated[str, StringConstraints(max_length=1000)]
 Note = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
 Reason = Annotated[str, StringConstraints(max_length=500)]
+
+
+def _justification(value: str) -> str:
+    cleaned = clean_justification(value)
+    if cleaned is None:
+        raise ValueError("justification must have between 10 and 1000 characters")
+    return cleaned
+
+
+# Internal justification (ADR 0035): trimmed, control characters removed, 10..1000.
+Justification = Annotated[str, StringConstraints(max_length=2000), AfterValidator(_justification)]
 
 
 class ModerationProblem(ApiModel):
@@ -138,6 +150,17 @@ class AppealOut(ApiModel):
 
 
 # ---------------------------------------------------------------- admin
+class MfaStatusOut(ApiModel):
+    enrolled: bool
+    active: bool
+    elevated: bool
+    elevated_until: datetime | None = None
+
+
+class MfaCodeIn(ApiModel):
+    code: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
 class AdminMeOut(ApiModel):
     account_id: UUID
     roles: list[str]
@@ -152,6 +175,8 @@ class AdminOverviewOut(ApiModel):
     assigned_to_me: int
     pending_appeals: int
     photos_to_review: int
+    overdue_by_priority: dict[str, int]  # open, unreviewed and past the first-review target
+    sla_policy_version: str
 
 
 class CaseSummaryOut(ApiModel):
@@ -168,6 +193,9 @@ class CaseSummaryOut(ApiModel):
     synthetic: bool
     created_at: datetime
     updated_at: datetime
+    age_hours: int
+    due_at: datetime  # first-review target (provisional, `sla-1`)
+    overdue: bool
 
 
 class CasePage(ApiModel):
@@ -191,6 +219,7 @@ class EvidenceSummaryOut(ApiModel):
     sensitive: bool
     captured_at: datetime
     purged: bool
+    withheld: bool  # never served to anyone (child sexual exploitation)
 
 
 class CaseEventOut(ApiModel):
@@ -224,6 +253,7 @@ class ActionOut(ApiModel):
     revoked_at: datetime | None = None
     revoke_reason: str | None = None
     created_at: datetime
+    justification: str | None = None  # internal: admin API only
 
 
 class AppealAdminOut(ApiModel):
@@ -255,6 +285,9 @@ class CaseDetailOut(ApiModel):
     notes: list[NoteOut]
     actions: list[ActionOut]
     appeals: list[AppealAdminOut]
+    resolution_justification: str | None = None  # internal: admin API only
+    content_withheld: bool = False
+    subject_photo_id: UUID | None = None  # photo cases: the id only, to act without viewing
 
 
 class AssignIn(ApiModel):
@@ -265,6 +298,7 @@ class TransitionIn(ApiModel):
     to: CaseStatus
     expected_version: int = Field(ge=1)
     reason: Reason | None = None
+    resolution_justification: Justification | None = None  # required when resolving
 
 
 class NoteIn(ApiModel):
@@ -282,6 +316,7 @@ class ActionIn(ApiModel):
     duration_hours: int | None = Field(default=None, ge=1, le=8760)
     target: ActionTargetIn | None = None
     preventive: bool = False
+    justification: Justification
     expected_version: int = Field(ge=1)
     confirm: Literal[True]
 
@@ -306,12 +341,17 @@ class AccountViewOut(ApiModel):
     restrictions: list[dict[str, Any]]
     measures: list[ActionOut]
     cases: list[CaseSummaryOut]
+    reports_received_by_category: dict[str, int]
+    reports_made: int
+    blocks_made: int
+    blocks_received: int
 
 
 class PhotoReviewItem(ApiModel):
     photo_id: UUID
     created_at: datetime
     position: int | None = None
+    withheld: bool = False
 
 
 class PhotoReviewPage(ApiModel):

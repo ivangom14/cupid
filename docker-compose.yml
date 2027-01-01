@@ -38,6 +38,8 @@ services:
   api:
     build:
       context: apps/api
+      additional_contexts:
+        publicweb: apps/public-web # Phase 15: public pages served by the API (Dockerfile)
     restart: unless-stopped
     depends_on:
       db:

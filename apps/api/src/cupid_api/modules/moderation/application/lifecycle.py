@@ -17,6 +17,8 @@ from cupid_api.modules.moderation.application import grants
 from cupid_api.modules.moderation.application.appeals import close_open_appeals
 from cupid_api.modules.moderation.domain.vocabulary import OPEN_CASE_STATUSES, CaseEventKind
 from cupid_api.modules.moderation.infrastructure.models import (
+    AdminMfaFactorModel,
+    AdminMfaRecoveryCodeModel,
     CaseEventModel,
     CaseModel,
     ReportModel,
@@ -55,6 +57,9 @@ class ModerationLifecycle:
         )
         await close_open_appeals(session, account_id, now)
         await grants.revoke_all(session, account_id, now)
+        # The account row is a tombstone (no FK cascade): drop the TOTP factor and codes too.
+        for model in (AdminMfaRecoveryCodeModel, AdminMfaFactorModel):
+            await session.execute(sa.delete(model).where(model.account_id == account_id))
 
     async def on_consent_changed(
         self,

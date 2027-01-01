@@ -53,6 +53,10 @@ const ALL: ReportCategory[] = [
   'spam',
   'abusive_behaviour',
   'safety_risk',
+  'impersonation',
+  'extortion',
+  'non_consensual_intimate',
+  'child_sexual_exploitation',
   'other',
 ];
 

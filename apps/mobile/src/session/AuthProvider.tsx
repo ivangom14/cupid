@@ -25,7 +25,7 @@ import {
 import { clearDelivered } from '@/push/native';
 import { unregisterDevice } from '@/push/registration';
 
-import { AuthContext, type AuthContextValue } from './authContext';
+import { AuthContext, type AccountDeletion, type AuthContextValue } from './authContext';
 
 /** Reintento periódico mientras no se pueda comprobar la sesión o avisar del cierre. */
 export const RETRY_EVERY_MS = 15_000;
@@ -86,6 +86,7 @@ export function AuthProvider({
   const [account, setAccount] = useState<Account | null>(null);
   const [providers, setProviders] = useState<AuthProviders>(NO_PROVIDERS);
   const [signOutNotice, setSignOutNotice] = useState<AuthContextValue['signOutNotice']>(null);
+  const [deletion, setDeletion] = useState<AccountDeletion | null>(null);
   const restoring = useRef(true);
   /** Sube al cambiar la sesión por otra vía: descarta una restauración en vuelo. */
   const attempt = useRef(0);
@@ -107,6 +108,7 @@ export function AuthProvider({
 
   const signedIn = useCallback((result: AuthResult) => {
     attempt.current += 1;
+    setDeletion(null);
     setAccount(result.account);
     setStatus('signedIn');
     setSignOutNotice(null);
@@ -282,6 +284,12 @@ export function AuthProvider({
         return (await api.legalDocuments()).documents;
       },
 
+      async getContacts() {
+        return api.contacts();
+      },
+      async getDeletionStatus(receiptToken) {
+        return (await api.deletionStatus(receiptToken)).status;
+      },
       async refreshAccount() {
         if (!accountRef.current) return null;
         const fresh = await api.account();
@@ -363,9 +371,23 @@ export function AuthProvider({
         await manager.clear();
         // Los avisos ya entregados de la cuenta borrada no deben quedar en la bandeja.
         void clearDelivered();
+        const pending = deleted.storageCleanupPending === true;
+        setDeletion({ storageCleanupPending: pending, receiptToken: deleted.receiptToken });
         setAccount(null);
         setStatus('signedOut');
-        return { storageCleanupPending: deleted.storageCleanupPending === true };
+        return { storageCleanupPending: pending };
+      },
+      deletion,
+      clearDeletion() {
+        setDeletion(null);
+      },
+      async getConsentHistory(cursor) {
+        requireAccount();
+        return api.consentHistory(cursor);
+      },
+      async exportData(password) {
+        requireAccount();
+        return api.exportData(password);
       },
       async signOut() {
         // Si el servidor confirma, los datos locales se conservan para volver a entrar.
@@ -404,6 +426,7 @@ export function AuthProvider({
     requireAccount,
     signOutNotice,
     restoreSession,
+    deletion,
   ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

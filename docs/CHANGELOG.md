@@ -2,6 +2,32 @@
 
 Formato: fecha · fase · cambios relevantes (no cada commit).
 
+## 2027-01-01 · Fase 15 — Batería P1–P23 y cierre técnico
+
+Detalle: [phases/15 §Batería](phases/15-production-readiness.md#batería-p1p23-resultados-reales-2027-01-01).
+- **P23 Docker**: imagen construida con las páginas públicas, Compose `healthy`, `/cuenta/eliminar/` y `/legal/*` servidas en desarrollo, staging y producción, eliminación web dentro del contenedor, fallo seguro sin variables obligatorias. Aviso en el `Dockerfile` para no declarar una etapa `publicweb` (la caché de BuildKit reutilizaba una capa vacía).
+- **Nuevo E2E** `infra/e2e/phase15_readiness.py` (`make e2e TARGETS=phase15`, incluido en `make e2e`): 73 comprobaciones de P1–P6, P8–P18, P21, P22 y registros; `make e2e` 415/415. Sin dependencias nuevas.
+- Pendiente: validación manual en app y panel, P19 en dispositivo, P20 jurídica y configuración externa. No apta para publicar.
+
+## 2027-01-01 · Fase 15 — Validación final
+
+Detalle: [phases/15 §Validación final](phases/15-production-readiness.md#validación-final-2027-01-01).
+- **Segunda revisión de seguridad**: páginas públicas copiadas en la imagen Docker (contexto `publicweb`) y arranque rechazado en staging/producción si faltan; fotos denunciadas en categorías restringidas fuera de la cola y de las decisiones de quien no puede verlas; el comprobante de eliminación ya no delata evidencias retenidas; bloqueo de MFA escalado (15 min → 24 h); la exportación no fecha el fin de un match hecho por la otra persona; `.env.example` con las variables de la Fase 15.
+- **Pruebas**: suite completa **2726/2726**, `make e2e` 342/342, panel 26/26, Jest 1305/1305, migraciones (BD limpia y `0018` con datos) y contratos. Corregido un fallo previo, dependiente de la fecha, de `devtools/showcase.py` (edad un año menor entre el 1 de enero y el cumpleaños).
+- **Riesgos documentados con alternativas** (sin decidir): bloqueo de edad tras eliminar, bloqueos tras eliminar, tokens push en claro, purgas, copias cifradas, eliminación web de cuentas OIDC sin correo, escáner → caso. Matriz de publicación con columna «Naturaleza» (técnico, externo, negocio, legal).
+
+## 2026-12-31 · Fase 15 — Preparación para producción (confianza, edad, privacidad, eliminación)
+
+Detalle: [phases/15](phases/15-production-readiness.md), ADR [0034](decisions/0034-mfa-administrativa-totp.md), [0035](decisions/0035-moderacion-mod-2-justificacion-y-escaner.md), [0036](decisions/0036-privacidad-exportacion-contactos-y-eliminacion-web.md), [RELEASE_CHECKLIST](RELEASE_CHECKLIST.md). Sin commit.
+- **Auditoría inicial** del código real (denuncias, bloqueos, fotos, mensajes, panel, edad, privacidad, eliminación, tiendas).
+- **MFA administrativa TOTP** (alta solo por CLI, secreto cifrado, códigos de recuperación, sesión elevada): el panel deja de responder 503 en staging.
+- **Moderación `mod-2`**: categorías graves (dos restringidas), contenido CSAE retenido en el panel, justificación interna obligatoria, objetivos `sla-1` y «retrasado», recuentos en la ficha de cuenta, puerto de escaneo desactivado.
+- **Edad**: bloqueo tras un intento de menor; corrección auditada por CLI.
+- **Privacidad**: módulo `privacy` (exportación JSON), historial de consentimientos con contexto, contactos configurables, páginas públicas (`apps/public-web/`), documentación en `docs/privacy/` (inventario, art. 9, conservación, derechos, proveedores, EIPD preliminar), procedimientos de incidentes, estudio de verificación de edad y matriz de Apple/Google.
+- **Eliminación**: página web `/cuenta/eliminar/` con código por correo o SMS, recibos con estado, mismo núcleo que la app; MFA borrada con la cuenta.
+- **Revisión de seguridad**: corregidas la exposición de medidas restringidas en la ficha de cuenta, la revisión de fotos con denuncias restringidas y la conservación del factor MFA tras eliminar la cuenta.
+- Migración `0019_production_readiness`. Sin dependencias nuevas.
+
 ## 2026-12-31 · Fase 14 — Cierre con solo correo y teléfono
 
 Detalle: [phases/14 §Cierre](phases/14-real-auth-and-demo-removal.md#cierre-de-la-fase-14-solo-correo-y-teléfono-2026-12-31), [ADR 0033 (adenda)](decisions/0033-telefono-y-vinculacion-de-metodos.md#adenda-2026-12-31-solo-correo-y-teléfono-visibles-al-cerrar-la-fase-14).

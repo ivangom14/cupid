@@ -46,7 +46,7 @@ export function AccountScreen() {
         </AppText>
         <Button label="Cerrar sesión" variant="soft" onPress={leave} testID="sign-out" />
         <Button
-          label="Eliminar mi cuenta"
+          label="Eliminar cuenta"
           variant="ghost"
           icon="trash-outline"
           onPress={() => router.push('/account/delete')}

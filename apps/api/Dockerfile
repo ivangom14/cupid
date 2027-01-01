@@ -21,6 +21,14 @@ COPY --from=builder /app/.venv /app/.venv
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY --chmod=0755 entrypoint.sh ./
+# Phase 15 (ADR 0036): public pages (/legal, /cuenta/eliminar, /assets) come from apps/public-web
+# through the named build context `publicweb` (compose: additional_contexts; CLI:
+# `docker build --build-context publicweb=apps/public-web apps/api`). Staging and production refuse
+# to start if they are enabled and missing. Do NOT declare a stage named `publicweb` as a fallback:
+# BuildKit then caches this COPY by the stage, not by the context content, and a later build with the
+# context can reuse an empty layer (seen in the Phase 15 P23 validation).
+COPY --from=publicweb . /app/public-web
+ENV PUBLIC_PAGES_DIR=/app/public-web
 USER app
 EXPOSE 8000
 ENTRYPOINT ["./entrypoint.sh"]

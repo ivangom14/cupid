@@ -380,7 +380,11 @@ def _op(*parts: object) -> uuid.UUID:
 
 
 def _birth(age: int, today: date) -> date:
-    return date(today.year - age, 3 + (age % 9), 10 + (age % 15))
+    """A birth date that gives exactly `age` today (also before this year's birthday: from
+    1 January to the birthday the old formula gave one year less and broke the plan)."""
+    month, day = 3 + (age % 9), 10 + (age % 15)
+    year = today.year - age - (1 if (today.month, today.day) < (month, day) else 0)
+    return date(year, month, day)
 
 
 # -------------------------------------------------------------------------- simulated clock

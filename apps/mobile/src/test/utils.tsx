@@ -63,6 +63,16 @@ export function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
     unlinkProvider: noop,
     deleteAccount: () => Promise.resolve({ storageCleanupPending: false }),
     signOut: noop,
+    getContacts: () =>
+      Promise.resolve({
+        safetyEmail: null,
+        privacyEmail: null,
+        childSafetyEmail: null,
+        supportUrl: null,
+      }),
+    getDeletionStatus: () => Promise.resolve('completed' as const),
+    getConsentHistory: () => Promise.resolve({ items: [], nextCursor: null }),
+    exportData: () => Promise.resolve({ generatedAt: '2026-12-31T10:00:00Z', sections: {} }),
     ...overrides,
   };
 }

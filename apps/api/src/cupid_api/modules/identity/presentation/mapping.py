@@ -2,10 +2,12 @@
 
 from cupid_api.modules.identity.application.views import (
     AccountSnapshot,
+    ConsentHistoryEntry,
     IssuedSession,
     SessionSnapshot,
 )
 from cupid_api.modules.identity.domain.documents import DOCUMENTS
+from cupid_api.modules.identity.domain.vocabulary import ConsentKind
 from cupid_api.modules.identity.presentation import schemas as s
 
 
@@ -44,6 +46,7 @@ def to_account(a: AccountSnapshot) -> s.Account:
             ),
         ),
         created_at=a.created_at,
+        age_declaration_locked=a.age_declaration_locked,
     )
 
 
@@ -75,7 +78,13 @@ def to_session_list(rows: list[SessionSnapshot]) -> s.SessionList:
     )
 
 
-def to_legal_documents() -> s.LegalDocuments:
+_PUBLIC_TEXTS = {
+    ConsentKind.TERMS_OF_USE: "/legal/terminos/",
+    ConsentKind.PRIVACY_NOTICE: "/legal/privacidad/",
+}
+
+
+def to_legal_documents(*, public_pages: bool) -> s.LegalDocuments:
     return s.LegalDocuments(
         documents=[
             s.LegalDocument(
@@ -85,7 +94,26 @@ def to_legal_documents() -> s.LegalDocuments:
                 summary=d.summary,
                 required=d.required,
                 provisional=d.provisional,
+                url=_PUBLIC_TEXTS.get(d.kind) if public_pages else None,
             )
             for d in DOCUMENTS
         ]
+    )
+
+
+def to_consent_history(
+    entries: list[ConsentHistoryEntry], next_cursor: str | None
+) -> s.ConsentHistory:
+    return s.ConsentHistory(
+        items=[
+            s.ConsentHistoryItem(
+                kind=e.kind,
+                version=e.version,
+                status=e.status,
+                recorded_at=e.recorded_at,
+                context=e.context,
+            )
+            for e in entries
+        ],
+        next_cursor=next_cursor,
     )

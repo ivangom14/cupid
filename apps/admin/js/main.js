@@ -2,7 +2,7 @@
 // Panel de moderación de cupii: SPA estática, sin dependencias, rutas por hash.
 // CSP estricta: sin scripts ni estilos en línea, y todo texto de la API entra por textContent.
 
-import { ApiError, get, hasToken, login, logout, refresh, setAuthLostHandler, setForbiddenHandler } from './api.js';
+import { ApiError, get, hasToken, login, logout, refresh, post, setAuthLostHandler, setForbiddenHandler, setMfaRequiredHandler } from './api.js';
 import { h, mount, notice, releaseBlobs } from './dom.js';
 import { label } from './labels.js';
 import { field } from './ui.js';
@@ -85,6 +85,45 @@ async function showDenied(text) {
   back.focus();
 }
 
+// ---------------------------------------------------------------- verificación en dos pasos
+/** @param {string} [message] */
+function showMfa(message) {
+  ctx = null;
+  releaseBlobs();
+  const code = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', required: true, maxlength: '64', spellcheck: 'false' });
+  const recovery = h('input', { type: 'checkbox', id: 'mfa-recovery' });
+  const slot = h('div', { 'aria-live': 'polite' }, message ? notice(message, 'warn') : null);
+  const submit = h('button', { type: 'submit', class: 'btn btn-primary', text: 'Verificar' });
+  recovery.addEventListener('change', () => code.setAttribute('inputmode', recovery.checked ? 'text' : 'numeric'));
+  const form = h(
+    'form',
+    { class: 'login', 'aria-labelledby': 'mfa-title' },
+    h('h1', { id: 'mfa-title', text: 'Verificación en dos pasos' }),
+    h('p', { class: 'lead', text: 'Escribe el código de 6 dígitos de tu aplicación de autenticación o, si no la tienes, un código de recuperación.' }),
+    slot,
+    field('mfa-code', 'Código', code),
+    h('div', { class: 'field field-inline' }, recovery, h('label', { for: 'mfa-recovery', text: 'Es un código de recuperación' })),
+    submit,
+    h('button', { type: 'button', class: 'btn btn-quiet', text: 'Cerrar sesión', onClick: async () => { await logout(); showLogin('Has cerrado la sesión.'); } })
+  );
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    submit.disabled = true;
+    slot.replaceChildren();
+    try {
+      await post(recovery.checked ? '/admin/mfa/recovery' : '/admin/mfa/verify', { code: code.value.trim() });
+      code.value = '';
+      await start();
+    } catch (e) {
+      slot.replaceChildren(errorNode(/** @type {any} */ ({ relogin() {}, reload() {} }), e));
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  mount(app, h('main', { id: 'contenido', class: 'login-wrap' }, form));
+  code.focus();
+}
+
 // ---------------------------------------------------------------- arranque
 async function start() {
   /** @type {any} */
@@ -94,7 +133,8 @@ async function start() {
   } catch (e) {
     const code = e instanceof ApiError ? e.code : null;
     if (code === 'admin_forbidden') return showDenied('Esta cuenta no tiene acceso al panel de administración.');
-    if (code === 'admin_mfa_required') return showDenied(/** @type {ApiError} */ (e).friendly);
+    if (code === 'admin_mfa_required') return showMfa();
+    if (code === 'admin_mfa_not_enrolled') return showDenied(/** @type {ApiError} */ (e).friendly);
     return showLogin(e instanceof ApiError ? e.friendly : 'No se pudo iniciar el panel.', 'danger');
   }
   const perms = new Set(/** @type {string[]} */ (me.permissions));
@@ -206,6 +246,7 @@ async function route() {
     root.focus();
   } catch (e) {
     if (current !== routeToken) return;
+    if (e instanceof ApiError && e.code === 'admin_mfa_required') return; // ya se pide el código
     if (!hasToken() && !(await refresh())) return; // la sesión caducó: ya se muestra el login
     if (e instanceof ApiError && e.code === 'admin_forbidden') {
       try {
@@ -228,6 +269,9 @@ setForbiddenHandler(async () => {
   } catch (e) {
     if (e instanceof ApiError && e.code === 'admin_forbidden') await showDenied('Tu acceso al panel ha sido retirado.');
   }
+});
+setMfaRequiredHandler(() => {
+  if (ctx) showMfa('La verificación ha caducado. Vuelve a introducir un código.');
 });
 window.addEventListener('hashchange', () => void route());
 setAuthLostHandler(() => showLogin('La sesión ha caducado. Vuelve a iniciar sesión.', 'warn'));

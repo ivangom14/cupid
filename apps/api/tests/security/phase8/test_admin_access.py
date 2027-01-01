@@ -164,7 +164,13 @@ async def test_a_restricted_case_is_the_same_404_as_a_missing_one_for_a_moderato
         (f"/cases/{case}/transition", {"to": "in_review", "expectedVersion": 1}),
         (
             f"/cases/{case}/actions",
-            {"kind": "warning", "reasonCode": "underage", "expectedVersion": 1, "confirm": True},
+            {
+                "kind": "warning",
+                "reasonCode": "underage",
+                "expectedVersion": 1,
+                "confirm": True,
+                "justification": "Justificación interna de prueba",
+            },
         ),
     ):
         r = await admin_post(mod, method_path, body)
@@ -187,7 +193,13 @@ async def test_revoking_the_role_cuts_every_route_on_the_next_request(bed: Bed) 
     r = await admin_post(
         sup,
         f"/cases/{case}/actions",
-        {"kind": "warning", "reasonCode": "harassment", "expectedVersion": 1, "confirm": True},
+        {
+            "kind": "warning",
+            "reasonCode": "harassment",
+            "expectedVersion": 1,
+            "confirm": True,
+            "justification": "Justificación interna de prueba",
+        },
     )
     assert r.status_code == 403
 

@@ -15,6 +15,8 @@ from cupid_api.modules.moderation.application import (
     appeals,
     cases,
     evidence,
+    mfa,
+    withholding,
 )
 from cupid_api.modules.moderation.application import (
     stats as notes_stats,
@@ -22,25 +24,37 @@ from cupid_api.modules.moderation.application import (
 from cupid_api.modules.moderation.application.actor import AdminActor
 from cupid_api.modules.moderation.application.pagination import decode, encode
 from cupid_api.modules.moderation.domain import permissions as perm
+from cupid_api.modules.moderation.domain.errors import invalid_code, mfa_locked
 from cupid_api.modules.moderation.infrastructure.models import ActionModel, AuditLogModel
 from cupid_api.modules.moderation.presentation import mapping
 from cupid_api.modules.moderation.presentation import schemas as s
-from cupid_api.modules.moderation.presentation.dependencies import Ctx, Db, require_admin
+from cupid_api.modules.moderation.presentation.dependencies import (
+    Ctx,
+    Db,
+    MfaCallerInfo,
+    require_admin,
+    require_mfa_caller,
+)
 from cupid_api.modules.profiles.domain.catalog import PhotoVariant
 
 _PROBLEM: dict[str, Any] = {"model": s.ModerationProblem}
 _RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {**_PROBLEM, "description": "Not authenticated."},
-    403: {**_PROBLEM, "description": "`admin_forbidden` or `reauthentication_required`."},
+    403: {
+        **_PROBLEM,
+        "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`,"
+        " `admin_mfa_not_enrolled` or `invalid_code`.",
+    },
     404: {**_PROBLEM, "description": "Not found."},
     409: {**_PROBLEM, "description": "Version conflict or invalid transition."},
     422: {**_PROBLEM, "description": "Validation failed."},
     429: {**_PROBLEM, "description": "Too many requests."},
-    503: {**_PROBLEM, "description": "`admin_mfa_required` in this environment."},
+    503: {**_PROBLEM, "description": "`admin_mfa_unavailable`."},
 }
 admin_router = APIRouter(prefix="/admin", tags=["admin"], responses=_RESPONSES)
 _NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 
+MfaCaller = Annotated[MfaCallerInfo, require_mfa_caller()]
 Actor = Annotated[AdminActor, require_admin(None)]
 CaseReader = Annotated[AdminActor, require_admin(perm.CASE_READ)]
 AuditReader = Annotated[AdminActor, require_admin(perm.AUDIT_READ)]
@@ -56,6 +70,56 @@ Applier = Annotated[AdminActor, require_admin(perm.ACTION_APPLY)]
 Revoker = Annotated[AdminActor, require_admin(None)]
 
 
+@admin_router.get("/mfa/status", response_model=s.MfaStatusOut)
+async def mfa_status(caller: MfaCaller, session: Db, ctx: Ctx) -> s.MfaStatusOut:
+    state = await mfa.status(session, ctx.settings, caller.account_id, caller.session_id, ctx.now())
+    return s.MfaStatusOut.model_validate(state, from_attributes=True)
+
+
+async def _finish_mfa(
+    session: Db, ctx: Ctx, caller: MfaCallerInfo, outcome: mfa.Outcome
+) -> s.MfaStatusOut:
+    await session.commit()  # failures and lockouts must persist before the error answer
+    if outcome.locked_seconds is not None:
+        raise mfa_locked(outcome.locked_seconds)
+    if not outcome.ok:
+        raise invalid_code()
+    state = await mfa.status(session, ctx.settings, caller.account_id, caller.session_id, ctx.now())
+    return s.MfaStatusOut.model_validate(state, from_attributes=True)
+
+
+@admin_router.post("/mfa/verify", response_model=s.MfaStatusOut)
+async def mfa_verify(body: s.MfaCodeIn, caller: MfaCaller, session: Db, ctx: Ctx) -> s.MfaStatusOut:
+    """TOTP code: the first success activates a pending factor; elevates this session."""
+    outcome = await mfa.verify_totp(
+        session,
+        ctx.settings,
+        caller.account_id,
+        caller.session_id,
+        body.code,
+        ctx.now(),
+        correlation_id=caller.request_id,
+    )
+    return await _finish_mfa(session, ctx, caller, outcome)
+
+
+@admin_router.post("/mfa/recovery", response_model=s.MfaStatusOut)
+async def mfa_recovery(
+    body: s.MfaCodeIn, caller: MfaCaller, session: Db, ctx: Ctx
+) -> s.MfaStatusOut:
+    """One-time recovery code of an active factor; elevates this session."""
+    outcome = await mfa.verify_recovery(
+        session,
+        ctx.settings,
+        caller.account_id,
+        caller.session_id,
+        body.code,
+        ctx.now(),
+        correlation_id=caller.request_id,
+    )
+    return await _finish_mfa(session, ctx, caller, outcome)
+
+
 @admin_router.get("/me", response_model=s.AdminMeOut)
 async def me(actor: Actor, ctx: Ctx) -> s.AdminMeOut:
     return s.AdminMeOut(
@@ -67,8 +131,8 @@ async def me(actor: Actor, ctx: Ctx) -> s.AdminMeOut:
 
 
 @admin_router.get("/overview", response_model=s.AdminOverviewOut)
-async def overview(actor: CaseReader, session: Db) -> s.AdminOverviewOut:
-    data = await cases.overview(session, actor)
+async def overview(actor: CaseReader, session: Db, ctx: Ctx) -> s.AdminOverviewOut:
+    data = await cases.overview(session, actor, ctx.now())
     return s.AdminOverviewOut.model_validate(data)
 
 
@@ -76,22 +140,26 @@ async def overview(actor: CaseReader, session: Db) -> s.AdminOverviewOut:
 async def list_cases(
     actor: CaseReader,
     session: Db,
+    ctx: Ctx,
     status_: Annotated[str | None, Query(alias="status", max_length=30)] = None,
     priority: Annotated[int | None, Query(ge=0, le=3)] = None,
     category: Annotated[str | None, Query(max_length=40)] = None,
     assignee: Annotated[str | None, Query(max_length=40)] = None,
     restricted: bool | None = None,
+    overdue: bool = False,
     cursor: Annotated[str | None, Query(max_length=300)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 25,
 ) -> s.CasePage:
+    now = ctx.now()
     rows, nxt = await cases.list_cases(
         session,
         actor,
-        cases.CaseFilters(status_, priority, category, assignee, restricted),
+        cases.CaseFilters(status_, priority, category, assignee, restricted, overdue=overdue),
         cursor,
         limit,
+        now,
     )
-    return s.CasePage(items=[mapping.case_summary(r) for r in rows], next_cursor=nxt)
+    return s.CasePage(items=[mapping.case_summary(r, now) for r in rows], next_cursor=nxt)
 
 
 @admin_router.get("/cases/{case_id}", response_model=s.CaseDetailOut)
@@ -107,20 +175,30 @@ async def get_case(case_id: UUID, actor: CaseReader, session: Db, ctx: Ctx) -> s
 async def assign_case(
     case_id: UUID, body: s.AssignIn, actor: Assigner, session: Db, ctx: Ctx
 ) -> s.CaseSummaryOut:
-    row = await cases.assign(session, ctx, actor, case_id, body.assignee, ctx.now())
+    now = ctx.now()
+    row = await cases.assign(session, ctx, actor, case_id, body.assignee, now)
     await session.commit()
-    return mapping.case_summary(row)
+    return mapping.case_summary(row, now)
 
 
 @admin_router.post("/cases/{case_id}/transition", response_model=s.CaseSummaryOut)
 async def transition_case(
     case_id: UUID, body: s.TransitionIn, actor: Transitioner, session: Db, ctx: Ctx
 ) -> s.CaseSummaryOut:
+    now = ctx.now()
     row = await cases.transition(
-        session, ctx, actor, case_id, body.to, body.expected_version, body.reason, ctx.now()
+        session,
+        ctx,
+        actor,
+        case_id,
+        body.to,
+        body.expected_version,
+        body.reason,
+        now,
+        resolution_justification=body.resolution_justification,
     )
     await session.commit()
-    return mapping.case_summary(row)
+    return mapping.case_summary(row, now)
 
 
 @admin_router.post("/cases/{case_id}/notes", response_model=s.NoteOut, status_code=201)
@@ -149,6 +227,7 @@ async def apply_action(
             photo_id=target.photo_id if target else None,
             field=target.field if target else None,
             preventive=body.preventive,
+            justification=body.justification,
         ),
         body.expected_version,
         now,
@@ -204,7 +283,15 @@ async def photo_review_queue(
 ) -> s.PhotoReviewPage:
     rows, nxt = await evidence.review_queue(session, actor, cursor, limit)
     return s.PhotoReviewPage(
-        items=[s.PhotoReviewItem(photo_id=p, created_at=c, position=pos) for p, c, pos in rows],
+        items=[
+            s.PhotoReviewItem(
+                photo_id=p,
+                created_at=c,
+                position=pos,
+                withheld=await withholding.photo_withheld(session, p),
+            )
+            for p, c, pos in rows
+        ],
         next_cursor=nxt,
     )
 

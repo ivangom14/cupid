@@ -44,6 +44,26 @@ class ConsentStatus(StrEnum):
     WITHDRAWN = "withdrawn"
 
 
+class ConsentContext(StrEnum):
+    """Where a consent change happened (Phase 15, `consent_records.context`)."""
+
+    SIGN_UP = "sign_up"
+    ACCOUNT_SETTINGS = "account_settings"
+    PASSWORD_RESET = "password_reset"
+    SUPPORT = "support"
+    SYSTEM = "system"
+
+
+class DeletionChannel(StrEnum):
+    APP = "app"
+    WEB = "web"
+
+
+class DeletionStatus(StrEnum):
+    COMPLETED = "completed"
+    STORAGE_PENDING = "storage_pending"
+
+
 class AuthErrorCode(StrEnum):
     INVALID_REQUEST = "invalid_request"
     EMAIL_INVALID = "email_invalid"
@@ -80,6 +100,10 @@ class AuthErrorCode(StrEnum):
     UNDERAGE = "underage"
     ADULT_CONFIRMATION_REQUIRED = "adult_confirmation_required"
     BIRTH_DATE_LOCKED = "birth_date_locked"
+    # Phase 15: an under-18 declaration locks further declarations (only support can unlock).
+    AGE_DECLARATION_LOCKED = "age_declaration_locked"
+    # Phase 15: public web deletion (same answer for wrong, expired and unknown).
+    INVALID_CODE = "invalid_code"
     CONSENT_REQUIRED_FOR_SERVICE = "consent_required_for_service"
     NOT_FOUND = "not_found"
     # Phase 14B (ADR 0033): phone numbers and linking of sign-in methods.

@@ -8,7 +8,7 @@ import contextlib
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.identity.application.dependencies import (
@@ -26,12 +26,14 @@ from cupid_api.modules.identity.application.views import (
     PhoneCodeIssued,
     RequestInfo,
 )
+from cupid_api.modules.identity.application.web_deletion import WebDeletion
 from cupid_api.modules.identity.domain.vocabulary import AuthProvider, ClientType
 from cupid_api.modules.identity.presentation import cookies
 from cupid_api.modules.identity.presentation import schemas as s
 from cupid_api.modules.identity.presentation.mapping import (
     to_account,
     to_auth_result,
+    to_consent_history,
     to_legal_documents,
     to_session_list,
 )
@@ -43,6 +45,9 @@ _AUTHED: dict[int | str, dict[str, Any]] = {401: _P, 403: _P, 422: _P, 429: _P}
 auth_router = APIRouter(prefix="/auth", tags=["auth"], responses=_COMMON)
 account_router = APIRouter(prefix="/account", tags=["account"], responses=_AUTHED)
 legal_router = APIRouter(prefix="/legal", tags=["legal"])
+deletion_router = APIRouter(
+    prefix="/account-deletion", tags=["account-deletion"], responses=_COMMON
+)
 
 Service = Annotated[IdentityService, Depends(get_identity_service)]
 Container = Annotated[IdentityContainer, Depends(get_container)]
@@ -117,8 +122,19 @@ def _refresh_source(
 
 # ------------------------------------------------------------------------------ public
 @legal_router.get("/documents", summary="Current legal documents and consents (provisional)")
-async def get_legal_documents() -> s.LegalDocuments:
-    return to_legal_documents()
+async def get_legal_documents(container: Container) -> s.LegalDocuments:
+    return to_legal_documents(public_pages=container.settings.public_pages_enabled)
+
+
+@legal_router.get("/contacts", summary="Public contact channels (null while not configured)")
+async def get_contacts(container: Container) -> s.PublicContacts:
+    cfg = container.settings
+    return s.PublicContacts(
+        safety_email=cfg.contact_safety_email or None,
+        privacy_email=cfg.contact_privacy_email or None,
+        child_safety_email=cfg.contact_child_safety_email or None,
+        support_url=cfg.contact_support_url or None,
+    )
 
 
 @auth_router.get("/providers", summary="Sign-in methods enabled on this server")
@@ -376,7 +392,9 @@ async def request_email_verification(
 
 
 @account_router.put(
-    "/age", summary="Declare the birth date (18+). Declared, not verified.", responses={409: _P}
+    "/age",
+    summary="Declare the birth date (18+). Declared, not verified.",
+    responses={403: _P, 409: _P},
 )
 async def declare_age(body: s.DeclareAgeRequest, auth: Caller, service: Service) -> s.Account:
     return to_account(await service.declare_age(auth, body.birth_date, body.confirms_adult))
@@ -388,6 +406,16 @@ async def declare_age(body: s.DeclareAgeRequest, auth: Caller, service: Service)
 async def update_consents(body: s.ConsentsUpdate, auth: Caller, service: Service) -> s.Account:
     changes = [ConsentChange(d.kind, d.version, d.granted) for d in body.decisions]
     return to_account(await service.update_consents(auth, changes))
+
+
+@account_router.get("/consents/history", summary="My consent records, newest first")
+async def get_consent_history(
+    auth: Caller,
+    service: Service,
+    cursor: Annotated[str | None, Query(max_length=100)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> s.ConsentHistory:
+    return to_consent_history(*await service.consent_history(auth.account.id, cursor, limit))
 
 
 @account_router.put(
@@ -557,6 +585,71 @@ async def delete_account(
     service: Service,
     container: Container,
 ) -> s.AccountDeleted:
-    pending = await service.delete_account(auth, body.password)
+    outcome = await service.delete_account(auth, body.password)
     _flush_emails(background, service, container)
-    return s.AccountDeleted(storage_cleanup_pending=pending)
+    return s.AccountDeleted(
+        storage_cleanup_pending=outcome.storage_pending, receipt_token=outcome.receipt_token
+    )
+
+
+# ------------------------------------------------------------------------------ public deletion
+@deletion_router.post(
+    "/requests",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Ask for a code to delete an account (same answer for every email/number)",
+)
+async def request_deletion_code(
+    body: s.DeletionCodeRequest,
+    request: Request,
+    background: BackgroundTasks,
+    service: Service,
+    container: Container,
+) -> s.Accepted:
+    info = _info(request, container)
+    flow = WebDeletion(service)
+    if body.email is not None:
+        await flow.request_by_email(info, body.email)
+    else:
+        await flow.request_by_phone(info, body.phone or "", body.region)
+    _flush_emails(background, service, container)
+    _flush_sms(background, service, container)
+    return s.Accepted()
+
+
+@deletion_router.post(
+    "/confirm",
+    summary="Delete the account with the code (same deletion as in the app)",
+    responses={400: _P},
+)
+async def confirm_deletion(
+    body: s.DeletionConfirmRequest,
+    request: Request,
+    background: BackgroundTasks,
+    service: Service,
+    container: Container,
+) -> s.DeletionResult:
+    info = _info(request, container)
+    flow = WebDeletion(service)
+    if body.email is not None:
+        outcome = await flow.confirm_by_email(info, body.email, body.code)
+    else:
+        outcome = await flow.confirm_by_phone(info, body.phone or "", body.region, body.code)
+    _flush_emails(background, service, container)
+    return s.DeletionResult(
+        receipt_token=outcome.receipt_token,
+        status=(
+            s.DeletionStatus.STORAGE_PENDING
+            if outcome.storage_pending
+            else s.DeletionStatus.COMPLETED
+        ),
+    )
+
+
+@deletion_router.post(
+    "/status", summary="Status of a deletion by its receipt token", responses={404: _P}
+)
+async def get_deletion_status(
+    body: s.DeletionStatusRequest, request: Request, service: Service, container: Container
+) -> s.DeletionStatusResult:
+    state = await service.deletion_status(_info(request, container), body.receipt_token)
+    return s.DeletionStatusResult(status=state.status, deleted_at=state.deleted_at)

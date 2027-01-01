@@ -122,4 +122,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config -q
-      - run: docker build apps/api
+      - run: docker build --build-context publicweb=apps/public-web apps/api

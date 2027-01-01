@@ -95,8 +95,15 @@ class CaseModel(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(_TZ)
     closed_at: Mapped[datetime | None] = mapped_column(_TZ)
     retention_until: Mapped[datetime | None] = mapped_column(_TZ)
+    # Phase 15: internal justification of the resolution (moderators only).
+    resolution_justification: Mapped[str | None] = mapped_column(sa.Text)
 
     __table_args__ = (
+        sa.CheckConstraint(
+            "resolution_justification IS NULL"
+            " OR char_length(resolution_justification) BETWEEN 10 AND 1000",
+            name="resolution_justification_length",
+        ),
         sa.CheckConstraint(f"status IN ({sql_in(CaseStatus)})", name="status"),
         sa.CheckConstraint(f"subject_kind IN ({sql_in(CaseSubject)})", name="subject_kind"),
         sa.CheckConstraint(f"category IN ({sql_in(ReportCategory)})", name="category"),
@@ -289,6 +296,8 @@ class ActionModel(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(_TZ)
     revoked_by: Mapped[uuid.UUID | None] = mapped_column(sa.Uuid)
     revoke_reason: Mapped[str | None] = mapped_column(sa.Text)
+    # Phase 15: internal justification (moderators only; never in the audit log nor to users).
+    justification: Mapped[str | None] = mapped_column(sa.Text)
     version: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="1")
     synthetic: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
@@ -300,6 +309,10 @@ class ActionModel(Base):
         sa.CheckConstraint("status <> 'revoked' OR revoked_at IS NOT NULL", name="revoked_date"),
         sa.CheckConstraint(
             "revoke_reason IS NULL OR char_length(revoke_reason) <= 500", name="revoke_reason"
+        ),
+        sa.CheckConstraint(
+            "justification IS NULL OR char_length(justification) BETWEEN 10 AND 1000",
+            name="justification_length",
         ),
         sa.Index("ix_moderation_actions_account", "account_id", "created_at"),
         sa.Index("ix_moderation_actions_case", "case_id"),
@@ -405,3 +418,68 @@ class ProfileModerationNoticeModel(Base):
             postgresql_where=sa.text("cleared_at IS NULL"),
         ),
     )
+
+
+class AdminMfaFactorModel(Base):
+    """Phase 15 (ADR 0034): TOTP factor of an administrative account. Enrolled ONLY by the CLI.
+
+    The secret is stored encrypted (AES-256-GCM, key `ADMIN_MFA_ENCRYPTION_KEY[key_version]`,
+    outside the database). `last_used_step` rejects replays of an accepted code.
+    """
+
+    __tablename__ = "admin_mfa_factors"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid, sa.ForeignKey(_ACCOUNT_FK, ondelete="CASCADE"), primary_key=True
+    )
+    secret_ciphertext: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False)
+    key_version: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    status: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+    activated_at: Mapped[datetime | None] = mapped_column(_TZ)
+    last_used_step: Mapped[int | None] = mapped_column(sa.BigInteger)
+    failed_attempts: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(_TZ)
+
+    __table_args__ = (
+        sa.CheckConstraint("status IN ('pending', 'active')", name="status"),
+        sa.CheckConstraint(
+            "(status = 'active') = (activated_at IS NOT NULL)", name="activated_consistent"
+        ),
+        sa.CheckConstraint("failed_attempts >= 0", name="failed_attempts_nonnegative"),
+    )
+
+
+class AdminMfaRecoveryCodeModel(Base):
+    """One-time recovery code (only its SHA-256; the code has 80 random bits)."""
+
+    __tablename__ = "admin_mfa_recovery_codes"
+
+    id: Mapped[int] = mapped_column(sa.BigInteger, sa.Identity(always=True), primary_key=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid, sa.ForeignKey(_ACCOUNT_FK, ondelete="CASCADE"), nullable=False
+    )
+    code_hash: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+    used_at: Mapped[datetime | None] = mapped_column(_TZ)
+
+    __table_args__ = (
+        sa.CheckConstraint("octet_length(code_hash) = 32", name="code_hash_sha256"),
+        sa.Index("ix_admin_mfa_recovery_codes_account_id", "account_id"),
+    )
+
+
+class AdminMfaSessionModel(Base):
+    """A sign-in session elevated by a second factor (deleted with the session)."""
+
+    __tablename__ = "admin_mfa_sessions"
+
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid, sa.ForeignKey("auth_sessions.id", ondelete="CASCADE"), primary_key=True
+    )
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid, sa.ForeignKey(_ACCOUNT_FK, ondelete="CASCADE"), nullable=False
+    )
+    verified_at: Mapped[datetime] = mapped_column(_TZ, nullable=False)
+
+    __table_args__ = (sa.Index("ix_admin_mfa_sessions_account_id", "account_id"),)

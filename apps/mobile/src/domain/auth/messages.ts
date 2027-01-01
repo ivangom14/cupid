@@ -27,6 +27,7 @@ const CODE_MESSAGES: Record<AuthErrorCode, string> = {
   document_version_outdated:
     'Los documentos han cambiado. Vuelve a abrir esta pantalla para ver la versión actual.',
   invalid_credentials: 'El correo o la contraseña no son correctos.',
+  invalid_code: 'El código no es válido o ha caducado. Pide uno nuevo.',
   invalid_or_expired_code: 'El código no es válido o ha caducado. Pide uno nuevo.',
   account_disabled: 'Esta cuenta está deshabilitada.',
   account_requirements_pending: 'Antes de continuar tienes que completar unos pasos pendientes.',
@@ -56,6 +57,7 @@ const CODE_MESSAGES: Record<AuthErrorCode, string> = {
   birth_date_invalid: 'Esa fecha de nacimiento no es válida.',
   birth_date_in_future: 'La fecha de nacimiento no puede ser futura.',
   underage: 'cupii es solo para mayores de 18 años.',
+  age_declaration_locked: 'La declaración de edad de esta cuenta está bloqueada.',
   adult_confirmation_required: 'Confirma que eres mayor de 18 años para continuar.',
   birth_date_locked:
     'Tu fecha de nacimiento ya está declarada y no se puede cambiar desde la app. Escríbenos si hay un error.',

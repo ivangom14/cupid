@@ -72,7 +72,7 @@ async def test_account_response_exposes_no_internal_fields(h: Harness) -> None:
     body = (await h.get(ACC, token=_tok(a))).json()
     assert set(body) == {
         "id", "email", "emailVerified", "status", "ageStatus", "birthDate",
-        "requirements", "consents", "methods", "createdAt",
+        "requirements", "consents", "methods", "createdAt", "ageDeclarationLocked",
     }  # fmt: skip
     text = json.dumps(body).lower()
     assert "argon" not in text and "hash" not in text and "secret" not in text

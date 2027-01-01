@@ -3,15 +3,20 @@
 
 import uuid
 from datetime import datetime
+from typing import NoReturn
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cupid_api.modules.moderation.application import audit
+from cupid_api.modules.moderation.application import audit, withholding
 from cupid_api.modules.moderation.application.actor import AdminActor
 from cupid_api.modules.moderation.application.cases import load_case
 from cupid_api.modules.moderation.application.context import ModerationContext
 from cupid_api.modules.moderation.domain import permissions as perm
-from cupid_api.modules.moderation.domain.errors import evidence_not_found, photo_not_found
+from cupid_api.modules.moderation.domain.errors import (
+    evidence_not_found,
+    evidence_withheld,
+    photo_not_found,
+)
 from cupid_api.modules.moderation.domain.vocabulary import EvidenceKind
 from cupid_api.modules.moderation.infrastructure.models import EvidenceModel
 from cupid_api.modules.photos.application import moderation as photo_moderation
@@ -31,10 +36,37 @@ async def _load(session: AsyncSession, actor: AdminActor, evidence_id: uuid.UUID
     return row
 
 
+async def _refuse_withheld(
+    session: AsyncSession,
+    actor: AdminActor,
+    resource_kind: str,
+    resource_id: uuid.UUID,
+    case_id: uuid.UUID | None,
+    now: datetime,
+) -> NoReturn:
+    """Audit the attempt and commit it (the error rolls the request back) before refusing."""
+    await audit.append(
+        session,
+        now=now,
+        action="evidence.withheld",
+        resource_kind=resource_kind,
+        resource_id=resource_id,
+        actor_kind="moderator",
+        actor_id=actor.account_id,
+        case_id=case_id,
+        result="denied",
+        correlation_id=actor.request_id,
+    )
+    await session.commit()
+    raise evidence_withheld()
+
+
 async def view_evidence(
     session: AsyncSession, actor: AdminActor, evidence_id: uuid.UUID, now: datetime
 ) -> EvidenceModel:
     row = await _load(session, actor, evidence_id)
+    if await withholding.evidence_withheld(session, row):
+        await _refuse_withheld(session, actor, "evidence", row.id, row.case_id, now)
     await audit.append(
         session,
         now=now,
@@ -65,6 +97,8 @@ async def evidence_photo(
         or ctx.storage is None
     ):
         raise evidence_not_found()
+    if await withholding.evidence_withheld(session, row):
+        await _refuse_withheld(session, actor, "evidence", row.id, row.case_id, now)
     data = await photo_moderation.read_variant_for_moderation(
         session, ctx.storage, row.photo_id, variant
     )
@@ -104,6 +138,12 @@ async def review_photo_bytes(
         or ref.account_id == actor.account_id
     ):
         raise photo_not_found()
+    if await withholding.photo_withheld(session, photo_id):
+        await _refuse_withheld(session, actor, "photo", photo_id, None, now)
+    if not actor.has(perm.CASE_READ_RESTRICTED) and await withholding.photo_restricted(
+        session, photo_id
+    ):
+        raise photo_not_found()  # same answer as an unknown photo (restricted case)
     data = await photo_moderation.read_variant_for_moderation(
         session, ctx.storage, photo_id, variant
     )
@@ -150,6 +190,14 @@ async def review_photo(
         # Rejected, restricted or removed photos are never reinstated from the queue (D-04): that
         # takes revoking the measure. An approved photo can still be demoted.
         raise photo_not_found()
+    if not actor.has(perm.CASE_READ_RESTRICTED) and await withholding.photo_restricted(
+        session, photo_id
+    ):
+        # Whoever may not see it may not decide on it either (same answer as an unknown photo).
+        raise photo_not_found()
+    if status == "approved" and await withholding.photo_withheld(session, photo_id):
+        # Nobody can look at it, so nobody can approve it.
+        await _refuse_withheld(session, actor, "photo", photo_id, None, now)
     await photo_moderation.set_moderation_status(
         session, photo_id, status, now, changes=ctx.changes
     )
@@ -186,4 +234,9 @@ async def review_queue(
     nxt = None
     if len(rows) > limit:
         nxt = encode([rows[limit - 1][1].isoformat(), str(rows[limit - 1][0])])
-    return rows[:limit], nxt
+    page = rows[:limit]
+    if not actor.has(perm.CASE_READ_RESTRICTED):
+        # Photos reported under a restricted category are not even listed (a page may come out
+        # shorter; the cursor still advances over them).
+        page = [r for r in page if not await withholding.photo_restricted(session, r[0])]
+    return page, nxt

@@ -56,6 +56,23 @@ CATEGORIES: dict[ReportCategory, CategoryInfo] = {
         CategoryInfo(_C.UNAUTHORIZED_PHOTOS, _P.HIGH, "identity", PHOTO_TARGETS),
         CategoryInfo(_C.SPAM, _P.LOW, "fraud", PERSON_TARGETS | PROFILE_TARGETS),
         CategoryInfo(_C.OTHER, _P.LOW, "other", ALL_TARGETS),
+        # mod-2 (Phase 15, ADR 0035). PERSON_TARGETS already includes message and conversation.
+        CategoryInfo(_C.IMPERSONATION, _P.HIGH, "identity", PERSON_TARGETS | PHOTO_TARGETS),
+        CategoryInfo(_C.EXTORTION, _P.CRITICAL, "violence", PERSON_TARGETS),
+        CategoryInfo(
+            _C.NON_CONSENSUAL_INTIMATE,
+            _P.CRITICAL,
+            "intimate",
+            PERSON_TARGETS | PHOTO_TARGETS,
+            True,
+        ),
+        CategoryInfo(
+            _C.CHILD_SEXUAL_EXPLOITATION,
+            _P.CRITICAL,
+            "minor",
+            PERSON_TARGETS | PHOTO_TARGETS,
+            True,
+        ),
     )
 }
 
@@ -63,6 +80,10 @@ CATEGORIES: dict[ReportCategory, CategoryInfo] = {
 CRITICAL_CATEGORIES = frozenset(
     c.id for c in CATEGORIES.values() if c.priority == Priority.CRITICAL
 )
+
+
+# Categories whose cases follow the restricted procedure (supervisors only).
+RESTRICTED_CATEGORIES = frozenset(c.id for c in CATEGORIES.values() if c.restricted)
 
 
 def category_allows(category: ReportCategory, kind: TargetKind) -> bool:

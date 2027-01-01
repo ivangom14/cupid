@@ -7,10 +7,10 @@ show `detail`.
 """
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from cupid_api.core.schemas import ApiModel
 from cupid_api.modules.identity.domain.vocabulary import (
@@ -20,8 +20,10 @@ from cupid_api.modules.identity.domain.vocabulary import (
     AuthErrorCode,
     AuthProvider,
     ClientType,
+    ConsentContext,
     ConsentKind,
     ConsentStatus,
+    DeletionStatus,
 )
 
 __all__ = [
@@ -31,8 +33,10 @@ __all__ = [
     "AuthErrorCode",
     "AuthProvider",
     "ClientType",
+    "ConsentContext",
     "ConsentKind",
     "ConsentStatus",
+    "DeletionStatus",
 ]
 
 
@@ -59,6 +63,32 @@ class LegalDocument(ApiModel):
     """True: needed to provide the service. False: optional, separate, revocable consent."""
     provisional: bool
     """True while the text is a development placeholder pending legal review."""
+    url: str | None = None
+    """Relative path of the public full text (null when there is none)."""
+
+
+class PublicContacts(ApiModel):
+    """Phase 15: public contact channels; null while the owner has not configured them."""
+
+    safety_email: str | None
+    privacy_email: str | None
+    child_safety_email: str | None
+    support_url: str | None
+
+
+class ConsentHistoryItem(ApiModel):
+    kind: ConsentKind
+    version: str
+    status: ConsentStatus
+    recorded_at: datetime
+    context: ConsentContext | None
+    """Where it happened (null for records made before this was stored)."""
+
+
+class ConsentHistory(ApiModel):
+    items: list[ConsentHistoryItem]
+    """Newest first."""
+    next_cursor: str | None = None
 
 
 class LegalDocuments(ApiModel):
@@ -116,6 +146,8 @@ class Account(ApiModel):
     consents: list[ConsentState]
     methods: SignInMethods
     created_at: datetime
+    age_declaration_locked: bool = False
+    """An under-18 date was declared: no further declaration is possible (support only)."""
 
 
 class AuthTokens(ApiModel):
@@ -299,3 +331,44 @@ class AccountDeleted(ApiModel):
     status: Literal["deleted"] = "deleted"
     # True while stored files (photos) still await physical deletion (retried by maintenance).
     storage_cleanup_pending: bool = False
+    receipt_token: str
+    """Shown once: looks the deletion status up for 30 days. Never put it in a URL."""
+
+
+# ------------------------------------------------------------------------------ web deletion
+OptionalEmailField = Field(default=None, min_length=3, max_length=320)
+OptionalPhoneField = Field(default=None, min_length=3, max_length=32)
+
+
+class DeletionCodeRequest(ApiModel):
+    """Exactly one of `email` or `phone` (with `region` for national numbers)."""
+
+    email: str | None = OptionalEmailField
+    phone: str | None = OptionalPhoneField
+    region: str | None = RegionField
+
+    @model_validator(mode="after")
+    def _one_identifier(self) -> Self:
+        if (self.email is None) == (self.phone is None):
+            msg = "Send exactly one of email or phone."
+            raise ValueError(msg)
+        return self
+
+
+class DeletionConfirmRequest(DeletionCodeRequest):
+    code: str = CodeField
+    confirm: Literal[True]
+
+
+class DeletionResult(ApiModel):
+    receipt_token: str
+    status: DeletionStatus
+
+
+class DeletionStatusRequest(ApiModel):
+    receipt_token: str = Field(min_length=20, max_length=128)
+
+
+class DeletionStatusResult(ApiModel):
+    status: DeletionStatus
+    deleted_at: datetime

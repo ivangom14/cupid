@@ -14,6 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.identity.application.container import IdentityContainer
 from cupid_api.modules.identity.application.facts import oidc_identifier
+from cupid_api.modules.identity.application.history import (
+    decode_history_cursor,
+    encode_history_cursor,
+)
+from cupid_api.modules.identity.application.lifecycle import cleanup_pending
 from cupid_api.modules.identity.application.ports import (
     AccessClaims,
     OidcClaims,
@@ -30,7 +35,10 @@ from cupid_api.modules.identity.application.rate_policy import (
 from cupid_api.modules.identity.application.views import (
     AccountSnapshot,
     ConsentChange,
+    ConsentHistoryEntry,
     ConsentSnapshot,
+    DeletionOutcome,
+    DeletionState,
     IdentitySnapshot,
     IssuedSession,
     NonceIssued,
@@ -62,11 +70,15 @@ from cupid_api.modules.identity.domain.vocabulary import (
     AuthErrorCode,
     AuthProvider,
     ClientType,
+    ConsentContext,
     ConsentKind,
     ConsentStatus,
+    DeletionChannel,
+    DeletionStatus,
 )
 from cupid_api.modules.identity.infrastructure import email_templates as tpl
 from cupid_api.modules.identity.infrastructure.models import (
+    AccountDeletionReceiptModel,
     AccountModel,
     AuthIdentityModel,
     AuthRefreshTokenModel,
@@ -312,12 +324,17 @@ class IdentityService:
                 for i in identities
             ],
             created_at=account.created_at,
+            age_declaration_locked=account.age_rejected_at is not None,
             phone_hint=mask_phone(account.phone) if account.phone else None,
             phone_linked_at=account.phone_verified_at,
         )
 
     async def _record_consents(
-        self, account_id: uuid.UUID, items: dict[ConsentKind, str], status: ConsentStatus
+        self,
+        account_id: uuid.UUID,
+        items: dict[ConsentKind, str],
+        status: ConsentStatus,
+        context: ConsentContext = ConsentContext.SYSTEM,
     ) -> None:
         """Append records, skipping ones that would not change the current state."""
         now = self._now()
@@ -333,9 +350,29 @@ class IdentityService:
                     version=version,
                     status=status.value,
                     recorded_at=now,
+                    context=context.value,
                 )
             )
         await self.s.flush()
+
+    async def consent_history(
+        self, account_id: uuid.UUID, cursor: str | None, limit: int
+    ) -> tuple[list[ConsentHistoryEntry], str | None]:
+        """The caller's own consent records, newest first (the account comes from the token)."""
+        before = decode_history_cursor(cursor)
+        rows = await self.repo.consent_history(account_id, before, limit + 1)
+        entries = [
+            ConsentHistoryEntry(
+                kind=ConsentKind(r.kind),
+                version=r.version,
+                status=ConsentStatus(r.status),
+                recorded_at=r.recorded_at,
+                context=ConsentContext(r.context) if r.context else None,
+            )
+            for r in rows[:limit]
+        ]
+        more = len(rows) > limit
+        return entries, encode_history_cursor(rows[limit - 1].id) if more else None
 
     # ------------------------------------------------------------------ sessions
     async def _open_session(self, account: AccountModel, info: RequestInfo) -> IssuedSession:
@@ -437,7 +474,9 @@ class IdentityService:
                 account = await self.repo.account_by_email(email, lock=True)
             else:
                 await self._set_password(account.id, password_hash)
-                await self._record_consents(account.id, to_record, ConsentStatus.ACCEPTED)
+                await self._record_consents(
+                    account.id, to_record, ConsentStatus.ACCEPTED, ConsentContext.SIGN_UP
+                )
                 await self._issue_challenge(
                     account, VERIFY, self.c.settings.verification_code_ttl_minutes, email
                 )
@@ -454,7 +493,9 @@ class IdentityService:
             # Never verified: nobody proved ownership, so the newest registration wins.
             await self._set_password(account.id, password_hash)
             await self.repo.revoke_sessions(account.id, "reregistered", self._now())
-            await self._record_consents(account.id, to_record, ConsentStatus.ACCEPTED)
+            await self._record_consents(
+                account.id, to_record, ConsentStatus.ACCEPTED, ConsentContext.SIGN_UP
+            )
             await self._issue_challenge(
                 account, VERIFY, self.c.settings.verification_code_ttl_minutes, email
             )
@@ -684,7 +725,9 @@ class IdentityService:
                 for r in await self.repo.latest_consents(account.id)
                 if r.status == ConsentStatus.ACCEPTED
             }
-            await self._record_consents(account.id, accepted, ConsentStatus.WITHDRAWN)
+            await self._record_consents(
+                account.id, accepted, ConsentStatus.WITHDRAWN, ConsentContext.PASSWORD_RESET
+            )
             account.email_verified_at = now
         # Codes issued before the proof (e.g. a pending verification code) die with it.
         await self.repo.supersede_challenges(account.id, VERIFY, now)
@@ -821,7 +864,9 @@ class IdentityService:
                 AuthErrorCode.LINK_REQUIRED,
                 "An account with this identity or email already exists.",
             ) from None
-        await self._record_consents(account.id, to_record, ConsentStatus.ACCEPTED)
+        await self._record_consents(
+            account.id, to_record, ConsentStatus.ACCEPTED, ConsentContext.SIGN_UP
+        )
         issued = await self._open_session(account, info)
         self._event("oidc_register", account.id, provider=provider.value)
         await self.s.commit()
@@ -898,21 +943,31 @@ class IdentityService:
     async def declare_age(
         self, auth: AuthenticatedAccount, birth_date_raw: str, confirms_adult: bool
     ) -> AccountSnapshot:
+        now = self._now()
+        today: date = now.date()  # server UTC date: the device clock is irrelevant
+        # Under the row lock: a concurrent request cannot slip in before the age lock is set.
+        account = await self.repo.account(auth.account.id, lock=True)
+        assert account is not None  # noqa: S101
+        if account.age_rejected_at is not None:
+            raise _err(
+                403,
+                AuthErrorCode.AGE_DECLARATION_LOCKED,
+                "The age declaration is locked. Contact support.",
+            )
         if not confirms_adult:
             raise _err(
                 422, AuthErrorCode.ADULT_CONFIRMATION_REQUIRED, "Confirm that you are 18 or older."
             )
-        now = self._now()
-        today: date = now.date()  # server UTC date: the device clock is irrelevant
         try:
             birth = parse_birth_date(birth_date_raw, today)
         except AuthError as exc:
             if exc.code == AuthErrorCode.UNDERAGE:
-                self._event("age_rejected", auth.account.id, reason="underage")
+                # Persisted although the request fails: no retry with another date (Phase 15).
+                account.age_rejected_at = now
+                account.updated_at = now
+                self._event("age_rejected", account.id, reason="underage")
                 await self.s.commit()
             raise
-        account = await self.repo.account(auth.account.id, lock=True)
-        assert account is not None  # noqa: S101
         if account.age_status != AgeStatus.UNDECLARED:
             if account.birth_date != birth:
                 raise _err(
@@ -964,8 +1019,9 @@ class IdentityService:
                 )
         granted = {k: c.version for k, c in final.items() if c.granted}
         withdrawn = {k: c.version for k, c in final.items() if not c.granted}
-        await self._record_consents(account.id, granted, ConsentStatus.ACCEPTED)
-        await self._record_consents(account.id, withdrawn, ConsentStatus.WITHDRAWN)
+        context = ConsentContext.ACCOUNT_SETTINGS
+        await self._record_consents(account.id, granted, ConsentStatus.ACCEPTED, context)
+        await self._record_consents(account.id, withdrawn, ConsentStatus.WITHDRAWN, context)
         await self.s.flush()
         now = self._now()
         for change in final.values():
@@ -1037,8 +1093,10 @@ class IdentityService:
         self._event("sessions_revoked_others", auth.account.id)
         await self.s.commit()
 
-    async def delete_account(self, auth: AuthenticatedAccount, password: str | None) -> bool:
-        """Delete the account. Returns True if some physical cleanup is still pending."""
+    async def delete_account(
+        self, auth: AuthenticatedAccount, password: str | None
+    ) -> DeletionOutcome:
+        """Delete the account from the app (password, or a recent sign-in without one)."""
         self._throttle("account_deletion", None, str(auth.account.id))
         now = self._now()
         account = await self.repo.account(auth.account.id, lock=True)
@@ -1058,6 +1116,13 @@ class IdentityService:
                 AuthErrorCode.REAUTHENTICATION_REQUIRED,
                 "Sign in again before deleting the account.",
             )
+        return await self._erase_account(account, now, DeletionChannel.APP)
+
+    async def _erase_account(
+        self, account: AccountModel, now: datetime, channel: DeletionChannel
+    ) -> DeletionOutcome:
+        """The one deletion used by the app and the public web page. The caller holds the row
+        lock and has already authorised it. Commits."""
         former_email = account.email
         # Other modules erase/tombstone their data in this same transaction (Phase 4).
         for listener in self.c.listeners:
@@ -1072,11 +1137,37 @@ class IdentityService:
         account.status = AccountStatus.DELETED.value
         account.deleted_at = now
         account.updated_at = now
-        self._event("account_deleted", account.id)
+        self._event("account_deleted", account.id, channel=channel.value)
+        # Receipt: only the hash is stored; the token is shown once and never logged.
+        token = self.c.codec.new_receipt_token()
+        self.s.add(
+            AccountDeletionReceiptModel(
+                id=uuid.uuid4(),
+                account_id=account.id,
+                token_hash=self.c.codec.token_hash(token),
+                channel=channel.value,
+                created_at=now,
+                expires_at=now + timedelta(days=self.c.settings.deletion_receipt_days),
+            )
+        )
         if former_email:
             self.outbox.append(tpl.account_deleted(former_email))
         await self.s.commit()
         pending = False
         for listener in self.c.listeners:
             pending = await listener.after_account_deleted(self.s, account.id) or pending
-        return pending
+        return DeletionOutcome(receipt_token=token, storage_pending=pending)
+
+    async def deletion_status(self, info: RequestInfo, receipt_token: str) -> DeletionState:
+        """Look a receipt up; whether cleanup is pending is computed live."""
+        self._throttle("deletion_status", info.ip, None)
+        receipt = await self.repo.deletion_receipt(
+            self.c.codec.token_hash(receipt_token), self._now()
+        )
+        if receipt is None:
+            raise _err(404, AuthErrorCode.NOT_FOUND, "Receipt not found.")
+        pending = await cleanup_pending(self.c.cleanup_probes, self.s, receipt.account_id)
+        return DeletionState(
+            status=DeletionStatus.STORAGE_PENDING if pending else DeletionStatus.COMPLETED,
+            deleted_at=receipt.created_at,
+        )

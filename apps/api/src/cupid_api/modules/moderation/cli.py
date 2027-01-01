@@ -8,6 +8,9 @@ Commands:
 * `list`: roles in force.   * `stats [--days N] [--include-synthetic] [--json]`: aggregates.
 * `reconcile`: bookkeeping of measures that ended by time (then run `safety.cli reconcile`).
 * `purge`: evidence/notes/descriptions past retention and audit entries past theirs.
+* `mfa-enroll --account ID`: new TOTP factor (`pending`) for an account with a role; prints the
+  otpauth URI, the secret and the recovery codes ONCE. `mfa-reset --account ID --confirm` deletes
+  factor, codes and elevated sessions. `mfa-status [--account ID]` (no secrets).
 * `audit-verify`: recompute the SHA-256 chain (exit 1 when it is broken).
 """
 
@@ -23,7 +26,7 @@ from cupid_api.core.db import create_engine, create_sessionmaker
 from cupid_api.modules.identity.application.ports import Clock
 from cupid_api.modules.identity.infrastructure import models as _identity_models  # noqa: F401
 from cupid_api.modules.identity.infrastructure.clock import SystemClock
-from cupid_api.modules.moderation.application import audit, grants, retention, stats
+from cupid_api.modules.moderation.application import audit, grants, mfa, retention, stats
 from cupid_api.modules.moderation.domain.vocabulary import AdminRole
 
 
@@ -74,6 +77,45 @@ async def _run(args: argparse.Namespace, clock: Clock) -> int:
                 else:
                     for key, value in data.items():
                         sys.stdout.write(f"{key}: {json.dumps(value, sort_keys=True)}\n")
+            elif args.command == "mfa-enroll":
+                account_id = uuid.UUID(args.account)
+                try:
+                    enrolment = await mfa.enroll(session, settings, account_id, now)
+                except ValueError as exc:
+                    sys.stderr.write(f"error: {exc}\n")
+                    return 2
+                await session.commit()
+                # Shown ONCE on stdout (never through logging): store them safely.
+                sys.stdout.write(f"otpauth-uri: {enrolment.uri}\n")
+                sys.stdout.write(f"secret-base32: {enrolment.secret_base32}\n")
+                sys.stdout.write("recovery-codes (one use each):\n")
+                for code in enrolment.recovery_codes:
+                    sys.stdout.write(f"  {code}\n")
+                sys.stdout.write("The factor stays pending until the first code is verified.\n")
+            elif args.command == "mfa-reset":
+                if not args.confirm:
+                    sys.stderr.write("error: mfa-reset needs --confirm\n")
+                    return 2
+                account_id = uuid.UUID(args.account)
+                done = await mfa.reset(session, account_id, now)
+                await session.commit()
+                _print("mfa-reset", {"account": str(account_id), "changed": done})
+            elif args.command == "mfa-status":
+                wanted = uuid.UUID(args.account) if args.account else None
+                found = await mfa.factors(session, now, wanted)
+                await session.commit()
+                for f in found:
+                    _print(
+                        "mfa",
+                        {
+                            "account": str(f.account_id),
+                            "enrolled": True,
+                            "active": f.status == "active",
+                            "locked": f.locked,
+                        },
+                    )
+                if wanted is not None and not found:
+                    _print("mfa", {"account": str(wanted), "enrolled": False})
             elif args.command == "reconcile":
                 _print("reconcile", await retention.reconcile(session, now))
                 await session.commit()
@@ -113,6 +155,13 @@ def main(argv: list[str] | None = None, clock: Clock | None = None) -> int:
     st.add_argument("--days", type=int, default=30)
     st.add_argument("--include-synthetic", action="store_true")
     st.add_argument("--json", action="store_true")
+    for name in ("mfa-enroll", "mfa-reset"):
+        p = sub.add_parser(name)
+        p.add_argument("--account", required=True)
+        if name == "mfa-reset":
+            p.add_argument("--confirm", action="store_true")
+    ms = sub.add_parser("mfa-status")
+    ms.add_argument("--account", default=None)
     sub.add_parser("reconcile")
     sub.add_parser("purge")
     sub.add_parser("audit-verify")

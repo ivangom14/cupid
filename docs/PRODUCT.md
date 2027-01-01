@@ -176,6 +176,13 @@ Visión a largo plazo: experiencia, niveles, rankings, insignias, retos, reputac
 
 **Requiere asesoramiento jurídico profesional** (no resuelto por el equipo técnico): base legal y consentimiento para datos de categoría especial (art. 9 RGPD: orientación sexual), verificación de edad, términos y política de privacidad, evaluación de impacto (EIPD/DPIA), transferencias internacionales según proveedor cloud, conservación de datos, obligaciones de moderación (DSA), normativa de consumo si se monetiza, y requisitos específicos de App Store / Google Play para apps de citas y contenido generado por usuarios.
 
+### 6.6 Preparación para usuarios reales (Fase 15, ADR [0034](decisions/0034-mfa-administrativa-totp.md)–[0036](decisions/0036-privacidad-exportacion-contactos-y-eliminacion-web.md))
+- **Denuncias** con categorías graves propias: suplantación, extorsión, contenido sexual sin consentimiento y explotación sexual de menores (estas dos solo las ve un supervisor; el contenido de explotación infantil no se muestra a nadie en el panel).
+- **Equipo de moderación** con segundo factor (TOTP), justificación interna obligatoria en cada medida y resolución, y antigüedad y retrasos visibles en la cola (objetivos provisionales).
+- **Edad:** si alguien declara una fecha de menor, esa cuenta ya no puede volver a declararla (solo eliminarla o pedir a soporte una corrección verificada). La edad sigue siendo **declarada**, no verificada.
+- **Privacidad:** historial de consentimientos, «Descargar mis datos» (web), contactos de seguridad y privacidad configurables (sin inventar direcciones) y páginas públicas de privacidad, términos, normas y seguridad infantil (borradores pendientes de revisión jurídica).
+- **Eliminación de la cuenta** desde la app (consecuencias explicadas y comprobante) y desde la web sin la app (`/cuenta/eliminar/`, con código al correo o al teléfono).
+
 ## 7. Fuera de alcance actual
 
 Estudios de mercado, estrategia comercial, monetización, publicidad y captación de usuarios.

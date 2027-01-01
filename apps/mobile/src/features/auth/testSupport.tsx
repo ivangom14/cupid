@@ -87,6 +87,13 @@ export const CODE_SENT = {
   expiresInSeconds: 600,
 };
 
+export const CONTACTS = {
+  safetyEmail: null,
+  privacyEmail: null,
+  childSafetyEmail: null,
+  supportUrl: null,
+};
+
 const ok = () => jest.fn(() => Promise.resolve());
 
 /** Valor falso de `useAuth()` con todos los métodos como `jest.fn` que resuelven. */
@@ -125,6 +132,12 @@ export function authValue(overrides: Partial<AuthContextValue> = {}): AuthContex
     unlinkProvider: ok(),
     deleteAccount: jest.fn(() => Promise.resolve({ storageCleanupPending: false })),
     signOut: ok(),
+    getContacts: jest.fn(() => Promise.resolve(CONTACTS)),
+    getDeletionStatus: jest.fn(() => Promise.resolve('completed' as const)),
+    getConsentHistory: jest.fn(() => Promise.resolve({ items: [], nextCursor: null })),
+    exportData: jest.fn(() =>
+      Promise.resolve({ generatedAt: '2026-12-31T10:00:00Z', sections: {} }),
+    ),
     ...overrides,
   };
 }

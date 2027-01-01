@@ -13,3 +13,11 @@ def phone_code(to: str, code: str, minutes: int, sender: str) -> OutboundSms:
         "No lo compartas con nadie: nunca te lo pediremos."
     )
     return OutboundSms(to=to, body=body, kind="phone_code")
+
+
+def account_deletion_code(to: str, code: str, minutes: int, sender: str) -> OutboundSms:
+    body = (
+        f"Tu código de {sender} para ELIMINAR tu cuenta es {code}. Caduca en {minutes} min. "
+        "Si no lo has pedido, ignóralo."
+    )
+    return OutboundSms(to=to, body=body, kind="account_deletion_code")

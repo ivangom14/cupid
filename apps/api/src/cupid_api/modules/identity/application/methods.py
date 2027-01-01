@@ -42,6 +42,7 @@ from cupid_api.modules.identity.domain.test_accounts import is_test_account_emai
 from cupid_api.modules.identity.domain.vocabulary import (
     AccountStatus,
     AuthErrorCode,
+    ConsentContext,
     ConsentKind,
     ConsentStatus,
 )
@@ -128,9 +129,10 @@ class SignInMethods:
         clean = code.strip().replace(" ", "").replace("-", "")
         digest = self.c.codec.phone_code_digest(purpose, phone_hash, clean)
         window = timedelta(seconds=PHONE_CODE_FAILURE_CAP.window_seconds)
-        if await self.repo.phone_failures_since(phone_hash, now - window) >= (
-            PHONE_CODE_FAILURE_CAP.limit
-        ):
+        failures = await self.repo.phone_failures_since(
+            phone_hash, now - window, deletion=purpose == "delete_account"
+        )
+        if failures >= PHONE_CODE_FAILURE_CAP.limit:
             raise invalid_or_expired_code()  # silent: a 429 would hint that codes were requested
         challenge = await self.repo.active_phone_challenge(
             purpose, phone_hash, account_id, lock=True
@@ -212,7 +214,9 @@ class SignInMethods:
         except IntegrityError:  # created concurrently with the same number: sign in again
             raise _err(409, AuthErrorCode.INVALID_REQUEST, "Please retry.") from None
         challenge.consumed_at = now
-        await self.svc._record_consents(account.id, to_record, ConsentStatus.ACCEPTED)
+        await self.svc._record_consents(
+            account.id, to_record, ConsentStatus.ACCEPTED, ConsentContext.SIGN_UP
+        )
         issued = await self.svc._open_session(account, info)
         self.svc._event("phone_register", account.id)
         await self.s.commit()

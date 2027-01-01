@@ -30,14 +30,15 @@ Roles: `moderator` (casos no restringidos, medidas de impacto limitado), `superv
 - Las fotos denunciadas no se cargan solas: se muestran al pulsar «Mostrar» y nunca se guardan en caché.
 - Sin exportaciones. No se navega libremente por perfiles: a una cuenta se llega desde un caso, una apelación o un id concreto, y cada consulta queda en la auditoría.
 
-### Autenticación reforzada (MFA): estrategia y estado
+### Autenticación reforzada (MFA) — Fase 15, [ADR 0034](../decisions/0034-mfa-administrativa-totp.md)
 
-- **Estado:** no implementada. Hasta tenerla, la API administrativa responde `503 admin_mfa_required` en `staging` y `production` (`ADMIN_MFA_ENFORCED_ENVS`). En desarrollo, por Tailscale y con cuentas de prueba, funciona sin MFA.
-- **Plan (antes de datos de usuarios externos):**
-  1. TOTP (RFC 6238) con una librería auditada, secreto cifrado en reposo y códigos de recuperación de un solo uso; o passkeys (WebAuthn).
-  2. Factor exigido al iniciar sesión con un rol y otra vez (paso adicional) para acciones de alto impacto.
-  3. Revocar las sesiones al retirar un rol.
-- Tailscale reduce la exposición, pero **no** sustituye a la autenticación.
+- **Estado:** TOTP implementado. En `staging` y `production` (`ADMIN_MFA_ENFORCED_ENVS`, no desactivable) toda la API administrativa exige una sesión elevada con un segundo factor; en desarrollo, solo si la cuenta tiene un factor activo.
+- **Alta (solo desde el servidor):** `make admin-mfa-enroll ID=<uuid>` (la cuenta debe tener un rol). Muestra **una sola vez** la URI `otpauth://` (para una app de autenticación), el secreto y 10 códigos de recuperación: guárdalos fuera del servidor. El primer código correcto en el panel activa el factor.
+- **Uso:** tras iniciar sesión, el panel pide el código de 6 dígitos (o uno de recuperación). La elevación dura 12 h (`ADMIN_MFA_SESSION_HOURS`); las medidas de alto impacto piden además haber iniciado sesión hace menos de 15 min. 5 fallos seguidos bloquean el factor 15 min; cada nuevo bloqueo en 24 h dobla la duración (hasta 24 h). Si un miembro del equipo queda bloqueado repetidamente, tratarlo como posible ataque: `make admin-mfa-reset` solo tras verificar su identidad por otro canal.
+- **Baja o pérdida del dispositivo:** `make admin-mfa-reset ID=<uuid> CONFIRM=yes` y nueva alta. Estado: `make admin-mfa-status`.
+- **Clave:** `ADMIN_MFA_ENCRYPTION_KEYS` (32 bytes en base64url por versión) y `ADMIN_MFA_ACTIVE_KEY_VERSION`, obligatorias en staging/producción. Perderla obliga a reinscribir al equipo.
+- Tailscale reduce la exposición, pero **no** sustituye a la autenticación. En producción `/admin/` sigue sin servirse: falta decidir dónde se aloja el panel.
+- **Procedimientos por tipo de incidente:** [procedures.md](procedures.md).
 
 ## 3. Flujo de trabajo de un caso
 
@@ -53,7 +54,7 @@ Roles: `moderator` (casos no restringidos, medidas de impacto limitado), `superv
 
 **Sospecha de menor (`underage`):** caso restringido (solo supervisores). Si el riesgo es serio, aplicar la medida preventiva (`restrict_contact`, como máximo 72 h): saca a la cuenta del motor, de las recomendaciones y de los contactos mientras se revisa. Una denuncia no prueba la edad. No se piden documentos por formularios improvisados, ni se usa reconocimiento facial o estimación de edad.
 
-**Contenido potencialmente ilegal** (sobre todo explotación infantil): **no** descargar, copiar, reenviar ni capturar el contenido. Retirarlo (`content_removal`) y suspender la cuenta. El procedimiento de comunicación a las autoridades y de conservación está **pendiente de asesoramiento jurídico** (ver [regulatory.md](regulatory.md) §4). Hasta tenerlo, la app sigue limitada a cuentas de prueba.
+**Contenido potencialmente ilegal** (sobre todo explotación infantil, categoría `child_sexual_exploitation` desde `mod-2`): **no** descargar, copiar, reenviar ni capturar el contenido; el panel no lo muestra en esos casos. Retirarlo (`content_removal`) y suspender la cuenta. El procedimiento de comunicación a las autoridades y de conservación está **pendiente de asesoramiento jurídico** (ver [regulatory.md](regulatory.md) §4). Hasta tenerlo, la app sigue limitada a cuentas de prueba.
 
 **Amenaza a la vida o a la seguridad:** el art. 18 del DSA obliga a informar a las autoridades cuando haya sospecha de un delito que amenace la vida o la seguridad. El procedimiento concreto está pendiente de asesoramiento jurídico.
 

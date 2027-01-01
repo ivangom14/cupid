@@ -9,8 +9,12 @@ import type {
   AuthResult,
   ChangePasswordRequest,
   ConsentDecision,
+  ConsentHistory,
   ConsentsUpdate,
+  DataExport,
+  DataExportRequest,
   DeclareAgeRequest,
+  DeletionStatusResult,
   DeleteAccountRequest,
   EmailRequest,
   LegalDocuments,
@@ -22,6 +26,7 @@ import type {
   PhoneCodeSent,
   PhoneLinkRequest,
   PhoneVerifyRequest,
+  PublicContacts,
   RegisterRequest,
   RemovePasswordRequest,
   ResetPasswordRequest,
@@ -44,6 +49,16 @@ export class AuthApi {
   // --- públicas
   legalDocuments() {
     return this.http.request<LegalDocuments>({ method: 'GET', path: '/legal/documents' });
+  }
+  contacts() {
+    return this.http.request<PublicContacts>({ method: 'GET', path: '/legal/contacts' });
+  }
+  deletionStatus(receiptToken: string) {
+    return this.http.request<DeletionStatusResult>({
+      method: 'POST',
+      path: '/account-deletion/status',
+      body: { receiptToken },
+    });
   }
   providers() {
     return this.http.request<AuthProviders>({ method: 'GET', path: '/auth/providers' });
@@ -139,6 +154,22 @@ export class AuthApi {
   }
   unlinkIdentity(provider: AuthProvider) {
     return this.authorized<Account>({ method: 'DELETE', path: `/account/identities/${provider}` });
+  }
+  consentHistory(cursor?: string | null) {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    return this.authorized<ConsentHistory>({
+      method: 'GET',
+      path: `/account/consents/history${query}`,
+    });
+  }
+  exportData(password: string | null) {
+    const body: DataExportRequest = { password };
+    return this.authorized<DataExport>({
+      method: 'POST',
+      path: '/account/data-export',
+      body,
+      timeoutMs: 60_000,
+    });
   }
   deleteAccount(password: string | null) {
     const body: DeleteAccountRequest = { confirm: 'DELETE', password };

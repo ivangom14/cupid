@@ -294,5 +294,10 @@ Encargo del propietario del 2026-12-30, que adelanta este trabajo a la antigua F
 - **Pendiente externo:** proveedor SMTP y dominio con SPF/DKIM/DMARC, credenciales de Google y Apple por entorno, *development build* (EAS) para Google en el móvil ([AUTH_PROVIDERS](AUTH_PROVIDERS.md)).
 - **Bloque 14B** (2026-12-31, [ADR 0033](decisions/0033-telefono-y-vinculacion-de-metodos.md)) 🛠 🧪: teléfono + código SMS para alta e inicio y vinculación de métodos (correo, teléfono, Apple, Google) sin fusiones ni quedarse sin método. **Pendiente externo:** contratar un proveedor SMS (de pago, requiere autorización).
 
-## Fase 15 — Beta privada y publicación ⏳ (antes «Fase 14»; no empezada)
+## Fase 15 — Preparación para producción: confianza, edad, privacidad y eliminación de cuentas 🛠 🧪 (pendiente de tu validación)
+Encargo del propietario del 2026-12-31 ([phases/15](phases/15-production-readiness.md), ADR [0034](decisions/0034-mfa-administrativa-totp.md), [0035](decisions/0035-moderacion-mod-2-justificacion-y-escaner.md), [0036](decisions/0036-privacidad-exportacion-contactos-y-eliminacion-web.md)).
+- **Criterios:** denuncias de extremo a extremo con categorías graves restringidas; bloqueos aplicados en el servidor en todas las superficies; moderación operable con MFA, justificación y auditoría; procedimientos de incidentes graves; edad mínima validada en servidor, inmutable y con bloqueo tras intento de menor; estudio de verificación de edad; inventario de datos, conservación, proveedores, EIPD preliminar; consentimientos con historial; exportación de datos; eliminación desde la app y desde la web cubriendo datos y ficheros; matriz contrastada de Apple y Google.
+- **Pendiente externo y bloqueantes para publicar:** [RELEASE_CHECKLIST](RELEASE_CHECKLIST.md) (revisión jurídica, datos del responsable, contactos, dominio, SMTP/SMS, almacenamiento, equipo de moderación, cuentas de desarrollador).
+
+## Fase 16 — Beta privada y publicación ⏳ (antes «Fase 15»; no empezada)
 Revisión legal, políticas, fichas de tienda, EAS Build, TestFlight / pruebas internas de Google Play, checklist de seguridad y privacidad verificada.

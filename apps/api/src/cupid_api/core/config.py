@@ -1,5 +1,7 @@
 """Application settings, loaded from environment variables and an optional `.env` file."""
 
+import base64
+import binascii
 import hashlib
 import hmac
 from functools import lru_cache
@@ -197,9 +199,36 @@ class Settings(BaseSettings):
     admin_panel_dir: Path = Field(default=_API_DIR.parent / "admin")
     # Sign-in must be this recent for high-impact measures (403 `reauthentication_required`).
     admin_reauth_window_minutes: int = Field(default=15, ge=1, le=240)
-    # Environments where the admin API answers 503 `admin_mfa_required` until MFA exists.
+    # Environments where every admin request needs a session elevated by TOTP (ADR 0034).
     admin_mfa_enforced_envs: list[str] = Field(default_factory=lambda: ["staging", "production"])
     admin_requests_per_minute: int = Field(default=240, ge=1)
+    # Phase 15 (ADR 0034): admin TOTP. AES-256-GCM keys that encrypt the TOTP secrets at rest
+    # (JSON `{"<version>": "<base64url 32 bytes>"}`), independent of every other secret; required
+    # in staging/production. Development/test without keys derive one from AUTH_TOKEN_SECRET.
+    admin_mfa_encryption_keys: dict[str, SecretStr] = Field(default_factory=dict)
+    admin_mfa_active_key_version: str | None = None
+    # How long a session stays elevated after a second factor (high-impact measures also need the
+    # recent sign-in of `admin_reauth_window_minutes`).
+    admin_mfa_session_hours: int = Field(default=12, ge=1, le=24)
+
+    # ---- public contact channels and pages (Phase 15, ADR 0036) ----
+    # NEVER invented: empty until the owner provides them. The app and the public pages show
+    # «canal pendiente de configurar» while empty; production refuses to start without the
+    # safety and privacy contacts (store and legal requirement).
+    contact_safety_email: str | None = None
+    contact_privacy_email: str | None = None
+    contact_child_safety_email: str | None = None
+    contact_support_url: str | None = None
+    # Public static pages (/legal/*, /cuenta/eliminar) served from apps/public-web.
+    public_pages_enabled: bool = True
+    public_pages_dir: Path = Field(default=_API_DIR.parent / "public-web")
+    # Days a deletion receipt can be looked up (it holds no personal data).
+    deletion_receipt_days: int = Field(default=30, ge=1, le=90)
+
+    # ---- automated content scanning (Phase 15, ADR 0035) ----
+    # `disabled` (default): nothing is scanned or sent anywhere. `fake`: deterministic local
+    # scanner for tests only. No real provider exists (needs authorisation, DPA and DPIA).
+    content_scan_provider: Literal["disabled", "fake"] = "disabled"
 
     # ---- suspension-evasion guard (Phase 13, B-01; ADR 0028) ----
     # HMAC-SHA-256 keys for the irreversible email identifier kept while a suspension justifies it
@@ -437,6 +466,53 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def _admin_mfa_guard(self) -> Self:
+        keys = self.admin_mfa_encryption_keys
+        missing = not keys or self.admin_mfa_active_key_version is None
+        if self.app_env in _DEPLOYED_ENVS and missing:
+            msg = (
+                "staging/production require ADMIN_MFA_ENCRYPTION_KEYS and"
+                " ADMIN_MFA_ACTIVE_KEY_VERSION"
+            )
+            raise ValueError(msg)
+        if keys:
+            if self.admin_mfa_active_key_version not in keys:
+                msg = "ADMIN_MFA_ACTIVE_KEY_VERSION must name one of ADMIN_MFA_ENCRYPTION_KEYS"
+                raise ValueError(msg)
+            others = {self.auth_token_secret.get_secret_value()}
+            others |= {k.get_secret_value() for k in self.evasion_hmac_keys.values()}
+            if self.media_url_secret is not None:
+                others.add(self.media_url_secret.get_secret_value())
+            for value in keys.values():
+                raw = value.get_secret_value()
+                try:
+                    decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+                except (ValueError, binascii.Error):
+                    decoded = b""
+                if len(decoded) != 32:
+                    msg = "each ADMIN_MFA_ENCRYPTION_KEYS value must be 32 bytes in base64url"
+                    raise ValueError(msg)
+                if raw in others:
+                    msg = "ADMIN_MFA_ENCRYPTION_KEYS must be independent of the other secrets"
+                    raise ValueError(msg)
+        elif self.admin_mfa_active_key_version is not None:
+            msg = "ADMIN_MFA_ACTIVE_KEY_VERSION set without ADMIN_MFA_ENCRYPTION_KEYS"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _public_contact_guard(self) -> Self:
+        if self.content_scan_provider == "fake" and self.app_env != "test":
+            msg = "content_scan_provider=fake is only allowed in tests"
+            raise ValueError(msg)
+        if self.app_env == "production" and (
+            not self.contact_safety_email or not self.contact_privacy_email
+        ):
+            msg = "production requires CONTACT_SAFETY_EMAIL and CONTACT_PRIVACY_EMAIL"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
     def _push_guard(self) -> Self:
         if self.push_provider == "fake" and self.app_env != "test":
             msg = "push_provider=fake is only allowed in tests"
@@ -500,6 +576,21 @@ class Settings(BaseSettings):
             }
         base = self.auth_token_secret.get_secret_value().encode()
         return "dev", {"dev": hmac.new(base, b"cupii-evasion-guard-v1", hashlib.sha256).digest()}
+
+    def admin_mfa_keys(self) -> tuple[str, dict[str, bytes]]:
+        """(active version, {version: 32-byte AES key}) for admin TOTP secrets (ADR 0034).
+
+        Development/test without explicit keys derive one key from AUTH_TOKEN_SECRET (`dev`).
+        """
+        if self.admin_mfa_encryption_keys:
+            assert self.admin_mfa_active_key_version is not None  # noqa: S101 (validated)
+            out: dict[str, bytes] = {}
+            for version, key in self.admin_mfa_encryption_keys.items():
+                raw = key.get_secret_value()
+                out[version] = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+            return self.admin_mfa_active_key_version, out
+        base = self.auth_token_secret.get_secret_value().encode()
+        return "dev", {"dev": hmac.new(base, b"cupii-admin-mfa-v1", hashlib.sha256).digest()}
 
     def media_signing_key(self) -> bytes:
         """Key for signed photo URLs: MEDIA_URL_SECRET, or derived from AUTH_TOKEN_SECRET."""

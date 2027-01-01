@@ -17,7 +17,7 @@ export TS_HOST
         tailnet tailnet-off status stop up \
         api-test api-lint api-typecheck api-format mobile-test mobile-lint mobile-typecheck \
         mobile-export-web check check-api check-mobile contracts contracts-check \
-        identity-purge identity-disable identity-enable photos-maintenance photos-check backup restore \
+        identity-purge identity-disable identity-enable identity-correct-birth-date admin-mfa-enroll admin-mfa-reset admin-mfa-status photos-maintenance photos-check backup restore \
         matchmaking-seed matchmaking-generate matchmaking-stats quips-stats quips-backfill matchmaking-reconcile matchmaking-clean \
         matchmaking-simulate matchmaking-bench matchmaking-bench-db matchmaking-scenario \
         matchmaking-scenario-reset matchmaking-scenario-show matchmaking-scenario-prefs \
@@ -96,6 +96,10 @@ identity-disable: ## Deshabilita una cuenta y revoca sus sesiones: make identity
 
 identity-enable: ## Rehabilita una cuenta deshabilitada: make identity-enable ID=<uuid>
 	cd $(API) && uv run python -m cupid_api.modules.identity.cli enable $(ID)
+
+identity-correct-birth-date: ## Soporte: corrige la fecha de nacimiento (auditado; simulacro sin CONFIRM=yes): ID= [DATE=YYYY-MM-DD] REASON=support_verified_error|support_verified_adult|support_verified_minor ACTOR=<tú> [UNLOCK_AGE=1]
+	@test -n "$(ID)" -a -n "$(REASON)" -a -n "$(ACTOR)" || (echo "Uso: make identity-correct-birth-date ID=<uuid> DATE=YYYY-MM-DD REASON=… ACTOR=… [UNLOCK_AGE=1] [CONFIRM=yes]" && exit 2)
+	cd $(API) && uv run python -m cupid_api.modules.identity.cli correct-birth-date --account $(ID) $(if $(DATE),--date $(DATE),) --reason $(REASON) --actor $(ACTOR) $(if $(UNLOCK_AGE),--unlock-age,) $(if $(filter yes,$(CONFIRM)),--confirm,)
 
 # ---------- Cuentas de prueba controladas (Fase 14; ADR 0032) ----------
 # Solo `*full@example.com`. Desarrollo/test: contraseña común `123456ivan`; staging solo con
@@ -424,6 +428,17 @@ E2E8_DATABASE_URL ?= postgresql+psycopg://cupid:cupid_dev_password@127.0.0.1:543
 admin-grant: ## Concede un rol de moderación: ID=<accountId> ROLE=moderator|supervisor|admin [NOTE=…]
 	@test -n "$(ID)" -a -n "$(ROLE)" || (echo "Uso: make admin-grant ID=<accountId> ROLE=moderator|supervisor|admin" && exit 2)
 	$(MOD_CLI) grant $(ID) $(ROLE) $(if $(NOTE),--note "$(NOTE)",)
+
+admin-mfa-enroll: ## Alta TOTP de una cuenta con rol (muestra secreto y códigos UNA vez): ID=<accountId>
+	@test -n "$(ID)" || (echo "Uso: make admin-mfa-enroll ID=<accountId>" && exit 2)
+	$(MOD_CLI) mfa-enroll --account $(ID)
+
+admin-mfa-reset: ## Borra el factor TOTP, códigos y sesiones elevadas: ID=<accountId> CONFIRM=yes
+	@test -n "$(ID)" -a "$(CONFIRM)" = "yes" || (echo "Uso: make admin-mfa-reset ID=<accountId> CONFIRM=yes" && exit 2)
+	$(MOD_CLI) mfa-reset --account $(ID) --confirm
+
+admin-mfa-status: ## Estado de los factores TOTP (sin secretos): [ID=<accountId>]
+	$(MOD_CLI) mfa-status $(if $(ID),--account $(ID),)
 
 admin-revoke: ## Revoca un rol (efecto en la siguiente petición): ID=<accountId> ROLE=…
 	@test -n "$(ID)" -a -n "$(ROLE)" || (echo "Uso: make admin-revoke ID=<accountId> ROLE=…" && exit 2)

@@ -37,6 +37,8 @@ class AccountModel(Base):
     status: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="active")
     age_status: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="undeclared")
     birth_date: Mapped[date | None] = mapped_column(sa.Date)
+    # Phase 15: an under-18 declaration locks further declarations (the account can be deleted).
+    age_rejected_at: Mapped[datetime | None] = mapped_column(_TZ)
     age_declared_at: Mapped[datetime | None] = mapped_column(_TZ)
     created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
     updated_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
@@ -172,7 +174,8 @@ class EmailChallengeModel(Base):
 
     __table_args__ = (
         sa.CheckConstraint(
-            "purpose IN ('verify_email', 'reset_password', 'add_email')", name="purpose"
+            "purpose IN ('verify_email', 'reset_password', 'add_email', 'delete_account')",
+            name="purpose",
         ),
         sa.CheckConstraint(
             "(purpose = 'add_email') = (target_email IS NOT NULL)", name="target_email_purpose"
@@ -211,9 +214,10 @@ class PhoneChallengeModel(Base):
     consumed_at: Mapped[datetime | None] = mapped_column(_TZ)
 
     __table_args__ = (
-        sa.CheckConstraint("purpose IN ('sign_in', 'link')", name="purpose"),
+        sa.CheckConstraint("purpose IN ('sign_in', 'link', 'delete_account')", name="purpose"),
         sa.CheckConstraint(
-            "(purpose = 'link') = (account_id IS NOT NULL)", name="account_matches_purpose"
+            "(purpose IN ('link', 'delete_account')) = (account_id IS NOT NULL)",
+            name="account_matches_purpose",
         ),
         sa.CheckConstraint("attempts >= 0", name="attempts_nonnegative"),
         sa.CheckConstraint("octet_length(phone_hash) = 32", name="phone_hash_sha256"),
@@ -230,6 +234,13 @@ class PhoneChallengeModel(Base):
             "account_id",
             unique=True,
             postgresql_where=sa.text("consumed_at IS NULL AND purpose = 'link'"),
+        ),
+        # Phase 15: one live deletion code per account (public web deletion page).
+        sa.Index(
+            "uq_phone_challenges_delete_active",
+            "account_id",
+            unique=True,
+            postgresql_where=sa.text("consumed_at IS NULL AND purpose = 'delete_account'"),
         ),
         sa.Index("ix_phone_challenges_phone_hash_created", "phone_hash", "created_at"),
         sa.Index("ix_phone_challenges_created_at", "created_at"),
@@ -262,8 +273,15 @@ class ConsentRecordModel(Base):
     version: Mapped[str] = mapped_column(sa.Text, nullable=False)
     status: Mapped[str] = mapped_column(sa.Text, nullable=False)
     recorded_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+    # Phase 15: where the change happened (NULL on rows recorded before it existed).
+    context: Mapped[str | None] = mapped_column(sa.Text)
 
     __table_args__ = (
+        sa.CheckConstraint(
+            "context IS NULL OR context IN ('sign_up', 'account_settings', 'password_reset',"
+            " 'support', 'system')",
+            name="context",
+        ),
         sa.CheckConstraint(
             "kind IN ('terms_of_use', 'privacy_notice', 'adult_declaration',"
             " 'sensitive_profile_data', 'marketing_emails')",
@@ -292,4 +310,27 @@ class SecurityEventModel(Base):
     __table_args__ = (
         sa.Index("ix_security_events_account_id", "account_id"),
         sa.Index("ix_security_events_created_at", "created_at"),
+    )
+
+
+class AccountDeletionReceiptModel(Base):
+    """Phase 15: status lookup of a completed deletion (app or public web page).
+
+    Holds no personal data: the (tombstoned) account id, the SHA-256 of a random receipt token
+    handed to the person once, the channel and dates. Purged at `expires_at` (30 days).
+    """
+
+    __tablename__ = "account_deletion_receipts"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    account_id: Mapped[uuid.UUID] = _account_fk()
+    token_hash: Mapped[bytes] = mapped_column(sa.LargeBinary, nullable=False, unique=True)
+    channel: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(_TZ, nullable=False, server_default=_NOW)
+    expires_at: Mapped[datetime] = mapped_column(_TZ, nullable=False)
+
+    __table_args__ = (
+        sa.CheckConstraint("channel IN ('app', 'web')", name="channel"),
+        sa.CheckConstraint("octet_length(token_hash) = 32", name="token_hash_sha256"),
+        sa.Index("ix_account_deletion_receipts_expires_at", "expires_at"),
     )

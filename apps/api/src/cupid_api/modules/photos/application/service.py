@@ -238,6 +238,7 @@ class PhotoService:
                 processed = await self.c.processor.process(data, mime)
             finally:
                 del data
+            flagged = await self._scan(processed.full)
             await anyio.to_thread.run_sync(
                 self.c.storage.put_atomic, key, PhotoVariant.FULL, processed.full
             )
@@ -245,7 +246,7 @@ class PhotoService:
             await anyio.to_thread.run_sync(
                 self.c.storage.put_atomic, key, PhotoVariant.THUMB, processed.thumb
             )
-            finished = await self._finalize(account_id, photo_id, processed, crop)
+            finished = await self._finalize(account_id, photo_id, processed, crop, flagged=flagged)
             stored = False  # the files now belong to a ready photo
             return finished
         except ImageRejected as exc:
@@ -262,6 +263,15 @@ class PhotoService:
         finally:
             if stored:
                 await self._discard_unless_ready(account_id, photo_id, key)
+
+    async def _scan(self, image: bytes) -> bool:
+        """Screen the processed image. A failing scanner fails closed (human review)."""
+        try:
+            result = await self.c.scanner.scan_image(image, content_type="image/webp")
+        except Exception as exc:
+            logger.warning("content scan failed", extra={"error_type": type(exc).__name__})
+            return True
+        return result.flagged
 
     async def _claim(self, account_id: uuid.UUID, photo_id: uuid.UUID) -> P:
         """pending/failed -> processing (or the finished photo, for an idempotent replay)."""
@@ -343,6 +353,8 @@ class PhotoService:
         photo_id: uuid.UUID,
         processed: ProcessedImage,
         reserved_crop: Crop | None,
+        *,
+        flagged: bool = False,
     ) -> P:
         now = self.c.now()
         await lock_account(self.s, account_id)
@@ -402,6 +414,10 @@ class PhotoService:
         row.ready_at = now
         row.updated_at = now
         row.failure_code = None
+        if flagged:
+            # Hidden from third parties under both policies until a moderator decides
+            # (`moderated_at` stays null: that is how the review queue knows it is waiting).
+            row.moderation_status = "needs_review"
         # The framing sent at reservation must fit the processed image; otherwise null.
         _set_crop(
             row,

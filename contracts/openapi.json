@@ -84,6 +84,11 @@
       "Account": {
         "description": "The authenticated account (private: only returned to its owner).",
         "properties": {
+          "ageDeclarationLocked": {
+            "default": false,
+            "title": "Agedeclarationlocked",
+            "type": "boolean"
+          },
           "ageStatus": {
             "$ref": "#/components/schemas/AgeStatus"
           },
@@ -162,6 +167,10 @@
       },
       "AccountDeleted": {
         "properties": {
+          "receiptToken": {
+            "title": "Receipttoken",
+            "type": "string"
+          },
           "status": {
             "const": "deleted",
             "default": "deleted",
@@ -174,6 +183,9 @@
             "type": "boolean"
           }
         },
+        "required": [
+          "receiptToken"
+        ],
         "title": "AccountDeleted",
         "type": "object"
       },
@@ -202,6 +214,14 @@
             "title": "Accountid",
             "type": "string"
           },
+          "blocksMade": {
+            "title": "Blocksmade",
+            "type": "integer"
+          },
+          "blocksReceived": {
+            "title": "Blocksreceived",
+            "type": "integer"
+          },
           "cases": {
             "items": {
               "$ref": "#/components/schemas/CaseSummaryOut"
@@ -215,6 +235,17 @@
             },
             "title": "Measures",
             "type": "array"
+          },
+          "reportsMade": {
+            "title": "Reportsmade",
+            "type": "integer"
+          },
+          "reportsReceivedByCategory": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Reportsreceivedbycategory",
+            "type": "object"
           },
           "restrictions": {
             "items": {
@@ -234,7 +265,11 @@
           "status",
           "restrictions",
           "measures",
-          "cases"
+          "cases",
+          "reportsReceivedByCategory",
+          "reportsMade",
+          "blocksMade",
+          "blocksReceived"
         ],
         "title": "AccountViewOut",
         "type": "object"
@@ -264,6 +299,11 @@
             "title": "Expectedversion",
             "type": "integer"
           },
+          "justification": {
+            "maxLength": 2000,
+            "title": "Justification",
+            "type": "string"
+          },
           "kind": {
             "$ref": "#/components/schemas/ActionKind"
           },
@@ -289,6 +329,7 @@
         "required": [
           "kind",
           "reasonCode",
+          "justification",
           "expectedVersion",
           "confirm"
         ],
@@ -347,6 +388,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justification"
           },
           "kind": {
             "$ref": "#/components/schemas/ActionKind"
@@ -610,6 +662,13 @@
             "title": "Openbypriority",
             "type": "object"
           },
+          "overdueByPriority": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Overduebypriority",
+            "type": "object"
+          },
           "pendingAppeals": {
             "title": "Pendingappeals",
             "type": "integer"
@@ -617,6 +676,10 @@
           "photosToReview": {
             "title": "Photostoreview",
             "type": "integer"
+          },
+          "slaPolicyVersion": {
+            "title": "Slapolicyversion",
+            "type": "string"
           },
           "unassigned": {
             "title": "Unassigned",
@@ -629,7 +692,9 @@
           "unassigned",
           "assignedToMe",
           "pendingAppeals",
-          "photosToReview"
+          "photosToReview",
+          "overdueByPriority",
+          "slaPolicyVersion"
         ],
         "title": "AdminOverviewOut",
         "type": "object"
@@ -1137,6 +1202,8 @@
           "underage",
           "adult_confirmation_required",
           "birth_date_locked",
+          "age_declaration_locked",
+          "invalid_code",
           "consent_required_for_service",
           "not_found",
           "phone_invalid",
@@ -1658,6 +1725,11 @@
           "case": {
             "$ref": "#/components/schemas/CaseSummaryOut"
           },
+          "contentWithheld": {
+            "default": false,
+            "title": "Contentwithheld",
+            "type": "boolean"
+          },
           "events": {
             "items": {
               "$ref": "#/components/schemas/CaseEventOut"
@@ -1686,8 +1758,31 @@
             "title": "Reports",
             "type": "array"
           },
+          "resolutionJustification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolutionjustification"
+          },
           "subject": {
             "$ref": "#/components/schemas/CaseSubjectOut"
+          },
+          "subjectPhotoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subjectphotoid"
           }
         },
         "required": [
@@ -1912,6 +2007,10 @@
       },
       "CaseSummaryOut": {
         "properties": {
+          "ageHours": {
+            "title": "Agehours",
+            "type": "integer"
+          },
           "assignee": {
             "anyOf": [
               {
@@ -1943,10 +2042,19 @@
             ],
             "title": "Decision"
           },
+          "dueAt": {
+            "format": "date-time",
+            "title": "Dueat",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
           },
           "priority": {
             "title": "Priority",
@@ -1997,7 +2105,10 @@
           "version",
           "synthetic",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "ageHours",
+          "dueAt",
+          "overdue"
         ],
         "title": "CaseSummaryOut",
         "type": "object"
@@ -2958,6 +3069,18 @@
         "title": "ConnectionSparkKind",
         "type": "string"
       },
+      "ConsentContext": {
+        "description": "Where a consent change happened (Phase 15, `consent_records.context`).",
+        "enum": [
+          "sign_up",
+          "account_settings",
+          "password_reset",
+          "support",
+          "system"
+        ],
+        "title": "ConsentContext",
+        "type": "string"
+      },
       "ConsentDecision": {
         "properties": {
           "granted": {
@@ -2980,6 +3103,71 @@
           "granted"
         ],
         "title": "ConsentDecision",
+        "type": "object"
+      },
+      "ConsentHistory": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentHistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ConsentHistory",
+        "type": "object"
+      },
+      "ConsentHistoryItem": {
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ConsentKind"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "title": "Recordedat",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConsentStatus"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "status",
+          "recordedAt",
+          "context"
+        ],
+        "title": "ConsentHistoryItem",
         "type": "object"
       },
       "ConsentKind": {
@@ -3429,6 +3617,54 @@
         "title": "CupidImpact",
         "type": "object"
       },
+      "DataExport": {
+        "description": "A download, not a screen contract: each section is documented in its `privacy_facts`.",
+        "properties": {
+          "formatVersion": {
+            "const": "export-1",
+            "default": "export-1",
+            "title": "Formatversion",
+            "type": "string"
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "title": "Generatedat",
+            "type": "string"
+          },
+          "sections": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sections",
+            "type": "object"
+          }
+        },
+        "required": [
+          "generatedAt",
+          "sections"
+        ],
+        "title": "DataExport",
+        "type": "object"
+      },
+      "DataExportRequest": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "title": "DataExportRequest",
+        "type": "object"
+      },
       "DecisionKind": {
         "enum": [
           "interested",
@@ -3501,6 +3737,172 @@
           "confirm"
         ],
         "title": "DeleteAccountRequest",
+        "type": "object"
+      },
+      "DeletionCodeRequest": {
+        "description": "Exactly one of `email` or `phone` (with `region` for national numbers).",
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "minLength": 2,
+                "pattern": "^[A-Za-z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          }
+        },
+        "title": "DeletionCodeRequest",
+        "type": "object"
+      },
+      "DeletionConfirmRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 12,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          },
+          "confirm": {
+            "const": true,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "minLength": 2,
+                "pattern": "^[A-Za-z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          }
+        },
+        "required": [
+          "code",
+          "confirm"
+        ],
+        "title": "DeletionConfirmRequest",
+        "type": "object"
+      },
+      "DeletionResult": {
+        "properties": {
+          "receiptToken": {
+            "title": "Receipttoken",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeletionStatus"
+          }
+        },
+        "required": [
+          "receiptToken",
+          "status"
+        ],
+        "title": "DeletionResult",
+        "type": "object"
+      },
+      "DeletionStatus": {
+        "enum": [
+          "completed",
+          "storage_pending"
+        ],
+        "title": "DeletionStatus",
+        "type": "string"
+      },
+      "DeletionStatusRequest": {
+        "properties": {
+          "receiptToken": {
+            "maxLength": 128,
+            "minLength": 20,
+            "title": "Receipttoken",
+            "type": "string"
+          }
+        },
+        "required": [
+          "receiptToken"
+        ],
+        "title": "DeletionStatusRequest",
+        "type": "object"
+      },
+      "DeletionStatusResult": {
+        "properties": {
+          "deletedAt": {
+            "format": "date-time",
+            "title": "Deletedat",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeletionStatus"
+          }
+        },
+        "required": [
+          "status",
+          "deletedAt"
+        ],
+        "title": "DeletionStatusResult",
         "type": "object"
       },
       "DeviceList": {
@@ -4076,6 +4478,10 @@
           "sensitive": {
             "title": "Sensitive",
             "type": "boolean"
+          },
+          "withheld": {
+            "title": "Withheld",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4083,7 +4489,8 @@
           "kind",
           "sensitive",
           "capturedAt",
-          "purged"
+          "purged",
+          "withheld"
         ],
         "title": "EvidenceSummaryOut",
         "type": "object"
@@ -4245,6 +4652,17 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
           },
           "version": {
             "title": "Version",
@@ -4963,6 +5381,56 @@
           "replayed"
         ],
         "title": "MessageReceipt",
+        "type": "object"
+      },
+      "MfaCodeIn": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "MfaCodeIn",
+        "type": "object"
+      },
+      "MfaStatusOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "elevated": {
+            "title": "Elevated",
+            "type": "boolean"
+          },
+          "elevatedUntil": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevateduntil"
+          },
+          "enrolled": {
+            "title": "Enrolled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enrolled",
+          "active",
+          "elevated"
+        ],
+        "title": "MfaStatusOut",
         "type": "object"
       },
       "ModerationProblem": {
@@ -6573,6 +7041,11 @@
               }
             ],
             "title": "Position"
+          },
+          "withheld": {
+            "default": false,
+            "title": "Withheld",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7111,6 +7584,63 @@
           }
         },
         "title": "ProfileUpdate",
+        "type": "object"
+      },
+      "PublicContacts": {
+        "description": "Phase 15: public contact channels; null while the owner has not configured them.",
+        "properties": {
+          "childSafetyEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Childsafetyemail"
+          },
+          "privacyEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacyemail"
+          },
+          "safetyEmail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Safetyemail"
+          },
+          "supportUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supporturl"
+          }
+        },
+        "required": [
+          "safetyEmail",
+          "privacyEmail",
+          "childSafetyEmail",
+          "supportUrl"
+        ],
+        "title": "PublicContacts",
         "type": "object"
       },
       "PublicCupidReputation": {
@@ -7994,7 +8524,11 @@
           "spam",
           "abusive_behaviour",
           "safety_risk",
-          "other"
+          "other",
+          "impersonation",
+          "extortion",
+          "non_consensual_intimate",
+          "child_sexual_exploitation"
         ],
         "title": "ReportCategory",
         "type": "string"
@@ -9585,6 +10119,18 @@
             ],
             "title": "Reason"
           },
+          "resolutionJustification": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolutionjustification"
+          },
           "to": {
             "$ref": "#/components/schemas/CaseStatus"
           }
@@ -9772,6 +10318,179 @@
         ]
       }
     },
+    "/api/v1/account-deletion/confirm": {
+      "post": {
+        "operationId": "confirm_deletion_api_v1_account_deletion_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Delete the account with the code (same deletion as in the app)",
+        "tags": [
+          "account-deletion"
+        ]
+      }
+    },
+    "/api/v1/account-deletion/requests": {
+      "post": {
+        "operationId": "request_deletion_code_api_v1_account_deletion_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Ask for a code to delete an account (same answer for every email/number)",
+        "tags": [
+          "account-deletion"
+        ]
+      }
+    },
+    "/api/v1/account-deletion/status": {
+      "post": {
+        "operationId": "get_deletion_status_api_v1_account_deletion_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionStatusResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Status of a deletion by its receipt token",
+        "tags": [
+          "account-deletion"
+        ]
+      }
+    },
     "/api/v1/account/age": {
       "put": {
         "operationId": "declare_age_api_v1_account_age_put",
@@ -9941,6 +10660,180 @@
         "summary": "Accept documents or grant/withdraw optional consents",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/v1/account/consents/history": {
+      "get": {
+        "operationId": "get_consent_history_api_v1_account_consents_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My consent records, newest first",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/data-export": {
+      "post": {
+        "description": "`current_account`, not `require_ready_account`: the right of access does not depend on\npending requirements or restrictions.",
+        "operationId": "data_export_api_v1_account_data_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthProblem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download a copy of your own data (JSON attachment, 3 per 24 h)",
+        "tags": [
+          "privacy"
         ]
       }
     },
@@ -11255,7 +12148,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -11305,7 +12198,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -11373,7 +12266,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -11423,7 +12316,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -11517,7 +12410,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -11567,7 +12460,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -11625,7 +12518,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -11675,7 +12568,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -11743,7 +12636,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -11793,7 +12686,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -11905,7 +12798,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -11955,7 +12848,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12060,6 +12953,16 @@
           },
           {
             "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Overdue",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
@@ -12117,7 +13020,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12167,7 +13070,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12226,7 +13129,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12276,7 +13179,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12345,7 +13248,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12395,7 +13298,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12463,7 +13366,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12513,7 +13416,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12581,7 +13484,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12631,7 +13534,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12699,7 +13602,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12749,7 +13652,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12807,7 +13710,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12857,7 +13760,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -12917,7 +13820,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -12967,7 +13870,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -13013,7 +13916,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -13063,7 +13966,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -13072,6 +13975,316 @@
           }
         ],
         "summary": "Me",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/mfa/recovery": {
+      "post": {
+        "description": "One-time recovery code of an active factor; elevates this session.",
+        "operationId": "mfa_recovery_api_v1_admin_mfa_recovery_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Version conflict or invalid transition."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "`admin_mfa_unavailable`."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mfa Recovery",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/mfa/status": {
+      "get": {
+        "operationId": "mfa_status_api_v1_admin_mfa_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Version conflict or invalid transition."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "`admin_mfa_unavailable`."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mfa Status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/mfa/verify": {
+      "post": {
+        "description": "TOTP code: the first success activates a pending factor; elevates this session.",
+        "operationId": "mfa_verify_api_v1_admin_mfa_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Not authenticated."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Not found."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Version conflict or invalid transition."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Validation failed."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "Too many requests."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationProblem"
+                }
+              }
+            },
+            "description": "`admin_mfa_unavailable`."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mfa Verify",
         "tags": [
           "admin"
         ]
@@ -13195,7 +14408,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -13245,7 +14458,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -13322,7 +14535,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -13372,7 +14585,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -13432,7 +14645,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -13482,7 +14695,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -13550,7 +14763,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -13600,7 +14813,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -13670,7 +14883,7 @@
                 }
               }
             },
-            "description": "`admin_forbidden` or `reauthentication_required`."
+            "description": "`admin_forbidden`, `reauthentication_required`, `admin_mfa_required`, `admin_mfa_not_enrolled` or `invalid_code`."
           },
           "404": {
             "content": {
@@ -13720,7 +14933,7 @@
                 }
               }
             },
-            "description": "`admin_mfa_required` in this environment."
+            "description": "`admin_mfa_unavailable`."
           }
         },
         "security": [
@@ -17745,6 +18958,27 @@
         "summary": "Readiness probe (database; reports background jobs)",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/legal/contacts": {
+      "get": {
+        "operationId": "get_contacts_api_v1_legal_contacts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicContacts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Public contact channels (null while not configured)",
+        "tags": [
+          "legal"
         ]
       }
     },

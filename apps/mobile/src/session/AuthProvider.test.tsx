@@ -165,7 +165,10 @@ describe('AuthProvider', () => {
       async (url) => {
         if (url.endsWith('/auth/refresh')) return fakeResponse({ body: authResult(2) });
         if (url.endsWith('/account/deletion'))
-          return fakeResponse({ status: 202, body: { status: 'deleted' } });
+          return fakeResponse({
+            status: 202,
+            body: { status: 'deleted', receiptToken: 'recibo-1', storageCleanupPending: true },
+          });
         return fakeResponse();
       },
       { token: 'refresh-1' },
@@ -180,6 +183,12 @@ describe('AuthProvider', () => {
     ]);
     await act(() => hook.result.current.deleteAccount('pw'));
     expect(hook.result.current.status).toBe('signedOut');
+    expect(hook.result.current.deletion).toEqual({
+      receiptToken: 'recibo-1',
+      storageCleanupPending: true,
+    });
+    await act(async () => hook.result.current.clearDeletion?.());
+    expect(hook.result.current.deletion).toBeNull();
     expect(await AsyncStorage.getItem(own)).toBeNull();
     expect(await AsyncStorage.getItem(other)).toBe('y');
     expect(await AsyncStorage.getItem(fixtureKey('roles.v1'))).toBe('z');

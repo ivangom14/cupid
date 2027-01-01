@@ -192,7 +192,15 @@ def act(
     version = admin.get(f"/admin/cases/{case['id']}").json()["case"]["version"]
     return admin.post(
         f"/admin/cases/{case['id']}/actions",
-        {"kind": kind, "reasonCode": reason, "expectedVersion": version, "confirm": True, **extra},
+        {
+            "kind": kind,
+            "reasonCode": reason,
+            "expectedVersion": version,
+            "confirm": True,
+            # mod-2 (ADR 0035): every measure carries an internal justification (10-1000).
+            "justification": "Justificación interna de la prueba E2E (datos sintéticos).",
+            **extra,
+        },
     )
 
 

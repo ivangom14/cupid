@@ -7,8 +7,8 @@ import { AccountDisabledScreen } from './AccountDisabledScreen';
 import { AuthGate } from './gates';
 import { LegalDocumentsScreen } from './LegalDocumentsScreen';
 import { SessionExpiredScreen } from './SessionExpiredScreen';
-import { account, renderAuth, router } from './testSupport';
-import { Text } from 'react-native';
+import { account, DOCS, renderAuth, router } from './testSupport';
+import { Linking, Text } from 'react-native';
 
 jest.mock('expo-router', () => require('./testSupport').routerMock);
 
@@ -34,6 +34,27 @@ describe('AccountDisabledScreen', () => {
     await press('disabled-signout');
     await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
   });
+
+  it('muestra los canales configurados y la web de eliminación', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+    await renderAuth(<AccountDisabledScreen />, {
+      status: 'disabled',
+      getContacts: jest.fn(() =>
+        Promise.resolve({
+          safetyEmail: 'seguridad@cupii.test',
+          privacyEmail: null,
+          childSafetyEmail: null,
+          supportUrl: null,
+        }),
+      ),
+    });
+    await press('contact-safetyEmail');
+    expect(openURL).toHaveBeenCalledWith('mailto:seguridad@cupii.test');
+    expect(screen.getByTestId('contact-privacyEmail-pending')).toBeTruthy();
+    await press('disabled-web-deletion');
+    expect(openURL).toHaveBeenLastCalledWith(expect.stringMatching(/\/cuenta\/eliminar\/$/));
+    openURL.mockRestore();
+  });
 });
 
 describe('LegalDocumentsScreen', () => {
@@ -44,6 +65,17 @@ describe('LegalDocumentsScreen', () => {
       /Borrador — pendiente de revisión jurídica/,
     );
     expect(screen.getAllByText('Versión 2026-12-dev').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('read-terms_of_use')).toBeNull();
+  });
+
+  it('ofrece el texto completo cuando hay url', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+    await renderAuth(<LegalDocumentsScreen />, {
+      getLegalDocuments: jest.fn(() => Promise.resolve([{ ...DOCS[0]!, url: '/legal/terminos/' }])),
+    });
+    await press('read-terms_of_use');
+    expect(openURL).toHaveBeenCalledWith(expect.stringMatching(/\/legal\/terminos\/$/));
+    openURL.mockRestore();
   });
 
   it('error de red con reintento', async () => {

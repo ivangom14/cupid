@@ -2,7 +2,7 @@
 
 from enum import IntEnum, StrEnum
 
-MODERATION_POLICY_VERSION = "mod-1"
+MODERATION_POLICY_VERSION = "mod-2"
 
 
 class ReportCategory(StrEnum):
@@ -19,6 +19,11 @@ class ReportCategory(StrEnum):
     ABUSIVE_BEHAVIOUR = "abusive_behaviour"
     SAFETY_RISK = "safety_risk"
     OTHER = "other"
+    # mod-2 (Phase 15, ADR 0035)
+    IMPERSONATION = "impersonation"  # suplantación de identidad
+    EXTORTION = "extortion"  # extorsión / chantaje (incl. sextorsión)
+    NON_CONSENSUAL_INTIMATE = "non_consensual_intimate"  # contenido sexual no consentido
+    CHILD_SEXUAL_EXPLOITATION = "child_sexual_exploitation"  # explotación sexual infantil
 
 
 class ReportStatus(StrEnum):

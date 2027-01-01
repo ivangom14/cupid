@@ -42,6 +42,10 @@ class SecretCodec:
         return secrets.token_urlsafe(32)  # 256 bits
 
     @staticmethod
+    def new_receipt_token() -> str:
+        return secrets.token_urlsafe(32)  # Phase 15: deletion receipt (only its hash is stored)
+
+    @staticmethod
     def new_nonce() -> str:
         return secrets.token_urlsafe(32)
 

@@ -1,6 +1,7 @@
 // @ts-check
 import { get, post } from '../api.js';
-import { fmtDate, h, mount, shortId } from '../dom.js';
+import { fmtDate, h, mount, notice, shortId } from '../dom.js';
+import { WITHHELD_TEXT } from '../labels.js';
 import { actionButton, feedback, pager } from '../ui.js';
 import { photoBox } from './case.js';
 
@@ -49,8 +50,8 @@ function photoCard(ctx, p) {
     { class: 'card' },
     h('p', { class: 'card-title', text: `Foto ${shortId(p.photoId)}${p.position === null || p.position === undefined ? '' : ` · posición ${p.position + 1}`}` }),
     h('p', { class: 'meta', text: `Subida: ${fmtDate(p.createdAt)}` }),
-    photoBox(ctx, `/admin/photos/${p.photoId}/image`, true),
-    h('div', { class: 'actions' }, decide('approved', 'Aprobar', 'btn btn-primary'), decide('rejected', 'Rechazar', 'btn btn-danger'), decide('needs_review', 'Dejar en revisión', 'btn')),
+    p.withheld ? notice(WITHHELD_TEXT, 'danger') : photoBox(ctx, `/admin/photos/${p.photoId}/image`, true),
+    h('div', { class: 'actions' }, p.withheld ? null : decide('approved', 'Aprobar', 'btn btn-primary'), decide('rejected', 'Rechazar', 'btn btn-danger'), decide('needs_review', 'Dejar en revisión', 'btn')),
     out.node
   );
 }

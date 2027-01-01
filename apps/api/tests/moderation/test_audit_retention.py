@@ -143,12 +143,20 @@ async def test_evidence_purge_wipes_content_and_releases_photo_holds(world: Worl
             "reasonCode": "unauthorized_photos",
             "expectedVersion": version,
             "confirm": True,
+            "justification": "Justificación interna de prueba",
         },
     )
     for to in ("resolved_no_violation", "closed"):
         v = (await mod.get(f"{A}/cases/{case_id}")).json()["case"]["version"]
         assert (
-            await mod.post(f"{A}/cases/{case_id}/transition", {"to": to, "expectedVersion": v})
+            await mod.post(
+                f"{A}/cases/{case_id}/transition",
+                {
+                    "to": to,
+                    "expectedVersion": v,
+                    "resolutionJustification": "Justificación interna de prueba",
+                },
+            )
         ).status_code == 200
     async with world.h.app.state.sessionmaker() as s:
         assert (await retention.purge_evidence(s, world.h.clock.now()))["evidencePurged"] == 0

@@ -4,7 +4,10 @@ from dataclasses import dataclass, field
 
 from cupid_api.core.config import Settings
 from cupid_api.modules.identity.application.crypto import SecretCodec
-from cupid_api.modules.identity.application.lifecycle import AccountLifecycleListener
+from cupid_api.modules.identity.application.lifecycle import (
+    AccountLifecycleListener,
+    CleanupProbe,
+)
 from cupid_api.modules.identity.application.ports import (
     BreachedPasswordChecker,
     Clock,
@@ -36,6 +39,8 @@ class IdentityContainer:
     oidc: dict[AuthProvider, OidcVerifier] = field(default_factory=dict)
     # Other modules' hooks (profiles, photos), registered at start-up (Phase 4).
     listeners: list[AccountLifecycleListener] = field(default_factory=list)
+    # Phase 15: live «cleanup still pending?» checks used by the deletion receipt status.
+    cleanup_probes: list[CleanupProbe] = field(default_factory=list)
     # Phase 13 (B-01): checks that may refuse a NEW account (safety's suspension-evasion guard).
     registration_guards: list[RegistrationGuard] = field(default_factory=list)
 

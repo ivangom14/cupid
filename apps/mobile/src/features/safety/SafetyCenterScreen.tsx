@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Card } from '@/components';
 import { spacing } from '@/design';
 
+import { ContactBlock, PublicLinks } from '@/features/legal';
+
 import { useSafetyStatus } from './hooks';
 import { SafetyPage } from './SafetyPage';
 
@@ -60,6 +62,8 @@ export function SafetyCenterScreen() {
           testID="open-measures"
         />
       </View>
+      <ContactBlock />
+      <PublicLinks />
     </SafetyPage>
   );
 }

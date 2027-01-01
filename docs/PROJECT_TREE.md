@@ -9,7 +9,8 @@
 cupii
 ├── Identidad y acceso ............ ✅ [3]  REAL (PostgreSQL): registro, verificación por código, login, sesiones con refresh rotatorio, recuperación, edad declarada, consentimientos, cuenta y seguridad, eliminación
 │     ├── Apple / Google .......... 🟡 [3]  verificación de ID tokens en el servidor (probada con JWKS de prueba); Apple en la app tras `EXPO_PUBLIC_APPLE_SIGN_IN`; Google en la app 🔜 (development build)
-│     └── Verificación real de edad  🔜     solo edad declarada (`ageStatus`)
+│     ├── Edad .................... ✅ [3→15] declarada 18+ en servidor, inmutable, bloqueo tras intento de menor, corrección auditada por CLI; verificación real 🔜
+│     └── Privacidad .............. ✅ [15] historial de consentimientos, exportación de datos, eliminación en la app y en la web (/cuenta/eliminar/)
 ├── Modo demostración ............. ❌ [3→14] retirado en la Fase 14: la app arranca siempre en el acceso real
 ├── Cuentas de prueba controladas  ✅ [14] `*full@example.com`: marca `is_test_account` + `CHECK`, solo por CLI, sin correos, cohorte aislada, nunca en producción ([TEST_ACCOUNTS](TEST_ACCOUNTS.md))
 ├── Correo transaccional .......... ✅ [3→14] SMTP STARTTLS/TLS, plantillas HTML de marca, reintentos sin duplicados, supresión de cuentas de prueba; sin proveedor contratado ([AUTH_PROVIDERS](AUTH_PROVIDERS.md))
@@ -122,6 +123,9 @@ cupid/
 │   │   │   ├── presentation/   /me/notifications…, /me/notification-preferences…, /me/devices…, /admin/notifications/stats; schemas, errors
 │   │   │   └── bootstrap.py (bucle `NOTIFICATIONS_INTERVAL_SECONDS`, proveedor según `PUSH_PROVIDER`) · cli.py (`make notifications-*`)
 │   │   │   Fachadas de lectura [12]: identity/connections/chat/reputation/moderation `application/notification_facts.py`
+│   │   ├── modules/privacy/      [15] exportación de datos (acceso/portabilidad) — ADR 0036 (último módulo; nadie lo importa): POST /account/data-export
+│   │   │   Fachadas de lectura [15]: los 11 módulos `application/privacy_facts.py` (solo datos del solicitante)
+│   │   │   Fase 15 en otros módulos: moderation `application/{mfa,withholding}.py`, `domain/{mfa,justification,service_levels}.py` (TOTP, retención CSAE, `sla-1`); identity `application/{web_deletion,age_support,history}.py` (eliminación web y recibos, corrección de fecha por CLI, historial de consentimientos); safety `application/moderation_facts.py`; core `content_scan/` (puerto de escaneo) y `public_pages.py` (monta apps/public-web)
 │   │   ├── devtools/moderation/ [8] SOLO desarrollo: seed / scenario / clean (solo sintéticos) / bench
 │   │   ├── devtools/people.py  [9] SOLO desarrollo: personas de prueba (maria1@…) para las cuentas del propietario (`make personas`) y borrado de datasets (`escenario-purge`)
 │   │   ├── devtools/showcase.py  SOLO desarrollo: las 10 cuentas de prueba `*full@example.com` con actividad real (`make cuentas-prueba`, [TEST_ACCOUNTS](TEST_ACCOUNTS.md))
@@ -137,6 +141,7 @@ cupid/
 │   ├── var/media/              [4] fotos en desarrollo (ignorado por Git)
 │   └── tests/                  pytest con PostgreSQL real; tests/profiles/ [2→4]; tests/identity/ y tests/security/ (+ review2/ [3], phase4/: revisión D [4]); tests/photos/ [4]; test_request_hardening.py [4]; tests/matchmaking/ [5] (domain/ sin BD; índice, equivalencia SQL ≡ dominio, generación, invalidación, asignación, API, media, casos); tests/security/phase5/ [5]; tests/devtools/ [5→6]; tests/evaluations/ [6] (domain/ sin BD); tests/security/phase6/ [6]; tests/connections/ [7] (domain/ sin BD; motor, decisiones, concurrencia, deshacer, matches, ciclo de vida, fotos, API); tests/security/phase7/ [7]; tests/safety/ [8]; tests/moderation/ [8]; tests/security/phase8/ [8]; tests/chat/ [9] (+ realtime/: WebSocket con uvicorn real); tests/reputation/ [10→11] (domain/ sin BD; db/: recálculo, procesamiento, ranking, antiabuso, API, migración, recompensas, «Descubrir»); tests/notifications/ [12] (domain/ sin BD; db/: captura, procesamiento, envío, adaptador Expo simulado, API, operaciones)
 ├── prototypes/redesign/        [R1] prototipo de rediseño UX/UI independiente (sin dependencias, sin backend): index.html · src/{app,screens,directions,notes,data,icons,markdown}.js · styles.css · assets/{current,fonts} · PROPUESTA.md · `npm run dev` → :5180. No lo importa la app
+├── apps/public-web/            [15] páginas públicas estáticas servidas por la API (CSP estricta, sin JS de terceros): legal/{privacidad,terminos,normas,seguridad-infantil}/ (borradores con [PENDIENTE]) · cuenta/eliminar/ (eliminación web con código) · assets/public.css
 ├── apps/admin/                 [8] panel de moderación: SPA estática sin compilación, servida por la API en /admin/ (CSP estricta, solo textContent, token en memoria) · js/{main,api,dom,ui,labels}.js · js/views/ (overview, cases, case, account, appeals, photos, audit, stats) · tests/admin.e2e.mjs + setup-e2e.sh (Playwright contra uvicorn real)
 ├── apps/mobile/                                            Expo + React Native
 │   ├── app.config.ts           configuración Expo (permiso de fotos [2])
@@ -148,7 +153,7 @@ cupid/
 │       │   ├── _layout.tsx     proveedores: Query, DataSource, Session, fuentes
 │       │   ├── index.tsx       redirección: bienvenida / asistente [2] / tutorial / pestañas
 │       │   ├── auth/           [3] acceso, register, verify, login, forgot, requirements, expired, disabled, legal
-│       │   ├── account/        [3] cuenta y seguridad, password, sessions, privacy, delete
+│       │   ├── account/        [3→15] cuenta y seguridad, password, sessions, privacy, delete (con recibo y estado), export (descargar mis datos, web) [15], consents (historial) [15]
 │       │   ├── welcome.tsx · onboarding.tsx   (welcome = elegir modo, tras la identidad)
 │       │   ├── (tabs)/         cupid · recommendations («Para ti») · messages [9] · reputation («Logros», R3) [10] · profile
 │       │   ├── chat/           [9] [id] (conversación)
@@ -160,7 +165,8 @@ cupid/
 │       │   └── safety/         [8] index (Centro de seguridad) · blocked · guide (normas, consejos, ayuda) · reports · measures (medidas y apelación)
 │       ├── features/           pantallas y hooks por funcionalidad
 │       │   ├── auth/           [3] pantallas de acceso, guardas (AuthGate/AppGate/AccountGate), ScopedProviders; social/ (puerto + Apple; Google no configurado)
-│       │   ├── account/        [3] cuenta y seguridad
+│       │   ├── account/        [3→15] cuenta y seguridad; eliminación con consecuencias completas y recibo; historial de consentimientos y exportación [15]
+│       │   ├── legal/          [15] contactos configurables (`/legal/contacts`) y enlaces a las páginas públicas
 │       │   ├── onboarding/     [1B] bienvenida, tutorial
 │       │   ├── cupid/          [1B–1C] ¡Flechazo! (la baraja demo se retiró en la Fase 14); [5→6] AssignmentScreen + useAssignmentDeck (cuentas: asignaciones reales, precarga, votos reales), evaluationQueue (cola en memoria, reintentos con el mismo operationId) [6], CupidActivityCard + useCupidActivity («Mi actividad» del servidor) [6]
 │       │   ├── recommendations/[1B–1C] Para ti, Revisadas; [7] una sola pantalla (recomendaciones reales, decisiones con cola, deshacer, recuperar)
@@ -185,7 +191,7 @@ cupid/
 │       └── test/               utils.tsx (render con proveedores), fakeApi.ts [4], phase4Security.test.ts [4]
 ├── infra/postgres/init/        [1] 01: crea cupid_test · [5] 02: cupid_bench y cupid_e2e5 (con PostGIS; solo en volúmenes nuevos)
 ├── infra/scripts/              [3] dev-env.sh (`make env`) · [4] backup.sh / restore.sh (BD + fotos + manifiesto), build-localities.py (CSV de municipios)
-├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación) · [7] phase7_connections.py (aceptación mutua y match de extremo a extremo) · [8] phase8_trust_safety.py (bloqueos, denuncias, medidas, apelaciones, administración, reinicio) y phase8_bench.py (1k–100k bloqueos)
+├── infra/e2e/                  [4] phase4_multidevice.py (E2E real de API: dos cuentas, reinicio, eliminación) · [5] phase5_matchmaking.py (motor + asignaciones + invalidación) · [7] phase7_connections.py (aceptación mutua y match de extremo a extremo) · [8] phase8_trust_safety.py (bloqueos, denuncias, medidas, apelaciones, administración, reinicio) y phase8_bench.py (1k–100k bloqueos) · [15] phase15_readiness.py (batería P1–P22: categorías `mod-2`, contenido retenido, justificación, retrasos, MFA, edad, consentimientos, exportación, contactos, páginas legales, eliminación en app y web por correo y teléfono, evasión)
 ├── infra/e2e/run_all.sh        [13] ejecuta los E2E de API (4–8 + chat) con BD recreadas (`make e2e`; job `e2e` de CI)
 ├── infra/load/                 [13] load_test.py (carga HTTP + WebSocket con cuentas sintéticas, `make load-test`) · RESULTS.md (resultados medidos)
 ├── docker-compose.yml          [1] PostGIS 16 + API · [3] Mailpit (127.0.0.1:1025/8025) · [4] volumen `cupii_media`

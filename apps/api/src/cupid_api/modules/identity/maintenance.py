@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.modules.identity.domain.vocabulary import AccountStatus
 from cupid_api.modules.identity.infrastructure.models import (
+    AccountDeletionReceiptModel,
     AccountModel,
     AuthIdentityModel,
     AuthRefreshTokenModel,
@@ -26,6 +27,16 @@ REVOKED_SESSION_RETENTION_DAYS = 30
 
 async def disable_account(session: AsyncSession, account_id: uuid.UUID, now: datetime) -> bool:
     """Disable and revoke every session. False if the account does not exist / is deleted."""
+    if not await disable_in_transaction(session, account_id, now):
+        return False
+    await session.commit()
+    return True
+
+
+async def disable_in_transaction(
+    session: AsyncSession, account_id: uuid.UUID, now: datetime
+) -> bool:
+    """`disable_account` inside the caller's transaction (no commit)."""
     repo = IdentityRepository(session)
     account = await repo.account(account_id, lock=True)
     if account is None or account.status == AccountStatus.DELETED:
@@ -35,7 +46,6 @@ async def disable_account(session: AsyncSession, account_id: uuid.UUID, now: dat
     account.updated_at = now
     await repo.revoke_sessions(account.id, "account_disabled", now)
     repo.add_event("account_disabled", account.id, now, by="operator")
-    await session.commit()
     return True
 
 
@@ -104,6 +114,10 @@ async def purge(session: AsyncSession, now: datetime) -> dict[str, int]:
             AccountModel.created_at < now - timedelta(days=UNVERIFIED_ACCOUNT_DAYS),
             ~has_identity.exists(),
         ),
+    )
+    await run(
+        "deletion_receipts",
+        delete(AccountDeletionReceiptModel).where(AccountDeletionReceiptModel.expires_at <= now),
     )
     await run(
         "security_events",

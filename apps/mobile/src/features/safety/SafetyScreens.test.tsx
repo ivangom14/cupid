@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Text } from 'react-native';
+import { Text, Linking } from 'react-native';
 
 import { createApiRepositories, createApiTransport } from '@/data/api';
 import { AuthError } from '@/domain/auth/types';
@@ -74,6 +74,25 @@ describe('Centro de seguridad', () => {
     await fireEvent.press(screen.getByTestId('open-reports'));
     await fireEvent.press(screen.getByTestId('open-measures'));
     expect(mockPush).toHaveBeenCalledWith('/safety/measures');
+  });
+
+  it('contact block: pending channels and public pages open in the browser', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never);
+    const { repositories } = setup();
+    await show(<SafetyCenterScreen />, repositories);
+    expect(await screen.findByTestId('contact-childSafetyEmail-pending')).toHaveTextContent(
+      /Canal pendiente de configurar/,
+    );
+    for (const id of ['rules', 'privacy', 'terms', 'child-safety']) {
+      await fireEvent.press(screen.getByTestId(`public-${id}`));
+    }
+    expect(openURL.mock.calls.map(([u]) => String(u).replace(/^https?:\/\/[^/]+/, ''))).toEqual([
+      '/legal/normas/',
+      '/legal/privacidad/',
+      '/legal/terminos/',
+      '/legal/seguridad-infantil/',
+    ]);
+    openURL.mockRestore();
   });
 
   it('guide: norms, tips and help lines from the server, with the draft notice', async () => {

@@ -235,6 +235,7 @@ async def test_closed_beta_journey(bed: Bed) -> None:
         "kind": "suspension_temporary",
         "reasonCode": "harassment",
         "durationHours": 72,
+        "justification": "Acoso reiterado documentado en el caso (prueba E2E).",
         "expectedVersion": version,
         "confirm": True,
     }

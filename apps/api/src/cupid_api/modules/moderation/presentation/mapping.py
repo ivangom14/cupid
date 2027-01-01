@@ -7,6 +7,7 @@ from cupid_api.modules.moderation.application.accounts import AccountView
 from cupid_api.modules.moderation.application.actions import effective_status
 from cupid_api.modules.moderation.application.appeals import MeasureView
 from cupid_api.modules.moderation.application.cases import CaseDetail
+from cupid_api.modules.moderation.domain.service_levels import service_level
 from cupid_api.modules.moderation.infrastructure.models import (
     ActionModel,
     AppealModel,
@@ -17,7 +18,8 @@ from cupid_api.modules.moderation.infrastructure.models import (
 from cupid_api.modules.moderation.presentation import schemas as s
 
 
-def case_summary(row: CaseModel) -> s.CaseSummaryOut:
+def case_summary(row: CaseModel, now: datetime) -> s.CaseSummaryOut:
+    level = service_level(row.priority, row.status, row.created_at, row.first_reviewed_at, now)
     return s.CaseSummaryOut.model_validate(
         {
             "id": row.id,
@@ -33,11 +35,14 @@ def case_summary(row: CaseModel) -> s.CaseSummaryOut:
             "synthetic": row.synthetic,
             "createdAt": row.created_at,
             "updatedAt": row.updated_at,
+            "ageHours": level.age_hours,
+            "dueAt": level.due_at,
+            "overdue": level.overdue,
         }
     )
 
 
-def action_out(row: ActionModel, now: datetime) -> s.ActionOut:
+def action_out(row: ActionModel, now: datetime, *, internal: bool = True) -> s.ActionOut:
     return s.ActionOut.model_validate(
         {
             "id": row.id,
@@ -53,6 +58,7 @@ def action_out(row: ActionModel, now: datetime) -> s.ActionOut:
             "revokedAt": row.revoked_at,
             "revokeReason": row.revoke_reason,
             "createdAt": row.created_at,
+            "justification": row.justification if internal else None,
         }
     )
 
@@ -77,7 +83,10 @@ def appeal_admin(row: AppealModel, action: ActionModel | None = None) -> s.Appea
 def case_detail(detail: CaseDetail, now: datetime) -> s.CaseDetailOut:
     case = detail.case
     return s.CaseDetailOut(
-        case=case_summary(case),
+        case=case_summary(case, now),
+        resolution_justification=case.resolution_justification,
+        content_withheld=detail.content_withheld,
+        subject_photo_id=case.subject_ref if case.subject_kind == "photo" else None,
         reports=[
             s.CaseReportOut.model_validate(
                 {
@@ -105,6 +114,7 @@ def case_detail(detail: CaseDetail, now: datetime) -> s.CaseDetailOut:
                 sensitive=e.sensitive,
                 captured_at=e.captured_at,
                 purged=e.purged_at is not None,
+                withheld=e.id in detail.withheld_evidence,
             )
             for e in detail.evidence
         ],
@@ -154,8 +164,15 @@ def account_view(view: AccountView, now: datetime) -> s.AccountViewOut:
             {"kind": k, "startsAt": a.isoformat(), "endsAt": b.isoformat() if b else None}
             for k, a, b in view.restrictions
         ],
-        measures=[action_out(a, now) for a, _ in view.actions],
-        cases=[case_summary(c) for c in view.cases],
+        measures=[
+            action_out(a, now, internal=a.id not in view.hidden_justifications)
+            for a, _ in view.actions
+        ],
+        cases=[case_summary(c, now) for c in view.cases],
+        reports_received_by_category=view.reports_received,
+        reports_made=view.reports_made,
+        blocks_made=view.blocks_made,
+        blocks_received=view.blocks_received,
     )
 
 

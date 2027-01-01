@@ -1,0 +1,52 @@
+/* Estilo común de las páginas públicas de cupii. Paleta de apps/mobile/src/design/tokens.ts. */
+:root {
+  --lavender-100: #f3f0fa;
+  --lavender-300: #e3dcf1;
+  --white: #ffffff;
+  --plum-900: #25113a;
+  --ink-600: #5b4c6c;
+  --mandarin-500: #ff5a2c;
+  --mandarin-800: #a8320c;
+  --lemon-200: #f0f8a8;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--lavender-100);
+  color: var(--plum-900);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.skip { position: absolute; left: -999em; }
+.skip:focus { left: 0.5rem; top: 0.5rem; background: var(--white); padding: 0.5rem 1rem; z-index: 2; }
+header, main, footer { max-width: 46rem; margin: 0 auto; padding: 1rem; }
+header .brand { font-weight: 800; font-size: 1.25rem; margin: 0; }
+h1 { font-size: 1.6rem; line-height: 1.25; }
+h2 { font-size: 1.25rem; margin-top: 2rem; }
+h3 { font-size: 1.05rem; }
+main {
+  background: var(--white);
+  border: 1px solid var(--lavender-300);
+  border-radius: 1rem;
+}
+a { color: var(--mandarin-800); }
+a:focus-visible { outline: 3px solid var(--mandarin-500); outline-offset: 2px; }
+.banner {
+  background: var(--lemon-200);
+  border: 2px solid var(--plum-900);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+}
+.version { color: var(--ink-600); }
+mark { background: var(--lemon-200); color: var(--plum-900); padding: 0 0.2em; overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { border: 1px solid var(--lavender-300); padding: 0.5rem; text-align: left; vertical-align: top; }
+footer { color: var(--ink-600); font-size: 0.95rem; }
+footer ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; padding: 0; }
+@media (max-width: 30rem) {
+  main { border-radius: 0; border-left: 0; border-right: 0; }
+}

@@ -1,10 +1,11 @@
 """Administrative access (ADR 0022 §9): grants in the database on every request, no endpoint
-that grants anything, MFA guard, suspended moderators, audited refusals."""
+that grants anything, second-factor gate, suspended moderators, audited refusals."""
 
 import json
 import uuid
 from pathlib import Path
 
+from cupid_api.modules.moderation.application import grants
 from cupid_api.modules.moderation.domain.vocabulary import AdminRole
 from tests.identity.conftest import HarnessFactory
 from tests.moderation.conftest import A, World, make_case, sql
@@ -76,6 +77,7 @@ async def test_suspended_moderator_has_no_access(world: World) -> None:
             "durationHours": 24,
             "expectedVersion": version,
             "confirm": True,
+            "justification": "Justificación interna de prueba",
         },
     )
     assert r.status_code == 201, r.text
@@ -101,14 +103,20 @@ async def test_no_endpoint_grants_roles(world: World) -> None:
     assert (await ana.get(f"{A}/me")).status_code == 403  # still nothing
 
 
-async def test_mfa_guard_answers_503_where_enforced(
+async def test_enforced_environment_without_a_factor_is_refused(
     make_harness: HarnessFactory, tmp_path: Path
 ) -> None:
     h = make_harness(admin_mfa_enforced_envs=["test"], media_root=tmp_path)
     result = await h.ready_user("mod@example.com")
     token = result["tokens"]["accessToken"]
+    r = await h.get(f"{A}/me", token=token)  # no role: the second factor is never mentioned
+    assert r.status_code == 403 and r.json()["code"] == "admin_forbidden"
+    async with h.app.state.sessionmaker() as s:
+        account = uuid.UUID(result["account"]["id"])
+        await grants.grant(s, account, AdminRole.MODERATOR, h.clock.now())
+        await s.commit()
     r = await h.get(f"{A}/me", token=token)
-    assert r.status_code == 503 and r.json()["code"] == "admin_mfa_required"
+    assert r.status_code == 403 and r.json()["code"] == "admin_mfa_not_enrolled"
     assert (await h.get(f"{A}/me")).status_code == 401  # authentication still comes first
 
 

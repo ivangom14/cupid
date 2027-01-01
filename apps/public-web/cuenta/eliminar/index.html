@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eliminar cuenta · cupii</title>
+<link rel="stylesheet" href="/assets/public.css">
+<link rel="stylesheet" href="/cuenta/eliminar/eliminar.css">
+<script src="/cuenta/eliminar/eliminar.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header>
+<p class="brand">cupii</p>
+</header>
+<main id="contenido">
+<h1>Eliminar cuenta</h1>
+<p>Desde aquí puedes eliminar tu cuenta de cupii sin tener la app. Necesitas acceso al correo verificado o al teléfono de la cuenta. <strong>No se puede deshacer.</strong></p>
+
+<h2>Qué se borra</h2>
+<ul>
+<li>Tu perfil, tus fotos, tus preferencias y tus métodos de acceso (correo, teléfono, contraseña e identidades vinculadas), además de tu fecha de nacimiento.</li>
+<li>Tus conversaciones, también para la otra persona.</li>
+<li>Tus conexiones terminan y tus recomendaciones se cierran.</li>
+<li>Se cierran todas tus sesiones.</li>
+</ul>
+
+<h2>Qué se conserva</h2>
+<ul>
+<li>Tus votos como Cupido quedan anonimizados.</li>
+<li>Las denuncias que hayas hecho se conservan sin tu identidad.</li>
+<li>Por seguridad y obligaciones legales: registros de moderación (casos, medidas y pruebas de denuncias), la prueba de lo que aceptaste, el historial anonimizado y eventos de seguridad sin datos personales (180 días).</li>
+<li>Solo si tienes una suspensión en vigor: un identificador seudonimizado de tu correo o acceso para evitar que se eluda.</li>
+<li>Las copias de seguridad pueden conservar datos durante un tiempo.</li>
+</ul>
+<p>Más detalle en la <a href="/legal/privacidad/">política de privacidad</a>. Si quieres una copia de tus datos, descárgala antes desde la app o su versión web.</p>
+
+<noscript><p class="banner">Para eliminar la cuenta desde esta página necesitas activar JavaScript. También puedes usar la app o escribir al contacto de privacidad.</p></noscript>
+
+<section id="step-request" aria-labelledby="h-request" hidden>
+<h2 id="h-request">1. Pide un código</h2>
+<form id="request-form" novalidate>
+<fieldset>
+<legend>¿Cómo entras en tu cuenta?</legend>
+<label class="choice"><input type="radio" name="method" value="email" checked> Correo</label>
+<label class="choice"><input type="radio" name="method" value="phone"> Teléfono</label>
+</fieldset>
+<div id="email-fields">
+<label for="email">Correo electrónico</label>
+<input id="email" name="email" type="email" autocomplete="email" maxlength="320">
+</div>
+<div id="phone-fields" hidden>
+<label for="region">País</label>
+<select id="region" name="region"><option value="ES">España</option></select>
+<label for="phone">Número de móvil</label>
+<input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="32">
+<p id="sms-off" class="version" hidden>Ahora mismo no podemos enviar SMS. Usa el correo o escribe al contacto de privacidad.</p>
+</div>
+<button type="submit">Enviar código</button>
+</form>
+</section>
+
+<section id="step-confirm" aria-labelledby="h-confirm" hidden>
+<h2 id="h-confirm">2. Confirma la eliminación</h2>
+<p id="sent-message" tabindex="-1">Si existe una cuenta con esos datos, te hemos enviado un código. Puede tardar unos minutos.</p>
+<form id="confirm-form" novalidate>
+<label for="code">Código de 6 cifras</label>
+<input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+<label class="choice"><input type="checkbox" id="irreversible"> Entiendo que es irreversible</label>
+<button type="submit" class="danger">Eliminar cuenta</button>
+<button type="button" id="restart" class="secondary">Volver a empezar</button>
+</form>
+</section>
+
+<section id="step-done" aria-labelledby="h-done" hidden>
+<h2 id="h-done" tabindex="-1">Cuenta eliminada</h2>
+<p id="done-status"></p>
+<p>Guarda este comprobante si quieres consultar el estado durante 30 días. Solo se muestra una vez.</p>
+<p><code id="receipt"></code></p>
+</section>
+
+<p id="message" role="alert" class="message"></p>
+
+<section id="step-status" aria-labelledby="h-status" hidden>
+<h2 id="h-status">Consultar el estado</h2>
+<form id="status-form" novalidate>
+<label for="token">Comprobante</label>
+<input id="token" name="token" type="text" autocomplete="off" spellcheck="false" maxlength="128">
+<button type="submit" class="secondary">Consultar</button>
+</form>
+<p id="status-result" role="status"></p>
+</section>
+
+<section aria-labelledby="h-contact">
+<h2 id="h-contact">Contacto</h2>
+<ul id="contacts"><li>Cargando contactos…</li></ul>
+</section>
+</main>
+<footer>
+<nav aria-label="Páginas legales">
+<ul>
+<li><a href="/legal/privacidad/">Privacidad</a></li>
+<li><a href="/legal/terminos/">Condiciones</a></li>
+<li><a href="/legal/normas/">Normas de la comunidad</a></li>
+<li><a href="/legal/seguridad-infantil/">Seguridad infantil</a></li>
+<li><a href="/cuenta/eliminar/">Eliminar cuenta</a></li>
+</ul>
+</nav>
+<p>cupii es una aplicación solo para personas de 18 años o más. No es un servicio de emergencias: ante un peligro inmediato llama al 112.</p>
+</footer>
+</body>
+</html>

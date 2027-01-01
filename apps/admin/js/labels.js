@@ -18,6 +18,10 @@ export const CATEGORIES = {
   abusive_behaviour: 'Comportamiento abusivo',
   safety_risk: 'Riesgo para la seguridad',
   other: 'Otro',
+  impersonation: 'Suplantación de identidad',
+  extortion: 'Extorsión o chantaje',
+  non_consensual_intimate: 'Contenido sexual no consentido',
+  child_sexual_exploitation: 'Explotación sexual infantil',
 };
 export const STATUSES = {
   open: 'Abierto',
@@ -55,7 +59,10 @@ export const EVIDENCE_KINDS = {
   profile_snapshot: 'Copia mínima del perfil',
   photo_reference: 'Referencia de foto',
   interaction_reference: 'Referencia de interacción',
+  message_snapshot: 'Mensaje denunciado',
 };
+export const WITHHELD_TEXT =
+  'Contenido retenido: no se muestra (posible explotación infantil). Retirar y escalar según el procedimiento.';
 export const EVENT_KINDS = {
   created: 'Caso creado',
   report_attached: 'Denuncia añadida',
@@ -93,7 +100,12 @@ export const label = {
 export const ERROR_MESSAGES = {
   admin_forbidden: 'No tienes permiso para esta operación o tu acceso ha sido retirado.',
   reauthentication_required: 'Esta acción exige haber iniciado sesión hace poco. Vuelve a iniciar sesión para continuar.',
-  admin_mfa_required: 'En este entorno la administración exige verificación en dos pasos, que aún no está disponible. El panel permanece bloqueado.',
+  admin_mfa_required: 'Hace falta la verificación en dos pasos para continuar.',
+  admin_mfa_not_enrolled: 'Tu cuenta no tiene configurada la verificación en dos pasos. Pide el alta a quien opera el servidor (se hace solo por línea de comandos).',
+  admin_mfa_unavailable: 'La verificación en dos pasos no está disponible ahora. Avisa a quien opera el servidor.',
+  invalid_code: 'El código no es válido o ya se ha usado.',
+  mfa_locked: 'Demasiados intentos fallidos. Espera 15 minutos antes de volver a probar.',
+  evidence_withheld: WITHHELD_TEXT,
   version_conflict: 'El caso ha cambiado mientras lo revisabas. Recarga para ver la versión actual.',
   rate_limited: 'Demasiadas peticiones. Espera un momento y vuelve a intentarlo.',
   invalid_credentials: 'Correo o contraseña incorrectos.',

@@ -6,3 +6,5 @@ export { SessionsScreen } from './SessionsScreen';
 export { PhoneMethodScreen } from './PhoneMethodScreen';
 export { AddEmailScreen } from './AddEmailScreen';
 export { CreatePasswordScreen } from './CreatePasswordScreen';
+export { ConsentHistoryScreen } from './ConsentHistoryScreen';
+export { DataExportScreen } from './DataExportScreen';

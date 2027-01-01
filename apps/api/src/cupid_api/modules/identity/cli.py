@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from cupid_api.core.config import get_settings
 from cupid_api.core.db import create_engine, create_sessionmaker
 from cupid_api.modules.identity import maintenance
-from cupid_api.modules.identity.application import test_accounts
+from cupid_api.modules.identity.application import age_support, test_accounts
 from cupid_api.modules.identity.domain.errors import AuthError
 from cupid_api.modules.identity.infrastructure.clock import SystemClock
 from cupid_api.modules.identity.infrastructure.hasher import Argon2PasswordHasher
@@ -62,7 +62,40 @@ async def _test_accounts(args: argparse.Namespace, session: AsyncSession) -> int
     return 1 if failures else 0
 
 
+async def _correct_birth_date(args: argparse.Namespace) -> int:
+    # The whole app is built so the other modules' change listeners (matching, evaluations) run.
+    from cupid_api.main import create_app
+
+    app = create_app(get_settings())
+    try:
+        async with app.state.sessionmaker() as session:
+            try:
+                plan = await age_support.correct_birth_date(
+                    session,
+                    app.state.account_changes,
+                    args.account,
+                    birth_date_raw=args.date,
+                    reason=args.reason,
+                    actor=args.actor,
+                    unlock_age=args.unlock_age,
+                    apply=args.confirm,
+                    now=SystemClock().now(),
+                )
+            except (age_support.CorrectionError, AuthError) as exc:
+                await session.rollback()
+                detail = exc.detail if isinstance(exc, AuthError) else str(exc)
+                sys.stderr.write(f"correct-birth-date: {detail}\n")
+                return 1
+        mode = "aplicado" if args.confirm else "SIMULACRO (añade --confirm)"
+        sys.stdout.write(f"{mode} {args.account}: {plan.describe()}\n")
+        return 0
+    finally:
+        await app.state.engine.dispose()
+
+
 async def _run(args: argparse.Namespace) -> int:
+    if args.command == "correct-birth-date":
+        return await _correct_birth_date(args)
     engine = create_engine(get_settings())
     sessionmaker = create_sessionmaker(engine)
     now = SystemClock().now()
@@ -104,6 +137,19 @@ def main(argv: list[str] | None = None) -> int:
         cmd = sub.add_parser(name, help=text)
         cmd.add_argument("emails", nargs="+")
     sub.add_parser("test-accounts", help="list the controlled test accounts")
+    cmd = sub.add_parser(
+        "correct-birth-date", help="support: correct a birth date / unlock the age declaration"
+    )
+    cmd.add_argument("--account", type=uuid.UUID, required=True)
+    cmd.add_argument("--date", help="YYYY-MM-DD (omit only with --unlock-age)")
+    cmd.add_argument(
+        "--reason",
+        required=True,
+        choices=[r.value for r in age_support.CorrectionReason],
+    )
+    cmd.add_argument("--actor", required=True, help="team member identifier (no emails)")
+    cmd.add_argument("--unlock-age", action="store_true", help="clear the under-18 lock")
+    cmd.add_argument("--confirm", action="store_true", help="apply (otherwise dry run)")
     return asyncio.run(_run(parser.parse_args(argv)))
 
 

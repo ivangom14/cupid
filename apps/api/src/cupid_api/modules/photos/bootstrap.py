@@ -15,10 +15,15 @@ from fastapi import FastAPI
 
 from cupid_api.core.account_changes import AccountChangeHub
 from cupid_api.core.config import Settings
+from cupid_api.core.content_scan import build_content_scanner
 from cupid_api.core.jobs import jobs_of
 from cupid_api.modules.identity.application.container import IdentityContainer
+from cupid_api.modules.identity.application.lifecycle import register_cleanup_probe
 from cupid_api.modules.photos.application.container import PhotosContainer
-from cupid_api.modules.photos.application.lifecycle import PhotosLifecycle
+from cupid_api.modules.photos.application.lifecycle import (
+    PhotosLifecycle,
+    photos_cleanup_pending,
+)
 from cupid_api.modules.photos.application.maintenance import run_photo_maintenance
 from cupid_api.modules.photos.application.signing import MediaUrlSigner
 from cupid_api.modules.photos.infrastructure.processing import PillowProcessor
@@ -38,6 +43,7 @@ def build_photos_container(
         processor=PillowProcessor(settings.photo_processing_concurrency),
         signer=MediaUrlSigner(settings.media_signing_key(), settings.media_url_ttl_seconds),
         changes=changes,
+        scanner=build_content_scanner(settings),
     )
 
 
@@ -49,6 +55,7 @@ def install_photos(app: FastAPI, settings: Settings, identity: IdentityContainer
     app.state.photos = container
     register_photo_exception_handlers(app)
     identity.listeners.append(PhotosLifecycle(container))
+    register_cleanup_probe(identity, photos_cleanup_pending)
 
 
 async def _maintenance_loop(app: FastAPI) -> None:

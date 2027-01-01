@@ -9,7 +9,7 @@
 
 Orden: una fila escrita tras el volcado puede no tener fichero (se reconcilia como `failed`), nunca al revés; los huérfanos los borra el mantenimiento.
 
-La copia **contiene datos personales y no está cifrada** (se crea con `umask 077`): cifrarla antes de sacarla del servidor. Las claves (`AUTH_TOKEN_SECRET`, `MEDIA_URL_SECRET`, `EVASION_HMAC_KEYS`) **no** están en la copia: guardarlas aparte. Sin `EVASION_HMAC_KEYS`, una BD restaurada con guardas vigentes no arranca (ADR 0028), a propósito.
+La copia **contiene datos personales y no está cifrada** (se crea con `umask 077`): cifrarla antes de sacarla del servidor. Las claves (`AUTH_TOKEN_SECRET`, `MEDIA_URL_SECRET`, `EVASION_HMAC_KEYS`, `ADMIN_MFA_ENCRYPTION_KEYS`) **no** están en la copia: guardarlas aparte. Sin `EVASION_HMAC_KEYS`, una BD restaurada con guardas vigentes no arranca (ADR 0028), a propósito; sin la versión de `ADMIN_MFA_ENCRYPTION_KEYS` con la que se cifró un factor, ese factor no se puede usar (503 `admin_mfa_unavailable`) y hay que volver a darlo de alta por CLI (ADR 0034).
 
 ## Simulacro realizado (Fase 13, 2026-12-25)
 Modo local, datos **sintéticos** (BD `cupid_e2e9`) → BD nueva `cupid_restore13`:
@@ -46,3 +46,12 @@ Respeto del borrado: una copia anterior contiene cuentas eliminadas después. An
 - Retención de identidad, moderación y conexiones: bucle de retención (`RETENTION_INTERVAL_SECONDS`, Fase 13); también por CLI (`make identity-purge`, `moderation-purge`, `connections-purge`).
 - Guardas de B-01: purga en el bucle de `safety`.
 - Notificaciones y reputación: sus propios bucles.
+
+## Pendiente antes del lanzamiento (Fase 15, revisión final)
+
+Estado: **no resuelto**; requiere decisiones de infraestructura y de conservación (no se toman aquí).
+
+- **Cifrado de las copias.** Los scripts no cifran. Alternativas: (a) cifrado en el cliente con `age` o GPG y clave pública en el servidor, clave privada fuera de él; (b) cifrado del almacenamiento de destino (p. ej., un bucket con cifrado y KMS del proveedor); (c) servicio gestionado de PostgreSQL con copias cifradas. Recomendación técnica: (a) + (b), porque (b) solo no protege contra quien tenga acceso a la cuenta de almacenamiento. Pendiente: proveedor de alojamiento y custodia de claves.
+- **Copia fuera del servidor y automatización.** Sin programar. Pendiente: destino, frecuencia, retención de las copias y alertas.
+- **Eliminaciones y copias.** Una restauración devolvería datos de cuentas eliminadas después de la copia. Antes de lanzar hay que fijar la retención de las copias (la política de privacidad dice hoy «durante un tiempo», sin plazo) y un procedimiento para volver a aplicar, tras restaurar, las eliminaciones posteriores a la copia (p. ej., un registro de eliminaciones fuera de la BD, solo con ids). Pendiente de decisión jurídica sobre el plazo.
+- **Simulacro de restauración** en otra máquina, con volumen real y tiempo medido.

@@ -8,6 +8,14 @@ os.environ.setdefault(
     "EVASION_HMAC_KEYS", '{"t1": "test-only-evasion-key-0123456789-abcdefghijklmnopqrstuv"}'
 )
 os.environ.setdefault("EVASION_HMAC_ACTIVE_VERSION", "t1")
+# Phase 15: admin MFA key (32 zero-ish test bytes, base64url) and placeholder public contacts so
+# staging/production-equivalent test apps boot. `.invalid` never resolves (RFC 2606).
+os.environ.setdefault(
+    "ADMIN_MFA_ENCRYPTION_KEYS", '{"m1": "dGVzdC1vbmx5LWFkbWluLW1mYS1rZXktMzJieXRlcyE"}'
+)
+os.environ.setdefault("ADMIN_MFA_ACTIVE_KEY_VERSION", "m1")
+os.environ.setdefault("CONTACT_SAFETY_EMAIL", "seguridad@cupii.invalid")
+os.environ.setdefault("CONTACT_PRIVACY_EMAIL", "privacidad@cupii.invalid")
 
 from collections.abc import AsyncIterator, Callable
 

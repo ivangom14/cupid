@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import anyio
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from cupid_api.core.account_changes import AccountChangeHub
@@ -118,6 +118,15 @@ async def read_variant_for_moderation(
     return await anyio.to_thread.run_sync(storage.open, key, variant)
 
 
+def _awaiting_review() -> ColumnElement[bool]:
+    """New photos, plus those the content scanner held back (`needs_review` that no moderator has
+    touched; an escalation by a moderator sets `moderated_at` and leaves the queue as before)."""
+    return or_(
+        P.moderation_status == "not_reviewed",
+        and_(P.moderation_status == "needs_review", P.moderated_at.is_(None)),
+    )
+
+
 async def review_queue(
     session: AsyncSession, after: tuple[datetime, uuid.UUID] | None, limit: int
 ) -> list[tuple[uuid.UUID, datetime, int | None]]:
@@ -125,7 +134,7 @@ async def review_queue(
     Never the owner: a moderator reaches the person only through a case or an explicit id."""
     stmt = (
         select(P.id, P.created_at, P.position)
-        .where(P.status == "ready", P.moderation_status == "not_reviewed")
+        .where(P.status == "ready", _awaiting_review())
         .order_by(P.created_at, P.id)
         .limit(limit)
     )
@@ -139,9 +148,7 @@ async def review_queue(
 async def count_review_queue(session: AsyncSession) -> int:
     return int(
         await session.scalar(
-            select(func.count())
-            .select_from(P)
-            .where(P.status == "ready", P.moderation_status == "not_reviewed")
+            select(func.count()).select_from(P).where(P.status == "ready", _awaiting_review())
         )
         or 0
     )

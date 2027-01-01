@@ -19,11 +19,13 @@ from cupid_api.modules.moderation.domain import permissions as perm
 from cupid_api.modules.moderation.domain.errors import (
     action_not_found,
     invalid_action,
+    invalid_justification,
     invalid_transition,
     not_revocable,
     subject_unavailable,
     version_conflict,
 )
+from cupid_api.modules.moderation.domain.justification import clean_justification
 from cupid_api.modules.moderation.domain.vocabulary import (
     MODERATION_POLICY_VERSION,
     OPEN_CASE_STATUSES,
@@ -47,6 +49,7 @@ class ActionRequest:
     photo_id: uuid.UUID | None = None
     field: str | None = None
     preventive: bool = False
+    justification: str | None = None  # internal, mandatory (ADR 0035)
 
 
 async def apply_action(
@@ -62,6 +65,9 @@ async def apply_action(
         ReportCategory(req.reason_code)
     except ValueError:
         raise invalid_action("Unknown reason.") from None
+    justification = clean_justification(req.justification)
+    if justification is None:
+        raise invalid_justification()
     problem = rules.check_duration(req.kind, req.duration_hours, preventive=req.preventive)
     if problem is not None:
         raise invalid_action(problem)
@@ -108,6 +114,7 @@ async def apply_action(
         target_detail=target_detail,
         status=status.value,
         preventive=req.preventive,
+        justification=justification,
         applied_by=actor.account_id,
         starts_at=now,
         ends_at=ends_at,
@@ -158,6 +165,7 @@ async def apply_action(
             "hours": req.duration_hours,
             "preventive": req.preventive,
             "subject": str(subject),
+            "justificationProvided": True,  # the text is never copied into the audit
         },
         correlation_id=actor.request_id,
     )

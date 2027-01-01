@@ -289,11 +289,12 @@ async def test_age_one_day_short_rejected_and_not_stored(h: Harness) -> None:
     acct = (await h.get(A, token=t["accessToken"])).json()
     assert acct["ageStatus"] == "undeclared"
     assert acct["birthDate"] is None
-    # Time passes: on the 18th birthday (server date) it is accepted.
+    # Phase 15: the under-18 declaration locks further attempts, even once old enough.
     h.clock.advance(days=1)
     fresh = (await h.login()).json()["tokens"]["accessToken"]
-    ok = await h.put(f"{A}/age", {"birthDate": "2008-12-10", "confirmsAdult": True}, token=fresh)
-    assert ok.status_code == 200
+    again = await h.put(f"{A}/age", {"birthDate": "2008-12-10", "confirmsAdult": True}, token=fresh)
+    assert again.status_code == 403
+    assert again.json()["code"] == "age_declaration_locked"
 
 
 async def test_age_requires_adult_confirmation(h: Harness) -> None:
@@ -451,7 +452,9 @@ async def test_delete_account_with_password(h: Harness) -> None:
         f"{A}/deletion", {"password": PASSWORD, "confirm": "DELETE"}, token=t["accessToken"]
     )
     assert r.status_code == 202
-    assert r.json() == {"status": "deleted", "storageCleanupPending": False}
+    body = r.json()
+    assert (body["status"], body["storageCleanupPending"]) == ("deleted", False)
+    assert len(body["receiptToken"]) >= 40
     # Sessions are gone, sign-in is impossible.
     for token in (t["accessToken"], t2["accessToken"]):
         assert (await h.get(A, token=token)).status_code == 401

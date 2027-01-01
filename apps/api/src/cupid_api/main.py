@@ -18,6 +18,7 @@ from cupid_api.core.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
+from cupid_api.core.public_pages import mount_public_pages
 from cupid_api.modules.chat.bootstrap import install_chat
 from cupid_api.modules.chat.realtime.install import realtime_lifespan
 from cupid_api.modules.connections.bootstrap import (
@@ -129,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_notifications(app, settings, app.state.identity)
     app.include_router(build_api_router(settings))
     mount_admin_panel(app, settings)  # static panel at /admin/ (development/test by default)
+    mount_public_pages(app, settings)  # Phase 15: /legal, /cuenta (also in production)
     return app
 
 

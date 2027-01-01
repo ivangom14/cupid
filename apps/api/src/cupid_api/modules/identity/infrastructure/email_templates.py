@@ -141,3 +141,19 @@ def account_deleted(to: str) -> OutboundEmail:
         html=_html("Tu cuenta se ha eliminado", lines),
         kind="account_deleted",
     )
+
+
+def account_deletion_code(to: str, code: str, minutes: int) -> OutboundEmail:
+    title = "Confirma la eliminación de tu cuenta"
+    intro = "Este es tu código para eliminar tu cuenta de cupii desde la web:"
+    note = (
+        f"Caduca en {minutes} minutos. La eliminación es definitiva. Si no la has pedido tú, "
+        "ignora este mensaje: tu cuenta no cambia."
+    )
+    return OutboundEmail(
+        to,
+        "Código para eliminar tu cuenta de cupii",
+        f"Tu código para eliminar la cuenta es: {code}\n\n{note}" + _SIGNATURE,
+        html=_html(title, [intro], code=code, note=note),
+        kind="account_deletion_code",
+    )

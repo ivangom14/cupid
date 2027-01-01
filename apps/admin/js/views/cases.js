@@ -15,6 +15,15 @@ export function statusBadge(s) {
 }
 
 /**
+ * Antigüedad y aviso de retraso respecto al objetivo de primera revisión (provisional).
+ * @param {any} c
+ */
+export function ageCell(c) {
+  const age = c.ageHours < 48 ? `${c.ageHours} h` : `${Math.floor(c.ageHours / 24)} d`;
+  return [age, c.overdue ? [' ', badge('Retrasado', 'danger')] : null];
+}
+
+/**
  * Tabla de casos (cola y ficha de cuenta).
  * @param {any[]} items
  * @param {string | null} meId
@@ -30,6 +39,7 @@ export function casesTable(items, meId, caption) {
       ['Sujeto', (c) => label.subject(c.subjectKind)],
       ['Denuncias', (c) => String(c.reportCount)],
       ['Asignado', (c) => (c.assignee ? (c.assignee === meId ? 'Yo' : 'Otra persona') : 'Sin asignar')],
+      ['Antigüedad', ageCell],
       ['Actualizado', (c) => fmtDate(c.updatedAt)],
     ]),
     items,
@@ -63,6 +73,13 @@ export async function casesView(ctx, root, params) {
     ],
     val('restricted')
   );
+  const overdue = select(
+    [
+      ['', 'Todos'],
+      ['true', 'Solo retrasados'],
+    ],
+    val('overdue')
+  );
   const form = h(
     'form',
     { class: 'filters', 'aria-label': 'Filtros de la cola' },
@@ -71,12 +88,13 @@ export async function casesView(ctx, root, params) {
     field('f-category', 'Categoría', category),
     field('f-assignee', 'Asignación', assignee),
     field('f-restricted', 'Restringidos', restricted),
+    field('f-overdue', 'Plazo de revisión', overdue),
     h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'btn btn-primary', text: 'Filtrar' }), h('a', { class: 'btn', href: '#/casos', text: 'Limpiar' }))
   );
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const q = new URLSearchParams();
-    for (const [k, el] of Object.entries({ status, priority, category, assignee, restricted })) if (el.value) q.set(k, el.value);
+    for (const [k, el] of Object.entries({ status, priority, category, assignee, restricted, overdue })) if (el.value) q.set(k, el.value);
     const target = `#/casos${q.toString() ? `?${q}` : ''}`;
     if (window.location.hash === target) ctx.reload();
     else window.location.hash = target;
@@ -91,6 +109,7 @@ export async function casesView(ctx, root, params) {
         category: val('category'),
         assignee: val('assignee'),
         restricted: val('restricted'),
+        overdue: val('overdue'),
         cursor,
         limit: 25,
       }),

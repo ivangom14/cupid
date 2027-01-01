@@ -241,7 +241,7 @@ async def create_report(
 ) -> ReportReceipt:
     """File a report (does not commit). Idempotent by `operation_id`; a duplicate of the same
     person/object/category within 24 h answers the existing receipt."""
-    if ref.kind not in ALL_TARGETS:  # reserved kinds (message, conversation): uniform 404
+    if ref.kind not in ALL_TARGETS:  # a kind the catalogue does not cover: uniform 404
         raise target_not_found()
     category = parse_category(category_raw)
     if category is None or not category_allows(category, ref.kind):

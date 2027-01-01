@@ -12,7 +12,7 @@ La API la sirve en `/admin/` (mismo origen que `/api/v1`) con CSP estricta (`scr
 Resumen · Casos (filtros, cursor) y detalle (denuncias seudónimas, evidencias, fotos bajo demanda, medidas con confirmación, notas, transiciones con `expectedVersion`) · Apelaciones · Fotos (cola de revisión) · Cuenta (solo por enlace o id) · Auditoría · Estadísticas. Cada sección aparece solo si el rol tiene el permiso.
 
 ## Reglas de seguridad del código
-Solo `textContent`/`createElement` (nunca `innerHTML`), sin `eval`, sin almacenamiento de tokens, sin exportaciones, sin scripts ni estilos en línea. 403 `admin_forbidden` ⇒ pantalla «Sin acceso»; 403 `reauthentication_required` ⇒ botón para volver a iniciar sesión; 409 ⇒ recargar; 503 `admin_mfa_required` ⇒ aviso.
+Solo `textContent`/`createElement` (nunca `innerHTML`), sin `eval`, sin almacenamiento de tokens, sin exportaciones, sin scripts ni estilos en línea. 403 `admin_forbidden` ⇒ pantalla «Sin acceso»; 403 `reauthentication_required` ⇒ botón para volver a iniciar sesión; 409 ⇒ recargar; 403 `admin_mfa_required` ⇒ pantalla de código (TOTP o recuperación); `admin_mfa_not_enrolled` ⇒ «Sin acceso» (alta solo por CLI, ADR 0034). El contenido de casos de explotación infantil nunca se muestra (`evidence_withheld`).
 
 ## Pruebas
 - Tipos: `apps/mobile/node_modules/.bin/tsc --noEmit --allowJs --checkJs --target es2022 --module es2022 --lib es2022,dom apps/admin/js/*.js`

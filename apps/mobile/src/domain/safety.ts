@@ -106,6 +106,10 @@ export const REPORT_CATEGORY_LABELS: Record<ReportCategory, string> = {
   spam: 'Spam o publicidad',
   abusive_behaviour: 'Comportamiento abusivo',
   safety_risk: 'Riesgo para la seguridad',
+  impersonation: 'Suplantación de identidad',
+  extortion: 'Extorsión o chantaje',
+  non_consensual_intimate: 'Contenido sexual sin consentimiento',
+  child_sexual_exploitation: 'Explotación sexual de menores',
   other: 'Otro motivo',
 };
 

@@ -252,6 +252,36 @@ describe('Cupido', () => {
   const show = (repositories: ReturnType<typeof setup>['repositories']) =>
     renderWithProviders(<AssignmentScreen />, { auth: signedIn, repositories });
 
+  it('offers the mod-2 reasons the server allows and sends the chosen one', async () => {
+    const { safety, repositories } = setup();
+    safety.categories = {
+      assignment_member: [
+        'impersonation',
+        'extortion',
+        'non_consensual_intimate',
+        'child_sexual_exploitation',
+      ],
+    };
+    await show(repositories);
+    await screen.findByText(/^Anaa1, \d+/);
+    await fireEvent.press(screen.getByTestId('pair-safety-menu'));
+    await fireEvent.press(sheet().getByTestId('safety-report'));
+    await fireEvent.press(sheet().getByRole('button', { name: 'Denunciar a Anaa1' }));
+    for (const name of [
+      'Suplantación de identidad',
+      'Extorsión o chantaje',
+      'Contenido sexual sin consentimiento',
+    ]) {
+      expect(await sheet().findByRole('radio', { name })).toBeTruthy();
+    }
+    await fireEvent.press(sheet().getByRole('radio', { name: 'Explotación sexual de menores' }));
+    await fireEvent.press(sheet().getByTestId('report-next'));
+    await fireEvent.press(sheet().getByTestId('report-review'));
+    await fireEvent.press(sheet().getByTestId('report-send'));
+    expect(await sheet().findByText('Hemos recibido tu denuncia')).toBeTruthy();
+    expect(safety.reportRequests[0]!.category).toBe('child_sexual_exploitation');
+  });
+
   it('asks WHICH person of the pair by name, blocks that one and advances without a vote', async () => {
     const { api, safety, repositories } = setup();
     await show(repositories);

@@ -13,6 +13,7 @@ export async function overviewView(ctx, root) {
   const link = (q) => `#/casos?${q}`;
   const byStatus = Object.entries(STATUSES).map(([k, text]) => [text, data.casesByStatus[k] || 0, link(`status=${k}`)]);
   const byPriority = Object.entries(PRIORITIES).map(([k, text]) => [text, data.openByPriority[k] || 0, link(`priority=${k}`)]);
+  const late = Object.entries(PRIORITIES).map(([k, text]) => [text, data.overdueByPriority[k] || 0, link(`priority=${k}&overdue=true`)]);
   /** @type {[string, number, string][]} */
   const queues = [
     ['Casos sin asignar', data.unassigned, link('assignee=none')],
@@ -30,6 +31,13 @@ export async function overviewView(ctx, root) {
     h('p', { class: 'lead', text: 'Trabajo pendiente. Una denuncia no es una infracción: nada se sanciona automáticamente.' }),
     h('section', { 'aria-labelledby': 'h-colas' }, h('h2', { id: 'h-colas', text: 'Colas' }), table(cols, queues, 'Colas de trabajo')),
     h('section', { 'aria-labelledby': 'h-estado' }, h('h2', { id: 'h-estado', text: 'Casos por estado' }), table(cols, byStatus, 'Casos por estado')),
-    h('section', { 'aria-labelledby': 'h-prio' }, h('h2', { id: 'h-prio', text: 'Casos abiertos por prioridad' }), table(cols, byPriority, 'Casos abiertos por prioridad'))
+    h('section', { 'aria-labelledby': 'h-prio' }, h('h2', { id: 'h-prio', text: 'Casos abiertos por prioridad' }), table(cols, byPriority, 'Casos abiertos por prioridad')),
+    h(
+      'section',
+      { 'aria-labelledby': 'h-tarde' },
+      h('h2', { id: 'h-tarde', text: 'Casos retrasados (sin primera revisión a tiempo)' }),
+      h('p', { class: 'hint', text: 'Objetivos provisionales: crítica 4 h, alta 24 h, normal 72 h, baja 168 h.' }),
+      table(cols, late, 'Casos retrasados por prioridad')
+    )
   );
 }

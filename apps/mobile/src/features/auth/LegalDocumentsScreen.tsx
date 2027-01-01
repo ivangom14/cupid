@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Chip, ErrorState, LoadingState, Screen } from '@/components';
 import { spacing } from '@/design';
+import { openPublicPage } from '@/features/legal';
 import { useAuth } from '@/session/authContext';
 
 import { DOCUMENT_NAME } from './documents';
@@ -55,6 +56,15 @@ export function LegalDocumentsScreen() {
             <AppText variant="body" tone="muted">
               {d.summary}
             </AppText>
+            {d.url ? (
+              <Button
+                label="Leer el texto completo"
+                variant="secondary"
+                accessibilityHint="Se abre en el navegador"
+                onPress={() => openPublicPage(d.url!)}
+                testID={`read-${d.kind}`}
+              />
+            ) : null}
             {d.provisional ? (
               <AppText variant="caption" tone="subtle">
                 {DRAFT_LABEL}
